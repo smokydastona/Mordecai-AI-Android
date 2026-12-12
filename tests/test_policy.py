@@ -130,3 +130,57 @@ def test_home_automation_allowed_hosts_extend_proxy_allowlist(tmp_path):
 
     assert ha_decision.allowed
     assert hue_decision.allowed
+
+
+def test_policy_blocks_loopback_ip_even_when_allowlisted(tmp_path):
+    """SSRF: defense-in-depth beyond the host allowlist."""
+    settings = Settings(
+        workspace_dir=tmp_path,
+        state_dir=tmp_path / ".mordecai",
+        allowed_domains=["127.0.0.1"],
+    )
+    policy = PolicyEngine(settings)
+
+    decision = policy.validate_url("http://127.0.0.1:8000/api/chat")
+
+    assert not decision.allowed
+    assert "SSRF" in decision.reason or "Loopback" in decision.reason
+
+
+def test_policy_blocks_link_local_metadata_ip_even_when_allowlisted(tmp_path):
+    settings = Settings(
+        workspace_dir=tmp_path,
+        state_dir=tmp_path / ".mordecai",
+        allowed_domains=["169.254.169.254"],
+    )
+    policy = PolicyEngine(settings)
+
+    decision = policy.validate_url("http://169.254.169.254/latest/meta-data/")
+
+    assert not decision.allowed
+
+
+def test_policy_blocks_localhost_name_even_when_allowlisted(tmp_path):
+    settings = Settings(
+        workspace_dir=tmp_path,
+        state_dir=tmp_path / ".mordecai",
+        allowed_domains=["localhost"],
+    )
+    policy = PolicyEngine(settings)
+
+    decision = policy.validate_url("http://localhost:8000/")
+
+    assert not decision.allowed
+
+
+def test_policy_allows_public_ip_literal_when_allowlisted(tmp_path):
+    settings = Settings(
+        workspace_dir=tmp_path,
+        state_dir=tmp_path / ".mordecai",
+        allowed_domains=["93.184.216.34"],
+    )
+    policy = PolicyEngine(settings)
+
+    decision = policy.validate_url("https://93.184.216.34/")
+
+    assert decision.allowed

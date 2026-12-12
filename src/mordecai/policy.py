@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import ipaddress
 import re
+import socket
 from datetime import UTC, datetime
 from dataclasses import dataclass
 from pathlib import Path
@@ -124,11 +126,78 @@ class PolicyEngine:
         if parsed.scheme not in {"http", "https"}:
             decision = PolicyDecision(False, "Only http and https URLs are allowed")
             return self._record_decision("url", url, decision) if audit else decision
-        if parsed.hostname not in self.settings.allowed_domains:
+        hostname = (parsed.hostname or "").lower()
+        if hostname not in self.settings.allowed_domains:
             decision = PolicyDecision(False, f"Domain '{parsed.hostname}' is not on the allowlist")
             return self._record_decision("url", url, decision) if audit else decision
+        # SSRF hardening (applies even to allowlisted hosts): block
+        # loopback/private/link-local/reserved destinations unless the
+        # host is an explicitly configured home-automation host, which
+        # legitimately lives on the LAN. Host-allowlisting alone does
+        # not stop an allowlisted name resolving to a private IP.
+        if not self._is_configured_home_host(hostname):
+            blocked_reason = self._ssrf_block_reason(hostname)
+            if blocked_reason is not None:
+                decision = PolicyDecision(False, blocked_reason)
+                return self._record_decision("url", url, decision) if audit else decision
         decision = PolicyDecision(True, "allowed")
         return self._record_decision("url", url, decision) if audit else decision
+
+    def _is_configured_home_host(self, hostname: str) -> bool:
+        """True for explicitly configured home-automation hosts.
+
+        Covers hosts derived from configured bridge URLs AND the
+        explicit allowed-host lists. These are operator-configured
+        LAN devices (Home Assistant, Hue bridge), so RFC1918 targets
+        are legitimate for them — unlike user/attacker-supplied URLs.
+        """
+        try:
+            configured = set(self.settings.configured_home_automation_hosts())
+            configured.update(h.strip().lower() for h in self.settings.home_assistant_allowed_hosts)
+            configured.update(h.strip().lower() for h in self.settings.philips_hue_allowed_hosts)
+            return hostname in configured
+        except Exception:
+            return False
+
+    def _ssrf_block_reason(self, hostname: str) -> str | None:
+        """Return a block reason if hostname targets a non-public IP.
+
+        Checks IP literals directly and resolves hostnames. Resolution
+        failure returns None (unknown): offline operation must still
+        surface a clear connection error rather than a policy block.
+        Full DNS-rebinding pinning is out of scope; this catches the
+        common cases (metadata IPs, loopback, RFC1918 tricks).
+        """
+        if hostname == "localhost":
+            return "Loopback destinations are blocked by SSRF policy"
+        ip_candidates: list[str] = []
+        try:
+            ipaddress.ip_address(hostname)
+            ip_candidates.append(hostname)
+        except ValueError:
+            try:
+                infos = socket.getaddrinfo(hostname, None, proto=socket.IPPROTO_TCP)
+            except (socket.gaierror, UnicodeError, OSError):
+                return None  # unresolvable now; let the connection fail honestly
+            for info in infos:
+                sockaddr = info[4]
+                if sockaddr and sockaddr[0]:
+                    ip_candidates.append(str(sockaddr[0]))
+        for candidate in ip_candidates:
+            try:
+                address = ipaddress.ip_address(candidate)
+            except ValueError:
+                continue
+            if (
+                address.is_loopback
+                or address.is_private
+                or address.is_link_local
+                or address.is_reserved
+                or address.is_multicast
+                or address.is_unspecified
+            ):
+                return f"Destination IP {candidate} is not a public address (SSRF policy)"
+        return None
 
     def validate_outbound_request(self, method: str, url: str, payload: object | None = None) -> PolicyDecision:
         decision = self.validate_url(url, audit=False)

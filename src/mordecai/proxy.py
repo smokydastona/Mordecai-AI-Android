@@ -197,20 +197,41 @@ class SafeHttpClient:
             redirect_count = 0
             for _ in range(6):
                 await self.gate_request(current_url, method, json, request_id=request_id)
-                response = await client.request(
+                # Stream the body with a hard size cap so a hostile or
+                # broken upstream cannot exhaust phone memory. The cap
+                # applies to fetch_text/fetch_json/request_json paths;
+                # download_file enforces its own max_bytes while writing.
+                async with client.stream(
                     method,
                     current_url,
                     headers=request_headers,
                     json=json,
                     follow_redirects=False,
-                )
-                if response.status_code in {301, 302, 303, 307, 308}:
-                    location = response.headers.get("location")
-                    if not location:
-                        response.raise_for_status()
-                    current_url = urljoin(str(response.request.url), location)
-                    redirect_count += 1
-                    continue
+                ) as streamed:
+                    if streamed.status_code in {301, 302, 303, 307, 308}:
+                        location = streamed.headers.get("location")
+                        if not location:
+                            await streamed.aread()
+                            streamed.raise_for_status()
+                        current_url = urljoin(str(streamed.request.url), location)
+                        redirect_count += 1
+                        continue
+                    body = bytearray()
+                    async for chunk in streamed.aiter_bytes():
+                        body.extend(chunk)
+                        if len(body) > self.settings.max_response_bytes:
+                            raise RuntimeError(
+                                f"Response from {current_url} exceeds "
+                                f"max_response_bytes ({self.settings.max_response_bytes})"
+                            )
+                    # Re-materialize a Response so callers keep the
+                    # familiar .text/.json()/.content surface.
+                    response = httpx.Response(
+                        status_code=streamed.status_code,
+                        headers=streamed.headers,
+                        content=bytes(body),
+                        request=streamed.request,
+                    )
                 response.raise_for_status()
                 duration_ms = (perf_counter() - started) * 1000
                 content_length = len(response.content or b"")

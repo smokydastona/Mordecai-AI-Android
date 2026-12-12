@@ -1,5 +1,16 @@
 # Mode B: Rooted Device Automation and Recovery Integration
 
+> **Scope note (read first):** This document describes the **Galaxy S10e
+> (`beyond0lte`) reference device only**. Its recovery-tree paths,
+> partition lists, and firmware steps are **not universal**. Universal
+> Mordecai code must never hardcode S10e assumptions; use declarative
+> device capability profiles instead
+> (`src/mordecai/unlock_intel/capability_profiles.py`) and the
+> evidence-backed feasibility assessment in
+> `src/mordecai/unlock_intel/`. Root detection, bootloader state, and
+> unlock capability are independent questions — never infer one from
+> another. See `docs/modeA-vs-modeB.md` for the gating rules.
+
 This document defines Mode B automation on the Galaxy S10e reference device, covering both rooted shell-level actions and custom recovery tree integration.
 
 ## Overview

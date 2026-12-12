@@ -78,6 +78,34 @@ def test_state_store_persists_perception_and_voice_sessions(tmp_path):
     assert store.get_voice_session("voice-1").status == "speaking"
 
 
+def test_state_store_does_not_truncate_keyed_memory_records(tmp_path):
+    """Regression: memories must never be dropped by the log-size cap."""
+    store = StateStore(tmp_path / ".mordecai", 3)  # tiny cap on purpose
+    for i in range(10):
+        store.save_memory(
+            MemoryRecord(
+                memory_id=f"mem-{i}",
+                category="fact",
+                content=f"Persistent fact number {i} worth keeping.",
+                importance=3,
+            )
+        )
+
+    memories = store.read_memories()
+    assert len(memories) == 10, "keyed memory records must not be truncated"
+
+
+def test_state_store_truncates_append_logs(tmp_path):
+    """Append-only logs (conversation) should still respect the cap."""
+    store = StateStore(tmp_path / ".mordecai", 3)
+    for i in range(10):
+        store.append_conversation(ConversationEntry(role="user", content=f"msg {i}"))
+
+    conversation = store.read_conversation()
+    assert len(conversation) == 3
+    assert conversation[-1].content == "msg 9"
+
+
 def test_state_store_persists_plan_history(tmp_path):
     store = StateStore(tmp_path / ".mordecai", 10)
     record = AgentPlanRecord(plan_id="plan-1", session_id="sess-1", goal="Open notifications", executed=True, final_response="done")

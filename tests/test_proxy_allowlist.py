@@ -151,3 +151,31 @@ def test_proxy_request_json_supports_put_for_allowlisted_home_automation_hosts(t
     )
 
     assert payload["data"][0]["id"] == "light-1"
+
+
+def test_proxy_enforces_response_size_cap(tmp_path):
+    """A body larger than max_response_bytes must be rejected, not buffered."""
+    settings = Settings(
+        workspace_dir=tmp_path,
+        state_dir=tmp_path / ".mordecai",
+        max_response_bytes=1024,
+    )
+    store = StateStore(settings.state_dir, settings.max_log_entries)
+    policy = PolicyEngine(settings)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b"x" * 4096, request=request)
+
+    proxy = SafeHttpClient(
+        settings,
+        policy,
+        store,
+        client_factory=lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler), follow_redirects=False),
+    )
+
+    try:
+        asyncio.run(proxy.fetch_text("https://api.github.com/repos/smokydastona/Mordecai-AI-Android"))
+    except RuntimeError as exc:
+        assert "max_response_bytes" in str(exc)
+    else:
+        raise AssertionError("Expected oversized response to be rejected")

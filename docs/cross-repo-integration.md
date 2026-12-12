@@ -1,0 +1,100 @@
+# Cross-Repository Integration Analysis
+
+Scan of all public `smokydastona` repositories (23 repos) for components,
+patterns, and code relevant to Mordecai. Data collected via web (GitHub
+API quota exhausted during the original session).
+
+## Ranked integration candidates
+
+### 1. Kenpi (Python, MIT) — HIGH relevance
+Kenwood DMX5710S control gateway for the 70mai A810 Lite dashcam.
+
+**Relevant patterns to adopt into Mordecai:**
+- **Evidence gates** — "No endpoint/port/auth flow is considered
+  supported until observed and reproduced on target hardware."
+  Mordecai should apply the same rule to provider/voice claims.
+- **Loopback-only read-only status API** + bounded HTTP handlers —
+  matches Mordecai's localhost backend posture; Kenpi adds IPv6
+  loopback handling and cancellation-safe service coordination.
+- **Serialized, evidence-gated camera command policy with fail-safe**
+  ("failure must not send repeated or unsafe commands") — directly
+  applicable to Mordecai tool execution: idempotency + no-retry-on-
+  failure for device-control tools.
+- **Freshness-aware status displays** — Mordecai dashboard should
+  timestamp provider/device state and mark stale data.
+- **Host health reporting** (memory, storage, thermal, non-loopback
+  network state/traffic) — port into Mordecai diagnostics endpoint.
+- **Android companion** read-only diagnostic client pattern.
+
+License: MIT. Port patterns and (with attribution) code where useful.
+
+### 2. adaptive-ai-federation-logs (data, no license stated)
+Privacy-safe observability archive: `rounds/round-NNNNNN.json`,
+`uploads/YYYY-MM-DD.jsonl`, `episodes/`, `aggregates/`, `status/latest.json`.
+
+**Adopt:** append-only JSONL observability archive with daily rotation
+and a `latest.json` status snapshot for Mordecai audit/telemetry.
+Privacy rule (no UUIDs/names/IPs in logs) matches Mordecai's redaction
+needs.
+
+### 3. Adaptive-Minecraft-Mob-Ai (Java, MIT)
+Federated Double-DQN mob AI with Cloudflare Worker sync.
+
+**Adopt patterns only** (Java/ML stack not portable):
+- Graceful offline mode when federation network is unavailable —
+  Mordecai local-first rule.
+- Persisted episodic memory + bounded pools — informs Mordecai
+  memory retention design.
+- Honest status taxonomy (experimental/unverified convergence).
+
+### 4. S-NDB-UND / SÖNDBÖUND (Python, MIT)
+Game-audio generator: prompt→SFX, deterministic seeds, best-of-N + QA
+selection, local-first Ollama helper.
+
+**Adopt:** best-of-N + QA scoring pattern for Mordecai voice/model
+candidate selection; deterministic-seed reproducibility for tests.
+
+### 5. gardening (Python, research pipeline)
+Source-led research with `SOURCE_SHA256SUMS.txt`, claims verification,
+research-evidence relay, audit reports.
+
+**Adopt:** research provenance discipline — content hashes, source
+audits, claims registers — into Mordecai's web-research subsystem
+(`docs/` Phase 4). The pattern (verify → hash → register → cite) is
+exactly what Mordecai's research pipeline needs.
+
+### 6. minecraft_telemetery (Java)
+Bass-shaker telemetry with bounded loopback WebSocket output.
+
+**Adopt pattern:** bounded local telemetry channel for Mordecai
+Android-shell ↔ backend event streaming (already partially present
+via EventBus; keep it loopback-bounded).
+
+### 7. PLU-Code-Book (Python, in workspace)
+Till-binder generation with image manifests, SHA256 sidecars, approval
+gates, supersession records.
+
+**Adopt:** asset-manifest + hash + approval-gate pattern already
+mirrored in Mordecai `local_models.py` (`ManagedModelAsset.sha256`,
+`requires_operator_approval`). Keep in sync.
+
+## Low / no relevance (documented, not ported)
+- `convert-stl` (GPLv2 fork) — file conversion; skip.
+- `joycon-to-keyboard` — input mapping toy; skip for core, maybe
+  accessibility-input inspiration later.
+- `Solar-LORA-Greenhouse-Automation` (C++) — LoRa telemetry patterns
+  potentially relevant to future remote-sensor device intel; defer.
+- Minecraft mod repos (`KR-MBLEG-RD`, `Runa-Waystones*`,
+  `dead-structures`, `Hydraulic-Phlodgate*`, `PlayerSync-Plus`) —
+  domain-specific; no direct Mordecai code reuse.
+- `cm6206-dual_input_bass-shaker`, `dual-cm6206-driver` — audio
+  hardware drivers; not relevant to an Android assistant core.
+- `temp-contest` — unclear/ephemeral; skip.
+
+## Action items folded into roadmap
+1. Adopt Kenpi evidence-gate language in Mordecai provider/voice docs.
+2. Add host-health (memory/storage/thermal/network) to diagnostics.
+3. Add JSONL observability archive export alongside StateStore.
+4. Apply gardening-style provenance (hash + register + cite) to the
+   research pipeline when implemented.
+5. Keep PLU-Code-Book manifest pattern aligned with local_models.

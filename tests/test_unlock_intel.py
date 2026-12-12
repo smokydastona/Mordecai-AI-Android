@@ -1,0 +1,115 @@
+"""Tests for the Unlock Intelligence subsystem.
+
+These tests verify honest feasibility reporting: missing evidence
+must say 'unknown', contradictions must be flagged, and no code
+path may claim an unlock route without evidence.
+"""
+
+from mordecai.unlock_intel.capability_profiles import (
+    GALAXY_S10E_PROFILE,
+    profile_for_codename,
+)
+from mordecai.unlock_intel.models import (
+    Confidence,
+    DeviceField,
+    DeviceProfile,
+    EvidenceClassification,
+    FeasibilityClassification,
+    ResearchRecord,
+)
+from mordecai.unlock_intel.research import UnlockResearcher, assess_device
+
+
+def _known(value: str, source: str = "getprop:test") -> DeviceField:
+    return DeviceField(value=value, source=source, confidence=Confidence.VERIFIED)
+
+
+def test_empty_profile_assesses_as_no_verified_route() -> None:
+    report = assess_device(DeviceProfile())
+    assert report.classification is FeasibilityClassification.NO_VERIFIED_UNLOCK_ROUTE
+    assert "not proof" in report.summary.lower() or "investigation" in report.summary.lower()
+
+
+def test_unknown_fields_stay_unknown_not_guessed() -> None:
+    profile = DeviceProfile()
+    assert profile.model.value is None
+    assert profile.bootloader_state.confidence is Confidence.UNKNOWN
+    assert profile.summary()["model"] is None
+
+
+def test_root_does_not_prove_bootloader_state() -> None:
+    profile = DeviceProfile(
+        model=_known("SM-G970F"),
+        device_codename=_known("beyond0lte"),
+        root_status=_known("su_binary_present"),
+        bootloader_state=_known("locked"),
+    )
+    report = assess_device(profile)
+    assert any("root does not prove" in c.lower() for c in report.contradictions)
+
+
+def test_oem_setting_does_not_prove_unlockability() -> None:
+    profile = DeviceProfile(
+        model=_known("Pixel 8"),
+        device_codename=_known("shiba"),
+        oem_unlock_setting=_known("1"),
+        bootloader_state=_known("locked"),
+    )
+    report = assess_device(profile)
+    assert any("does not prove" in c.lower() for c in report.contradictions)
+
+
+def test_s10e_profile_official_support_requires_evidence() -> None:
+    profile = DeviceProfile(
+        model=_known("SM-G970F"),
+        device_codename=_known("beyond0lte"),
+    )
+    # Profile alone (no evidence) -> investigation required, not auto-supported.
+    report = assess_device(profile)
+    assert report.classification is FeasibilityClassification.DEVICE_SPECIFIC_INVESTIGATION_REQUIRED
+
+    evidence = [
+        ResearchRecord(
+            manufacturer="Samsung",
+            exact_model="SM-G970F",
+            product_codename="beyond0lte",
+            source_url="https://example.com/oem-policy",
+            evidence_excerpt="Samsung documents Exynos bootloader unlock via OEM setting.",
+            evidence_classification=EvidenceClassification.OFFICIAL_OEM_POLICY,
+            confidence=Confidence.VERIFIED,
+            independent_corroboration=True,
+        )
+    ]
+    report2 = assess_device(profile, evidence)
+    assert report2.classification is FeasibilityClassification.OFFICIAL_UNLOCK_SUPPORTED
+
+
+def test_mismatched_evidence_model_is_contradiction() -> None:
+    profile = DeviceProfile(
+        model=_known("SM-G970F"),
+        device_codename=_known("beyond0lte"),
+    )
+    evidence = [
+        ResearchRecord(
+            manufacturer="Samsung",
+            exact_model="SM-G991B",
+            product_codename="beyond0lte",
+            source_url="https://example.com/other-model",
+            evidence_excerpt="Unlock requires xyz.",
+            confidence=Confidence.REPORTED,
+        )
+    ]
+    report = assess_device(profile, evidence)
+    assert any("does not match device model" in c for c in report.contradictions)
+
+
+def test_capability_profile_lookup() -> None:
+    assert profile_for_codename("beyond0lte") is GALAXY_S10E_PROFILE
+    assert profile_for_codename("BEYOND0LTE") is GALAXY_S10E_PROFILE
+    assert profile_for_codename("nonexistent") is None
+    assert profile_for_codename(None) is None
+
+
+def test_report_disclaimer_present() -> None:
+    report = UnlockResearcher().assess(DeviceProfile())
+    assert "Research only" in report.disclaimer

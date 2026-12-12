@@ -68,12 +68,28 @@ class StateStore:
         except FileNotFoundError as exc:
             raise StateStoreError(f"State file '{path.name}' is missing.") from exc
 
-    def _save(self, path: Path, value: list[dict[str, Any]]) -> None:
+    def _save(self, path: Path, value: list[dict[str, Any]], *, truncate: bool = False) -> None:
+        """Persist `value` atomically (temp file + rename + fsync).
+
+        `truncate=True` caps the list at `max_log_entries` and is only
+        appropriate for append-only logs (conversation, events, proxy
+        log...). Keyed records (memory, goals, routines, candidates)
+        must NEVER be truncated: silently dropping user-approved
+        persistent memory would be data loss.
+        """
         try:
-            truncated = value[-self.max_log_entries :]
-            content = json.dumps(truncated, indent=2)
+            payload = value[-self.max_log_entries :] if truncate else value
+            content = json.dumps(payload, indent=2)
             temp_path = path.with_suffix(".tmp")
-            temp_path.write_text(content, encoding="utf-8")
+            with temp_path.open("w", encoding="utf-8") as handle:
+                handle.write(content)
+                handle.flush()
+                try:
+                    import os
+
+                    os.fsync(handle.fileno())
+                except OSError:
+                    pass  # fsync unsupported on this filesystem; rename still atomic
             temp_path.replace(path)
         except Exception as exc:
             raise StateStoreError(f"Failed to save state file '{path.name}': {exc}") from exc
@@ -82,7 +98,7 @@ class StateStore:
         with self._lock:
             payload = self._load(self._conversation_path)
             payload.append(entry.model_dump(mode="json"))
-            self._save(self._conversation_path, payload)
+            self._save(self._conversation_path, payload, truncate=True)
 
     def read_conversation(self) -> list[ConversationEntry]:
         with self._lock:
@@ -197,7 +213,7 @@ class StateStore:
         with self._lock:
             payload = self._load(self._proxy_log_path)
             payload.append(entry.model_dump(mode="json"))
-            self._save(self._proxy_log_path, payload)
+            self._save(self._proxy_log_path, payload, truncate=True)
 
     def read_proxy_records(self) -> list[ProxyRequestRecord]:
         with self._lock:
@@ -229,7 +245,7 @@ class StateStore:
         with self._lock:
             payload = self._load(self._policy_audits_path)
             payload.append(record.model_dump(mode="json"))
-            self._save(self._policy_audits_path, payload)
+            self._save(self._policy_audits_path, payload, truncate=True)
 
     def read_policy_audits(self) -> list[PolicyAuditRecord]:
         with self._lock:
@@ -250,14 +266,25 @@ class StateStore:
         with self._lock:
             payload = self._load(self._request_latency_path)
             payload.append(record.model_dump(mode="json"))
-            self._save(self._request_latency_path, payload)
+            self._save(self._request_latency_path, payload, truncate=True)
 
     def read_request_latencies(self) -> list[RequestLatencyRecord]:
         with self._lock:
             return [RequestLatencyRecord.model_validate(item) for item in self._load(self._request_latency_path)]
 
-    def summarize_request_latencies(self, path: str | None = None) -> RequestLatencySummary:
-        records = self.read_request_latencies()
+    def summarize_request_latencies(
+        self,
+        path: str | None = None,
+        *,
+        records: list[RequestLatencyRecord] | None = None,
+    ) -> RequestLatencySummary:
+        """Summarize latencies, optionally from pre-read records.
+
+        Passing `records` avoids re-reading the latency file (the
+        /api/runtime/latency handler previously re-read it per path).
+        """
+        if records is None:
+            records = self.read_request_latencies()
         if path is not None:
             records = [record for record in records if record.path == path]
         if not records:
@@ -277,7 +304,7 @@ class StateStore:
         with self._lock:
             payload = self._load(self._timelines_path)
             payload.append(record.model_dump(mode="json"))
-            self._save(self._timelines_path, payload)
+            self._save(self._timelines_path, payload, truncate=True)
 
     def read_timelines(self) -> list[ToolExecutionTimelineRecord]:
         with self._lock:
@@ -304,7 +331,7 @@ class StateStore:
         with self._lock:
             payload = self._load(self._android_diagnostics_path)
             payload.append(record.model_dump(mode="json"))
-            self._save(self._android_diagnostics_path, payload)
+            self._save(self._android_diagnostics_path, payload, truncate=True)
 
     def read_android_diagnostics(self) -> list[AndroidDiagnosticRecord]:
         with self._lock:
@@ -342,7 +369,7 @@ class StateStore:
         with self._lock:
             payload = self._load(self._events_path)
             payload.append(event.model_dump(mode="json"))
-            self._save(self._events_path, payload)
+            self._save(self._events_path, payload, truncate=True)
 
     def read_events(self) -> list[RuntimeEvent]:
         with self._lock:
@@ -383,7 +410,7 @@ class StateStore:
         with self._lock:
             payload = self._load(self._tool_executions_path)
             payload.append(record.model_dump(mode="json"))
-            self._save(self._tool_executions_path, payload)
+            self._save(self._tool_executions_path, payload, truncate=True)
 
     def read_tool_executions(self) -> list[ToolExecutionRecord]:
         with self._lock:

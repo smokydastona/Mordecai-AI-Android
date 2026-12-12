@@ -1,3 +1,4 @@
+import asyncio
 from collections import defaultdict
 from time import perf_counter
 from uuid import uuid4
@@ -53,7 +54,9 @@ def create_app() -> FastAPI:
             status_code = response.status_code
         except Exception:
             duration_ms = (perf_counter() - started) * 1000
-            components.store.append_request_latency(
+            # File I/O must not block the event loop on every request.
+            await asyncio.to_thread(
+                components.store.append_request_latency,
                 RequestLatencyRecord(
                     request_id=request_id,
                     method=request.method,
@@ -61,11 +64,12 @@ def create_app() -> FastAPI:
                     status_code=status_code,
                     duration_ms=duration_ms,
                     metadata={"query_params": len(request.query_params)},
-                )
+                ),
             )
             raise
         duration_ms = (perf_counter() - started) * 1000
-        components.store.append_request_latency(
+        await asyncio.to_thread(
+            components.store.append_request_latency,
             RequestLatencyRecord(
                 request_id=request_id,
                 method=request.method,
@@ -73,7 +77,7 @@ def create_app() -> FastAPI:
                 status_code=status_code,
                 duration_ms=duration_ms,
                 metadata={"query_params": len(request.query_params)},
-            )
+            ),
         )
         response.headers["X-Mordecai-Request-ID"] = request_id
         return response
@@ -236,22 +240,23 @@ def create_app() -> FastAPI:
         path: str | None = Query(default=None),
         limit: int = Query(default=50, ge=1, le=500),
     ) -> dict[str, object]:
-        records = components.store.read_request_latencies()
+        # Single read: bucket and summarize in memory instead of
+        # re-reading the latency file per path (previously O(N) reads).
+        all_records = components.store.read_request_latencies()
+        selected = all_records
         if path is not None:
-            records = [record for record in records if record.path == path]
-        records = records[-limit:]
+            selected = [record for record in all_records if record.path == path]
         path_buckets: dict[str, list[float]] = defaultdict(list)
-        for record in components.store.read_request_latencies():
+        for record in all_records:
             path_buckets[record.path].append(record.duration_ms)
         path_summaries = []
         for record_path, durations in sorted(path_buckets.items()):
-            durations.sort()
-            summary = components.store.summarize_request_latencies(record_path)
+            summary = components.store.summarize_request_latencies(record_path, records=all_records)
             path_summaries.append({"path": record_path, **summary.model_dump(mode="json")})
         return {
-            "summary": components.store.summarize_request_latencies(path).model_dump(mode="json"),
+            "summary": components.store.summarize_request_latencies(path, records=selected).model_dump(mode="json"),
             "paths": path_summaries,
-            "records": [record.model_dump(mode="json") for record in records],
+            "records": [record.model_dump(mode="json") for record in selected[-limit:]],
         }
 
     @app.get("/api/runtime/timelines")

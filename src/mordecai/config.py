@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     max_memory_mb: int = 768
     max_log_entries: int = 500
     proxy_timeout_seconds: float = 20.0
+    max_response_bytes: int = 10_000_000
     service_host: str = "127.0.0.1"
     service_port: int = 8000
     mode: str = "mode-a"
