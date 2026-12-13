@@ -80,6 +80,13 @@ PYTHONPATH=src:. python3 scripts/audit_resources.py --remote   # upstream drift 
   `package-data` key in `pyproject.toml` made `pip install -e .` fail in
   setuptools validation before tests ran. Fixed to a quoted TOML key with a
   shape regression test (`test_pyproject_package_data_is_valid_setuptools_shape`).
+- Node.js 24 audit (2026-12-13): every pinned GitHub Action major verified
+  against its upstream `action.yml` to declare `runs.using: node24`
+  (checkout@v5, setup-python@v6, setup-java@v5, setup-android@v4,
+  upload-artifact@v7, codeql-action@v4 init/autobuild/analyze,
+  download-artifact@v8). `download-artifact@v5`/`@v6` declared Node 20 and
+  was the only laggard — upgraded to `@v8`. `.nvmrc` pins 24;
+  `tests/test_node24_workflows.py` enforces the floor offline.
 - Windows CI regression (caught post-push): unconditional `import resource`
   in `sandbox.py` broke collection on Windows. Import is guarded, rlimits
   wire only where `preexec_fn` is supported, allowlist matching strips

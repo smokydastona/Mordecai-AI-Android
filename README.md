@@ -403,7 +403,7 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 - Android SDK provisioning in CI now uses `android-actions/setup-android@v4` package installation directly, which avoids the fragile manual `sdkmanager --licenses` pipe.
 - Linux CI jobs now also force `chmod +x ./gradlew`, and the repository tracks `gradlew` as executable so wrapper-based Android builds survive Windows-authored commits.
 - The Android shell module now declares the AndroidX lifecycle service dependency required by the foreground supervision service.
-- Workflow dependencies now track current major versions for artifact uploads and CodeQL so Node 24 migration warnings do not accumulate in CI.
+- Workflow dependencies now track current major versions for artifact uploads and CodeQL so Node 24 migration warnings do not accumulate in CI. Every pinned action major is verified to declare a Node 24+ runtime upstream (including `actions/download-artifact@v8`, upgraded from the Node 20 `@v5`), `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` is set in all workflows, `.nvmrc` pins Node 24 locally, and `tests/test_node24_workflows.py` guards the floor. Mordecai ships no JS application code, so this is the complete Node surface.
 - GitHub Actions now runs a documentation sync gate before test execution.
 - Every CI run uploads debug artifacts including pytest output, JUnit XML, Python version, and `pip freeze`.
 - Manual deep triage is available through `.github/workflows/debug-smoke.yml`, which now also captures Android build output and uploads the debug APK when available.

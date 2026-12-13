@@ -110,6 +110,7 @@ Non-negotiables:
 - Prefer first-party or current major-version GitHub Actions when they remove fragile shell glue, especially around Android SDK setup and license handling.
 - For cross-platform wrapper scripts, preserve executable bits in git and add defensive CI bootstrap steps when Windows-authored commits can strip them.
 - Keep workflow actions on supported major versions before deprecation windows force upgrades under incident conditions.
+- Node.js floor is 24 everywhere: every pinned GitHub Action major must natively declare a Node 24+ runtime in its upstream `action.yml` (verified 2026-12-13 for checkout/setup-python/setup-java/setup-android/upload-artifact/download-artifact/codeql-action — `download-artifact` was upgraded v5→v8 for this), keep `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` as a belt-and-braces env, and keep `.nvmrc` pinning Node 24 for any local JS tooling. `tests/test_node24_workflows.py` enforces the floor; a new action requires an upstream runtime audit before it is added.
 
 ## Common commands
 
