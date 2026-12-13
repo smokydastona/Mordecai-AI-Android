@@ -80,3 +80,52 @@ def test_real_repo_indexes(tmp_path):
     assert summary["files"] > 100
     assert summary["symbols"] > 500
     assert "tests/test_policy.py" in idx.tests_for("src/mordecai/policy.py")
+
+
+def test_multi_language_extraction():
+    go = extract_file("main.go", 'package main\nimport "fmt"\nfunc Run() { fmt.Println() }\ntype S struct{}\n')
+    assert "fmt" in go.imports
+    assert any(s.name == "Run" for s in go.symbols)
+
+    rs = extract_file("lib.rs", "use std::collections::HashMap;\npub fn parse() {}\n")
+    assert "std::collections::HashMap" in rs.imports
+    assert any(s.name == "parse" for s in rs.symbols)
+
+    ts = extract_file("app.ts", "import { x } from './mod';\nexport const handler = () => 1;\n")
+    assert "./mod" in ts.imports
+    assert any(s.name == "handler" for s in ts.symbols)
+
+    java = extract_file("Svc.java", "class Svc {\n  public int compute(int n) { return n; }\n}\n")
+    assert any(s.name == "compute" and s.kind == "method" for s in java.symbols)
+
+    c = extract_file("util.c", "static int helper(int n) { return n; }\nint main(void) { return helper(1); }\n")
+    assert any(s.name == "helper" for s in c.symbols)
+    assert any(s.name == "main" for s in c.symbols)
+
+    cpp = extract_file("w.cpp", "namespace demo {\nclass Widget {\n public:\n  void draw() {}\n};\n}\n")
+    assert any(s.name == "Widget" for s in cpp.symbols)
+    assert any(s.name == "draw" for s in cpp.symbols)
+
+    sql = extract_file("schema.sql", "CREATE TABLE users (id INT);\nSELECT * FROM orders;\n")
+    assert any(s.name == "users" for s in sql.symbols)
+    assert "orders" in sql.imports
+
+
+def test_corrupt_cache_records_are_skipped_not_fatal(tmp_path):
+    root = _fixture(tmp_path)
+    cache = tmp_path / "cache.json"
+    cache.write_text('{"root": "x", "files": {"a.py": {"bogus": 1}, '
+                     '"b.py": {"sha256": "s", "symbols": [{"name": 1}]}, "c.py": 42}}',
+                     encoding="utf-8")
+    idx, stats = build_index(root, cache_path=cache)  # must not raise
+    assert "pkg/core.py" in idx.files  # healthy files still index
+
+
+def test_impact_detailed_includes_tests(tmp_path):
+    root = _fixture(tmp_path)
+    idx, _ = build_index(root)
+    detailed = idx.change_impact_detailed(["pkg/core.py"])
+    assert detailed["pkg/core.py"]["tests"] == ["tests/test_core.py"]
+    assert detailed["pkg/core.py"]["dependents_confidence"] == "heuristic"
+    # Backwards-compatible list API unchanged.
+    assert isinstance(idx.change_impact(["pkg/util.py"])["pkg/util.py"], list)

@@ -2,8 +2,9 @@
 import pytest
 
 from mordecai.engineering.routing import (
-    ModelRouter, RoutingRequirements, device_can_run_model, hosted_profile,
-    ollama_profile, openai_compatible_profile, parse_models_payload,
+    ModelRouter, ProviderExecutionError, RoutingRequirements, chat_completion,
+    device_can_run_model, hosted_profile, ollama_profile,
+    openai_compatible_profile, parse_models_payload, probe_provider,
     rule_based_profile,
 )
 from mordecai.engineering.workflow import (
@@ -106,3 +107,151 @@ def test_full_repair_cycle_reaches_commit_gate():
 def test_commit_gate_blocks_incomplete():
     task = _task()
     assert task.commit_gate()["allowed"] is False
+
+
+def test_task_persistence_roundtrip_survives_restart(tmp_path):
+    task = _task()
+    task.attach_evidence("repair-reproduce", Evidence("reproduction", "crash reproduced"), role="debugger")
+    task.complete("repair-reproduce", role="debugger")
+    task.verify("repair-reproduce", verifier_role="verifier", evidence_summary="re-ran repro")
+    path = tmp_path / "task.json"
+    task.save(path)
+
+    loaded = CodingTask.load(path)
+    assert loaded.task_id == task.task_id
+    by_id = {s.step_id: s for s in loaded.steps}
+    # Completed/verified work is checkpointed: a resumed run must not redo it.
+    assert by_id["repair-reproduce"].status == "verified"
+    assert by_id["repair-reproduce"].evidence[0].kind == "reproduction"
+    assert loaded.next_pending().step_id == "repair-root_cause"
+
+
+def test_cancel_blocks_mutation_and_bounds_retries():
+    task = _task()
+    task.block("repair-fix", role="developer", reason="tests failing")
+    task.cancel(role="operator", reason="superseded by newer task")
+    with pytest.raises(WorkflowError):
+        task.complete("repair-fix", role="developer")
+    assert task.resume() == 0  # nothing was in_progress
+    for _ in range(3):
+        task.retry("repair-fix", role="operator")
+        task.block("repair-fix", role="developer", reason="still failing")
+    with pytest.raises(WorkflowError, match="attempt budget"):
+        task.retry("repair-fix", role="operator")
+
+
+def test_corrupt_checkpoint_is_a_clear_error(tmp_path):
+    path = tmp_path / "task.json"
+    path.write_text("{not json", encoding="utf-8")
+    with pytest.raises(WorkflowError, match="corrupt"):
+        CodingTask.load(path)
+
+
+# -- live provider execution -------------------------------------------------
+def _json_transport(status, payload):
+    import json as _json
+    def send(method, url, headers, body, timeout_s):
+        return status, _json.dumps(payload).encode()
+    return send
+
+
+def test_probe_and_chat_via_fake_transport():
+    profile = openai_compatible_profile(base_url="http://127.0.0.1:9/v1", model="m1")
+    health = probe_provider(profile, transport=_json_transport(200, {"data": [{"id": "m1"}]}))
+    assert health.status == "healthy" and "models=1" in health.detail
+
+    content = chat_completion(
+        profile, [{"role": "user", "content": "hi"}],
+        transport=_json_transport(200, {"choices": [{"message": {"content": "hello"}}]}))
+    assert content == "hello"
+
+    denied = probe_provider(profile, transport=_json_transport(401, {}))
+    assert denied.status == "unhealthy" and "auth" in denied.detail
+
+
+def test_chat_retries_transient_but_not_4xx_and_never_paid_silently():
+    profile = ollama_profile(base_url="http://127.0.0.1:9", model="m")
+    calls = {"n": 0}
+
+    def flaky(method, url, headers, body, timeout_s):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            return 500, b"{}"
+        import json as _json
+        return 200, _json.dumps({"message": {"content": "ok"}}).encode()
+
+    assert chat_completion(profile, [], transport=flaky, sleep=lambda s: None) == "ok"
+    assert calls["n"] == 3
+
+    with pytest.raises(ProviderExecutionError) as exc:
+        chat_completion(profile, [], transport=_json_transport(404, {}), sleep=lambda s: None)
+    assert exc.value.classification.startswith("endpoint-not-found")
+
+    paid = hosted_profile("paid", "m")
+    with pytest.raises(ProviderExecutionError) as exc2:
+        chat_completion(paid, [], transport=_json_transport(200, {}))
+    assert exc2.value.classification == "paid-not-allowed"
+
+
+def test_execute_with_fallback_skips_broken_and_reports():
+    bad = openai_compatible_profile(name="bad", base_url="http://127.0.0.1:9/v1", model="m")
+    good = openai_compatible_profile(name="good", base_url="http://127.0.0.1:9/v1", model="m")
+
+    def send(method, url, headers, body, timeout_s):
+        import json as _json
+        if "bad" in url or method == "GET":
+            return 500, b"{}"
+        return 200, _json.dumps({"choices": [{"message": {"content": "from-good"}}]}).encode()
+
+    # Inject distinct base URLs per profile via transport URL inspection.
+    def routed(method, url, headers, body, timeout_s):
+        if ":bad" in url or "badhost" in url:
+            return 500, b"{}"
+        return send(method, url, headers, body, timeout_s)
+
+    bad = openai_compatible_profile(name="bad", base_url="http://badhost:9/v1", model="m")
+    good = openai_compatible_profile(name="good", base_url="http://127.0.0.1:9/v1", model="m")
+    router = ModelRouter([bad, good])
+    name, content, failures = router.execute_with_fallback(
+        RoutingRequirements(), messages=[{"role": "user", "content": "x"}],
+        transport=routed, max_retries=0)
+    assert name == "good" and content == "from-good"
+    assert failures and failures[0]["provider"] == "bad"
+
+
+def test_live_localhost_http_roundtrip():
+    """Real socket round-trip against a stub OpenAI-compatible server."""
+    import json as _json
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):  # silence test server
+            pass
+
+        def _reply(self, payload):
+            body = _json.dumps(payload).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            self._reply({"data": [{"id": "stub-model"}]})
+
+        def do_POST(self):
+            self._reply({"choices": [{"message": {"content": "live-hello"}}]})
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base = f"http://127.0.0.1:{server.server_address[1]}/v1"
+        profile = openai_compatible_profile(base_url=base, model="stub-model")
+        health = probe_provider(profile, timeout_s=5.0)
+        assert health.status == "healthy"
+        content = chat_completion(profile, [{"role": "user", "content": "hi"}], timeout_s=5.0)
+        assert content == "live-hello"
+    finally:
+        server.shutdown()

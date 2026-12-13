@@ -136,7 +136,7 @@ dependencies, no vendored upstream code). Detail + limitations:
 
 | Phase | Deliverable | Status |
 |---|---|---|
-| 1 | 207-resource catalogue (`resources.json`) + vetting validator + `scripts/audit_resources.py` (offline / `--remote`) | DONE — catalogue validates clean |
+| 1 | 208-resource catalogue (`resources.json`; authoritative count, reconciled 2026-12-13 — older "207" predated the Qwen3-TTS entry) + vetting validator + `scripts/audit_resources.py` (offline / `--remote`) | DONE — catalogue validates clean |
 | 2 | `repo_intel.py`: incremental index, Python `ast` + heuristic multi-lang symbols, deps/call graph, test mapping, impact, context selection | DONE — 38-test battery incl. real-repo smoke |
 | 3 | `workflow.py`: specialist roles, evidence store, 8-stage repair machine, separation-of-duties verify, commit gate | DONE |
 | 4 | `routing.py`: local/ollama/llama.cpp/OpenAI-compat/hosted profiles, health, never-silent-paid routing, device-fit estimator | DONE (adapter-level; on-device tok/s benchmark still future work) |

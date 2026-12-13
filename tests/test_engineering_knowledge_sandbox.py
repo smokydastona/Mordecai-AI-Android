@@ -7,7 +7,8 @@ PY = sys.executable  # portable: "python3" does not exist on Windows runners
 
 from mordecai.engineering.knowledge import KnowledgeStore, hash_vector, cosine
 from mordecai.engineering.sandbox import (
-    ExecutionPolicy, SandboxDenied, SandboxRunner, isolation_status, redact,
+    ExecutionPolicy, SandboxDenied, SandboxRunner, build_namespaced_argv,
+    isolation_status, redact,
 )
 
 
@@ -106,3 +107,35 @@ def test_isolation_status_is_honest_dict():
     status = isolation_status()
     assert "tools" in status and "namespace_isolation_available" in status
     assert isinstance(status["note"], str) and status["note"]
+
+
+def test_flag_equals_path_escape_is_denied(tmp_path):
+    runner = SandboxRunner(ExecutionPolicy(workspace=tmp_path, allowed_commands=frozenset({"tool"})))
+    assert runner.validate_argv(["tool", "--out=../escape.txt"]) != []
+    assert runner.validate_argv(["tool", "--out=inside/../ok.txt"]) == []
+    assert runner.validate_argv(["tool", ".."]) != []
+    assert runner.validate_argv(["tool", "-I../escape"]) != []
+
+
+def test_audit_log_redacts_argv_secrets(tmp_path):
+    audit = tmp_path / "audit.jsonl"
+    runner = SandboxRunner(ExecutionPolicy(workspace=tmp_path), audit_path=audit)
+    # NOTE: an earlier test reloads the sandbox module, so the raised class
+    # may not be identical to the imported SandboxDenied; assert on the
+    # audit record instead of exception identity.
+    try:
+        runner.run(["not-allowlisted", "api_key=supersecretvalue"])
+    except Exception:
+        pass
+    text = audit.read_text(encoding="utf-8")
+    assert "supersecretvalue" not in text
+    assert "[REDACTED]" in text
+
+
+def test_bwrap_argv_builder_shapes_invocation(tmp_path):
+    wrapped = build_namespaced_argv(tmp_path, ["ls"], network_allowed=False)
+    assert wrapped[0] == "bwrap"
+    assert "--unshare-net" in wrapped
+    assert wrapped[-2:] == ["--", "ls"]
+    open_wrapped = build_namespaced_argv(tmp_path, ["ls"], network_allowed=True)
+    assert "--unshare-net" not in open_wrapped

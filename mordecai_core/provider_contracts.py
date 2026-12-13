@@ -38,6 +38,15 @@ class ProviderRequirements:
     prefer_local: bool = False
 
 
+class ProviderError(RuntimeError):
+    """Classified provider failure the router can fall back on."""
+
+    def __init__(self, classification: str, detail: str = "") -> None:
+        super().__init__(f"{classification}: {detail}")
+        self.classification = classification
+        self.detail = detail
+
+
 class AIProvider(Protocol):
     name: str
     capabilities: ProviderCapabilities
@@ -48,10 +57,13 @@ class AIProvider(Protocol):
 
 class OpenAICompatibleProvider:
     name = "openai-compatible"
+    # Honest capabilities: Mordecai's chat path sends no tools and does not
+    # stream, so both are False until a real tool/streaming loop exists.
+    # (An endpoint supporting a feature is not the same as Mordecai using it.)
     capabilities = ProviderCapabilities(
-        streaming=True,
+        streaming=False,
         vision=False,
-        tool_calling=True,
+        tool_calling=False,
         max_context=128000,
         local=False,
     )
@@ -74,7 +86,15 @@ class OpenAICompatibleProvider:
             payload,
             headers={"Authorization": f"Bearer {self.settings.openai_api_key}"},
         )
-        return ProviderResult(provider=self.name, content=response["choices"][0]["message"]["content"])
+        try:
+            content = response["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ProviderError(
+                "malformed-response",
+                f"unexpected payload shape from {self.settings.openai_base_url!r}: {type(exc).__name__}") from exc
+        if not isinstance(content, str) or not content:
+            raise ProviderError("malformed-response", "response contained no message content")
+        return ProviderResult(provider=self.name, content=content)
 
 
 class RuleBasedProvider:

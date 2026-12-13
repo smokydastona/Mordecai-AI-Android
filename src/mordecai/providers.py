@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -48,7 +49,22 @@ class ProviderRouter:
             self._record_decision(provider.name, "fallback", requirements)
         else:
             self._record_decision(provider.name, "selected", requirements)
-        result = await provider.chat(request)
+        try:
+            result = await provider.chat(request)
+        except asyncio.CancelledError:
+            raise  # caller cancellation is not a provider failure
+        except Exception as exc:
+            if provider.name == "rule-based":
+                raise  # nothing left to fall back to; surface the failure
+            # A configured remote provider failed (network, HTTP, malformed
+            # payload): degrade to the local rule-based provider and record
+            # the classification instead of failing the user's chat turn.
+            classification = getattr(exc, "classification", type(exc).__name__)
+            self._record_decision(provider.name, "failed_fallback", requirements,
+                                  error=f"{classification}: {exc}")
+            fallback = self.catalog.get("rule-based")
+            self._record_decision(fallback.name, "fallback", requirements)
+            result = await fallback.chat(request)
         return ProviderReply(provider=result.provider, content=result.content)
 
     def attach_event_bus(self, event_bus: EventBus) -> None:
@@ -138,10 +154,12 @@ class ProviderRouter:
             print(f"Warning: OpenAI config incomplete (missing: {', '.join(missing)}). Using rule-based provider instead.", file=sys.stderr)
         return "rule-based"
 
-    def _record_decision(self, provider_name: str, outcome: str, requirements: ProviderRequirements) -> None:
+    def _record_decision(self, provider_name: str, outcome: str, requirements: ProviderRequirements,
+                         *, error: str | None = None) -> None:
         decision = {
             "provider": provider_name,
             "outcome": outcome,
+            "error": error,
             "requirements": {
                 "requires_streaming": requirements.requires_streaming,
                 "requires_vision": requirements.requires_vision,

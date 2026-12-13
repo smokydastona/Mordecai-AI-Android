@@ -32,10 +32,21 @@ SKIP_SUFFIXES = {".pyc", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".apk", ".jar"
 
 LANGUAGE_BY_SUFFIX = {
     ".py": "python", ".kt": "kotlin", ".kts": "kotlin", ".java": "java",
-    ".ts": "typescript", ".tsx": "tsx", ".js": "javascript", ".jsx": "javascript",
-    ".go": "go", ".rs": "rust", ".rb": "ruby", ".sh": "shell",
+    ".ts": "typescript", ".tsx": "tsx", ".mts": "typescript", ".cts": "typescript",
+    ".js": "javascript", ".jsx": "javascript", ".mjs": "javascript", ".cjs": "javascript",
+    ".go": "go", ".rs": "rust", ".rb": "ruby", ".sh": "shell", ".bash": "shell",
+    ".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp", ".cxx": "cpp", ".c++": "cpp",
+    ".hpp": "cpp", ".hh": "cpp", ".cs": "csharp", ".swift": "swift",
+    ".sql": "sql", ".css": "css", ".html": "html", ".htm": "html",
     ".toml": "toml", ".yaml": "yaml", ".yml": "yaml", ".json": "json",
     ".md": "markdown", ".xml": "xml", ".gradle": "gradle",
+}
+
+# Languages with a definition/import heuristic extractor (see extract_file).
+# Anything not listed here still indexes (hash/size/language) with no symbols.
+EXTRACTOR_LANGUAGES = {
+    "python", "kotlin", "java", "typescript", "tsx", "javascript", "go",
+    "rust", "ruby", "shell", "c", "cpp", "csharp", "swift", "sql",
 }
 
 
@@ -83,6 +94,7 @@ class RepoIndex:
     def save(self, cache_path: Path) -> None:
         payload = {
             "root": self.root,
+            "tools": self.tools,
             "files": {p: {**asdict(rec), "symbols": [asdict(s) for s in rec.symbols]}
                       for p, rec in self.files.items()},
         }
@@ -99,12 +111,35 @@ class RepoIndex:
             payload = json.loads(cache_path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             return None
-        idx = cls(root=payload.get("root", ""))
+        if not isinstance(payload, dict):
+            return None
+        idx = cls(root=str(payload.get("root") or ""),
+                  tools=dict(payload.get("tools") or {}))
         for path, rec in (payload.get("files") or {}).items():
-            rec = dict(rec)
-            rec.pop("path", None)  # already the mapping key; FileRecord(path=...) below
-            rec["symbols"] = [Symbol(**s) for s in rec.pop("symbols", [])]
-            idx.files[path] = FileRecord(path=path, **rec)
+            # A truncated/partially-written cache (power loss mid-save on an
+            # older phone) must degrade to a re-index, never crash the caller.
+            try:
+                if not isinstance(rec, dict):
+                    continue
+                rec = dict(rec)
+                rec.pop("path", None)  # already the mapping key; FileRecord(path=...) below
+                symbols = []
+                for s in rec.pop("symbols", []) or []:
+                    if isinstance(s, dict) and "name" in s and "kind" in s and "line" in s:
+                        symbols.append(Symbol(name=str(s["name"]), kind=str(s["kind"]),
+                                              file=str(s.get("file") or path),
+                                              line=int(s["line"]),
+                                              signature=str(s.get("signature") or "")))
+                rec["symbols"] = symbols
+                rec.setdefault("sha256", "")
+                rec.setdefault("size", 0)
+                rec.setdefault("language", detect_language(Path(path)))
+                rec.setdefault("imports", [])
+                rec.setdefault("calls", {})
+                rec.setdefault("module", "")
+                idx.files[path] = FileRecord(path=path, **rec)
+            except (TypeError, ValueError):
+                continue  # skip the corrupt record; build_index will re-parse it
         return idx
 
     # -- derived views -------------------------------------------------
@@ -151,8 +186,26 @@ class RepoIndex:
         return [t for t in self.test_files()
                 if stem in Path(t).stem or stem.lower() in t.lower()]
 
+    def change_impact_detailed(self, changed: list[str], max_depth: int = 3) -> dict:
+        """Dependents + affected tests per changed file, with confidence labels.
+
+        ``dependents_confidence`` is ``heuristic`` because cross-language
+        extraction is name/import matching, not a type-checked graph: a
+        suggested-impact list is a review aid, never proof a change is safe.
+        """
+        base = self.change_impact(changed, max_depth=max_depth)
+        return {
+            rel: {
+                "dependents": deps,
+                "tests": sorted({t for dep in deps for t in self.tests_for(dep)}
+                                | set(self.tests_for(rel))),
+                "dependents_confidence": "heuristic",
+            }
+            for rel, deps in base.items()
+        }
+
     def change_impact(self, changed: list[str], max_depth: int = 3) -> dict[str, list[str]]:
-        """Transitive dependents (depth-limited) + mapped tests per changed file."""
+        """Transitive dependents (depth-limited). See change_impact_detailed."""
         rev = self.dependents()
         impact: dict[str, list[str]] = {}
         for rel in changed:
@@ -250,14 +303,30 @@ class RepoIndex:
 # ---------------------------------------------------------------------------
 
 _DEF_RX = {
-    "kotlin": re.compile(r"^\s*(?:private\s+|internal\s+|public\s+|protected\s+|override\s+|suspend\s+|data\s+|sealed\s+|open\s+|abstract\s+)*(class|interface|object|fun)\s+([A-Za-z_][A-Za-z0-9_]*)"),
+    "kotlin": re.compile(r"^\s*(?:private\s+|internal\s+|public\s+|protected\s+|override\s+|suspend\s+|data\s+|sealed\s+|open\s+|abstract\s+)*(class|interface|object|fun)\s+(?:[A-Za-z_][A-Za-z0-9_<>?]*\.)?([A-Za-z_][A-Za-z0-9_]*)"),
     "java": re.compile(r"^\s*(?:public\s+|private\s+|protected\s+|static\s+|final\s+|abstract\s+)*(class|interface|enum)\s+([A-Za-z_][A-Za-z0-9_]*)"),
-    "typescript": re.compile(r"^\s*(?:export\s+)?(?:class|interface|function|const|let)\s+([A-Za-z_][A-Za-z0-9_]*)"),
+    "typescript": re.compile(r"^\s*(?:export\s+)?(?:default\s+)?(?:class|interface|function|const|let|type|enum)\s+([A-Za-z_][A-Za-z0-9_]*)"),
     "javascript": re.compile(r"^\s*(?:export\s+)?(?:class|function|const|let)\s+([A-Za-z_][A-Za-z0-9_]*)"),
     "go": re.compile(r"^func\s+(?:\([^)]*\)\s*)?([A-Za-z_][A-Za-z0-9_]*)"),
     "rust": re.compile(r"^\s*(?:pub\s+)?(?:fn|struct|enum|trait)\s+([A-Za-z_][A-Za-z0-9_]*)"),
+    "ruby": re.compile(r"^\s*(?:def|class|module)\s+([A-Za-z_][A-Za-z0-9_]*)"),
+    "swift": re.compile(r"^\s*(?:public\s+|private\s+|internal\s+|fileprivate\s+|open\s+|final\s+|static\s+|override\s+)*(class|struct|enum|protocol|func)\s+([A-Za-z_][A-Za-z0-9_]*)"),
+    "csharp": re.compile(r"^\s*(?:public\s+|private\s+|protected\s+|internal\s+|static\s+|abstract\s+|sealed\s+|partial\s+)*(class|interface|enum|struct|record)\s+([A-Za-z_][A-Za-z0-9_]*)"),
+    "sql": re.compile(r"(?i)^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:TABLE|VIEW|FUNCTION|PROCEDURE|INDEX|SCHEMA)\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_][A-Za-z0-9_.]*)"),
+    "shell": re.compile(r"^\s*(?:function\s+)?([A-Za-z_][A-Za-z0-9_-]*)\s*\(\s*\)\s*\{"),
 }
-_KIND_MAP = {"fun": "function", "fn": "function", "function": "function", "const": "variable"}
+_LANG_ALIAS = {"tsx": "typescript", "cpp": "c"}
+_KIND_MAP = {"fun": "function", "fn": "function", "function": "function", "const": "variable",
+            "let": "variable", "type": "class", "record": "class", "module": "class"}
+_METHOD_RX = re.compile(
+    r"^\s*(?:public\s+|private\s+|protected\s+|internal\s+|static\s+|final\s+|"
+    r"abstract\s+|virtual\s+|override\s+|inline\s+|extern\s+|func\s+)*"
+    r"[A-Za-z_][A-Za-z0-9_<>,.\[\]\*\s]*?\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+_NON_METHODS = {"if", "for", "while", "switch", "catch", "return", "new", "sizeof", "func", "fn", "def"}
+_JS_IMPORT_RX = re.compile(r"(?:from|import|require\s*\()\s*['\"]([^'\"]+)['\"]")
+_GO_IMPORT_RX = re.compile(r'^\s*(?:import\s+)?(?:[A-Za-z0-9_.]+\s+)?"([^"]+)"')
+_RUST_USE_RX = re.compile(r"^\s*use\s+([A-Za-z_][A-Za-z0-9_:]*)")
+_C_DEF_RX = re.compile(r"^\s*(?:class|struct|namespace)\s+([A-Za-z_][A-Za-z0-9_]*)")
 
 
 def _extract_python(rel: str, text: str) -> FileRecord:
@@ -303,10 +372,26 @@ def _extract_python(rel: str, text: str) -> FileRecord:
 def _extract_heuristic(rel: str, text: str, language: str) -> FileRecord:
     symbols: list[Symbol] = []
     imports: list[str] = []
-    rx = _DEF_RX.get(language)
+    rx = _DEF_RX.get(language) or _DEF_RX.get(_LANG_ALIAS.get(language, ""))
+    seen_at_line: set[tuple[str, int]] = set()
     for i, line in enumerate(text.splitlines(), 1):
-        if language in {"kotlin", "java"}:
-            m = re.match(r"^\s*import\s+(?:static\s+)?([A-Za-z_][\w.]*)", line)
+        if language in {"kotlin", "java", "csharp", "swift"}:
+            m = re.match(r"^\s*(?:import|using)\s+(?:static\s+)?([A-Za-z_][\w.]*)", line)
+            if m:
+                imports.append(m.group(1))
+        elif language in {"typescript", "tsx", "javascript"}:
+            for m in _JS_IMPORT_RX.finditer(line):
+                imports.append(m.group(1))
+        elif language == "go":
+            m = _GO_IMPORT_RX.match(line)
+            if m:
+                imports.append(m.group(1))
+        elif language == "rust":
+            m = _RUST_USE_RX.match(line)
+            if m:
+                imports.append(m.group(1))
+        elif language == "sql":
+            m = re.search(r"(?i)\bFROM\s+([A-Za-z_][A-Za-z0-9_.]*)", line)
             if m:
                 imports.append(m.group(1))
         if rx:
@@ -317,8 +402,19 @@ def _extract_heuristic(rel: str, text: str, language: str) -> FileRecord:
                     kind_raw, name = groups
                     kind = _KIND_MAP.get(kind_raw, kind_raw)
                 else:
-                    name, kind = groups[0], "function"
+                    name = groups[0]
+                    kind = "class" if language == "sql" else "function"
                 symbols.append(Symbol(name, kind, rel, i))
+                seen_at_line.add((name, i))
+        if language == "cpp":
+            m = _C_DEF_RX.match(line)
+            if m:
+                symbols.append(Symbol(m.group(1), "class", rel, i))
+                seen_at_line.add((m.group(1), i))
+        if language in {"java", "csharp", "c", "cpp", "swift"}:
+            m = _METHOD_RX.match(line)
+            if m and m.group(1) not in _NON_METHODS and (m.group(1), i) not in seen_at_line:
+                symbols.append(Symbol(m.group(1), "method", rel, i))
     module = Path(rel).stem
     return FileRecord(path=rel, language=language, sha256="", size=len(text),
                       symbols=symbols, imports=sorted(set(imports)), module=module)
@@ -334,11 +430,18 @@ def extract_file(rel: str, text: str) -> FileRecord:
 def _iter_source_files(root: Path, exclude: set[Path] | None = None) -> list[Path]:
     exclude = exclude or set()
     out: list[Path] = []
+    root_resolved = root.resolve()
     for path in sorted(root.rglob("*")):
-        if not path.is_file():
-            continue
-        if path.resolve() in exclude:
+        try:
+            if not path.is_file():
+                continue
+            resolved = path.resolve()
+        except OSError:
+            continue  # vanished mid-scan (build in progress); next index sees it
+        if resolved in exclude:
             continue  # e.g. the index cache itself (would self-invalidate)
+        if not resolved.is_relative_to(root_resolved):
+            continue  # symlink escape: never index content outside the root
         rel_parts = path.relative_to(root).parts
         if any(part in SKIP_DIRS for part in rel_parts):
             continue

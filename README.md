@@ -88,7 +88,12 @@ selection), a specialist-role coding workflow with evidence gates and an
 a paid provider**, SQLite-backed hybrid memory, an argv-allowlisted sandboxed
 runner with secret redaction and audit logging, levelled verification
 (collection ≠ execution), a plugin-contract checker, and propose-only
-continuous discovery. Read-only APIs are exposed under `/api/engineering/*`
+continuous discovery. Providers can also be **executed** for real
+(stdlib HTTP health probes + chat with classified errors, bounded retry,
+and fallback reporting — never silent-paid), coding tasks checkpoint to
+disk and resume after interruption without re-running completed steps,
+and repository intelligence covers C/C++/C#/Swift/SQL/Go/Rust/TS in
+addition to Python/Kotlin/Java. Read-only APIs are exposed under `/api/engineering/*`
 and a CLI via `python -m mordecai.engineering` (packaging shape — including
 the quoted `mordecai.engineering` package-data key for `resources.json` — is
 regression-tested; the subsystem also imports cleanly on Windows where

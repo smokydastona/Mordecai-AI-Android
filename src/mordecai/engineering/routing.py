@@ -8,15 +8,21 @@ Hard rules (from the mission):
   (streaming/vision/tool-calling/context) are hard constraints.
 * Health is data: an ``unhealthy``/``unknown``-too-old provider is skipped
   in favour of fallback order unless it is the only candidate.
-* No network code lives here: health/model discovery payloads are parsed
-  from injected data or a caller-supplied transport callable, so routing
-  is fully testable offline. Adapters for llama.cpp/Ollama/OpenAI-compatible
-  endpoints are profile builders, not vendored clients.
+* Routing decisions are pure/testable offline. Live execution
+  (``probe_provider``/``chat_completion``/``execute_with_fallback``) uses
+  stdlib HTTP behind an injectable transport, classifies every failure,
+  retries only transient classes with bounded backoff, and refuses
+  paid execution unless ``allow_paid`` is explicit.
 """
 from __future__ import annotations
 
+import json
 import time
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
+from typing import Callable
+from urllib.parse import urlparse
 
 
 @dataclass(frozen=True)
@@ -217,3 +223,218 @@ class ModelRouter:
         ok = [p for p in self.profiles if self._eligible(p, req)[0]]
         ok.sort(key=lambda p: self._rank(p, req), reverse=True)
         return [p.name for p in ok]
+
+    def probe_all(self, transport: Callable | None = None,
+                  timeout_s: float = 5.0) -> list[HealthRecord]:
+        """Real health probes for every profile; results recorded + returned."""
+        records = []
+        for p in self.profiles:
+            rec = probe_provider(p, transport=transport, timeout_s=timeout_s)
+            self.record_health(rec)
+            records.append(rec)
+        return records
+
+    def execute_with_fallback(self, req: RoutingRequirements | None = None,
+                              *, messages: list[dict] | None = None,
+                              api_keys: dict[str, str] | None = None,
+                              transport: Callable | None = None,
+                              timeout_s: float = 30.0, max_retries: int = 2,
+                              sleep: Callable | None = None) -> tuple[str, str, list[dict]]:
+        """Try eligible providers in fallback order with a real HTTP call.
+
+        Returns (provider, content, failures). Paid providers are reached
+        only when ``req.allow_paid`` (via fallback_order eligibility);
+        failures are classified and reported, never silently swallowed.
+        The local rule-based profile has no HTTP transport and is skipped
+        with a recorded reason (the runtime's RuleBasedProvider handles it).
+        """
+        req = req or RoutingRequirements()
+        by_name = {p.name: p for p in self.profiles}
+        failures: list[dict] = []
+        for name in self.fallback_order(req):
+            profile = by_name[name]
+            if profile.kind == "rule-based":
+                failures.append({"provider": name, "classification": "unsupported-kind"})
+                continue
+            try:
+                content = chat_completion(
+                    profile, messages or [], transport=transport,
+                    api_key=(api_keys or {}).get(name, ""),
+                    timeout_s=timeout_s, max_retries=max_retries,
+                    allow_paid=req.allow_paid, sleep=sleep)
+                return name, content, failures
+            except ProviderExecutionError as exc:
+                failures.append({"provider": name, "classification": exc.classification,
+                                 "detail": exc.detail})
+        raise ProviderExecutionError(
+            "", "all-providers-failed",
+            f"no eligible provider completed a chat call: {failures}")
+
+
+# ---------------------------------------------------------------------------
+# Live execution (stdlib HTTP; transport injectable for offline tests)
+# ---------------------------------------------------------------------------
+
+class ProviderExecutionError(RuntimeError):
+    """Classified provider failure (never a bare socket/JSON exception)."""
+
+    def __init__(self, provider: str, classification: str, detail: str = "") -> None:
+        super().__init__(f"{provider or '?'}: {classification}: {detail}")
+        self.provider = provider
+        self.classification = classification
+        self.detail = detail
+
+
+# transport(method, url, headers, body|None, timeout_s) -> (status, body)
+Transport = Callable[[str, str, dict, "bytes | None", float], tuple]
+
+
+def _urllib_transport(method: str, url: str, headers: dict,
+                      body: "bytes | None", timeout_s: float) -> tuple:
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:  # noqa: S310 - operator-configured endpoint, guarded below
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as exc:  # server answered with an error status
+        return exc.code, exc.read() if exc.fp else b""
+
+
+def _guard_url(provider: str, url: str) -> str:
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ProviderExecutionError(provider, "invalid-endpoint",
+                                     f"base_url must be http(s) with a host: {url[:80]!r}")
+    if parsed.username or parsed.password:
+        raise ProviderExecutionError(provider, "invalid-endpoint",
+                                     "credentials in URL are refused; use the api_key argument")
+    host = parsed.hostname.lower()
+    if host in {"169.254.169.254", "metadata.google.internal", "0.0.0.0"}:
+        raise ProviderExecutionError(provider, "ssrf-refused",
+                                     "cloud-metadata / unspecified addresses are refused")
+    return url
+
+
+def _models_url(profile: ProviderProfile) -> str:
+    base = profile.base_url.rstrip("/")
+    if profile.kind == "ollama":
+        return f"{base}/api/tags"
+    return f"{base}/models" if base.endswith("/v1") else f"{base}/v1/models"
+
+
+def _chat_url(profile: ProviderProfile) -> str:
+    base = profile.base_url.rstrip("/")
+    if profile.kind == "ollama":
+        return f"{base}/api/chat"
+    return f"{base}/chat/completions" if base.endswith("/v1") else f"{base}/v1/chat/completions"
+
+
+def _classify_http(profile: ProviderProfile, status: int) -> str:
+    if status in {401, 403}:
+        return "auth-refused"
+    if status == 404:
+        return "endpoint-not-found (check base_url/model)"
+    if status == 429:
+        return "rate-limited"
+    if status >= 500:
+        return "provider-5xx"
+    return f"http-{status}"
+
+
+def probe_provider(profile: ProviderProfile, *, transport: Callable | None = None,
+                   timeout_s: float = 5.0) -> HealthRecord:
+    """Real GET health probe. Network absence/config errors -> unhealthy
+    with a classified detail, never an exception to the caller."""
+    if profile.kind == "rule-based":
+        return HealthRecord(profile.name, "healthy", 0.0, detail="local rule-based; no network")
+    if not profile.base_url:
+        return HealthRecord(profile.name, "unhealthy", None, detail="no base_url configured")
+    url = _guard_url(profile.name, _models_url(profile))
+    started = time.time()
+    try:
+        status, body = (transport or _urllib_transport)("GET", url, {}, None, timeout_s)
+    except ProviderExecutionError as exc:
+        return HealthRecord(profile.name, "unhealthy", None, detail=f"{exc.classification}: {exc.detail}")
+    except TimeoutError:
+        return HealthRecord(profile.name, "unhealthy", None, detail="timeout")
+    except OSError as exc:
+        return HealthRecord(profile.name, "unhealthy", None,
+                            detail=f"unreachable: {type(exc).__name__}: {exc}")
+    latency = round((time.time() - started) * 1000, 1)
+    if status != 200:
+        return HealthRecord(profile.name, "unhealthy", latency,
+                            detail=_classify_http(profile, status))
+    try:
+        payload = json.loads(body.decode("utf-8", errors="ignore") or "{}")
+    except (json.JSONDecodeError, ValueError):
+        return HealthRecord(profile.name, "unhealthy", latency, detail="malformed-response")
+    models = parse_models_payload(payload) if isinstance(payload, dict) else []
+    return HealthRecord(profile.name, "healthy", latency,
+                        detail=f"models={len(models)}" + (f" first={models[0]}" if models else ""))
+
+
+def chat_completion(profile: ProviderProfile, messages: list[dict], *,
+                    transport: Callable | None = None, api_key: str = "",
+                    timeout_s: float = 30.0, max_retries: int = 2,
+                    backoff_s: float = 0.25, allow_paid: bool = False,
+                    sleep: Callable | None = None) -> str:
+    """One real chat completion. Retries only transient classes
+    (timeout/connection/429/5xx) with bounded backoff; 4xx and malformed
+    payloads fail immediately. Paid profiles need explicit allow_paid."""
+    if profile.paid and not allow_paid:
+        raise ProviderExecutionError(profile.name, "paid-not-allowed",
+                                     "paid provider execution requires allow_paid=True")
+    if profile.kind == "rule-based":
+        raise ProviderExecutionError(profile.name, "unsupported-kind",
+                                     "rule-based profile has no chat transport in this layer")
+    if not profile.base_url or not profile.model:
+        raise ProviderExecutionError(profile.name, "not-configured",
+                                     "base_url and model are both required")
+    url = _guard_url(profile.name, _chat_url(profile))
+    if profile.kind == "ollama":
+        payload: dict = {"model": profile.model, "messages": messages, "stream": False}
+    else:
+        payload = {"model": profile.model, "messages": messages, "stream": False}
+    body = json.dumps(payload).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"  # sent, never logged/returned
+    send = transport or _urllib_transport
+    sleep_fn = sleep or time.sleep
+    last: ProviderExecutionError | None = None
+    for attempt in range(max_retries + 1):
+        try:
+            status, raw = send("POST", url, headers, body, timeout_s)
+        except ProviderExecutionError:
+            raise
+        except TimeoutError:
+            last = ProviderExecutionError(profile.name, "timeout", f"no answer in {timeout_s}s")
+        except OSError as exc:
+            last = ProviderExecutionError(profile.name, "unreachable", f"{type(exc).__name__}: {exc}")
+        else:
+            if status == 200:
+                return _extract_content(profile, raw)
+            classification = _classify_http(profile, status)
+            if status != 429 and status < 500:
+                raise ProviderExecutionError(profile.name, classification,
+                                             f"HTTP {status} (not retried)")
+            last = ProviderExecutionError(profile.name, classification, f"HTTP {status}")
+        if attempt < max_retries:
+            sleep_fn(min(backoff_s * (2 ** attempt), 4.0))
+    assert last is not None
+    raise last
+
+
+def _extract_content(profile: ProviderProfile, raw: bytes) -> str:
+    try:
+        payload = json.loads(raw.decode("utf-8", errors="ignore"))
+    except (json.JSONDecodeError, ValueError) as exc:
+        raise ProviderExecutionError(profile.name, "malformed-response", str(exc)) from exc
+    if profile.kind == "ollama":
+        content = ((payload.get("message") or {}).get("content") or "")
+    else:
+        choices = payload.get("choices") or []
+        content = (((choices[0].get("message") or {}).get("content")) if choices else None) or ""
+    if not isinstance(content, str) or not content:
+        raise ProviderExecutionError(profile.name, "malformed-response",
+                                     "response contained no message content")
+    return content

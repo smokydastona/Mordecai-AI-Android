@@ -17,11 +17,14 @@ Core invariants enforced here:
 """
 from __future__ import annotations
 
+import json
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 
-ROLES = {"architect", "developer", "debugger", "test_engineer",
-         "security_reviewer", "documentation_engineer", "verifier", "operator"}
+ROLES = {"architect", "repository_analyst", "developer", "debugger", "test_engineer",
+         "security_reviewer", "performance_engineer", "android_engineer",
+         "linux_engineer", "documentation_engineer", "verifier", "operator"}
 
 REPAIR_CYCLE = (
     "reproduce", "root_cause", "regression_test", "fix",
@@ -46,6 +49,10 @@ class Evidence:
         if self.kind not in EVIDENCE_KINDS:
             raise WorkflowError(f"unknown evidence kind {self.kind!r}; expected one of {sorted(EVIDENCE_KINDS)}")
 
+    def to_dict(self) -> dict:
+        return {"kind": self.kind, "summary": self.summary,
+                "detail": self.detail, "at": self.at}
+
 
 @dataclass
 class Step:
@@ -56,6 +63,7 @@ class Step:
     evidence: list[Evidence] = field(default_factory=list)
     verified_by: str | None = None
     repair_stage: str | None = None
+    attempts: int = 0
 
     def __post_init__(self) -> None:
         if self.role not in ROLES:
@@ -70,6 +78,8 @@ class CodingTask:
     steps: list[Step] = field(default_factory=list)
     audit: list[dict] = field(default_factory=list)
     created_at: float = field(default_factory=time.time)
+    status: str = "active"  # active|cancelled
+    max_attempts: int = 3
 
     # -- plan construction ----------------------------------------------
     def add_step(self, step_id: str, title: str, role: str,
@@ -101,6 +111,107 @@ class CodingTask:
                 return s
         raise WorkflowError(f"unknown step {step_id}")
 
+    def _check_active(self) -> None:
+        if self.status == "cancelled":
+            raise WorkflowError(f"task {self.task_id} is cancelled; resume() it before mutating")
+
+    def cancel(self, role: str, reason: str) -> None:
+        """Cancel the task. Completed/verified steps keep their evidence."""
+        if role not in ROLES:
+            raise WorkflowError(f"unknown role {role!r}")
+        self.status = "cancelled"
+        self._audit("cancelled", "", role, reason)
+
+    def resume(self) -> int:
+        """Resume after interruption/cancel: in-progress steps return to
+        pending so they are re-driven exactly once; completed/verified
+        steps are never re-executed. Returns the number of steps reset."""
+        self.status = "active"
+        reset = 0
+        for s in self.steps:
+            if s.status == "in_progress":
+                s.status = "pending"
+                reset += 1
+        self._audit("resumed", "", "operator", f"reset {reset} in-progress step(s)")
+        return reset
+
+    def retry(self, step_id: str, role: str) -> Step:
+        """Requeue a blocked/failed step within the bounded attempt budget."""
+        self._check_active()
+        step = self._step(step_id)
+        if step.status not in {"blocked", "pending"}:
+            raise WorkflowError(f"step {step_id} status={step.status} cannot be retried")
+        if step.attempts >= self.max_attempts:
+            raise WorkflowError(
+                f"step {step_id} exhausted its attempt budget ({self.max_attempts}); "
+                "escalate to the operator instead of looping")
+        step.attempts += 1
+        step.status = "pending"
+        self._audit("retry", step_id, role, f"attempt {step.attempts}")
+        return step
+
+    def next_pending(self) -> Step | None:
+        for s in self.steps:
+            if s.status == "pending":
+                return s
+        return None
+
+    # -- persistence (survive backgrounding/process death) -----------------
+    def to_dict(self) -> dict:
+        return {
+            "task_id": self.task_id, "goal": self.goal,
+            "repair_mode": self.repair_mode, "status": self.status,
+            "max_attempts": self.max_attempts, "created_at": self.created_at,
+            "audit": self.audit,
+            "steps": [{"step_id": s.step_id, "title": s.title, "role": s.role,
+                       "status": s.status, "verified_by": s.verified_by,
+                       "repair_stage": s.repair_stage, "attempts": s.attempts,
+                       "evidence": [e.to_dict() for e in s.evidence]}
+                      for s in self.steps],
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "CodingTask":
+        if not isinstance(data, dict) or "task_id" not in data or "goal" not in data:
+            raise WorkflowError("task payload missing task_id/goal")
+        task = cls(task_id=str(data["task_id"]), goal=str(data["goal"]),
+                   repair_mode=bool(data.get("repair_mode", False)),
+                   status=str(data.get("status") or "active"),
+                   max_attempts=int(data.get("max_attempts") or 3),
+                   created_at=float(data.get("created_at") or time.time()),
+                   audit=list(data.get("audit") or []))
+        for sd in data.get("steps") or []:
+            step = Step(step_id=str(sd["step_id"]), title=str(sd.get("title") or ""),
+                        role=str(sd.get("role") or "developer"),
+                        status=str(sd.get("status") or "pending"),
+                        verified_by=sd.get("verified_by"),
+                        repair_stage=sd.get("repair_stage"),
+                        attempts=int(sd.get("attempts") or 0),
+                        evidence=[Evidence(kind=str(e["kind"]), summary=str(e.get("summary") or ""),
+                                           detail=str(e.get("detail") or ""),
+                                           at=float(e.get("at") or 0.0))
+                                  for e in (sd.get("evidence") or [])])
+            task.steps.append(step)
+        return task
+
+    def save(self, path: Path) -> None:
+        """Atomic checkpoint: write-then-replace so an interrupted save
+        never leaves a torn task file behind."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(json.dumps(self.to_dict()), encoding="utf-8")
+        tmp.replace(path)
+
+    @classmethod
+    def load(cls, path: Path) -> "CodingTask":
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except OSError as exc:
+            raise WorkflowError(f"cannot read task checkpoint {path}: {exc}") from exc
+        except json.JSONDecodeError as exc:
+            raise WorkflowError(f"corrupt task checkpoint {path}: {exc}") from exc
+        return cls.from_dict(data)
+
     def _audit(self, event: str, step_id: str, role: str, detail: str) -> None:
         self.audit.append({"event": event, "step_id": step_id, "role": role,
                            "detail": detail, "at": time.time()})
@@ -124,6 +235,7 @@ class CodingTask:
         self._audit("evidence", step_id, role, f"{evidence.kind}: {evidence.summary}")
 
     def complete(self, step_id: str, role: str, *, require_evidence: bool = True) -> Step:
+        self._check_active()
         step = self._step(step_id)
         if role != step.role:
             raise WorkflowError(f"step {step_id} is owned by {step.role}, not {role}")
@@ -136,6 +248,7 @@ class CodingTask:
 
     def verify(self, step_id: str, verifier_role: str, evidence_summary: str) -> Step:
         """Independent verification: different role + executed-evidence citation."""
+        self._check_active()
         step = self._step(step_id)
         if step.status != "completed":
             raise WorkflowError(f"step {step_id} must be completed before verification")
@@ -180,8 +293,10 @@ class CodingTask:
 
     def summary(self) -> dict:
         return {"task_id": self.task_id, "goal": self.goal, "repair_mode": self.repair_mode,
+                "status": self.status,
                 "steps": [{"step_id": s.step_id, "title": s.title, "role": s.role,
-                           "status": s.status, "repair_stage": s.repair_stage,
+                           "status": s.status, "attempts": s.attempts,
+                           "repair_stage": s.repair_stage,
                            "verified_by": s.verified_by,
                            "evidence": [e.kind for e in s.evidence]} for s in self.steps],
                 "commit_gate": self.commit_gate()}

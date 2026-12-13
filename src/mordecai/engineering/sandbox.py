@@ -67,6 +67,11 @@ class ExecutionPolicy:
     memory_bytes: int | None = None  # RLIMIT_AS; only set when known-safe for the binary
     env_passthrough: frozenset[str] = frozenset(ENV_PASSTHROUGH)
     extra_env: dict = field(default_factory=dict)
+    # Opt-in: wrap execution in bubblewrap namespaces when bwrap is present.
+    # Stronger than the argv allowlist (write-confinement, network/pid
+    # unshare) but NOT a full FS jail: the host rootfs stays read-only-bound,
+    # so readable host files remain readable. Honest degradation when absent.
+    use_namespace_isolation: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "workspace", Path(self.workspace).resolve())
@@ -91,6 +96,20 @@ class ExecutionResult:
 def probe_sandbox_tools() -> dict[str, str | None]:
     return {tool: shutil.which(tool) for tool in
             ("bwrap", "bubblewrap", "nsjail", "podman", "docker", "firejail", "unshare")}
+
+
+def build_namespaced_argv(workspace: Path, argv: list[str], *, network_allowed: bool,
+                          workdir: Path | None = None) -> list[str]:
+    """Pure builder for the bubblewrap invocation (unit-testable without bwrap)."""
+    ws = str(Path(workspace).resolve())
+    chdir = str(Path(workdir).resolve()) if workdir is not None else ws
+    wrapped = ["bwrap", "--die-with-parent", "--proc", "/proc", "--dev", "/dev",
+               "--ro-bind", "/", "/", "--bind", ws, ws, "--tmpfs", "/tmp",
+               "--chdir", chdir]
+    if not network_allowed:
+        wrapped.append("--unshare-net")
+    wrapped += ["--", *argv]
+    return wrapped
 
 
 def isolation_status() -> dict:
@@ -140,9 +159,16 @@ class SandboxRunner:
             if any(ch in arg for ch in ("\n", "\r", "`", "$(")):
                 reasons.append(f"shell-smuggling sequence in argument: {arg[:60]!r}")
                 break
-            # workspace confinement for path-like existing args
-            candidate = Path(arg)
-            if candidate.is_absolute() or "/" in arg:
+            # workspace confinement for path-like args. `--flag=<path>` and
+            # glued short flags (`-I<path>`) must be unwrapped first, or the
+            # tool would interpret the path relative to cwd and escape.
+            probe = arg
+            if arg.startswith("--") and "=" in arg:
+                probe = arg.split("=", 1)[1]
+            elif len(arg) > 2 and arg[0] == "-" and arg[1].isalpha() and arg[2] in "/.":
+                probe = arg[2:]
+            candidate = Path(probe)
+            if candidate.is_absolute() or "/" in probe or probe == ".." or probe.startswith("../"):
                 resolved = candidate.resolve() if candidate.is_absolute() else (self.policy.workspace / candidate).resolve()
                 ws = self.policy.workspace
                 if ws not in resolved.parents and resolved != ws:
@@ -156,22 +182,38 @@ class SandboxRunner:
         return env
 
     # -- execution ---------------------------------------------------------
+    @staticmethod
+    def _audit_argv(argv: list[str]) -> list[str]:
+        """Audit logs persist argv; secrets passed as arguments must not."""
+        return [redact(a) for a in argv]
+
     def run(self, argv: list[str], *, network: bool = False,
             cwd: Path | None = None) -> ExecutionResult:
         reasons = self.validate_argv(argv, network=network)
         started = time.time()
         if reasons:
-            self._audit({"event": "denied", "argv": argv, "reasons": reasons,
+            self._audit({"event": "denied", "argv": self._audit_argv(argv), "reasons": reasons,
                          "at": started, "network": network})
             raise SandboxDenied("; ".join(reasons))
         workdir = (cwd or self.policy.workspace).resolve()
         if self.policy.workspace not in workdir.parents and workdir != self.policy.workspace:
-            self._audit({"event": "denied", "argv": argv, "reasons": ["cwd escapes workspace"], "at": started})
+            self._audit({"event": "denied", "argv": self._audit_argv(argv), "reasons": ["cwd escapes workspace"], "at": started})
             raise SandboxDenied("cwd escapes workspace")
         # NOTE: preexec_fn runs in the child after fork -- mutating a parent
         # list there is invisible here (copy-on-write). Report limits as
         # *requested-in-child*, which is the honest observable claim.
         limits_applied: list[str] = []
+        exec_argv = list(argv)
+        namespaced = False
+        if self.policy.use_namespace_isolation:
+            if shutil.which("bwrap"):
+                exec_argv = build_namespaced_argv(
+                    self.policy.workspace, argv,
+                    network_allowed=self.policy.network_allowed, workdir=workdir)
+                namespaced = True
+                limits_applied.append("bwrap-namespace")
+            else:
+                limits_applied.append("bwrap-requested-unavailable")
         if self.policy.cpu_seconds:
             limits_applied.append("RLIMIT_CPU(requested-in-child)")
         if self.policy.memory_bytes:
@@ -196,7 +238,7 @@ class SandboxRunner:
         out = err = ""
         try:
             proc = subprocess.run(
-                argv, cwd=str(workdir), env=self.build_env(), shell=False,  # noqa: S603 - allowlisted argv
+                exec_argv, cwd=str(workdir), env=self.build_env(), shell=False,  # noqa: S603 - allowlisted argv
                 capture_output=True, text=True, timeout=self.policy.timeout_seconds,
                 preexec_fn=_limits if use_preexec else None, check=False)
             exit_code, out, err = proc.returncode, proc.stdout, proc.stderr
@@ -214,8 +256,9 @@ class SandboxRunner:
             stdout=redact(out), stderr=redact(err), timed_out=timed_out,
             duration_s=round(time.time() - started, 3), network_declared=network,
             truncated=truncated, limits_applied=limits_applied)
-        self._audit({"event": "ran", "result": {**result.to_dict(),
-                                                 "stdout": result.stdout[:500],
-                                                 "stderr": result.stderr[:500]},
+        self._audit({"event": "ran", "namespaced": namespaced,
+                     "result": {**result.to_dict(), "argv": self._audit_argv(result.argv),
+                                "stdout": result.stdout[:500],
+                                "stderr": result.stderr[:500]},
                      "at": started})
         return result
