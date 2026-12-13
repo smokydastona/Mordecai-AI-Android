@@ -49,7 +49,9 @@ voice = "voice"
 
 [tool.setuptools.package-data]
 net_proxy = ["config.yaml"]
-mordecai.engineering = ["resources.json"]
+# Quoted key: an unquoted dotted key creates a nested table for package
+# "mordecai", which setuptools rejects ("must be array") -- caught by CI.
+"mordecai.engineering" = ["resources.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

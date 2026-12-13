@@ -44,6 +44,22 @@ def test_copyleft_never_adopted_as_code():
             assert r.disposition in {"research_only", "rejected"} or r.name == "Universal Ctags", r.name
 
 
+def test_pyproject_package_data_is_valid_setuptools_shape():
+    """Regression (CI-caught): unquoted `mordecai.engineering = [...]` under
+    [tool.setuptools.package-data] parses as a nested table for package
+    `mordecai`, and setuptools rejects it (`must be array`) at install time.
+    The key must be a single quoted TOML key mapping to a list."""
+    import tomllib
+
+    config = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+    package_data = config["tool"]["setuptools"]["package-data"]
+    for package, patterns in package_data.items():
+        assert isinstance(patterns, list), (package, type(patterns))
+        assert all(isinstance(p, str) for p in patterns)
+    assert package_data["mordecai.engineering"] == ["resources.json"]
+    assert "mordecai.engineering" in config["tool"]["setuptools"]["packages"]
+
+
 def test_validator_catches_violations(tmp_path):
     path = tmp_path / "bad.json"
     path.write_text(json.dumps({"schema_version": 1, "resources": [

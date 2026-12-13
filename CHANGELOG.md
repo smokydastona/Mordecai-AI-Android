@@ -40,6 +40,7 @@
 
 ### Fixed
 
+- **Editable install broken by `pyproject.toml` package-data shape (CI-caught)**: The engineering subsystem's catalogue registration used an unquoted dotted key (`mordecai.engineering = ["resources.json"]`), which TOML parses as a nested table under package `mordecai`; setuptools then rejects it (`tool.setuptools.package-data.mordecai must be array`) and `pip install -e .` fails before any test runs. The key is now quoted (`"mordecai.engineering" = [...]`, matching the existing quoted `package-dir` keys), with a regression test asserting the parsed shape.
 - **Flaky `test_events_and_proxy_logs_endpoints` (live-network dependency)**: The test posted a chat that performs a `github search`, which made a real request to `api.github.com` with no mocked transport. On shared CI egress IPs GitHub rate-limits (403), the request failed before any proxy event was recorded, and the events assertion failed on both ubuntu-latest and windows-latest (161 passed / 1 failed in CI run `49063577722`; the Debug Smoke Bundle failure was downstream of the same pytest exit code). The test now uses the same hermetic `MockTransport` pattern as the other proxy tests, and `SafeHttpClient._request` now appends a `proxy` runtime event when the upstream returns an HTTP error status before re-raising — failed upstream calls are observable just like policy-denied and rate-limited ones. Assertions are unchanged.
 
 ### Changed

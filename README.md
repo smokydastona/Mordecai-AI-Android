@@ -89,7 +89,9 @@ a paid provider**, SQLite-backed hybrid memory, an argv-allowlisted sandboxed
 runner with secret redaction and audit logging, levelled verification
 (collection ≠ execution), a plugin-contract checker, and propose-only
 continuous discovery. Read-only APIs are exposed under `/api/engineering/*`
-and a CLI via `python -m mordecai.engineering`. Full architecture, integration
+and a CLI via `python -m mordecai.engineering` (packaging shape — including
+the quoted `mordecai.engineering` package-data key for `resources.json` — is
+regression-tested). Full architecture, integration
 decisions, and honest limitations: [docs/advanced-engineering.md](docs/advanced-engineering.md).
 
 ## Reliability and Security
