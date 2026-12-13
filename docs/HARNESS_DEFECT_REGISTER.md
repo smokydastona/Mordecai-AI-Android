@@ -144,6 +144,18 @@ Every defect: severity, evidence, reproduction, repair, test, final status.
   (full suite remains un-runnable on this Android harness, D-002).
 - **Status:** FIXED and VERIFIED — CI run `49064744129` on main @ `ec36d54` fully green: Documentation Sync Gate ✅, Lint/Test/Smoke ✅ (ubuntu + windows), Android Shell Build ✅ + release asset ✅; Debug Smoke Bundle run `49064744175` ✅.
 
+## D-012 — Debug Smoke Bundle failed on Maven Central 429 (transient)
+
+- **Severity:** Environment/Low.
+- **Evidence:** run `49065829941` @ `00ca988` (docs-only commit): "Generate
+  debug bundle" step failed resolving Gradle plugin dependencies —
+  `Could not GET https://repo.maven.apache.org/... Received status code 429`.
+  The same commit's CI workflow (`49065830002`) succeeded, and the previous
+  smoke run (`49064744175`) was green.
+- **Repair:** none in-project; re-run on next push. If 429s recur, add
+  Gradle dependency-cache/retry configuration to `.github/workflows/debug-smoke.yml`.
+- **Status:** OPEN (transient infra flake; watch next run).
+
 ## D-010 — `docs/IMPLEMENTATION_STATUS.md` test table is stale
 
 - **Severity:** Low.

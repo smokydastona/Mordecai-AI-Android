@@ -79,7 +79,7 @@ is meaningful after commit, and in CI against the base branch).
 | Shell scripts syntax | `bash -n scripts/*.sh` (first_boot, proot-setup, start, stop, termux_boot, update) | **PASS** (6/6) |
 | Full test suite (166 tests) | `python3 -m pytest tests/ -q` | **BLOCKED on this device** — 15 test modules fail collection: `ModuleNotFoundError: No module named 'mordecai'`/FastAPI/pydantic. `pip install -e .[dev]` fails building `pydantic-core` (maturin/rustc build scripts die with the broken `clang` driver, see Environment). No Android/arm64 wheel for pydantic-core exists on the index (only a `0.0.1` placeholder); the manylinux cp314 aarch64 wheel is glibc-linked (`NEEDED libc.so.6`, suffix `linux-gnu` vs this interpreter's `linux-android`) and cannot load. This is a harness-device limitation, not a project defect: the same install is the documented CI path (`.github/workflows/ci.yml`, ubuntu/windows + Python 3.12). |
 | Backend `/health` smoke | `python3 -c "from mordecai.main import create_app"` (CI smoke) | **BLOCKED on this device** for the same dependency reason; must be re-run in CI / Termux-proot and recorded there. Not claimed working. |
-| GitHub Actions CI on `main` @ `f220df2` (run `49063577722`) | push to main, 2026-12-13 | **Documentation Sync Gate ✅ PASS** (the D-001 repair works in CI); **Android Shell Build ✅ PASS** (+ release asset publish); **Lint/Test/Smoke: 161 passed, 1 failed** on both ubuntu-latest and windows-latest — `test_events_and_proxy_logs_endpoints` (D-011, fixed in the next commit); Debug Smoke Bundle workflow failed only because its `bash -e` bundle step propagates that same pytest exit code. **After the D-011 fix (`ec36d54`), CI run `49064744129` is FULLY GREEN** (all 5 jobs ✅) and Debug Smoke Bundle run `49064744175` ✅. |
+| GitHub Actions CI on `main` @ `f220df2` (run `49063577722`) | push to main, 2026-12-13 | **Documentation Sync Gate ✅ PASS** (the D-001 repair works in CI); **Android Shell Build ✅ PASS** (+ release asset publish); **Lint/Test/Smoke: 161 passed, 1 failed** on both ubuntu-latest and windows-latest — `test_events_and_proxy_logs_endpoints` (D-011, fixed in the next commit); Debug Smoke Bundle workflow failed only because its `bash -e` bundle step propagates that same pytest exit code. **After the D-011 fix (`ec36d54`), CI run `49064744129` is FULLY GREEN** (all 5 jobs ✅) and Debug Smoke Bundle run `49064744175` ✅. The follow-up docs commit `00ca988` also passed CI (run `49065830002` success); its Debug Smoke Bundle run `49065829941` failed on Maven Central HTTP 429 rate-limiting during Gradle plugin resolution (D-012, transient infra, not code). |
 
 Test inventory: 166 `def test_` across 16 files (`tests/test_api.py` 43,
 `test_mode_b_android_control.py` 22, `test_canonical_structure.py` 18,
@@ -141,6 +141,21 @@ The APK above is at
 `mordecai/android-shell/build/outputs/apk/debug/android-shell-debug.apk`
 in the workspace and can be installed manually or once Shizuku/adb is
 available; launch/logcat verification remains open.
+
+## Gate 4 — Mordecai Diagnostics plugin for AndroidHarness (`androidharness-mordecai-plugin/`)
+
+Read-only MCP diagnostics integration (skill + stdlib MCP server). Self-tests:
+`python3 -m unittest test_server` in `androidharness-mordecai-plugin/mcp/` →
+**13/13 OK** (stub-backend verified paths incl. secret redaction and policy-probe
+interpretation; closed-port blocked paths). Live smoke on this device (2026-12-13):
+`mordecai_health` → **blocked** (no backend listening — correctly not claimed healthy);
+`mordecai_repo_tests` → compileall exit 0, pytest collection exit 2 with
+`ModuleNotFoundError: mordecai` evidence (status=error, not a pass);
+`mordecai_device` → verified inventory (SM-G970W, Android 12/API 31, arm64-v8a;
+`ai.mordecai.shell` and `com.termux` **not installed**; debug APK present in
+workspace with aapt2 badging). A self-test caught and fixed one honesty bug
+pre-release: an explicit `repo_dir` that is not a Mordecai checkout must report
+blocked for that path, never silently substitute another checkout.
 
 ## Feature classification (evidence-based)
 

@@ -1,0 +1,78 @@
+# Mordecai Diagnostics — AndroidHarness Plugin
+
+A diagnostics and development integration between **AndroidHarness** and
+**Mordecai** (`ai.mordecai.shell` + FastAPI backend). It is deliberately
+*not* a chat connector: it gives the agent read-only, evidence-backed
+visibility into Mordecai so defects can be found, reproduced, and repaired
+fast — without ever dressing up an unrun check as a pass.
+
+## What it exposes
+
+An MCP server (`mcp/server.py`, Python standard library only — no
+dependencies to install) with nine tools:
+
+| Tool | Live source |
+|------|-------------|
+| `mordecai_health` | `GET /health` |
+| `mordecai_config` | `GET /api/status`, `GET /api/runtime/capabilities` (secret-looking keys redacted) |
+| `mordecai_providers` | `GET /api/runtime/provider-health`, `/api/runtime/provider-registry`, `/api/local-models`, `/api/voice/engines` |
+| `mordecai_api_surface` | `GET /openapi.json` enumeration |
+| `mordecai_policy` | `GET /api/policy/audits`; optional `probe=true` executes a real loopback `/api/fetch` that SSRF policy must deny |
+| `mordecai_logs` | `GET /api/events`, `/api/proxy/logs`, `/api/runtime/latency` |
+| `mordecai_repo_tests` | git state, `compileall`, `pytest --collect-only`, optional docs-sync test run (in the Mordecai checkout) |
+| `mordecai_device` | `getprop`, `/proc/meminfo`, `pm` presence of `ai.mordecai.shell`/`com.termux`, debug APK + `aapt2` badging |
+| `mordecai_repair_plan` | Re-runs decisive checks; emits evidence-cited recommendations and an explicit *insufficient-evidence* list |
+
+Plus the `mordecai-diagnostics` skill (`skills/mordecai-diagnostics/SKILL.md`)
+teaching the agent the diagnostic flow and the reporting vocabulary
+(VERIFIED / WORKING WITH LIMITATIONS / PARTIAL / BLOCKED / NOT IMPLEMENTED).
+
+## Honesty contract
+
+- Every result carries `status: verified | blocked | error` **and** the
+  verbatim evidence behind it.
+- `verified` is emitted only when the check ran and matched the documented
+  expectation.
+- `blocked` (backend unreachable, repo missing, binary absent) is never
+  reported as success.
+- Provider/model/engine registration is reported exactly as served and is
+  **never** claimed as proof that inference/synthesis/transcription works.
+- The only mutating-adjacent action in the whole plugin is the opt-in
+  policy probe (a loopback fetch that must be denied); everything else is
+  GET/read-only.
+
+## Configuration
+
+| Env var | Default | Meaning |
+|---------|---------|---------|
+| `MORDECAI_BASE_URL` | `http://127.0.0.1:8000` | Backend base URL |
+| `MORDECAI_REPO_DIR` | auto-detect (cwd, `cwd/mordecai`, harness workspace) | Mordecai checkout for repo/device checks |
+
+Per-tool arguments `base_url` / `repo_dir` override the environment.
+
+## Install (AndroidHarness)
+
+Install from this source (owner/repo `smokydastona/Mordecai-AI-Android`,
+plugin root = this directory) via the Plugins page / `app_plugins`
+inspect→install flow, or point the MCP client at `mcp/server.py` directly
+with `python3`.
+
+## Self-test
+
+```bash
+cd mcp && python3 -m unittest test_server -v
+```
+
+The tests spawn the real server over stdio JSON-RPC against a stub
+Mordecai backend and a closed port, proving both the `verified` paths
+(including secret redaction and the policy-probe interpretation) and the
+`blocked` paths.
+
+## Layout
+
+```
+plugin.json                       plugin manifest (skills + MCP stdio server)
+skills/mordecai-diagnostics/      SKILL.md — diagnostic workflow & honesty rules
+mcp/server.py                     MCP diagnostics server (stdlib only)
+mcp/test_server.py                stdio self-tests against a stub backend
+```
