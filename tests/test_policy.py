@@ -160,6 +160,56 @@ def test_policy_blocks_link_local_metadata_ip_even_when_allowlisted(tmp_path):
     assert not decision.allowed
 
 
+def _mapped_dns_candidate(address: str):
+    import socket
+
+    def fake_getaddrinfo(host, port=None, *args, **kwargs):
+        return [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", (address, 0, 0, 0))]
+
+    return fake_getaddrinfo
+
+
+def test_policy_allows_public_ipv4_mapped_dns_candidate(tmp_path, monkeypatch):
+    """Regression (ubuntu CI flake on Python 3.12): getaddrinfo may surface
+    an IPv4-mapped IPv6 candidate (::ffff:<public-v4>); <=3.12 ipaddress
+    flags the whole mapped range as private. The embedded IPv4 must be
+    judged instead, so allowlisted public hosts are not blocked."""
+    settings = Settings(
+        workspace_dir=tmp_path,
+        state_dir=tmp_path / ".mordecai",
+        allowed_domains=["api.github.com"],
+    )
+    policy = PolicyEngine(settings)
+    monkeypatch.setattr(
+        "mordecai.policy.socket.getaddrinfo",
+        _mapped_dns_candidate("::ffff:140.82.121.6"),
+    )
+
+    decision = policy.validate_url("https://api.github.com/repos/smokydastona/Mordecai-AI-Android")
+
+    assert decision.allowed
+
+
+def test_policy_blocks_private_ipv4_mapped_dns_candidate(tmp_path, monkeypatch):
+    """The unwrap must not weaken SSRF: a mapped RFC1918 candidate (a
+    rebinding-style answer for an allowlisted name) is still blocked."""
+    settings = Settings(
+        workspace_dir=tmp_path,
+        state_dir=tmp_path / ".mordecai",
+        allowed_domains=["api.github.com"],
+    )
+    policy = PolicyEngine(settings)
+    monkeypatch.setattr(
+        "mordecai.policy.socket.getaddrinfo",
+        _mapped_dns_candidate("::ffff:192.168.1.10"),
+    )
+
+    decision = policy.validate_url("https://api.github.com/repos/smokydastona/Mordecai-AI-Android")
+
+    assert not decision.allowed
+    assert "SSRF" in decision.reason
+
+
 def test_policy_blocks_localhost_name_even_when_allowlisted(tmp_path):
     settings = Settings(
         workspace_dir=tmp_path,

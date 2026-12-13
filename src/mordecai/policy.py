@@ -188,6 +188,15 @@ class PolicyEngine:
                 address = ipaddress.ip_address(candidate)
             except ValueError:
                 continue
+            # Judge IPv4-mapped IPv6 candidates (::ffff:a.b.c.d, which
+            # getaddrinfo may surface) by their embedded IPv4 address.
+            # Python <=3.12 flags the whole mapped range as private,
+            # which intermittently blocked allowlisted public hosts in
+            # CI (ubuntu runner) while other runners passed. Unwrapping
+            # keeps mapped-private blocked and mapped-public allowed on
+            # every supported Python version.
+            if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+                address = address.ipv4_mapped
             if (
                 address.is_loopback
                 or address.is_private

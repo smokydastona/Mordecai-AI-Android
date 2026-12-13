@@ -1,12 +1,27 @@
 import asyncio
+import socket
 from urllib.parse import urlparse
 
 import httpx
+import pytest
 
 from mordecai.config import Settings
 from mordecai.policy import PolicyEngine
 from mordecai.proxy import SafeHttpClient
 from mordecai.store import StateStore
+
+
+@pytest.fixture(autouse=True)
+def _hermetic_public_dns(monkeypatch):
+    """These tests mock HTTP transport but PolicyEngine still resolves
+    hostnames for its SSRF check. Pin resolution to a public IP so
+    runner DNS variance (e.g. IPv4-mapped candidates on Python 3.12
+    ubuntu runners) cannot flake allowlist expectations. SSRF-specific
+    DNS behaviour is covered deterministically in test_policy.py."""
+    def fake_getaddrinfo(host, port=None, *args, **kwargs):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("140.82.121.6", 0))]
+
+    monkeypatch.setattr("mordecai.policy.socket.getaddrinfo", fake_getaddrinfo)
 
 
 def test_proxy_blocks_disallowed_domains_and_logs_decision(tmp_path):

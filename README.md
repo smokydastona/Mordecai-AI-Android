@@ -451,6 +451,7 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 ## Network surface
 
 - The default outbound allowlist includes the Hugging Face Xet bridge host `cas-bridge.xethub.hf.co` because current managed model downloads can redirect there from `huggingface.co` during bundle installation.
+- SSRF DNS checks unwrap IPv4-mapped IPv6 candidates (`::ffff:a.b.c.d`) and judge the embedded IPv4 address; this matters on Python 3.12, where `ipaddress` otherwise flags the entire mapped range as private and intermittently false-blocked allowlisted public hosts in CI (mapped RFC1918 answers remain blocked).
 
 ## Operator dashboard
 

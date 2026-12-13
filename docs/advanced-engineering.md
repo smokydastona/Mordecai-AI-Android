@@ -81,6 +81,14 @@ PYTHONPATH=src:. python3 scripts/audit_resources.py --remote   # upstream drift 
   `package-data` key in `pyproject.toml` made `pip install -e .` fail in
   setuptools validation before tests ran. Fixed to a quoted TOML key with a
   shape regression test (`test_pyproject_package_data_is_valid_setuptools_shape`).
+- SSRF mapped-candidate fix (CI-caught on `c267c5d`): ubuntu/Python 3.12
+  runner intermittently false-blocked an allowlisted host in
+  `test_proxy_enforces_response_size_cap` because `getaddrinfo` surfaced
+  `::ffff:<public-v4>` and ≤3.12 `ipaddress` flags the mapped range
+  private (windows passed on identical code; the voices commit changed
+  no proxy/policy code). Policy now unwraps mapped candidates; proxy
+  tests pin DNS hermetically; mapped public/private regression tests added
+  in `test_policy.py`.
 - Voice profiles (2026-12-13): Qwen3-TTS 1.7B VoiceDesign and Kokoro-82M
   facts verified upstream (both Apache-2.0; Qwen BF16 weights ~3.83 GB with
   quantizations listed, Kokoro 82M `KPipeline` presets). Six Brooklyn/NYC
