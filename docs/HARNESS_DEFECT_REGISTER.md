@@ -22,7 +22,7 @@ Every defect: severity, evidence, reproduction, repair, test, final status.
   commit (this branch); gate untouched.
 - **Test:** `tests/test_docs_sync.py` (4 passed locally); CI docs-sync job
   on the PR.
-- **Status:** FIXED on `harness/mission-completion` (pending CI confirmation).
+- **Status:** FIXED and VERIFIED in CI — Documentation Sync Gate ✅ on main @ `f220df2` (run `49063577722`) and again @ `ec36d54` (run `49064744129`).
 
 ## D-002 — Full Python suite cannot install/run on Android arm64 harness Python
 
@@ -142,7 +142,7 @@ Every defect: severity, evidence, reproduction, repair, test, final status.
 - **Test:** CI `Lint, Test, and Smoke` on ubuntu+windows (162 tests) and the
   Debug Smoke Bundle workflow; local `compileall` + docs-sync tests pass
   (full suite remains un-runnable on this Android harness, D-002).
-- **Status:** FIXED in code; pending CI re-verification on main.
+- **Status:** FIXED and VERIFIED — CI run `49064744129` on main @ `ec36d54` fully green: Documentation Sync Gate ✅, Lint/Test/Smoke ✅ (ubuntu + windows), Android Shell Build ✅ + release asset ✅; Debug Smoke Bundle run `49064744175` ✅.
 
 ## D-010 — `docs/IMPLEMENTATION_STATUS.md` test table is stale
 
