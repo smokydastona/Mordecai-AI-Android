@@ -1,0 +1,130 @@
+# Mordecai Harness Defect Register
+
+Severity: **Critical** (blocks a claimed supported configuration) >
+**High** > **Medium** > **Low** > **Environment** (harness-device limitation,
+not a project defect — recorded so it is never mistaken for one, and never
+used to excuse a project defect).
+
+Every defect: severity, evidence, reproduction, repair, test, final status.
+
+## D-001 — Documentation Sync Gate failure at HEAD (5690385)
+
+- **Severity:** High (CI red; blocks the `android-shell` and `test` jobs,
+  which both `needs: docs-sync`).
+- **Evidence:** `python3 scripts/check_docs_sync.py` exits 1 listing
+  `CHANGELOG.md` / `README.md` missing; changed-files list in
+  `docs/HARNESS_EXECUTION_STATUS.md` Gate 1.
+- **Reproduction:** checkout `5690385`, run `python scripts/check_docs_sync.py`.
+- **Root cause:** the hardening commit shipped implementation changes
+  without the changelog/README updates the gate requires. Gate logic in
+  `scripts/check_docs_sync.py::validate_docs_sync` is correct.
+- **Repair:** proper CHANGELOG + README + `docs/` updates describing the
+  commit (this branch); gate untouched.
+- **Test:** `tests/test_docs_sync.py` (4 passed locally); CI docs-sync job
+  on the PR.
+- **Status:** FIXED on `harness/mission-completion` (pending CI confirmation).
+
+## D-002 — Full Python suite cannot install/run on Android arm64 harness Python
+
+- **Severity:** Environment (not a project defect). CI (ubuntu/windows,
+  Python 3.12) is the supported verification path and installs fine there.
+- **Evidence:** `pip install -e .[dev]` fails building `pydantic-core`:
+  maturin/rustc build scripts for `serde_core`, `libc`, `proc-macro2` exit 1;
+  `clang` driver itself is broken in the harness prefix
+  (`error: expected absolute path: "-cc1"`); no Android wheel exists for
+  pydantic-core (index offers only `0.0.1` placeholder); manylinux cp314
+  wheel needs `libc.so.6` and `linux-gnu` suffix vs this interpreter's
+  `linux-android` suffix/`android-24-arm64_v8a` platform tag.
+- **Reproduction:** on this device: `python3 -m pip install -e .[dev]`.
+- **Repair:** none in-project (project already documents Termux+proot for
+  on-phone installs). Verification moves to CI.
+- **Test:** `python -m pytest -q` in CI `test` job (166 tests).
+- **Status:** BLOCKED (environment); re-verify in CI.
+
+## D-003 — System Gradle cannot start on this device
+
+- **Severity:** Environment.
+- **Evidence:** `gradle --version` → `Failed to load native library
+  'libnative-platform.so' for Linux aarch64`.
+- **Repair (workaround, no project change):** use the checked-in wrapper
+  (Gradle 8.9) with `-Dorg.gradle.native=false`.
+- **Status:** WORKAROUND VERIFIED — wrapper `assembleDebug` BUILD SUCCESSFUL (Gate 3).
+
+## D-004 — Wrapper/build env defaults point at nonexistent Termux paths
+
+- **Severity:** Environment (three stacked issues found while building):
+  1. `./gradlew` → Permission denied (shared storage is mounted noexec);
+     workaround: `sh gradlew`.
+  2. Wrapper tried lock files under `/data/data/com.termux/files/home/.gradle`;
+     workaround: explicit `GRADLE_USER_HOME=$HARNESS_SCRATCH/gradle-home`.
+  3. JVM `java.io.tmpdir` set to nonexistent `/data/data/com.termux/files/usr/tmp`;
+     workaround: `TMPDIR` + `-Djava.io.tmpdir=$HARNESS_SCRATCH/tmp`.
+  4. Passing `-Pandroid.aapt2FromMavenOverride=aapt2` (bare name) made every
+     AAR resource transform fail with "Expected file collection to contain
+     exactly one file"; the absolute path `$PREFIX/bin/aapt2` works.
+- **Status:** WORKAROUNDS APPLIED and VERIFIED by the successful build
+  (`HARNESS_EXECUTION_STATUS.md` Gate 3). No project files changed for these;
+  `local.properties` is gitignored.
+
+## D-005 — Android SDK license gate
+
+- **Severity:** Process. `android_sdk_install` had provided platform 35 but
+  no accepted license file; AGP will not download/verify packages without it.
+- **Repair:** user explicitly accepted the Android SDK License in-session;
+  license hash files written under `$ANDROID_HOME/licenses` (never committed).
+- **Status:** RESOLVED (user-approved, this device only).
+
+## D-006 — Older-Android support declared minSdk 29 only
+
+- **Severity:** Medium (scope limitation, honestly declared).
+- **Evidence:** `minSdk = 29`, `targetSdk = 35`, `compileSdk = 35` in
+  `android-shell/build.gradle.kts`. Foreground-service types
+  (`dataSync|microphone`), `POST_NOTIFICATIONS`, and modern accessibility
+  APIs are used by the shell.
+- **Repair:** none yet — deliberately NOT lowering minSdk to fake support.
+  A real port needs a per-API audit (FGS restrictions per Android version,
+  permission model changes at 33/34, backup/data-extraction rules below 31)
+  and a device matrix. Tracked as future work; current supported floor is
+  Android 10 (API 29).
+- **Status:** OPEN (documented limitation, not a hidden defect).
+
+## D-007 — No GitHub credentials in harness environment
+
+- **Severity:** Environment/process. `doctor --github` → token fail.
+- **Impact:** cannot push `harness/mission-completion` or open a PR, so
+  GitHub Actions cannot independently verify this branch.
+- **Repair:** user action — Settings → GitHub → add personal access token.
+- **Status:** BLOCKED on user.
+
+## D-008 — APK install/launch not exercised
+
+- **Severity:** Medium (verification gap).
+- **Evidence:** Shizuku not installed, no Wireless ADB, privileged shell not
+  ready (`env_status`); no install route was available in-session.
+- **Repair:** once an APK exists, install via user-approved phone control
+  or manually from the built artifact, then launch + logcat check.
+- **Status:** BLOCKED (device access); build/static verification only.
+
+## D-009 — Local-model and voice features unverified end-to-end
+
+- **Severity:** Medium (verification gap, features exist as code + installer
+  paths).
+- **Evidence:** no llama.cpp binary/model weights, no Whisper/Piper weights
+  in this environment; `LocalModelService` and voice catalog code present
+  but no inference was executed in this session. Rule-based fallback must
+  not be reported as local inference.
+- **Repair:** run the documented Phase-1 installer on a Termux/proot device
+  profile, download a starter model, and record latency/memory evidence.
+- **Status:** NOT VERIFIED (see test matrix).
+
+## D-010 — `docs/IMPLEMENTATION_STATUS.md` test table is stale
+
+- **Severity:** Low.
+- **Evidence:** its table lists all test groups as FAIL from an earlier
+  no-package-installed state, while the same file's defect section already
+  records several FIXED items; Gate 2 above supersedes it with measured
+  results (compileall PASS, docs-sync 4/4, remainder BLOCKED-locally).
+- **Repair:** this register + `HARNESS_EXECUTION_STATUS.md` are now the
+  canonical evidence; IMPLEMENTATION_STATUS should be regenerated from CI
+  output after the push.
+- **Status:** OPEN (cosmetic/docs hygiene).
