@@ -35,6 +35,10 @@
 - **Mode B Documentation**: New `docs/mode-b-automation.md` provides comprehensive two-tier automation architecture guide covering rooted Magisk layer and custom TWRP recovery tree integration for Galaxy S10e reference device. Includes safety boundaries, operational checklists, and build instructions for custom device tree.
 - **Config Extension**: Added `enable_mode_b` boolean setting to control Mode B automation access at runtime.
 
+### Fixed
+
+- **Flaky `test_events_and_proxy_logs_endpoints` (live-network dependency)**: The test posted a chat that performs a `github search`, which made a real request to `api.github.com` with no mocked transport. On shared CI egress IPs GitHub rate-limits (403), the request failed before any proxy event was recorded, and the events assertion failed on both ubuntu-latest and windows-latest (161 passed / 1 failed in CI run `49063577722`; the Debug Smoke Bundle failure was downstream of the same pytest exit code). The test now uses the same hermetic `MockTransport` pattern as the other proxy tests, and `SafeHttpClient._request` now appends a `proxy` runtime event when the upstream returns an HTTP error status before re-raising — failed upstream calls are observable just like policy-denied and rate-limited ones. Assertions are unchanged.
+
 ### Changed
 
 - The runtime configuration now supports explicit home-automation backend settings for Home Assistant and Philips Hue, including per-backend host allowlists, explicit entity and scene allowlists, backend selection mode, and a dedicated timeout and confirmation setting. The safe proxy now supports generic JSON requests, including `PUT`, so local Hue CLIP v2 control still flows through the outbound policy gate instead of bypassing the proxy layer.

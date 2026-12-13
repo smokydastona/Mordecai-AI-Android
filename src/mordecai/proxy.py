@@ -232,7 +232,14 @@ class SafeHttpClient:
                         content=bytes(body),
                         request=streamed.request,
                     )
-                response.raise_for_status()
+                try:
+                    response.raise_for_status()
+                except httpx.HTTPStatusError:
+                    # Record the failed upstream call as a proxy event (like
+                    # the deny/rate-limit paths) before propagating, so
+                    # observability does not depend on upstream success.
+                    self.store.append_event(RuntimeEvent(category="proxy", detail=f"{method.upper()} {current_url} -> {response.status_code}"))
+                    raise
                 duration_ms = (perf_counter() - started) * 1000
                 content_length = len(response.content or b"")
                 self.store.append_proxy_record(

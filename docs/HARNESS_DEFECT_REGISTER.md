@@ -94,7 +94,7 @@ Every defect: severity, evidence, reproduction, repair, test, final status.
 - **Impact:** cannot push `harness/mission-completion` or open a PR, so
   GitHub Actions cannot independently verify this branch.
 - **Repair:** user action — Settings → GitHub → add personal access token.
-- **Status:** BLOCKED on user.
+- **Status:** RESOLVED 2026-12-13 — token configured; `f220df2` pushed to `harness/mission-completion` and fast-forwarded to `main`; CI run `49063577722` executed (Docs Gate ✅, Android Build ✅, tests 161/162 — see D-011).
 
 ## D-008 — APK install/launch not exercised
 
@@ -116,6 +116,33 @@ Every defect: severity, evidence, reproduction, repair, test, final status.
 - **Repair:** run the documented Phase-1 installer on a Termux/proot device
   profile, download a starter model, and record latency/memory evidence.
 - **Status:** NOT VERIFIED (see test matrix).
+
+## D-011 — `test_events_and_proxy_logs_endpoints` depended on live api.github.com
+
+- **Severity:** High for CI (fails the `test` job on both OSes and, downstream,
+  the Debug Smoke Bundle workflow); root cause split between test and code.
+- **Evidence:** CI run `49063577722` (`f220df2` on main): Documentation Sync
+  Gate ✅, Android Shell Build ✅, Lint/Test/Smoke 161 passed / 1 failed on
+  ubuntu-latest and windows-latest — `tests/test_api.py:893:
+  assert any(event["category"] == "proxy" ...)` is False. Debug Smoke Bundle
+  (`49063577755`) failed at "Generate debug bundle" because its `bash -e`
+  script runs pytest and propagates the exit code.
+- **Reproduction:** CI logs above; mechanism by inspection — the test posted
+  `github search fastapi` chat with **no** MockTransport (unlike the sibling
+  tests at `tests/test_api.py:332,497,537,598` and `test_proxy_allowlist.py`),
+  so it made a real api.github.com request from shared-runner IPs (rate-limit
+  403), and `SafeHttpClient._request` called `raise_for_status()` **before**
+  the only success-path `append_event(category="proxy")` — failed upstream
+  calls left a gate proxy record but no proxy event, unlike the policy-deny
+  and rate-limit paths which always emit events.
+- **Repair:** (1) test now installs the standard hermetic MockTransport
+  returning a GitHub-search-shaped payload — assertions unchanged;
+  (2) `_request` catches `httpx.HTTPStatusError`, appends the `proxy` event
+  with the upstream status, then re-raises. No behavior change for callers.
+- **Test:** CI `Lint, Test, and Smoke` on ubuntu+windows (162 tests) and the
+  Debug Smoke Bundle workflow; local `compileall` + docs-sync tests pass
+  (full suite remains un-runnable on this Android harness, D-002).
+- **Status:** FIXED in code; pending CI re-verification on main.
 
 ## D-010 — `docs/IMPLEMENTATION_STATUS.md` test table is stale
 

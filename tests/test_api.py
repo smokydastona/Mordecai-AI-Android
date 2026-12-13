@@ -880,6 +880,31 @@ def test_openai_compatible_provider_requires_allowlisted_host(tmp_path, monkeypa
 
 
 def test_events_and_proxy_logs_endpoints(tmp_path, monkeypatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.github.com":
+            return httpx.Response(
+                200,
+                json={
+                    "items": [
+                        {
+                            "full_name": "fastapi/fastapi",
+                            "description": "FastAPI framework",
+                            "html_url": "https://github.com/fastapi/fastapi",
+                            "stargazers_count": 12345,
+                        }
+                    ]
+                },
+                request=request,
+            )
+        raise AssertionError(f"Unexpected request: {request.method} {request.url}")
+
+    # Hermetic transport: this test must not depend on the live
+    # api.github.com (shared CI egress IPs are rate-limited, which made
+    # the request fail before any proxy event was recorded).
+    monkeypatch.setattr(
+        "mordecai.proxy.SafeHttpClient._default_client_factory",
+        lambda self: httpx.AsyncClient(transport=httpx.MockTransport(handler), follow_redirects=False, timeout=self.settings.proxy_timeout_seconds),
+    )
     client = build_test_client(tmp_path, monkeypatch)
 
     client.post("/api/chat", json={"message": "github search fastapi"})
