@@ -79,7 +79,7 @@ The backend hardening pass (`5690385`) fixed StateStore truncation of keyed reco
 
 Mordecai's advanced software-engineering platform lives in
 `src/mordecai/engineering/` — a **stdlib-only** subsystem (works on the phone
-and in CI with no new dependencies): a 207-resource vetted catalogue
+and in CI with no new dependencies): a 208-resource vetted catalogue
 (`resources.json`, licence/disposition rules enforced by
 `scripts/audit_resources.py`), incremental repository intelligence
 (symbols/imports/call graphs, test mapping, change impact, budgeted context
@@ -92,7 +92,11 @@ continuous discovery. Read-only APIs are exposed under `/api/engineering/*`
 and a CLI via `python -m mordecai.engineering` (packaging shape — including
 the quoted `mordecai.engineering` package-data key for `resources.json` — is
 regression-tested; the subsystem also imports cleanly on Windows where
-unix-only modules such as `resource` are absent). Full architecture, integration
+unix-only modules such as `resource` are absent), and Brooklyn/New York
+Qwen3-TTS VoiceDesign voice profiles (male/female × authentic/general/
+classic, Apache-2.0; Kokoro-82M as phone-class alternative — accents are
+steered, never guaranteed, and the 1.7B engine is server/quantized-host
+class while Piper stays on-phone). Full architecture, integration
 decisions, and honest limitations: [docs/advanced-engineering.md](docs/advanced-engineering.md).
 
 ## Reliability and Security

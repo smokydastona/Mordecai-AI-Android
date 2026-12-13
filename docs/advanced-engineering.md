@@ -20,6 +20,7 @@ this Android toolchain (no pydantic/fastapi required) and in CI.
 | 5 | `knowledge.py` | SQLite memory with provenance, dedup, TTL pruning (pinned exempt), export/delete, hybrid lexical + feature-hashing vector retrieval — phone-first, offline. |
 | 6 | `sandbox.py` | argv-only (never `shell=True`) allowlisted execution, workspace confinement incl. symlink/``..`` escapes, env scrubbing, output bounds, secret redaction, JSONL audit, timeouts, child rlimits (reported as *requested-in-child*). Namespace-backend probe (bwrap/nsjail/unshare) states isolation honestly. |
 | 7 | `verification.py` | Evidence levels (syntax < static < discovery < collection < execution < integration < build < device < runtime < benchmark). `classify_pytest_output` refuses to upgrade collection to execution. Mini benchmark runner with regression deltas. |
+| 3/7 (voice) | `voices.py` | Brooklyn/New York Qwen3-TTS VoiceDesign profiles (male/female × authentic/general/classic, authentic default) + Kokoro-82M phone-candidate alternative, honest engine probing and phone-fit estimates. Wired into `VoiceService.catalog()/engines()` and local-model registry (both disabled-by-default, operator-approval-gated). |
 | 9 | `plugin_contract.py` | Manifest contract for the Mordecai diagnostics plugin (`androidharness-mordecai-plugin/`): every advertised tool needs a real implementation, executable tests, a declared risk, and `requires_approval` if destructive. `manifest_from_mcp_tools` adapts the live MCP `TOOLS` registry; a test validates all 9 tools (bundle landed on `main` in the same window, hence the rebase). Plus SSRF verdict + secret redaction helpers. |
 | 10 | `discovery.py` | Staleness/archival/licence-drift → reproducible experiment proposals. `auto_promote` is hard-coded `False`; upstream content is data, never instructions. |
 
@@ -80,6 +81,15 @@ PYTHONPATH=src:. python3 scripts/audit_resources.py --remote   # upstream drift 
   `package-data` key in `pyproject.toml` made `pip install -e .` fail in
   setuptools validation before tests ran. Fixed to a quoted TOML key with a
   shape regression test (`test_pyproject_package_data_is_valid_setuptools_shape`).
+- Voice profiles (2026-12-13): Qwen3-TTS 1.7B VoiceDesign and Kokoro-82M
+  facts verified upstream (both Apache-2.0; Qwen BF16 weights ~3.83 GB with
+  quantizations listed, Kokoro 82M `KPipeline` presets). Six Brooklyn/NYC
+  profiles encode the operator's authentic male/female instructions plus
+  general/classic variants; `accent_guaranteed=False` everywhere — a
+  VoiceDesign prompt steers, never guarantees, an accent. Synthesis
+  execution on a server/quantized host remains a separate operator-approved
+  step; Piper stays the on-phone baseline. 7 tests in
+  `tests/test_engineering_voices.py`.
 - Node.js 24 audit (2026-12-13): every pinned GitHub Action major verified
   against its upstream `action.yml` to declare `runs.using: node24`
   (checkout@v5, setup-python@v6, setup-java@v5, setup-android@v4,

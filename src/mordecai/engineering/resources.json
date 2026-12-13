@@ -4003,7 +4003,7 @@
       "category": "voice-multimodal",
       "license": "Apache-2.0",
       "license_status": "verified",
-      "disposition": "research_only",
+      "disposition": "selective_adaptation",
       "priority": "later",
       "android_compatibility": "linux_host_only",
       "linux_compatible": true,
@@ -4013,12 +4013,12 @@
         "linux"
       ],
       "supported_languages": [],
-      "hardware_requirements": "see security_notes",
-      "maintenance": "unknown - run scripts/audit_resources.py --remote",
-      "last_checked": "2026-01-01",
+      "hardware_requirements": "82M params; torch+espeak-ng at runtime. Phone-class candidate - benchmark on device before claiming fit.",
+      "maintenance": "Apache-2.0 verified via GitHub API 2026-12-13 (last push 2025-08-06 at audit; not archived).",
+      "last_checked": "2026-12-13",
       "security_considerations": "External/untrusted code: no vendoring without LICENSE-file verification, pinning, and sandbox tests. Consult docs/advanced-engineering.md.",
-      "techniques": "Compact TTS ecosystem",
-      "mordecai_integration": "Study architecture/benchmarks only; no dependency or code reuse."
+      "techniques": "Compact preset-voice TTS (KPipeline lang_code='a', voices af_*/am_* e.g. af_heart). Phone-class alternative to Qwen3-TTS server voice design; general American presets, no Brooklyn guarantee.",
+      "mordecai_integration": "Reimplement the named technique in Mordecai's stdlib-first architecture."
     },
     {
       "name": "Coqui TTS",
@@ -4882,6 +4882,29 @@
       "security_considerations": "External/untrusted code: no vendoring without LICENSE-file verification, pinning, and sandbox tests. Consult docs/advanced-engineering.md.",
       "techniques": "Discovery only",
       "mordecai_integration": "Study architecture/benchmarks only; no dependency or code reuse."
+    },
+    {
+      "name": "Qwen3-TTS",
+      "url": "https://github.com/QwenLM/Qwen3-TTS",
+      "category": "voice-multimodal",
+      "license": "Apache-2.0",
+      "license_status": "verified",
+      "disposition": "selective_adaptation",
+      "priority": "later",
+      "android_compatibility": "linux_host_only",
+      "linux_compatible": true,
+      "offline_capable": true,
+      "footprint": "heavy",
+      "supported_os": [
+        "linux"
+      ],
+      "supported_languages": [],
+      "hardware_requirements": "1.7B VoiceDesign BF16 ~3.57 GiB weights; GPU/server-class recommended upstream (torch bfloat16). Quantized builds exist on the model tree - benchmark memory/thermals before any phone claim.",
+      "maintenance": "Active at audit (HF model Jan 2026; 18 quantizations listed). Re-audit via scripts/audit_resources.py --remote.",
+      "last_checked": "2026-12-13",
+      "security_considerations": "Voice-design/cloning-class: operator approval required. Weights via SafeHttpClient allowlist only; pin revision. Accent steered by instruction, never guaranteed.",
+      "techniques": "Free-form VoiceDesign (generate_voice_design instruct=), voice cloning, streaming. Mordecai Brooklyn/New York male+female profiles (authentic/general/classic) in mordecai.engineering.voices; model Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign.",
+      "mordecai_integration": "Reimplement the named technique in Mordecai's stdlib-first architecture."
     }
   ]
 }

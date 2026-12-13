@@ -11,6 +11,8 @@ import re
 from typing import Any
 
 from mordecai.config import Settings
+from mordecai.engineering.voices import probe_engines as _probe_voice_engines
+from mordecai.engineering.voices import voice_design_summary
 
 
 @dataclass(frozen=True)
@@ -144,7 +146,7 @@ VOICE_REPOS: tuple[VoiceRepo, ...] = (
         tags=("llm-tts", "streaming", "voice-design", "multilingual"),
         runtime_fit="server",
         integration_tier="expansion",
-        notes="Strong open LLM-TTS option with streaming and voice design.",
+        notes="Primary voice-design engine candidate (Apache-2.0): Brooklyn/New York male and female profiles (authentic/general/classic) defined in mordecai.engineering.voices. 1.7B BF16 is server-class; quantized/server-host deployment for older phones. Accent is steered, not guaranteed. Operator approval required.",
         requires_operator_approval=True,
     ),
     _voice_repo(
@@ -347,7 +349,7 @@ VOICE_REPOS: tuple[VoiceRepo, ...] = (
         tags=("lightweight", "streaming", "multilingual"),
         runtime_fit="phone",
         integration_tier="expansion",
-        notes="High-value lightweight open TTS option for edge use.",
+        notes="Lightweight Apache-2.0 phone-class TTS candidate (82M presets, e.g. af_heart); general American voices, not Brooklyn-designed. Profiled as the on-phone alternative in mordecai.engineering.voices; not yet runtime-supported.",
         requires_operator_approval=True,
     ),
     _voice_repo(
@@ -1310,6 +1312,8 @@ class VoiceService:
                 "vad_model": self._sherpa_vad_model_path().as_posix() if self._sherpa_vad_model_path() else None,
                 "vad_model_exists": self._sherpa_vad_model_path().exists() if self._sherpa_vad_model_path() else False,
             },
+            "qwen3-tts-voicedesign": _probe_voice_engines()["qwen3-tts-voicedesign"],
+            "kokoro-82m": _probe_voice_engines()["kokoro-82m"],
             "catalog_summary": self.catalog()["summary"],
             "recommended_stack": self.catalog()["recommended_stack"],
         }
@@ -1381,10 +1385,12 @@ class VoiceService:
                 "baseline_asr": "whisper",
                 "phone_expansion_candidates": ["tinytts", "kokoro", "neutts", "faster-whisper", "rnnoise", "deepfilternet"],
                 "server_expansion_candidates": ["qwen3-tts", "fish-speech", "cosyvoice", "funasr", "seamless-communication", "parler-tts"],
+                "voice_design": voice_design_summary(),
                 "policy_notes": [
                     "Cloning-capable models require explicit operator approval before use.",
                     "Managed downloads should continue to flow through the existing SafeHttpClient and allowlist.",
                     "Current runtime support remains explicit: Piper for synthesis plus Whisper CLI, whisper.cpp, and sherpa-onnx offline paths for transcription.",
+                    "Qwen3-TTS Brooklyn/New York profiles are defined and probeable (voice_design) but synthesis execution is a separate operator-approved server step; a VoiceDesign accent is steered, never guaranteed.",
                 ],
             },
             "categories": categories,

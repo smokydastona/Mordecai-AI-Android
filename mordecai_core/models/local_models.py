@@ -107,6 +107,35 @@ class LocalModelRegistry:
                 install_asset_ids=["piper-en-us-lessac-medium-onnx", "piper-en-us-lessac-medium-config"],
             ),
             ModelProfile(
+                name="qwen3-tts-voicedesign-brooklyn",
+                provider="qwen3-tts",
+                modality="tts",
+                # Upstream API (qwen-tts): Qwen3TTSModel.generate_voice_design(
+                # text=..., language='English', instruct=<profile instruction>).
+                # Profiles live in mordecai.engineering.voices; 1.7B BF16 is
+                # server-class, so this profile stays disabled until an
+                # operator-approved server/quantized install exists.
+                command="python -c \"from qwen_tts import Qwen3TTSModel; m=Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign', device_map='auto', dtype='bfloat16'); m.generate_voice_design(text='<text>', language='English', instruct='<brooklyn-profile-instruction>')\"",
+                context_window=0,
+                enabled=False,
+                catalog_slug="qwen3-tts",
+                runtime_fit="server",
+                integration_tier="expansion",
+            ),
+            ModelProfile(
+                name="kokoro-82m-tts",
+                provider="kokoro",
+                modality="tts",
+                # Upstream API (kokoro): KPipeline(lang_code='a')(text, voice=<af_*/am_*>).
+                # Phone-class candidate; stays disabled until benchmarked/managed.
+                command="python -c \"from kokoro import KPipeline; KPipeline(lang_code='a')('<text>', voice='af_heart')\"",
+                context_window=0,
+                enabled=False,
+                catalog_slug="kokoro",
+                runtime_fit="phone",
+                integration_tier="expansion",
+            ),
+            ModelProfile(
                 name="whisper.cpp-base-en",
                 provider="whisper.cpp",
                 modality="stt",
