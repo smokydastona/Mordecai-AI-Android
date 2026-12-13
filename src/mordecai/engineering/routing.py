@@ -372,14 +372,18 @@ def probe_provider(profile: ProviderProfile, *, transport: Callable | None = Non
                         detail=f"models={len(models)}" + (f" first={models[0]}" if models else ""))
 
 
-def chat_completion(profile: ProviderProfile, messages: list[dict], *,
-                    transport: Callable | None = None, api_key: str = "",
-                    timeout_s: float = 30.0, max_retries: int = 2,
-                    backoff_s: float = 0.25, allow_paid: bool = False,
-                    sleep: Callable | None = None) -> str:
-    """One real chat completion. Retries only transient classes
-    (timeout/connection/429/5xx) with bounded backoff; 4xx and malformed
-    payloads fail immediately. Paid profiles need explicit allow_paid."""
+@dataclass
+class ToolChatResult:
+    content: str
+    tool_calls: list[dict] = field(default_factory=list)  # {id, name, arguments}
+
+
+def _send_chat(profile: ProviderProfile, messages: list[dict], *,
+               transport: Callable | None, api_key: str, timeout_s: float,
+               max_retries: int, backoff_s: float, allow_paid: bool,
+               sleep: Callable | None, tools: list[dict] | None = None) -> dict:
+    """Shared send path for chat_completion/chat_completion_tools: guards,
+    retry classification, and payload parsing live here exactly once."""
     if profile.paid and not allow_paid:
         raise ProviderExecutionError(profile.name, "paid-not-allowed",
                                      "paid provider execution requires allow_paid=True")
@@ -390,10 +394,10 @@ def chat_completion(profile: ProviderProfile, messages: list[dict], *,
         raise ProviderExecutionError(profile.name, "not-configured",
                                      "base_url and model are both required")
     url = _guard_url(profile.name, _chat_url(profile))
-    if profile.kind == "ollama":
-        payload: dict = {"model": profile.model, "messages": messages, "stream": False}
-    else:
-        payload = {"model": profile.model, "messages": messages, "stream": False}
+    payload: dict = {"model": profile.model, "messages": messages, "stream": False}
+    if tools:
+        payload["tools"] = tools
+        payload["tool_choice"] = "auto"
     body = json.dumps(payload).encode("utf-8")
     headers = {"Content-Type": "application/json"}
     if api_key:
@@ -412,7 +416,7 @@ def chat_completion(profile: ProviderProfile, messages: list[dict], *,
             last = ProviderExecutionError(profile.name, "unreachable", f"{type(exc).__name__}: {exc}")
         else:
             if status == 200:
-                return _extract_content(profile, raw)
+                return _parse_payload(profile, raw)
             classification = _classify_http(profile, status)
             if status != 429 and status < 500:
                 raise ProviderExecutionError(profile.name, classification,
@@ -424,17 +428,86 @@ def chat_completion(profile: ProviderProfile, messages: list[dict], *,
     raise last
 
 
-def _extract_content(profile: ProviderProfile, raw: bytes) -> str:
+def chat_completion(profile: ProviderProfile, messages: list[dict], *,
+                    transport: Callable | None = None, api_key: str = "",
+                    timeout_s: float = 30.0, max_retries: int = 2,
+                    backoff_s: float = 0.25, allow_paid: bool = False,
+                    sleep: Callable | None = None) -> str:
+    """One real chat completion. Retries only transient classes
+    (timeout/connection/429/5xx) with bounded backoff; 4xx and malformed
+    payloads fail immediately. Paid profiles need explicit allow_paid."""
+    payload = _send_chat(profile, messages, transport=transport, api_key=api_key,
+                         timeout_s=timeout_s, max_retries=max_retries,
+                         backoff_s=backoff_s, allow_paid=allow_paid, sleep=sleep)
+    return _extract_content(profile, payload)
+
+
+def chat_completion_tools(profile: ProviderProfile, messages: list[dict],
+                          tools: list[dict], *,
+                          transport: Callable | None = None, api_key: str = "",
+                          timeout_s: float = 30.0, max_retries: int = 2,
+                          backoff_s: float = 0.25, allow_paid: bool = False,
+                          sleep: Callable | None = None) -> ToolChatResult:
+    """Chat with function tools. Returns normalized tool calls
+    ({id, name, arguments}) alongside any text content. A response with
+    neither content nor tool calls is classified malformed."""
+    payload = _send_chat(profile, messages, transport=transport, api_key=api_key,
+                         timeout_s=timeout_s, max_retries=max_retries,
+                         backoff_s=backoff_s, allow_paid=allow_paid, sleep=sleep,
+                         tools=tools)
+    tool_calls = _extract_tool_calls(profile, payload)
+    message = _payload_message(profile, payload)
+    content = message.get("content")
+    if not tool_calls and (not isinstance(content, str) or not content):
+        raise ProviderExecutionError(profile.name, "malformed-response",
+                                     "response contained no content and no tool calls")
+    return ToolChatResult(content=content if isinstance(content, str) else "",
+                          tool_calls=tool_calls)
+
+
+def _parse_payload(profile: ProviderProfile, raw: bytes) -> dict:
     try:
         payload = json.loads(raw.decode("utf-8", errors="ignore"))
     except (json.JSONDecodeError, ValueError) as exc:
         raise ProviderExecutionError(profile.name, "malformed-response", str(exc)) from exc
+    if not isinstance(payload, dict):
+        raise ProviderExecutionError(profile.name, "malformed-response", "payload is not an object")
+    return payload
+
+
+def _payload_message(profile: ProviderProfile, payload: dict) -> dict:
     if profile.kind == "ollama":
-        content = ((payload.get("message") or {}).get("content") or "")
-    else:
-        choices = payload.get("choices") or []
-        content = (((choices[0].get("message") or {}).get("content")) if choices else None) or ""
+        return payload.get("message") or {}
+    choices = payload.get("choices") or []
+    return (choices[0].get("message") or {}) if choices else {}
+
+
+def _extract_content(profile: ProviderProfile, payload: dict) -> str:
+    content = _payload_message(profile, payload).get("content") or ""
     if not isinstance(content, str) or not content:
         raise ProviderExecutionError(profile.name, "malformed-response",
                                      "response contained no message content")
     return content
+
+
+def _extract_tool_calls(profile: ProviderProfile, payload: dict) -> list[dict]:
+    raw_calls = _payload_message(profile, payload).get("tool_calls") or []
+    normalized: list[dict] = []
+    for i, call in enumerate(raw_calls):
+        if not isinstance(call, dict):
+            continue
+        fn = call.get("function") or {}
+        name = fn.get("name") or call.get("name")
+        if not name:
+            continue
+        args = fn.get("arguments", call.get("arguments", {}))
+        if isinstance(args, str):
+            try:
+                args = json.loads(args) if args.strip() else {}
+            except json.JSONDecodeError:
+                args = {"_raw": args}
+        if not isinstance(args, dict):
+            args = {"_raw": args}
+        normalized.append({"id": str(call.get("id") or f"call_{i}"),
+                           "name": str(name), "arguments": args})
+    return normalized

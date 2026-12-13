@@ -147,6 +147,88 @@ def test_corrupt_checkpoint_is_a_clear_error(tmp_path):
         CodingTask.load(path)
 
 
+# -- agent tool-calling loop ---------------------------------------------------
+def _scripted_transport(script):
+    """Fake OpenAI-compatible transport replaying a list of payloads."""
+    import json as _json
+    state = {"i": 0, "bodies": []}
+
+    def send(method, url, headers, body, timeout_s):
+        state["bodies"].append(_json.loads(body.decode()) if body else {})
+        payload = script[min(state["i"], len(script) - 1)]
+        state["i"] += 1
+        return 200, _json.dumps(payload).encode()
+
+    return send, state
+
+
+def _tool_call(call_id, name, arguments):
+    import json as _json
+    return {"choices": [{"message": {"content": None, "tool_calls": [
+        {"id": call_id, "type": "function",
+         "function": {"name": name, "arguments": _json.dumps(arguments)}}]}}]}
+
+
+def test_agent_loop_reads_writes_and_runs(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+    from mordecai.engineering.routing import openai_compatible_profile as ocp
+
+    (tmp_path / "note.txt").write_text("hello agent", encoding="utf-8")
+    script = [
+        _tool_call("c1", "read_file", {"path": "note.txt"}),
+        _tool_call("c2", "write_file", {"path": "out.txt", "content": "written"}),
+        _tool_call("c3", "run_command",
+                   {"argv": ["python3", "-c", "print('ran')"]}),
+        {"choices": [{"message": {"content": "done: read, wrote, ran"}}]},
+    ]
+    send, state = _scripted_transport(script)
+    loop = CodingAgentLoop(tmp_path, allow_file_writes=True)
+    result = loop.run(
+        ocp(base_url="http://127.0.0.1:9/v1", model="m"),
+        [{"role": "user", "content": "inspect, write, run"}],
+        transport=send, max_steps=6)
+    assert result.finished is True and result.content.startswith("done")
+    assert (tmp_path / "out.txt").read_text(encoding="utf-8") == "written"
+    assert [t["tool"] for t in result.tool_log] == ["read_file", "write_file", "run_command"]
+    assert all(t["ok"] for t in result.tool_log)
+    # Tools were actually offered to the model, and results fed back as tool msgs.
+    assert state["bodies"][0].get("tools")
+    tool_msgs = [m for m in result.messages if m.get("role") == "tool"]
+    assert len(tool_msgs) == 3 and "ran" in tool_msgs[2]["content"]
+
+
+def test_agent_loop_write_disabled_and_escape_refused(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+    from mordecai.engineering.routing import openai_compatible_profile as ocp
+
+    script = [
+        _tool_call("c1", "write_file", {"path": "x.txt", "content": "nope"}),
+        _tool_call("c2", "read_file", {"path": "../outside.txt"}),
+        {"choices": [{"message": {"content": "understood limits"}}]},
+    ]
+    send, _state = _scripted_transport(script)
+    loop = CodingAgentLoop(tmp_path)  # writes disabled by default
+    result = loop.run(ocp(base_url="http://127.0.0.1:9/v1", model="m"),
+                      [{"role": "user", "content": "go"}], transport=send)
+    assert result.finished is True
+    assert [t["ok"] for t in result.tool_log] == [False, False]
+    assert not (tmp_path / "x.txt").exists()
+
+
+def test_agent_loop_step_budget_exhaustion_is_honest(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+    from mordecai.engineering.routing import openai_compatible_profile as ocp
+
+    (tmp_path / "a.txt").write_text("a", encoding="utf-8")
+    send, _state = _scripted_transport([_tool_call("c", "read_file", {"path": "a.txt"})])
+    loop = CodingAgentLoop(tmp_path)
+    result = loop.run(ocp(base_url="http://127.0.0.1:9/v1", model="m"),
+                      [{"role": "user", "content": "loop forever"}],
+                      transport=send, max_steps=2)
+    assert result.finished is False and result.steps == 2
+    assert len(result.tool_log) == 2
+
+
 # -- live provider execution -------------------------------------------------
 def _json_transport(status, payload):
     import json as _json
