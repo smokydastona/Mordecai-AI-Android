@@ -1,0 +1,187 @@
+"""Phase 3 -- coding-agent workflow with specialist roles and evidence gates.
+
+Learnings distilled (not copied) from OpenHands/Aider/mini-SWE-agent/Cline/Goose:
+plan-vs-act separation, reproduce-before-fix, small verifiable steps,
+reviewable diffs, and human/policy approval for destructive actions.
+
+Core invariants enforced here:
+* Specialists share one task/evidence store but may NOT approve their own
+  work -- ``verify`` requires a *different* role than the step's author,
+  and verification must cite executed evidence (test/static/build result),
+  not agreement between agents.
+* The repair cycle is a state machine:
+  reproduce -> root_cause -> regression_test -> fix -> targeted_tests ->
+  regression_tests -> static_security -> diff_review -> (commit gate).
+  Steps cannot be marked complete out of order when ``repair_mode`` is on.
+* Every transition is auditable (role, evidence, timestamp).
+"""
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+
+ROLES = {"architect", "developer", "debugger", "test_engineer",
+         "security_reviewer", "documentation_engineer", "verifier", "operator"}
+
+REPAIR_CYCLE = (
+    "reproduce", "root_cause", "regression_test", "fix",
+    "targeted_tests", "regression_tests", "static_security", "diff_review",
+)
+EVIDENCE_KINDS = {"reproduction", "test_execution", "static_analysis",
+                  "build", "diff", "benchmark", "manual_observation"}
+
+
+class WorkflowError(RuntimeError):
+    pass
+
+
+@dataclass
+class Evidence:
+    kind: str
+    summary: str
+    detail: str = ""
+    at: float = field(default_factory=time.time)
+
+    def __post_init__(self) -> None:
+        if self.kind not in EVIDENCE_KINDS:
+            raise WorkflowError(f"unknown evidence kind {self.kind!r}; expected one of {sorted(EVIDENCE_KINDS)}")
+
+
+@dataclass
+class Step:
+    step_id: str
+    title: str
+    role: str
+    status: str = "pending"  # pending|in_progress|completed|blocked|verified
+    evidence: list[Evidence] = field(default_factory=list)
+    verified_by: str | None = None
+    repair_stage: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.role not in ROLES:
+            raise WorkflowError(f"unknown role {self.role!r}; expected one of {sorted(ROLES)}")
+
+
+@dataclass
+class CodingTask:
+    task_id: str
+    goal: str
+    repair_mode: bool = False
+    steps: list[Step] = field(default_factory=list)
+    audit: list[dict] = field(default_factory=list)
+    created_at: float = field(default_factory=time.time)
+
+    # -- plan construction ----------------------------------------------
+    def add_step(self, step_id: str, title: str, role: str,
+                 repair_stage: str | None = None) -> Step:
+        if any(s.step_id == step_id for s in self.steps):
+            raise WorkflowError(f"duplicate step_id {step_id}")
+        if repair_stage is not None and repair_stage not in REPAIR_CYCLE:
+            raise WorkflowError(f"unknown repair stage {repair_stage!r}")
+        step = Step(step_id=step_id, title=title, role=role, repair_stage=repair_stage)
+        self.steps.append(step)
+        self._audit("step_added", step_id, role, title)
+        return step
+
+    def plan_repair(self, title: str, *, author_role: str = "debugger") -> list[Step]:
+        """Create the canonical 8-stage repair plan for a defect."""
+        stage_roles = {
+            "reproduce": author_role, "root_cause": author_role,
+            "regression_test": "test_engineer", "fix": "developer",
+            "targeted_tests": "test_engineer", "regression_tests": "test_engineer",
+            "static_security": "security_reviewer", "diff_review": "verifier",
+        }
+        return [self.add_step(f"repair-{stage}", f"{stage.replace('_', ' ').title()}: {title}",
+                              stage_roles[stage], repair_stage=stage)
+                for stage in REPAIR_CYCLE]
+
+    def _step(self, step_id: str) -> Step:
+        for s in self.steps:
+            if s.step_id == step_id:
+                return s
+        raise WorkflowError(f"unknown step {step_id}")
+
+    def _audit(self, event: str, step_id: str, role: str, detail: str) -> None:
+        self.audit.append({"event": event, "step_id": step_id, "role": role,
+                           "detail": detail, "at": time.time()})
+
+    def _check_repair_order(self, step: Step) -> None:
+        if not self.repair_mode or step.repair_stage is None:
+            return
+        idx = REPAIR_CYCLE.index(step.repair_stage)
+        prior = [s for s in self.steps if s.repair_stage and REPAIR_CYCLE.index(s.repair_stage) < idx]
+        incomplete = [s.step_id for s in prior if s.status not in {"completed", "verified"}]
+        if incomplete:
+            raise WorkflowError(
+                f"repair stage {step.repair_stage!r} cannot start before {incomplete} complete")
+
+    # -- execution / verification ----------------------------------------
+    def attach_evidence(self, step_id: str, evidence: Evidence, role: str) -> None:
+        step = self._step(step_id)
+        if role not in ROLES:
+            raise WorkflowError(f"unknown role {role!r}")
+        step.evidence.append(evidence)
+        self._audit("evidence", step_id, role, f"{evidence.kind}: {evidence.summary}")
+
+    def complete(self, step_id: str, role: str, *, require_evidence: bool = True) -> Step:
+        step = self._step(step_id)
+        if role != step.role:
+            raise WorkflowError(f"step {step_id} is owned by {step.role}, not {role}")
+        self._check_repair_order(step)
+        if require_evidence and not step.evidence:
+            raise WorkflowError(f"step {step_id} cannot complete without evidence")
+        step.status = "completed"
+        self._audit("completed", step_id, role, step.title)
+        return step
+
+    def verify(self, step_id: str, verifier_role: str, evidence_summary: str) -> Step:
+        """Independent verification: different role + executed-evidence citation."""
+        step = self._step(step_id)
+        if step.status != "completed":
+            raise WorkflowError(f"step {step_id} must be completed before verification")
+        if verifier_role == step.role:
+            raise WorkflowError("author cannot verify own work (separation of duties)")
+        if verifier_role not in ROLES:
+            raise WorkflowError(f"unknown role {verifier_role!r}")
+        if not step.evidence:
+            raise WorkflowError(f"step {step_id} has no evidence to verify")
+        kinds = {e.kind for e in step.evidence}
+        if not (kinds & {"test_execution", "static_analysis", "build", "reproduction", "benchmark"}):
+            raise WorkflowError(
+                f"verification needs executed evidence, got only {sorted(kinds)}")
+        step.status = "verified"
+        step.verified_by = verifier_role
+        self._audit("verified", step_id, verifier_role, evidence_summary)
+        return step
+
+    def block(self, step_id: str, role: str, reason: str) -> Step:
+        step = self._step(step_id)
+        step.status = "blocked"
+        self._audit("blocked", step_id, role, reason)
+        return step
+
+    # -- gates -------------------------------------------------------------
+    def commit_gate(self) -> dict:
+        """All steps verified (or completed w/ evidence) + diff evidence present."""
+        blockers: list[str] = []
+        for s in self.steps:
+            if s.status not in {"completed", "verified"}:
+                blockers.append(f"{s.step_id}: status={s.status}")
+            elif not s.evidence:
+                blockers.append(f"{s.step_id}: no evidence")
+        if self.repair_mode:
+            stages = {s.repair_stage for s in self.steps if s.repair_stage}
+            missing = [st for st in REPAIR_CYCLE if st not in stages]
+            if missing:
+                blockers.append(f"repair plan incomplete, missing stages: {missing}")
+        return {"allowed": not blockers, "blockers": blockers,
+                "verified": sum(1 for s in self.steps if s.status == "verified"),
+                "steps": len(self.steps)}
+
+    def summary(self) -> dict:
+        return {"task_id": self.task_id, "goal": self.goal, "repair_mode": self.repair_mode,
+                "steps": [{"step_id": s.step_id, "title": s.title, "role": s.role,
+                           "status": s.status, "repair_stage": s.repair_stage,
+                           "verified_by": s.verified_by,
+                           "evidence": [e.kind for e in s.evidence]} for s in self.steps],
+                "commit_gate": self.commit_gate()}

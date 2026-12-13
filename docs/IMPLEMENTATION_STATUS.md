@@ -127,3 +127,30 @@
 - [ ] docs/IMPLEMENTATION_STATUS.md created
 - [ ] docs/ARCHITECTURE.md matches actual code structure
 - [ ] docs/IMPLEMENTATION_ROADMAP.md lists remaining phases
+
+## Advanced Engineering Programme (Phases 1–12) — this delivery
+
+Implemented on `main` in `src/mordecai/engineering/` (stdlib-only, no new
+dependencies, no vendored upstream code). Detail + limitations:
+`docs/advanced-engineering.md`.
+
+| Phase | Deliverable | Status |
+|---|---|---|
+| 1 | 207-resource catalogue (`resources.json`) + vetting validator + `scripts/audit_resources.py` (offline / `--remote`) | DONE — catalogue validates clean |
+| 2 | `repo_intel.py`: incremental index, Python `ast` + heuristic multi-lang symbols, deps/call graph, test mapping, impact, context selection | DONE — 38-test battery incl. real-repo smoke |
+| 3 | `workflow.py`: specialist roles, evidence store, 8-stage repair machine, separation-of-duties verify, commit gate | DONE |
+| 4 | `routing.py`: local/ollama/llama.cpp/OpenAI-compat/hosted profiles, health, never-silent-paid routing, device-fit estimator | DONE (adapter-level; on-device tok/s benchmark still future work) |
+| 5 | `knowledge.py`: SQLite hybrid retrieval, provenance, dedup, TTL, export/delete | DONE |
+| 6 | `sandbox.py`: argv allowlist, confinement, redaction, audit, timeouts, rlimits, namespace probe | DONE — note: this harness host has `unshare` but no bubblewrap; probe reports truthfully |
+| 7 | `verification.py`: levelled evidence, pytest classifier (collection≠execution), benchmark regressions | DONE |
+| 8 | Android/Linux deployment | PARTIAL — existing shell/installer paths unchanged; host delegation represented by routing profiles, authenticated pairing transport not claimed |
+| 9 | `plugin_contract.py`: manifest contract (impl+tests+risk+approval), SSRF/redaction helpers | DONE — validated against the live in-repo `androidharness-mordecai-plugin/` bundle (9 tools callable; its 13 self-tests pass on-device) after rebase onto newer `origin/main` |
+| 10 | `discovery.py`: staleness/drift → experiment proposals, `auto_promote=False` hard-coded | DONE |
+| 11 | Acceptance evidence | PARTIAL — repo indexing/navigation/multi-file context, secure execution, persistent knowledge, plugin contract all test-verified on-device; local-inference benchmark + APK/device runtime + CI-for-this-commit remain external verifications |
+| 12 | Docs/tests/commit | DONE — this commit on `main`; final SHA in commit message / `git log` |
+
+New tests: `tests/test_engineering_*.py` (38 passed on-device, Python 3.14,
+Android arm64). Pre-existing pydantic-dependent suite still cannot collect in
+this Android harness (defect #1 above) — CI on ubuntu remains authoritative
+for it; the engineering subsystem was kept stdlib-only so its evidence does
+not depend on that.

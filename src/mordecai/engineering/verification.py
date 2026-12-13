@@ -1,0 +1,148 @@
+"""Phase 7 -- verification levels and benchmark evaluation.
+
+The distinction the mission insists on, encoded as data: syntax
+validation, static analysis, test *discovery/collection*, actual test
+*execution*, integration, build, device install, runtime verification
+and benchmark results are different evidence levels and must never be
+conflated (a clean collection run is not a passing suite).
+"""
+from __future__ import annotations
+
+import re
+import time
+from dataclasses import dataclass, field
+from enum import Enum
+
+
+class Level(str, Enum):
+    SYNTAX = "syntax_validation"
+    STATIC = "static_analysis"
+    DISCOVERY = "test_discovery"
+    COLLECTION = "test_collection"
+    EXECUTION = "test_execution"
+    INTEGRATION = "integration_testing"
+    BUILD = "build_verification"
+    DEVICE_INSTALL = "device_installation"
+    DEVICE_RUNTIME = "device_runtime_verification"
+    BENCHMARK = "benchmark_result"
+
+
+# Ordering is evidentiary strength for a single claim, not a workflow order.
+STRENGTH = {lvl: i for i, lvl in enumerate(Level)}
+
+
+class VerificationError(RuntimeError):
+    pass
+
+
+@dataclass
+class VerificationRecord:
+    level: Level
+    name: str
+    passed: bool
+    detail: str = ""
+    evidence: dict = field(default_factory=dict)
+    at: float = field(default_factory=time.time)
+
+    def to_dict(self) -> dict:
+        d = dict(self.__dict__)
+        d["level"] = self.level.value
+        return d
+
+
+_PYTEST_SUMMARY_RX = re.compile(
+    r"(?:(?P<failed>\d+) failed)?,?\s*(?:(?P<passed>\d+) passed)?,?\s*"
+    r"(?:(?P<errors>\d+) errors?)?,?\s*(?:(?P<skipped>\d+) skipped)?")
+
+
+def classify_pytest_output(output: str, exit_code: int,
+                           *, collected_only: bool = False) -> VerificationRecord:
+    """Classify pytest stdout honestly.
+
+    ``--collect-only`` (or output with 'collected' but no passed/failed
+    summary) yields a COLLECTION record -- never EXECUTION. A real run
+    yields EXECUTION with parsed counts.
+    """
+    text = output or ""
+    m = re.search(r"=+\s*(?P<body>(?:\d+ (?:failed|passed|errors?|skipped|deselected)[\s,]*)+)\s*in\s+[\d.]+s", text)
+    counts = {"passed": 0, "failed": 0, "errors": 0, "skipped": 0}
+    if m:
+        for num, kind in re.findall(r"(\d+)\s+(passed|failed|errors?|skipped)", m.group("body")):
+            kind = "errors" if kind.startswith("error") else kind
+            counts[kind] = int(num)
+    collected_m = re.search(r"collected\s+(\d+)\s+item", text)
+    collected = int(collected_m.group(1)) if collected_m else None
+    if collected_only or (m is None and collected is not None):
+        passed = exit_code == 0
+        return VerificationRecord(
+            Level.COLLECTION, "pytest-collection", passed,
+            "collection only -- this is NOT evidence tests pass",
+            {"collected": collected, "exit_code": exit_code})
+    if m is None and exit_code != 0 and "error" in text.lower():
+        return VerificationRecord(
+            Level.EXECUTION, "pytest-execution", False,
+            "pytest failed before a summary (collection/usage error)",
+            {"collected": collected, "exit_code": exit_code, **counts})
+    passed = exit_code == 0 and counts["failed"] == 0 and counts["errors"] == 0 \
+        and (counts["passed"] > 0 or collected == 0)
+    return VerificationRecord(
+        Level.EXECUTION, "pytest-execution", passed,
+        ("suite executed" if passed else "suite executed with failures/errors"),
+        {"collected": collected, "exit_code": exit_code, **counts})
+
+
+def require_level(record: VerificationRecord, minimum: Level, claim: str) -> None:
+    if STRENGTH[record.level] < STRENGTH[minimum]:
+        raise VerificationError(
+            f"claim {claim!r} needs >= {minimum.value}; got {record.level.value} "
+            f"({record.name}: {record.detail})")
+
+
+@dataclass
+class BenchmarkRun:
+    name: str
+    total: int
+    passed: int
+    records: list[VerificationRecord] = field(default_factory=list)
+
+    @property
+    def pass_rate(self) -> float:
+        return round(self.passed / self.total, 4) if self.total else 0.0
+
+    def check_regression(self, baseline_pass_rate: float) -> dict:
+        return {"baseline": baseline_pass_rate, "current": self.pass_rate,
+                "regressed": self.pass_rate < baseline_pass_rate,
+                "delta": round(self.pass_rate - baseline_pass_rate, 4)}
+
+    def to_dict(self) -> dict:
+        return {"name": self.name, "total": self.total, "passed": self.passed,
+                "pass_rate": self.pass_rate,
+                "records": [r.to_dict() for r in self.records]}
+
+
+def run_benchmark(name: str, tasks: list[dict]) -> BenchmarkRun:
+    """Run checker-callable tasks: [{id, check: callable -> (bool, detail)}].
+
+    Checkers run in-process and must be deterministic/side-effect-light;
+    anything heavier belongs behind the sandbox runner (Phase 6).
+    """
+    records: list[VerificationRecord] = []
+    passed = 0
+    for task in tasks:
+        try:
+            ok, detail = task["check"]()
+            ok = bool(ok)
+        except Exception as exc:  # a crashing checker is a failed task, recorded
+            ok, detail = False, f"checker raised {type(exc).__name__}: {exc}"
+        passed += int(ok)
+        records.append(VerificationRecord(
+            Level.BENCHMARK, f"{name}:{task.get('id', '?')}", ok, detail))
+    return BenchmarkRun(name=name, total=len(tasks), passed=passed, records=records)
+
+
+def syntax_check_python(source: str) -> VerificationRecord:
+    try:
+        compile(source, "<mordecai-syntax-check>", "exec")
+        return VerificationRecord(Level.SYNTAX, "python-syntax", True, "compiles")
+    except SyntaxError as exc:
+        return VerificationRecord(Level.SYNTAX, "python-syntax", False, str(exc))

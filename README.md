@@ -75,6 +75,23 @@ The backend hardening pass (`5690385`) fixed StateStore truncation of keyed reco
 - Mode B recovery state API queries boot-time device state including bootloader status, ROM fingerprint, system-as-root detection, and Magisk presence
 - Mode B comprehensive documentation at `docs/mode-b-automation.md` covering two-tier architecture, safe defaults, operational checklists, and custom device tree build instructions for S10e
 
+## Advanced engineering subsystem (Phases 1–12)
+
+Mordecai's advanced software-engineering platform lives in
+`src/mordecai/engineering/` — a **stdlib-only** subsystem (works on the phone
+and in CI with no new dependencies): a 207-resource vetted catalogue
+(`resources.json`, licence/disposition rules enforced by
+`scripts/audit_resources.py`), incremental repository intelligence
+(symbols/imports/call graphs, test mapping, change impact, budgeted context
+selection), a specialist-role coding workflow with evidence gates and an
+8-stage repair cycle, model-independent routing that **never silently selects
+a paid provider**, SQLite-backed hybrid memory, an argv-allowlisted sandboxed
+runner with secret redaction and audit logging, levelled verification
+(collection ≠ execution), a plugin-contract checker, and propose-only
+continuous discovery. Read-only APIs are exposed under `/api/engineering/*`
+and a CLI via `python -m mordecai.engineering`. Full architecture, integration
+decisions, and honest limitations: [docs/advanced-engineering.md](docs/advanced-engineering.md).
+
 ## Reliability and Security
 
 - Self-improvement test execution now includes comprehensive error handling, timeouts, and detailed failure reporting

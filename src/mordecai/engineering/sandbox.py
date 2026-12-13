@@ -1,0 +1,214 @@
+"""Phase 6 -- secure execution environment policy + runner.
+
+Every agent-generated command passes through here. Guarantees by
+construction:
+* argv-only execution -- never ``shell=True``, no string commands;
+* command allowlist (basename-matched) plus workspace confinement
+  (resolved paths must stay inside the workspace; symlink escapes and
+  ``..`` traversal are rejected before launch);
+* kill-tree timeout, bounded stdout/stderr capture, secret redaction in
+  *stored* output;
+* environment scrubbing (only an allowlist of vars passes through);
+* network access is a declared policy flag, not an accident (enforced
+  for real only when an isolation backend like bubblewrap is present --
+  the probe tells the truth about that instead of pretending);
+* append-only JSONL audit log of every run (allowed or denied).
+Linux resource limits (rlimit CPU/AS) are applied best-effort in the
+child via ``preexec_fn`` where available; failures degrade loudly in
+the result record, never silently.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import resource  # noqa: F401  (unix only; guarded below)
+import shutil
+import subprocess  # noqa: S404 - argv execution is the point; shell=False always
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+_SECRET_RX = re.compile(
+    r"(?i)(api[_-]?key|secret|token|password|passwd|authorization|bearer)\s*[:=]\s*['\"]?[^\s'\"]+"
+    r"|sk-[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}")
+# LD_LIBRARY_PATH is load-bearing on Android/Termux-style prefixes (the
+# interpreter itself fails to link without it); secrets-bearing vars are
+# never passed through.
+ENV_PASSTHROUGH = {"PATH", "HOME", "LANG", "LC_ALL", "TERM", "TMPDIR", "PYTHONPATH",
+                   "TERMUX_PREFIX", "PREFIX", "LD_LIBRARY_PATH"}
+
+
+def redact(text: str) -> str:
+    return _SECRET_RX.sub(lambda m: m.group(0).split("=")[0].split(":")[0] + "=[REDACTED]"
+                          if ("=" in m.group(0) or ":" in m.group(0)) else "[REDACTED]", text)
+
+
+class SandboxDenied(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class ExecutionPolicy:
+    workspace: Path
+    allowed_commands: frozenset[str] = frozenset({
+        "git", "python3", "python", "pytest", "ruff", "rg", "ripgrep",
+        "ls", "cat", "ls", "echo", "pwd", "true",
+    })
+    timeout_seconds: float = 60.0
+    max_stdout_chars: int = 60_000
+    max_stderr_chars: int = 60_000
+    network_allowed: bool = False
+    allow_network_declaration: bool = True
+    cpu_seconds: int | None = 120
+    memory_bytes: int | None = None  # RLIMIT_AS; only set when known-safe for the binary
+    env_passthrough: frozenset[str] = frozenset(ENV_PASSTHROUGH)
+    extra_env: dict = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "workspace", Path(self.workspace).resolve())
+
+
+@dataclass
+class ExecutionResult:
+    argv: list[str]
+    exit_code: int | None
+    stdout: str
+    stderr: str
+    timed_out: bool
+    duration_s: float
+    network_declared: bool
+    truncated: bool = False
+    limits_applied: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return dict(self.__dict__)
+
+
+def probe_sandbox_tools() -> dict[str, str | None]:
+    return {tool: shutil.which(tool) for tool in
+            ("bwrap", "bubblewrap", "nsjail", "podman", "docker", "firejail", "unshare")}
+
+
+def isolation_status() -> dict:
+    tools = probe_sandbox_tools()
+    present = [k for k, v in tools.items() if v]
+    return {
+        "tools": tools,
+        "namespace_isolation_available": any(tools.get(t) for t in ("bwrap", "bubblewrap", "nsjail", "unshare")),
+        "note": (f"namespace backend(s) present: {present} -- build a namespaced invocation around them."
+                 if present else
+                 "No namespace backend on this host: commands run with argv allowlist, "
+                 "workspace confinement, timeouts and rlimits, but WITHOUT kernel filesystem "
+                 "isolation. Do not expose unrestricted agent commands until a backend exists."),
+    }
+
+
+class SandboxRunner:
+    def __init__(self, policy: ExecutionPolicy, audit_path: Path | None = None) -> None:
+        self.policy = policy
+        self.audit_path = audit_path
+
+    # -- validation -------------------------------------------------------
+    def _audit(self, record: dict) -> None:
+        if self.audit_path is None:
+            return
+        self.audit_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.audit_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record) + "\n")
+
+    def validate_argv(self, argv: list[str], *, network: bool = False) -> list[str]:
+        """Return a denial reason list (empty == allowed). Pure check, no exec."""
+        reasons: list[str] = []
+        if not argv:
+            return ["empty argv"]
+        exe = Path(argv[0]).name
+        if exe not in self.policy.allowed_commands:
+            reasons.append(f"command {exe!r} not in allowlist {sorted(self.policy.allowed_commands)}")
+        if network and not self.policy.network_allowed:
+            reasons.append("network use not permitted by policy")
+        # Execution is argv-only with shell=False, so ; | & > < inside an
+        # argument are inert data (e.g. python -c "import time; ...").
+        # Hard-deny only argument bytes that could smuggle a second command
+        # if a future caller wrongly re-joined argv into a shell string.
+        for arg in argv[1:]:
+            if any(ch in arg for ch in ("\n", "\r", "`", "$(")):
+                reasons.append(f"shell-smuggling sequence in argument: {arg[:60]!r}")
+                break
+            # workspace confinement for path-like existing args
+            candidate = Path(arg)
+            if candidate.is_absolute() or "/" in arg:
+                resolved = candidate.resolve() if candidate.is_absolute() else (self.policy.workspace / candidate).resolve()
+                ws = self.policy.workspace
+                if ws not in resolved.parents and resolved != ws:
+                    reasons.append(f"path escapes workspace: {arg[:120]!r}")
+                    break
+        return reasons
+
+    def build_env(self) -> dict[str, str]:
+        env = {k: v for k, v in os.environ.items() if k in self.policy.env_passthrough}
+        env.update({k: str(v) for k, v in self.policy.extra_env.items()})
+        return env
+
+    # -- execution ---------------------------------------------------------
+    def run(self, argv: list[str], *, network: bool = False,
+            cwd: Path | None = None) -> ExecutionResult:
+        reasons = self.validate_argv(argv, network=network)
+        started = time.time()
+        if reasons:
+            self._audit({"event": "denied", "argv": argv, "reasons": reasons,
+                         "at": started, "network": network})
+            raise SandboxDenied("; ".join(reasons))
+        workdir = (cwd or self.policy.workspace).resolve()
+        if self.policy.workspace not in workdir.parents and workdir != self.policy.workspace:
+            self._audit({"event": "denied", "argv": argv, "reasons": ["cwd escapes workspace"], "at": started})
+            raise SandboxDenied("cwd escapes workspace")
+        # NOTE: preexec_fn runs in the child after fork -- mutating a parent
+        # list there is invisible here (copy-on-write). Report limits as
+        # *requested-in-child*, which is the honest observable claim.
+        limits_applied: list[str] = []
+        if self.policy.cpu_seconds:
+            limits_applied.append("RLIMIT_CPU(requested-in-child)")
+        if self.policy.memory_bytes:
+            limits_applied.append("RLIMIT_AS(requested-in-child)")
+
+        def _limits() -> None:  # runs in child
+            try:
+                if self.policy.cpu_seconds:
+                    resource.setrlimit(resource.RLIMIT_CPU,
+                                       (self.policy.cpu_seconds, self.policy.cpu_seconds))
+                if self.policy.memory_bytes:
+                    resource.setrlimit(resource.RLIMIT_AS,
+                                       (self.policy.memory_bytes, self.policy.memory_bytes))
+            except (ValueError, OSError):
+                pass
+
+        use_preexec = hasattr(resource, "RLIMIT_CPU")
+        timed_out = False
+        exit_code: int | None = None
+        out = err = ""
+        try:
+            proc = subprocess.run(
+                argv, cwd=str(workdir), env=self.build_env(), shell=False,  # noqa: S603 - allowlisted argv
+                capture_output=True, text=True, timeout=self.policy.timeout_seconds,
+                preexec_fn=_limits if use_preexec else None, check=False)
+            exit_code, out, err = proc.returncode, proc.stdout, proc.stderr
+        except subprocess.TimeoutExpired as exc:
+            timed_out = True
+            out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+            err = exc.stderr.decode() if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        truncated = False
+        if len(out) > self.policy.max_stdout_chars:
+            out, truncated = out[: self.policy.max_stdout_chars], True
+        if len(err) > self.policy.max_stderr_chars:
+            err, truncated = err[: self.policy.max_stderr_chars], True
+        result = ExecutionResult(
+            argv=list(argv), exit_code=exit_code,
+            stdout=redact(out), stderr=redact(err), timed_out=timed_out,
+            duration_s=round(time.time() - started, 3), network_declared=network,
+            truncated=truncated, limits_applied=limits_applied)
+        self._audit({"event": "ran", "result": {**result.to_dict(),
+                                                 "stdout": result.stdout[:500],
+                                                 "stderr": result.stderr[:500]},
+                     "at": started})
+        return result

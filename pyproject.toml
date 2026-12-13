@@ -25,6 +25,7 @@ dev = [
 [tool.setuptools]
 packages = [
     "mordecai",
+    "mordecai.engineering",
     "mordecai_core",
     "mordecai_core.tools",
     "mordecai_core.models",
@@ -48,6 +49,7 @@ voice = "voice"
 
 [tool.setuptools.package-data]
 net_proxy = ["config.yaml"]
+mordecai.engineering = ["resources.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

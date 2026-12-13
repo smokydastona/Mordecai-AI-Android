@@ -562,6 +562,107 @@ def create_app() -> FastAPI:
         except Exception as exc:  # pragma: no cover - surfaced for API clients
             raise_mapped_exception(exc)
 
+    # -- Advanced engineering subsystem (Phase 1-10; stdlib-only, read-only APIs) --
+    @app.get("/api/engineering/catalogue")
+    async def engineering_catalogue(
+        disposition: str | None = Query(default=None),
+        category: str | None = Query(default=None),
+        limit: int = Query(default=250, ge=1, le=500),
+    ) -> dict[str, object]:
+        from mordecai.engineering.catalogue import load_catalogue
+
+        cat = load_catalogue()
+        items = cat.resources
+        if disposition:
+            items = cat.by_disposition(disposition)
+        if category:
+            items = cat.by_category(category)
+        return {"count": len(items), "resources": [r.to_dict() for r in items[:limit]]}
+
+    @app.get("/api/engineering/catalogue/validate")
+    async def engineering_catalogue_validate() -> dict[str, object]:
+        from mordecai.engineering.catalogue import load_and_validate
+
+        cat, errors = load_and_validate()
+        return {"resources": len(cat), "valid": not errors, "errors": errors}
+
+    @app.get("/api/engineering/repo/summary")
+    async def engineering_repo_summary() -> dict[str, object]:
+        from pathlib import Path as _Path
+
+        from mordecai.engineering.repo_intel import build_index
+
+        root = _Path(settings.workspace_dir).resolve()
+        cache = _Path(settings.state_dir) / "repo-index.json"
+        idx, stats = build_index(root, cache_path=cache)
+        return {"stats": stats, "summary": idx.summary()}
+
+    @app.get("/api/engineering/repo/context")
+    async def engineering_repo_context(
+        task: str = Query(min_length=3),
+        budget: int = Query(default=12000, ge=500, le=60000),
+        seed: list[str] = Query(default_factory=list),
+    ) -> dict[str, object]:
+        from pathlib import Path as _Path
+
+        from mordecai.engineering.repo_intel import build_index
+
+        root = _Path(settings.workspace_dir).resolve()
+        cache = _Path(settings.state_dir) / "repo-index.json"
+        idx, _stats = build_index(root, cache_path=cache)
+        packed = idx.select_context(root, task, budget_chars=budget, seed_files=seed or None)
+        for item in packed:
+            item.pop("text", None)  # summaries only; full text via CLI --full-text
+        return {"task": task, "context": packed}
+
+    @app.get("/api/engineering/repo/impact")
+    async def engineering_repo_impact(file: str = Query(min_length=1)) -> dict[str, object]:
+        from pathlib import Path as _Path
+
+        from mordecai.engineering.repo_intel import build_index
+
+        root = _Path(settings.workspace_dir).resolve()
+        target = (_Path(file) if _Path(file).is_absolute() else root / file).resolve()
+        if root not in target.parents and target != root:
+            raise HTTPException(status_code=400, detail="file escapes workspace")
+        rel = target.relative_to(root).as_posix()
+        cache = _Path(settings.state_dir) / "repo-index.json"
+        idx, _stats = build_index(root, cache_path=cache)
+        return {"file": rel, "impact": idx.change_impact([rel]), "tests": idx.tests_for(rel)}
+
+    @app.get("/api/engineering/sandbox/status")
+    async def engineering_sandbox_status() -> dict[str, object]:
+        from mordecai.engineering.sandbox import isolation_status
+
+        return isolation_status()
+
+    @app.get("/api/engineering/routing/providers")
+    async def engineering_routing_providers() -> dict[str, object]:
+        from urllib.parse import urlparse as _urlparse
+
+        from mordecai.engineering.routing import (
+            ModelRouter, RoutingRequirements, ollama_profile, openai_compatible_profile,
+            rule_based_profile,
+        )
+
+        profiles = [rule_based_profile(), ollama_profile(model="")]
+        base = settings.openai_base_url or ""
+        host = (_urlparse(base).hostname or "").lower()
+        is_local = host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".local")
+        if base:
+            profiles.append(openai_compatible_profile(
+                base_url=base, model=settings.openai_model or "",
+                local=is_local, paid=not is_local))
+        router = ModelRouter(profiles)
+        try:
+            chosen = router.choose(RoutingRequirements(prefer_local=True)).provider
+        except LookupError:
+            chosen = None
+        return {"profiles": [p.to_dict() for p in profiles],
+                "default_route_prefer_local": chosen,
+                "fallback_order": router.fallback_order(RoutingRequirements(prefer_local=True)),
+                "rule": "paid providers are excluded unless allow_paid=True is set explicitly"}
+
     return app
 
 

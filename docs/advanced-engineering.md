@@ -1,0 +1,111 @@
+# Mordecai Advanced Software Engineering Subsystem
+
+Phase 1–12 programme distilled into a **stdlib-only** subsystem at
+`src/mordecai/engineering/`. Design principle from the mission: Mordecai is a
+modular engineering platform that *learns from and selectively integrates*
+best-in-class tools — not a bundle of copied repositories. No upstream source
+was vendored; techniques were reimplemented against Mordecai's existing
+policy/store/planner architecture, and everything here imports and tests on
+this Android toolchain (no pydantic/fastapi required) and in CI.
+
+## Module map
+
+| Phase | Module | What it does |
+|---|---|---|
+| 1 | `catalogue.py` + `resources.json` | 207-resource machine-readable catalogue with licence status, disposition (direct / selective / research-only / rejected), Android/Linux/offline/footprint fields. Vetting rules enforced in code. |
+| 1/10 | `scripts/audit_resources.py` | Offline schema vetting; `--remote` queries the GitHub API for licence/archival drift (report only, never rewrites or promotes). |
+| 2 | `repo_intel.py` | Incremental (content-hash) repo index: Python via `ast`, Kotlin/Java/TS/JS/Go/Rust via documented heuristic extraction, symbol/import/call graphs, test→source mapping, change impact, budgeted context selection. tree-sitter/ast-grep/ripgrep/ctags/semgrep are probed optionally, never required. |
+| 3 | `workflow.py` | Specialist roles (architect/developer/debugger/test/security/docs/verifier), shared evidence store, 8-stage repair state machine, separation-of-duties verification, commit gate. |
+| 4 | `routing.py` | Provider profiles (rule-based, Ollama, llama.cpp, OpenAI-compatible, hosted), health records, capability routing with fallbacks. **Paid providers are excluded unless `allow_paid=True` is explicit; there is no silent paid fallback.** Device-fit estimator with an explicit "benchmark on device" caveat. |
+| 5 | `knowledge.py` | SQLite memory with provenance, dedup, TTL pruning (pinned exempt), export/delete, hybrid lexical + feature-hashing vector retrieval — phone-first, offline. |
+| 6 | `sandbox.py` | argv-only (never `shell=True`) allowlisted execution, workspace confinement incl. symlink/``..`` escapes, env scrubbing, output bounds, secret redaction, JSONL audit, timeouts, child rlimits (reported as *requested-in-child*). Namespace-backend probe (bwrap/nsjail/unshare) states isolation honestly. |
+| 7 | `verification.py` | Evidence levels (syntax < static < discovery < collection < execution < integration < build < device < runtime < benchmark). `classify_pytest_output` refuses to upgrade collection to execution. Mini benchmark runner with regression deltas. |
+| 9 | `plugin_contract.py` | Manifest contract for the Mordecai diagnostics plugin (`androidharness-mordecai-plugin/`): every advertised tool needs a real implementation, executable tests, a declared risk, and `requires_approval` if destructive. `manifest_from_mcp_tools` adapts the live MCP `TOOLS` registry; a test validates all 9 tools (bundle landed on `main` in the same window, hence the rebase). Plus SSRF verdict + secret redaction helpers. |
+| 10 | `discovery.py` | Staleness/archival/licence-drift → reproducible experiment proposals. `auto_promote` is hard-coded `False`; upstream content is data, never instructions. |
+
+## API surface (read-only endpoints in `src/mordecai/main.py`)
+
+- `GET /api/engineering/catalogue` — filter by `disposition`/`category`
+- `GET /api/engineering/catalogue/validate` — vetting verdict
+- `GET /api/engineering/repo/summary` — index summary (incremental, cached in state dir)
+- `GET /api/engineering/repo/context?task=…&budget=…&seed=…` — ranked context pack
+- `GET /api/engineering/repo/impact?file=…` — transitive dependents + mapped tests (workspace-confined)
+- `GET /api/engineering/sandbox/status` — isolation backends present on this host
+- `GET /api/engineering/routing/providers` — provider inventory + default route under *prefer-local, never-silent-paid*
+
+## CLI
+
+```bash
+PYTHONPATH=src:. python3 -m mordecai.engineering index
+PYTHONPATH=src:. python3 -m mordecai.engineering context "fix PolicyEngine audit" --seed src/mordecai/policy.py
+PYTHONPATH=src:. python3 -m mordecai.engineering catalogue --disposition direct_integration
+PYTHONPATH=src:. python3 -m mordecai.engineering sandbox-probe
+PYTHONPATH=src:. python3 -m mordecai.engineering discovery
+PYTHONPATH=src:. python3 scripts/audit_resources.py            # offline vetting
+PYTHONPATH=src:. python3 scripts/audit_resources.py --remote   # upstream drift report
+```
+
+## Integration decisions (Phase 1 outcomes)
+
+- **Direct integration (external tool/backend, no vendoring):** ripgrep,
+  ast-grep, Universal Ctags (invoked, never linked — GPL), tree-sitter as
+  future optional accelerator, llama.cpp/Ollama as local backends,
+  bubblewrap (probe-first), Trivy/Syft/Grype/Bandit, pytest/Ruff/Mypy/
+  Pyright, MCP specification, OWASP guidance documents.
+- **Selective adaptation (reimplement the technique):** OpenHands, Aider
+  (repo-map idea), mini-SWE-agent (minimal loop), Cline (plan/act +
+  approval), Goose (recipes), LangGraph (checkpointing idea), PydanticAI
+  (typed contracts), smolagents (small tool surface), DSPy (eval-driven
+  tuning), LiteLLM (routing policy subset), Mem0 (memory pipeline),
+  Hypothesis (property-testing concepts; MPL — isolate if adopted).
+- **Research only:** most agent frameworks, SCIP/Zoekt/Kythe, Semgrep
+  (LGPL core), heavyweight vector DBs (Qdrant/Chroma/Milvus — Linux-host
+  candidates, wrong weight class for the phone), SWE-bench/Terminal-Bench
+  (benchmarks, not runtime deps), hosted provider docs (quotas verified
+  at integration time, never assumed free), and all `unverified`-licence
+  entries until their upstream LICENSE file is re-checked.
+- **Rejected:** MLX (Apple-silicon only — irrelevant to targets). Copyleft
+  code (AGPL/GPL projects such as Plandex, KoboldCpp, Renovate) is
+  ideas-only; the catalogue validator bars it from `direct_integration`.
+
+## Verification evidence (this delivery)
+
+- New test battery: `tests/test_engineering_*.py` — **38 passed** on-device
+  (catalogue vetting, repo-intel on synthetic + real repo, routing rules,
+  workflow gates, knowledge store, sandbox deny/allow/timeout/redaction,
+  pytest classification, plugin contract, SSRF, discovery).
+- Real-repo smoke: index builds over this checkout (198 files, 1216 symbols
+  at delivery time), second pass reuses 100% of unchanged files.
+- Pre-existing suite (`tests/test_*.py` older files) still cannot collect
+  **in this Android arm64 harness** because `pydantic`/`httpx` are
+  unavailable there — a documented environment limit, not a code failure;
+  CI (ubuntu, pip-installed deps) is the authoritative runner for those.
+  The engineering subsystem was kept stdlib-only precisely so its
+  verification does not depend on that.
+
+## Known limitations (honest list)
+
+1. **Kotlin/Java/TS symbol extraction is heuristic** (regex), not a full
+   semantic index — SCIP/tree-sitter integration is catalogued but not yet
+   adopted. Python extraction via `ast` is precise.
+2. **Change-impact is name/module-resolution based** and over-approximates
+   on stem collisions; treat as a review aid, not proof of safety.
+3. **No kernel filesystem isolation on this device** unless a namespace
+   backend is present (`unshare` was detected in the harness; bubblewrap
+   was not). The sandbox enforces argv allowlist + confinement + rlimits;
+   it does not pretend that equals a microVM.
+4. **Local inference is profile/adapter-level**: llama.cpp/Ollama builders
+   and routing exist; actual on-phone tok/s, thermal and battery
+   benchmarks for a specific GGUF remain future device work (existing
+   phone installer paths in `scripts/` are unchanged).
+5. **Plugin bundle** (`androidharness-mordecai-plugin/`, landed on `main`
+   via the parallel hardening commits): its 13 stdlib self-tests pass
+   on-device and the contract test validates its 9 advertised tools.
+   Deeper live-backend verification remains the plugin's own
+   `verified|blocked|error` reporting — not re-claimed here.
+6. **Remote host delegation** (Phase 8) is represented by provider
+   profiles and routing policy; the authenticated pairing/transport work
+   builds on the existing Android shell backend client and is not claimed
+   here.
+7. Catalogue `last_checked` dates are the delivery baseline; freshness is
+   maintained by `scripts/audit_resources.py --remote` + `discovery`.
