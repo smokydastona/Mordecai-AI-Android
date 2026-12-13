@@ -22,7 +22,10 @@ from __future__ import annotations
 import json
 import os
 import re
-import resource  # noqa: F401  (unix only; guarded below)
+try:
+    import resource  # unix-only (absent on Windows CI runners)
+except ImportError:  # pragma: no cover - exercised on Windows
+    resource = None  # type: ignore[assignment]
 import shutil
 import subprocess  # noqa: S404 - argv execution is the point; shell=False always
 import time
@@ -123,6 +126,8 @@ class SandboxRunner:
         if not argv:
             return ["empty argv"]
         exe = Path(argv[0]).name
+        if exe.lower().endswith(".exe"):
+            exe = exe[:-4]  # Windows: python.exe must match allowlist entry "python"
         if exe not in self.policy.allowed_commands:
             reasons.append(f"command {exe!r} not in allowlist {sorted(self.policy.allowed_commands)}")
         if network and not self.policy.network_allowed:
@@ -183,7 +188,9 @@ class SandboxRunner:
             except (ValueError, OSError):
                 pass
 
-        use_preexec = hasattr(resource, "RLIMIT_CPU")
+        # preexec_fn is unsupported on Windows (and resource may be absent):
+        # only wire rlimits where the platform genuinely supports them.
+        use_preexec = resource is not None and hasattr(resource, "RLIMIT_CPU")
         timed_out = False
         exit_code: int | None = None
         out = err = ""

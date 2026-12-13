@@ -80,6 +80,11 @@ PYTHONPATH=src:. python3 scripts/audit_resources.py --remote   # upstream drift 
   `package-data` key in `pyproject.toml` made `pip install -e .` fail in
   setuptools validation before tests ran. Fixed to a quoted TOML key with a
   shape regression test (`test_pyproject_package_data_is_valid_setuptools_shape`).
+- Windows CI regression (caught post-push): unconditional `import resource`
+  in `sandbox.py` broke collection on Windows. Import is guarded, rlimits
+  wire only where `preexec_fn` is supported, allowlist matching strips
+  `.exe`, and execution tests use `sys.executable`. The subsystem targets
+  Android/Linux; Windows CI is a portability canary, not a deployment target.
 - Pre-existing suite (`tests/test_*.py` older files) still cannot collect
   **in this Android arm64 harness** because `pydantic`/`httpx` are
   unavailable there — a documented environment limit, not a code failure;

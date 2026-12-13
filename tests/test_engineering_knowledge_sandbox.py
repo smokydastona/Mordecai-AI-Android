@@ -1,5 +1,9 @@
 """Phases 5-6: SQLite knowledge store + secure execution sandbox."""
+import sys
+
 import pytest
+
+PY = sys.executable  # portable: "python3" does not exist on Windows runners
 
 from mordecai.engineering.knowledge import KnowledgeStore, hash_vector, cosine
 from mordecai.engineering.sandbox import (
@@ -40,7 +44,7 @@ def test_hash_vector_cosine_self_is_one():
 def test_sandbox_allows_allowlisted_and_redacts(tmp_path):
     (tmp_path / "hello.txt").write_text("hi\n", encoding="utf-8")
     runner = SandboxRunner(ExecutionPolicy(workspace=tmp_path))
-    result = runner.run(["python3", "-c", "print('api_key=supersecretvalue123')"])
+    result = runner.run([PY, "-c", "print('api_key=supersecretvalue123')"])
     assert result.exit_code == 0
     assert "supersecretvalue123" not in result.stdout
     assert "[REDACTED]" in result.stdout
@@ -62,9 +66,35 @@ def test_sandbox_timeout_and_audit(tmp_path):
     audit = tmp_path / "audit.jsonl"
     runner = SandboxRunner(
         ExecutionPolicy(workspace=tmp_path, timeout_seconds=2), audit_path=audit)
-    result = runner.run(["python3", "-c", "import time; time.sleep(10)"])
+    result = runner.run([PY, "-c", "import time; time.sleep(10)"])
     assert result.timed_out is True
     assert audit.exists() and "ran" in audit.read_text(encoding="utf-8")
+
+
+def test_sandbox_module_survives_missing_resource_module(tmp_path):
+    """Regression (Windows CI): `import resource` at module top-level made
+    collection fail on Windows. Reloading with resource blocked must work,
+    and validation must not depend on it."""
+    import importlib
+    import sys as _sys
+
+    import mordecai.engineering.sandbox as sandbox_mod
+
+    saved = _sys.modules.get("resource")
+    _sys.modules["resource"] = None  # causes `import resource` to raise ImportError
+    try:
+        reloaded = importlib.reload(sandbox_mod)
+        assert reloaded.resource is None
+        runner = reloaded.SandboxRunner(reloaded.ExecutionPolicy(workspace=tmp_path))
+        assert runner.validate_argv([PY, "-c", "pass"]) == []
+        # Windows interpreter basename must match the "python" allowlist entry
+        assert runner.validate_argv(["python.exe", "-c", "pass"]) == []
+    finally:
+        if saved is not None:
+            _sys.modules["resource"] = saved
+        else:
+            _sys.modules.pop("resource", None)
+        importlib.reload(sandbox_mod)
 
 
 def test_redact_patterns():

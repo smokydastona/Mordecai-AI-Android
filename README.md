@@ -91,7 +91,8 @@ runner with secret redaction and audit logging, levelled verification
 continuous discovery. Read-only APIs are exposed under `/api/engineering/*`
 and a CLI via `python -m mordecai.engineering` (packaging shape — including
 the quoted `mordecai.engineering` package-data key for `resources.json` — is
-regression-tested). Full architecture, integration
+regression-tested; the subsystem also imports cleanly on Windows where
+unix-only modules such as `resource` are absent). Full architecture, integration
 decisions, and honest limitations: [docs/advanced-engineering.md](docs/advanced-engineering.md).
 
 ## Reliability and Security
