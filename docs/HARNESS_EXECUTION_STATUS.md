@@ -156,6 +156,12 @@ interpretation; closed-port blocked paths). Live smoke on this device (2026-12-1
 workspace with aapt2 badging). A self-test caught and fixed one honesty bug
 pre-release: an explicit `repo_dir` that is not a Mordecai checkout must report
 blocked for that path, never silently substitute another checkout.
+Installation via `app_plugins` is **BLOCKED by environment clock skew**
+(D-013): inspect identifies the plugin correctly, but install tokens are
+born expired (device clock ~35 days ahead of the issuing service). The
+plugin is committed on `main` @ `0cb9d67` and verified standalone;
+install it from the Plugins page once the clock/token issue is resolved:
+`https://github.com/smokydastona/Mordecai-AI-Android/tree/main/androidharness-mordecai-plugin`.
 
 ## Feature classification (evidence-based)
 

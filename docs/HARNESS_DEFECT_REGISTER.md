@@ -144,6 +144,22 @@ Every defect: severity, evidence, reproduction, repair, test, final status.
   (full suite remains un-runnable on this Android harness, D-002).
 - **Status:** FIXED and VERIFIED — CI run `49064744129` on main @ `ec36d54` fully green: Documentation Sync Gate ✅, Lint/Test/Smoke ✅ (ubuntu + windows), Android Shell Build ✅ + release asset ✅; Debug Smoke Bundle run `49064744175` ✅.
 
+## D-013 — Plugin install token born expired (device clock skew)
+
+- **Severity:** Environment (blocks in-harness plugin installation only).
+- **Evidence:** `app_plugins inspect` of
+  `smokydastona/Mordecai-AI-Android/tree/main/androidharness-mordecai-plugin`
+  correctly identifies mordecai-diagnostics 0.1.0 (skill + MCP server,
+  python runtime), but both install attempts returned "That token has
+  expired" immediately. Token `exp` = 1794139113 (2026-11-08) while device
+  epoch is 1797137161 (2026-12-13): the device clock is ~35 days ahead of
+  the token-issuing service, so tokens arrive already expired.
+- **Impact:** the plugin cannot be installed via `app_plugins` from this
+  device until the clock skew is corrected or the user installs it from
+  the Plugins page. The plugin itself is unaffected: it is committed on
+  `main`, its 13 self-tests pass, and it runs standalone over stdio.
+- **Status:** BLOCKED (environment clock); plugin verified standalone.
+
 ## D-012 — Debug Smoke Bundle failed on Maven Central 429 (transient)
 
 - **Severity:** Environment/Low.
