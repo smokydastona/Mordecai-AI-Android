@@ -806,6 +806,35 @@ def tool_root_artifact_verify(args: dict) -> dict:
     return _backend_json_tool("mordecai_root_artifact_verify", args, "POST", "/api/android/root/artifacts/verify", body)
 
 
+def tool_resource_leases(args: dict) -> dict:
+    del args
+    return _backend_json_tool("mordecai_resource_leases", args, "GET", "/api/resources/leases")
+
+
+def tool_browser_authorize_target(args: dict) -> dict:
+    body = {
+        "url": str(args.get("url") or ""),
+        "target_type": str(args.get("target_type") or "page"),
+        "allowed_origins": args.get("allowed_origins") or [],
+        "allowed_file_paths": args.get("allowed_file_paths") or [],
+    }
+    return _backend_json_tool("mordecai_browser_authorize_target", args, "POST", "/api/browser/authorize-target", body)
+
+
+def tool_apktool_search(args: dict) -> dict:
+    project = str(args.get("project") or "").strip()
+    pattern = str(args.get("pattern") or "").strip()
+    if not project or not pattern:
+        return _envelope("mordecai_apktool_search", "error", "project and pattern are required", {})
+    query = urllib.parse.urlencode({
+        "project": project,
+        "pattern": pattern,
+        "offset": int(args.get("offset", 0)),
+        "count": int(args.get("count", 100)),
+    })
+    return _backend_json_tool("mordecai_apktool_search", args, "GET", f"/api/android/apktool/search?{query}")
+
+
 def tool_android_environment(args: dict) -> dict:
     return _backend_json_tool("mordecai_android_environment", args, "GET", "/api/android/toolchain/environment")
 
@@ -1076,6 +1105,9 @@ TOOLS = {
     "mordecai_root_platform_tools": (tool_root_platform_tools, "Discover adb/fastboot availability and connected fastboot serials; no mutation."),
     "mordecai_root_procedures": (tool_root_procedures, "Retrieve the exact root and unlock procedure registry; disabled procedures remain blocked."),
     "mordecai_root_artifact_verify": (tool_root_artifact_verify, "Verify a staged firmware or boot artifact against an explicit SHA-256; no flashing."),
+    "mordecai_resource_leases": (tool_resource_leases, "Retrieve active terminal/browser/APK/debugger resource leases."),
+    "mordecai_browser_authorize_target": (tool_browser_authorize_target, "Validate a browser page/file target against an explicit origin or file scope."),
+    "mordecai_apktool_search": (tool_apktool_search, "Search a decoded workspace-confined apktool project without arbitrary shell execution."),
     "mordecai_android_environment": (tool_android_environment, "Inspect JDK, Android SDK, Gradle wrapper and local tool availability through the backend."),
     "mordecai_android_project_detect": (tool_android_project, "Detect Android Gradle project metadata through the backend."),
     "mordecai_android_gradle_build": (tool_android_gradle_build, "Execute an authorized Android shell debug Gradle build and return actual command evidence."),
@@ -1143,6 +1175,19 @@ TOOL_DEFINITIONS["mordecai_root_artifact_verify"] = _object_schema({
     "artifact_path": {"type": "string", "minLength": 1, "maxLength": 4096},
     "sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9A-Fa-f]{64}$"},
 }, ["artifact_path", "sha256"])
+TOOL_DEFINITIONS["mordecai_resource_leases"] = _object_schema({})
+TOOL_DEFINITIONS["mordecai_browser_authorize_target"] = _object_schema({
+    "url": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "target_type": {"type": "string", "enum": ["page"]},
+    "allowed_origins": {"type": "array", "items": {"type": "string", "maxLength": 2048}},
+    "allowed_file_paths": {"type": "array", "items": {"type": "string", "maxLength": 4096}},
+}, ["url", "target_type"])
+TOOL_DEFINITIONS["mordecai_apktool_search"] = _object_schema({
+    "project": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "pattern": {"type": "string", "minLength": 1, "maxLength": 1000},
+    "offset": {"type": "integer", "minimum": 0, "maximum": 1000000},
+    "count": {"type": "integer", "minimum": 0, "maximum": 10000},
+}, ["project", "pattern"])
 TOOL_DEFINITIONS["mordecai_android_environment"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_android_project_detect"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_android_gradle_build"] = _object_schema({

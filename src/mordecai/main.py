@@ -52,6 +52,13 @@ def create_app() -> FastAPI:
     voice_sessions = VoiceSessionService(components.store, planner_service, voice_service, runtime.voice().wake_words)
     runtime_lifecycle = RuntimeLifecycle(settings.state_dir, settings.workspace_dir)
     terminal_service = TerminalService(settings.workspace_dir)
+    from mordecai.action_approval import ActionApprovalCenter, ActionBinding
+    from mordecai.resource_leases import ResourceLeaseManager
+    from mordecai.apktool_service import ApktoolService
+
+    action_approvals = ActionApprovalCenter(timeout_seconds=60)
+    resource_leases = ResourceLeaseManager(timeout_seconds=600)
+    apktool_service = ApktoolService(settings.workspace_dir)
     worker_auth_store = WorkerAuthStore(settings.state_dir)
     pairing_secret = settings.device_pairing_secret or base64.urlsafe_b64encode(worker_auth_store.secret).decode("ascii").rstrip("=")
     pending_device_approvals: set[str] = set()
@@ -64,6 +71,9 @@ def create_app() -> FastAPI:
     app.state.local_models = local_models
     app.state.runtime_lifecycle = runtime_lifecycle
     app.state.terminal_service = terminal_service
+    app.state.action_approvals = action_approvals
+    app.state.resource_leases = resource_leases
+    app.state.apktool_service = apktool_service
     app.state.voice_service = voice_service
     app.state.perception_service = perception_service
     app.state.planner_service = planner_service
@@ -1190,6 +1200,93 @@ def create_app() -> FastAPI:
             except Exception:
                 continue
         return VulnerabilityIntelligenceEngine().assess(profile, records).model_dump(mode="json")
+
+    @app.post("/api/approvals/open")
+    async def approval_open(request: dict[str, object]) -> dict[str, object]:
+        binding_raw = request.get("binding")
+        if not isinstance(binding_raw, dict):
+            raise HTTPException(status_code=400, detail="binding is required")
+        arguments = binding_raw.get("arguments")
+        if not isinstance(arguments, dict):
+            arguments = {}
+        binding = ActionBinding(
+            session=str(binding_raw.get("session") or ""),
+            device=str(binding_raw.get("device") or ""),
+            lease=str(binding_raw.get("lease") or ""),
+            tool=str(binding_raw.get("tool") or ""),
+            arguments=arguments,
+        )
+        if not all((binding.session, binding.device, binding.lease, binding.tool)):
+            raise HTTPException(status_code=400, detail="session, device, lease and tool are required")
+        approval = action_approvals.open(
+            str(request.get("task_id") or ""),
+            binding,
+            str(request.get("title") or "Approval required"),
+            str(request.get("detail") or ""),
+        )
+        return action_approvals.snapshot(approval.id) or {}
+
+    @app.post("/api/approvals/{approval_id}/decide")
+    async def approval_decide(approval_id: str, request: dict[str, object]) -> dict[str, object]:
+        if action_approvals.decide(approval_id, str(request.get("decision") or "")):
+            return action_approvals.snapshot(approval_id) or {"approved": True}
+        raise HTTPException(status_code=400, detail="approval not open or decision invalid")
+
+    @app.post("/api/approvals/{approval_id}/consume")
+    async def approval_consume(approval_id: str, request: dict[str, object]) -> dict[str, object]:
+        binding_raw = request.get("binding")
+        if not isinstance(binding_raw, dict):
+            raise HTTPException(status_code=400, detail="binding is required")
+        arguments = binding_raw.get("arguments")
+        if not isinstance(arguments, dict):
+            arguments = {}
+        binding = ActionBinding(
+            session=str(binding_raw.get("session") or ""),
+            device=str(binding_raw.get("device") or ""),
+            lease=str(binding_raw.get("lease") or ""),
+            tool=str(binding_raw.get("tool") or ""),
+            arguments=arguments,
+        )
+        decision = action_approvals.consume(approval_id, binding)
+        if decision is None:
+            raise HTTPException(status_code=403, detail="approval expired, mismatched or already consumed")
+        return {"decision": decision, "consumed": True}
+
+    @app.post("/api/browser/authorize-target")
+    async def browser_authorize_target(request: dict[str, object]) -> dict[str, object]:
+        from mordecai.browser_boundary import authorize_browser_target
+
+        allowed_origins = request.get("allowed_origins")
+        allowed_files = request.get("allowed_file_paths")
+        result = authorize_browser_target(
+            str(request.get("url") or ""),
+            str(request.get("target_type") or ""),
+            [str(value) for value in allowed_origins] if isinstance(allowed_origins, list) else [],
+            [str(value) for value in allowed_files] if isinstance(allowed_files, list) else [],
+        )
+        return {"authorized": result == "allowed", "status": result}
+
+    @app.post("/api/android/apktool/decode")
+    async def apktool_decode(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+        apk = _Path(str(request.get("apk") or "")).expanduser().resolve()
+        output = _Path(str(request.get("output") or "")).expanduser().resolve()
+        return apktool_service.decode(apk, output, authorized=request.get("authorized") is True)
+
+    @app.post("/api/android/apktool/build")
+    async def apktool_build(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+        project = _Path(str(request.get("project") or "")).expanduser().resolve()
+        return apktool_service.build(project, authorized=request.get("authorized") is True)
+
+    @app.get("/api/android/apktool/search")
+    async def apktool_search(project: str = Query(...), pattern: str = Query(...), offset: int = Query(0, ge=0), count: int = Query(100, ge=0, le=10000)) -> dict[str, object]:
+        from pathlib import Path as _Path
+        return apktool_service.search(_Path(project).expanduser().resolve(), pattern, offset=offset, count=count)
+
+    @app.get("/api/resources/leases")
+    async def resource_leases_snapshot() -> dict[str, object]:
+        return {"leases": resource_leases.snapshot()}
 
     @app.get("/api/android/root/assessment")
     async def android_root_assessment() -> dict[str, object]:

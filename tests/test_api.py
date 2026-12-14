@@ -24,6 +24,53 @@ def build_test_client(tmp_path, monkeypatch):
     return TestClient(create_app())
 
 
+def test_unified_approval_browser_apktool_and_resource_routes(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+    binding = {
+        "session": "session-1",
+        "device": "phone-1",
+        "lease": "lease-1",
+        "tool": "android.control",
+        "arguments": {"action": "open_app", "package": "com.example"},
+    }
+    opened = client.post("/api/approvals/open", json={
+        "task_id": "task-1",
+        "title": "Open app",
+        "detail": "Operator confirmation",
+        "binding": binding,
+    })
+    assert opened.status_code == 200
+    approval_id = opened.json()["id"]
+
+    decided = client.post(f"/api/approvals/{approval_id}/decide", json={"decision": "allow_once"})
+    assert decided.status_code == 200
+
+    consumed = client.post(f"/api/approvals/{approval_id}/consume", json={"binding": binding})
+    assert consumed.status_code == 200
+    assert consumed.json()["decision"] == "allow_once"
+
+    browser = client.post("/api/browser/authorize-target", json={
+        "url": "https://example.com/page",
+        "target_type": "page",
+        "allowed_origins": ["https://example.com"],
+        "allowed_file_paths": [],
+    })
+    assert browser.status_code == 200
+    assert browser.json()["authorized"] is True
+
+    apk = client.post("/api/android/apktool/decode", json={
+        "apk": str(tmp_path / "missing.apk"),
+        "output": str(tmp_path / "decoded"),
+        "authorized": False,
+    })
+    assert apk.status_code == 200
+    assert apk.json()["status"] == "approval_required"
+
+    leases = client.get("/api/resources/leases")
+    assert leases.status_code == 200
+    assert "leases" in leases.json()
+
+
 def test_plugin_archive_and_credential_status_routes(tmp_path, monkeypatch):
     import json
     import zipfile
