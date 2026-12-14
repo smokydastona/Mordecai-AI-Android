@@ -24,6 +24,7 @@ interface ShellRepository {
     suspend fun engineeringTaskVerify(taskId: String): JSONObject
     suspend fun repoSummary(): JSONObject
     suspend fun toolManifest(): JSONObject
+    suspend fun packageCatalog(): JSONObject
     suspend fun pluginDiagnostics(): JSONObject
     suspend fun androidToolchainEnvironment(): JSONObject
     suspend fun androidToolchainProject(): JSONObject
@@ -73,6 +74,7 @@ class HttpShellRepository(
         client.postJsonSnapshot("/api/engineering/tasks/$taskId/verify", JSONObject())
     override suspend fun repoSummary(): JSONObject = client.getJson("/api/engineering/repo/summary")
     override suspend fun toolManifest(): JSONObject = client.getJson("/api/runtime/tool-manifest")
+    override suspend fun packageCatalog(): JSONObject = client.getJson("/api/v1/packages/catalog")
     override suspend fun pluginDiagnostics(): JSONObject = client.getJson("/api/plugins/diagnostics")
     override suspend fun androidToolchainEnvironment(): JSONObject = client.getJson("/api/android/toolchain/environment")
     override suspend fun androidToolchainProject(): JSONObject = client.getJson("/api/android/toolchain/project")

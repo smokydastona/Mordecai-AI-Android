@@ -30,6 +30,7 @@ data class AppUiState(
     val engineeringTasks: JSONObject = JSONObject(),
     val repoSummary: JSONObject = JSONObject(),
     val toolManifest: JSONObject = JSONObject(),
+    val packageCatalog: JSONObject = JSONObject(),
     val pluginDiagnostics: JSONObject = JSONObject(),
     val toolchainEnvironment: JSONObject = JSONObject(),
     val toolchainProject: JSONObject = JSONObject(),
@@ -92,6 +93,7 @@ class AppViewModel(
             load("Engineering tasks", { repository.engineeringTasks() }) { _state.value = _state.value.copy(engineeringTasks = it) }
             load("Repository summary", { repository.repoSummary() }) { _state.value = _state.value.copy(repoSummary = it) }
             load("Tool manifest", { repository.toolManifest() }) { _state.value = _state.value.copy(toolManifest = it) }
+            load("Package catalog", { repository.packageCatalog() }) { _state.value = _state.value.copy(packageCatalog = it) }
             load("Plugin diagnostics", { repository.pluginDiagnostics() }) { _state.value = _state.value.copy(pluginDiagnostics = it) }
             load("Android environment", { repository.androidToolchainEnvironment() }) { _state.value = _state.value.copy(toolchainEnvironment = it) }
             load("Android project", { repository.androidToolchainProject() }) { _state.value = _state.value.copy(toolchainProject = it) }

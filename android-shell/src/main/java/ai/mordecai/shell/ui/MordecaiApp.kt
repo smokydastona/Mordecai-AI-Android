@@ -560,9 +560,20 @@ private fun itemProviderRecord(record: JSONObject) {
 
 @Composable
 private fun ToolsScreen(ui: AppUiState) {
+    val packages = ui.packageCatalog.optJSONArray("packages") ?: JSONArray()
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val tools = ui.toolManifest.optJSONArray("tools") ?: JSONArray()
         item { StatusCard("Tool manifest", "${tools.length()} tools", ui.toolManifest.optString("contract", "tool-manifest")) }
+        item { StatusCard("Package catalog", "${packages.length()} entries", ui.packageCatalog.optString("architecture", "unknown architecture")) }
+        items(count = packages.length()) { index ->
+            val pkg = packages.optJSONObject(index) ?: JSONObject()
+            Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+                Text(pkg.optString("name", "Package"), style = MaterialTheme.typography.titleSmall)
+                Text("${pkg.optString("status", "unknown")} · ${pkg.optString("category", "uncategorized")}")
+                Text(pkg.optString("description", "No description"), style = MaterialTheme.typography.bodySmall)
+                if (!pkg.optBoolean("install_supported")) Text("Install: blocked until managed runtime is packaged", style = MaterialTheme.typography.bodySmall)
+            } }
+        }
         if (tools.length() == 0) item { EmptyState("No tools registered", "The runtime tool manifest is empty or unavailable.") }
         items(count = tools.length()) { index ->
             val tool = tools.optJSONObject(index) ?: JSONObject()

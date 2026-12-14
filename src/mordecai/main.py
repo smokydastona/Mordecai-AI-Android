@@ -186,6 +186,21 @@ def create_app() -> FastAPI:
         if not hmac.compare_digest(supplied, configured_token):
             raise HTTPException(status_code=401, detail="Runtime mutation bearer token required")
 
+    @app.get("/api/v1/packages/catalog")
+    async def package_catalog_v1() -> dict:
+        packages = package_catalog()
+        return {"schema": "mordecai-package-catalog/v1", "architecture": package_status("git")["architecture"], "packages": packages}
+
+    @app.get("/api/v1/packages/{name}")
+    async def package_status_v1(name: str) -> dict:
+        return package_status(name)
+
+    @app.post("/api/v1/packages/{name}/install")
+    async def package_install_v1(request: Request, name: str, payload: dict[str, object] | None = None) -> dict:
+        require_runtime_mutation(request)
+        approved = bool((payload or {}).get("approved", False))
+        return package_install_result(name, approved)
+
     @app.get("/api/v1/runtime/health")
     async def runtime_health_v1() -> RuntimeHealth:
         state = runtime_lifecycle.load()

@@ -135,6 +135,24 @@ class TerminalSession:
         self.lock = threading.RLock()
 
 
+def terminal_hardline(input_bytes: bytes) -> tuple[bool, str | None]:
+    text = input_bytes.decode("utf-8", errors="replace").lower()
+    normalized = " ".join(text.split())
+    blocked = (
+        "rm -rf /" in normalized
+        or "rm -rf /*" in normalized
+        or normalized.startswith("mkfs")
+        or " dd if=" in f" {normalized}" and " of=/dev/" in normalized
+        or "shutdown" in normalized
+        or "poweroff" in normalized
+        or "reboot" in normalized
+        or ":(){ :|:& };:" in normalized
+        or "base64 " in normalized and "| sh" in normalized
+        or "eval $(" in normalized
+    )
+    return (False, "Terminal hardline blocked a destructive or encoded command") if blocked else (True, None)
+
+
 class TerminalService:
     def __init__(self, workspace_root: Path):
         self.workspace_root = workspace_root.resolve()
@@ -226,6 +244,9 @@ class TerminalService:
             data = base64.b64decode(input_b64, validate=True)
         except Exception as exc:
             raise ValueError("input_b64 must contain valid base64") from exc
+        allowed, reason = terminal_hardline(data)
+        if not allowed:
+            raise PermissionError(reason)
         session.process.stdin.write(data)
         session.process.stdin.flush()
 

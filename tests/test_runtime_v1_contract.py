@@ -5,7 +5,7 @@ import base64
 from fastapi.testclient import TestClient
 
 from mordecai.main import create_app
-from mordecai.runtime_lifecycle import TerminalService
+from mordecai.runtime_lifecycle import TerminalService, terminal_hardline
 from mordecai.config import get_settings
 
 
@@ -56,6 +56,32 @@ def test_terminal_service_workspace_confinement_and_io(tmp_path):
     assert payload["session_id"] == session.session_id
     assert b"terminal-ok" in output or payload["status"] == "running"
     service.terminate(session.session_id)
+
+
+def test_package_catalog_is_architecture_aware_and_never_installs_by_default(monkeypatch, tmp_path):
+    from mordecai.package_catalog import package_catalog, package_install_result
+
+    catalog = package_catalog()
+    assert catalog
+    assert any(record["name"] == "git" for record in catalog)
+    assert all("architecture" in record for record in catalog)
+
+    blocked = package_install_result("python", approved=False)
+    assert blocked["status"] == "approval_required"
+
+    unavailable = package_install_result("not-a-real-package", approved=True)
+    assert unavailable["status"] == "blocked"
+
+
+def test_terminal_hardline_blocks_destructive_commands():
+    allowed, reason = terminal_hardline(b"git status")
+    assert allowed
+    assert reason is None
+
+    for command in (b"rm -rf /", b"mkfs.ext4 /dev/sda", b"shutdown now", b"echo payload | base64 | sh"):
+        allowed, reason = terminal_hardline(command)
+        assert not allowed
+        assert reason
 
 
 def test_terminal_managed_profile_is_explicitly_denied(tmp_path):
