@@ -12,6 +12,83 @@ class FirmwareEvidenceStatus(str, Enum):
     UNKNOWN = "unknown"
 
 
+class PrivilegedSurfaceReference(BaseModel):
+    repository: str
+    license_status: str
+    platform: str
+    uid_mode: str | None = None
+    read_only_diagnostics: list[str] = Field(default_factory=list)
+    excluded_operations: list[str] = Field(default_factory=list)
+
+
+PRIVILEGED_SURFACE_REFERENCES: tuple[PrivilegedSurfaceReference, ...] = (
+    PrivilegedSurfaceReference(
+        repository="bjendaik/DexAdvanced",
+        license_status="No repository license file found in the referenced checkout",
+        platform="Samsung DeX",
+        uid_mode="uid=2000 (ADB shell/Shizuku); uid=0 rejected",
+        read_only_diagnostics=[
+            "Shizuku availability",
+            "UID 2000 vs UID 0 mode",
+            "display and DeX capability detection",
+            "battery protection setting and rollback status",
+        ],
+        excluded_operations=[
+            "display mode mutation",
+            "phone-screen control",
+            "input injection",
+            "S Pen/USB/charge mutation",
+            "arbitrary UID 0 shell",
+        ],
+    ),
+    PrivilegedSurfaceReference(
+        repository="combeng6th/DirtyInit",
+        license_status="No repository license file found",
+        platform="Samsung Android init namespace",
+        uid_mode="exploit-derived init namespace; not a supported Mordecai privilege",
+        read_only_diagnostics=[
+            "exploit provenance",
+            "root-status separation",
+            "bootloader/Verified Boot evidence",
+        ],
+        excluded_operations=[
+            "DirtyFrag/DirtyInit payload",
+            "init socket/CLI",
+            "libbase.so/LogMessage overwrite",
+            "OverlayFS persistence",
+            "SELinux transition or permissive-mode setup",
+        ],
+    ),
+    PrivilegedSurfaceReference(
+        repository="GanishaMGN/a50s-root",
+        license_status="MIT for repository scripts/docs; third-party binaries separately licensed",
+        platform="Samsung Galaxy A50s SM-A507FN",
+        uid_mode="reported uid=0 root only after external boot/image workflows",
+        read_only_diagnostics=[
+            "exact-model/build provenance",
+            "kernel and SW revision reporting",
+            "backup and Knox/recovery warnings",
+        ],
+        excluded_operations=[
+            "bootloader unlock",
+            "Odin firmware/boot/recovery flashing",
+            "initramfs patching or boot image writes",
+            "TWRP/GSI/ROM ZIP flashing",
+        ],
+    ),
+)
+
+
+def privileged_surface_reference_for(repository: str | None = None) -> PrivilegedSurfaceReference | None:
+    normalized = (repository or "").strip().lower()
+    if not normalized:
+        return None
+    for reference in PRIVILEGED_SURFACE_REFERENCES:
+        if reference.repository.lower() == normalized:
+            return reference
+    return None
+
+
 class SamsungFirmwareReference(BaseModel):
     model: str
     codename: str | None = None
@@ -44,6 +121,24 @@ SAMSUNG_FIRMWARE_REFERENCES: tuple[SamsungFirmwareReference, ...] = (
         known_limitations=[
             "Exact-build hardware evidence is public repository documentation, not OEM publication.",
             "Do not infer support for another build or variant from this record.",
+        ],
+    ),
+    SamsungFirmwareReference(
+        model="SM-A507FN",
+        codename="a50s",
+        incremental_build="A507FNXXS7DWD1",
+        android_version="11",
+        security_patch="unknown",
+        kernel_release="4.14.113-24260844",
+        bootloader_locked=None,
+        knox_status="unknown",
+        verified_boot="unknown",
+        source="https://github.com/GanishaMGN/a50s-root",
+        status=FirmwareEvidenceStatus.REPORTED,
+        known_limitations=[
+            "Exact-build evidence comes from repository documentation, not Samsung OEM publication.",
+            "The repository documents bootloader unlock, Odin flashing, recovery Magisk and initramfs root workflows; Mordecai does not execute or stage them.",
+            "A matching build does not imply support for another SW revision or regional variant.",
         ],
     ),
     SamsungFirmwareReference(
@@ -98,10 +193,18 @@ def parse_samsung_fingerprint(model: str | None = None, fingerprint: str | None 
     normalized_model = (model or "").strip().upper() or None
     normalized_build = normalize_incremental_build(inferred_build or "") or None
     reference = firmware_reference_for(normalized_model, normalized_build)
+    privileged = privileged_surface_reference_for(
+        "GanishaMGN/a50s-root" if normalized_model == "SM-A507FN" else
+        "bjendaik/DexAdvanced" if normalized_model in {"SM-S928B", "SM-S928U", "SM-S928N"} else None
+    )
+    if fingerprint and normalized_model:
+        if not privileged:
+            privileged = privileged_surface_reference_for("combeng6th/DirtyInit") if "dirtyfrag" in fingerprint.lower() else None
     return {
         "model": normalized_model,
         "incremental_build": normalized_build,
         "reference": reference.model_dump(mode="json") if reference else None,
+        "privileged_surface_reference": privileged.model_dump(mode="json") if privileged else None,
         "status": "matched_exact_build" if reference else "unknown_or_not_cataloged",
         "exploit_payload_integration": False,
         "modifying_operation_allowed": False,

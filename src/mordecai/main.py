@@ -659,10 +659,22 @@ def create_app() -> FastAPI:
     async def android_samsung_firmware_reference(
         model: str | None = Query(default=None, max_length=32),
         incremental_build: str | None = Query(default=None, max_length=64),
+        repository: str | None = Query(default=None, max_length=128),
     ) -> dict[str, object]:
-        from mordecai.unlock_intel.samsung_firmware import parse_samsung_fingerprint
+        from mordecai.unlock_intel.samsung_firmware import (
+            parse_samsung_fingerprint,
+            privileged_surface_reference_for,
+        )
 
-        return parse_samsung_fingerprint(model=model, incremental_build=incremental_build)
+        parsed = parse_samsung_fingerprint(model=model, incremental_build=incremental_build)
+        if repository:
+            surface = privileged_surface_reference_for(repository)
+            parsed["privileged_surface_reference"] = surface.model_dump(mode="json") if surface else None
+            if surface is None:
+                parsed["privileged_surface_status"] = "unknown_or_not_cataloged"
+            else:
+                parsed["privileged_surface_status"] = "matched_repository"
+        return parsed
 
     @app.get("/api/android/toolchain/environment")
     async def android_toolchain_environment() -> dict[str, object]:

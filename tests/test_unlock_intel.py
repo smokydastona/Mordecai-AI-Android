@@ -121,10 +121,34 @@ def test_exact_samsung_firmware_reference_is_read_only() -> None:
     assert tab.android_version == "16"
     assert tab.bootloader_locked is True
 
+    a50s = firmware_reference_for("SM-A507FN", "A507FNXXS7DWD1")
+    assert a50s is not None
+    assert a50s.android_version == "11"
+    assert a50s.kernel_release == "4.14.113-24260844"
+
     parsed = parse_samsung_fingerprint("SM-G990B", incremental_build="G990BXXSLIZH2")
     assert parsed["status"] == "matched_exact_build"
     assert parsed["exploit_payload_integration"] is False
     assert parsed["modifying_operation_allowed"] is False
+
+
+def test_upstream_privileged_surface_references_are_read_only() -> None:
+    from mordecai.unlock_intel.samsung_firmware import privileged_surface_reference_for
+
+    dex = privileged_surface_reference_for("bjendaik/DexAdvanced")
+    assert dex is not None
+    assert "uid=2000" in dex.uid_mode
+    assert "uid=0" in dex.uid_mode
+    assert "arbitrary UID 0 shell" in dex.excluded_operations
+
+    dirty = privileged_surface_reference_for("combeng6th/DirtyInit")
+    assert dirty is not None
+    assert "DirtyFrag/DirtyInit payload" in dirty.excluded_operations
+
+    a50s = privileged_surface_reference_for("GanishaMGN/a50s-root")
+    assert a50s is not None
+    assert a50s.license_status.startswith("MIT")
+    assert "Odin firmware/boot/recovery flashing" in a50s.excluded_operations
 
 
 def test_unknown_samsung_firmware_is_not_inferred() -> None:

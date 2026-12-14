@@ -36,8 +36,10 @@ from mordecai.unlock_intel.models import (
 from mordecai.unlock_intel.device_profile import collect_device_profile, DeviceProfiler
 from mordecai.unlock_intel.research import UnlockResearcher, assess_device
 from mordecai.unlock_intel.samsung_firmware import (
+    PrivilegedSurfaceReference,
     SamsungFirmwareReference,
     firmware_reference_for,
+    privileged_surface_reference_for,
     parse_samsung_fingerprint,
 )
 
@@ -52,7 +54,9 @@ __all__ = [
     "DeviceProfiler",
     "UnlockResearcher",
     "assess_device",
+    "PrivilegedSurfaceReference",
     "SamsungFirmwareReference",
     "firmware_reference_for",
+    "privileged_surface_reference_for",
     "parse_samsung_fingerprint",
 ]

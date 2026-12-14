@@ -727,7 +727,8 @@ def tool_get_diff(args: dict) -> dict:
 
 def tool_samsung_firmware_reference(args: dict) -> dict:
     params = {"model": str(args.get("model") or "").strip(),
-              "incremental_build": str(args.get("incremental_build") or "").strip()}
+              "incremental_build": str(args.get("incremental_build") or "").strip(),
+              "repository": str(args.get("repository") or "").strip()}
     query = urllib.parse.urlencode({key: value for key, value in params.items() if value})
     path = "/api/android/samsung/firmware-reference"
     if query:
@@ -890,6 +891,7 @@ for _name in ("mordecai_health", "mordecai_config", "mordecai_providers",
 TOOL_DEFINITIONS["mordecai_samsung_firmware_reference"] = _object_schema({
     "model": {"type": "string", "minLength": 1, "maxLength": 32},
     "incremental_build": {"type": "string", "minLength": 1, "maxLength": 64},
+    "repository": {"type": "string", "minLength": 1, "maxLength": 128},
 })
 TOOL_DEFINITIONS["mordecai_android_environment"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_android_project_detect"] = _object_schema({})
