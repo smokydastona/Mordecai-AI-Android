@@ -2,7 +2,7 @@
 
 **Status:** NOT RELEASE READY
 
-**Canonical baseline:** `5fe1cdf0f9c094d364ee9eaa76521f40c3afbf99`
+**Canonical baseline:** `61c73f38cecfa1e5ab7f4d4de137982b5019435f`
 **Transformation branch:** `transformation/nuclear-standalone-audit`
 **As of:** 2026-12-14
 
@@ -27,7 +27,10 @@ This document is the current evidence source for implementation status. Older au
 | Compose API 35 emulator smoke | VERIFIED | Latest APK cold-launched and rendered Home with navigation drawer; Runtime Healthy, rule-based provider and plugin diagnostics were live; `hello.` chat received a real rule-based assistant reply with no Mordecai crash marker |
 | Root operation execution foundation | VERIFIED in automated tests | Typed contracts, journal, registry, preflight, SHA-256 verification, Platform Tools discovery and MCP/UI status implemented. Mutating operations and physical-device acceptance remain BLOCKED. |
 | P0 Android updater implementation | PARTIAL | `:android-shell:compileDebugKotlin` and `:android-shell:testDebugUnitTest` pass locally; strict manifest, mismatch, missing-key, history and recovery tests pass. No production Ed25519 public key or signed release assets are configured; physical PackageInstaller acceptance remains BLOCKED. |
-| Managed model/provider slice | PARTIAL | Compose Models and `/api/local-models` catalog/activate/remove/routing contracts are implemented; Android JVM tests pass for malformed catalogs, checksum mismatch, interrupted `.part` state, cancellation, active removal denial and routing. Measured Ollama/OpenAI-compatible probe fields are exposed. No model weights are APK-embedded; real downloads, signed catalog digests and live physical-device inference remain external gates. |
+| Managed model/provider slice | VERIFIED software / external runtime gates | Key pools, live key rotation, custom headers, measured Ollama/OpenAI model discovery and secret-safe profiles are implemented. Native GGUF/Vulkan inference and live third-party endpoints remain external gates. |
+| Android Keystore credential store | VERIFIED JVM behavior / physical Android validation pending | AES-GCM credential encryption and AndroidKeyStore production path are implemented with unit coverage. |
+| Plugin archive/runtime slice | VERIFIED software | Explicit approval, workspace confinement, traversal rejection, hash-pinned trust and MCP archive tools are implemented. Live marketplace feeds and plugin-manager installation acceptance remain external. |
+ Compose Models and `/api/local-models` catalog/activate/remove/routing contracts are implemented; Android JVM tests pass for malformed catalogs, checksum mismatch, interrupted `.part` state, cancellation, active removal denial and routing. Measured Ollama/OpenAI-compatible probe fields are exposed. No model weights are APK-embedded; real downloads, signed catalog digests and live physical-device inference remain external gates. |
 | Physical attached-device matrix | BLOCKED | No Galaxy/real-hardware install/launch/logcat matrix has been recorded |
 | Remote two-device pairing | PARTIAL/BLOCKED | Loopback auth/task protocol is implemented and tested; two-device TLS evidence is unavailable |
 | Independent specialist identities | PARTIAL | Role tool boundaries exist; independent provider/execution identities are not fully proven |
