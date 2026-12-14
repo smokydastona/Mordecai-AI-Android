@@ -18,4 +18,4 @@
 | 14 | T3-02 Dashboard UI | PARTIAL | Persisted coding-task summary panel added; pause/resume/cancel controls and live event streaming remain |
 | 15 | T3-03 Evaluation suite | PARTIAL | Unit suites exist; benchmark suite unavailable |
 | 16 | T3-04 Documentation reconciliation | COMPLETED | Audit set and status docs present; keep synchronized |
-| 17 | T4-01 Release validation | PARTIAL | Python/plugin/package validation pass; Android SDK/device acceptance and two-device worker evidence remain |
+| 17 | T4-01 Release validation | PARTIAL | Python/plugin/package validation pass; main CI and Android APK artifact builds pass; physical-device matrix and two-device worker acceptance remain infrastructure gates |

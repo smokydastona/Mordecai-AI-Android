@@ -44,7 +44,8 @@
 - Durable snapshots and restart rollback: VERIFIED by loop/service tests.
 - MCP transport security: VERIFIED against external URL, redirect, and oversized response tests.
 - Android APK assembly: BLOCKED because no Android SDK root exists in the local environment.
-- GitHub CI for prior commit: FAILED on the Windows verification test; local Windows environment fix and exact test pass are implemented, but a final rerun is required.
+- GitHub main CI: SUCCESS on commit `64d4b40` (run `49227873412`): Documentation Sync Gate, Android Shell Build, Ubuntu/Windows lint/test/smoke matrix and rolling release publication passed.
+- Debug Smoke workflow: SUCCESS on commit `64d4b40` (run `49227873420`); Android debug bundle artifact produced.
 - Android JDK: verified JDK 21.0.13.10002.
 - Android SDK: unavailable locally; Gradle assembly and Kotlin compilation are blocked by missing SDK location.
 - Samsung/Galaxy integration: exact-build catalog, reference-only licenses, root/Knox/bootloader separation and read-only optimizer/OTG/mic diagnostics implemented. CSC mutation, flashing, exploit execution and gain patches remain blocked/not implemented.
@@ -68,7 +69,7 @@
 - Remote worker pairing: NOT_IMPLEMENTED
 - Android physical API matrix: BLOCKED by missing SDK/device
 - Green CI: BLOCKED on newest commit until failed job log is resolved and rerun
-- Android APK build: BLOCKED by missing Android SDK location in the local environment
+- Android APK build: VERIFIED in GitHub CI and Debug Smoke; local workstation remains unable to assemble without an SDK installation.
 
 ## Release Gates
 
