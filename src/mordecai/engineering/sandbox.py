@@ -181,15 +181,15 @@ def build_namespaced_argv(workspace: Path, argv: list[str], *, network_allowed: 
 
 def isolation_status() -> dict:
     tools = probe_sandbox_tools()
-    present = [k for k, v in tools.items() if v]
     namespace_available = any(tools.get(t) for t in ("bwrap", "bubblewrap", "nsjail", "unshare"))
+    namespace_present = [k for k in ("bwrap", "bubblewrap", "nsjail", "unshare") if tools.get(k)]
     return {
         "tools": tools,
         "namespace_isolation_available": namespace_available,
         "platform": "windows" if os.name == "nt" else "android-termux" if os.environ.get("TERMUX_VERSION") or os.environ.get("TERMUX_PREFIX") else "linux",
         "strong_isolation_available": namespace_available,
-        "note": (f"namespace backend(s) present: {present} -- build a namespaced invocation around them."
-                 if present else
+        "note": (f"namespace backend(s) present: {namespace_present} -- build a namespaced invocation around them."
+                 if namespace_present else
                  "No namespace backend on this host: commands run with argv allowlist, "
                  "workspace confinement, timeouts and rlimits, but WITHOUT kernel filesystem "
                  "isolation. Do not expose unrestricted agent commands until a backend exists."),
