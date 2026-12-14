@@ -53,12 +53,23 @@ jobs:
           mkdir -p debug-bundle
           python -V > debug-bundle/python-version.txt
           python -m pip freeze > debug-bundle/pip-freeze.txt
-          python -m pytest -q --junitxml=debug-bundle/pytest-junit.xml > debug-bundle/pytest-output.txt
-          python -c "from mordecai.main import create_app; app = create_app(); print(app.title)" > debug-bundle/app-smoke.txt
-          ./gradlew --version > debug-bundle/gradle-version.txt
-          ./gradlew :android-shell:assembleDebug > debug-bundle/android-shell-build.txt
+          set +e
+          python -m pytest -q --junitxml=debug-bundle/pytest-junit.xml > debug-bundle/pytest-output.txt 2>&1
+          pytest_status=$?
+          python -c "from mordecai.main import create_app; app = create_app(); print(app.title)" > debug-bundle/app-smoke.txt 2>&1
+          app_status=$?
+          ./gradlew --version > debug-bundle/gradle-version.txt 2>&1
+          gradle_version_status=$?
+          ./gradlew :android-shell:assembleDebug > debug-bundle/android-shell-build.txt 2>&1
+          gradle_status=$?
           printf '%s\n' 'Repository tree:' > debug-bundle/tree.txt
           find . -maxdepth 3 -type f | sort >> debug-bundle/tree.txt
+          printf 'pytest_status=%s\napp_status=%s\ngradle_version_status=%s\ngradle_status=%s\n' \
+            "$pytest_status" "$app_status" "$gradle_version_status" "$gradle_status" > debug-bundle/check-status.txt
+          if [ "$pytest_status" -ne 0 ]; then exit "$pytest_status"; fi
+          if [ "$app_status" -ne 0 ]; then exit "$app_status"; fi
+          if [ "$gradle_version_status" -ne 0 ]; then exit "$gradle_version_status"; fi
+          if [ "$gradle_status" -ne 0 ]; then exit "$gradle_status"; fi
 
       - name: Upload debug bundle
         uses: actions/upload-artifact@v7

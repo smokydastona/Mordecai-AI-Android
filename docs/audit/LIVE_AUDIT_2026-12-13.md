@@ -1,6 +1,7 @@
 # Live Repository Audit - 2026-12-13
 
-**Authoritative baseline:** `b9cec5cfe0fc334d748bb8869536ddc7189d9b6e`
+**Starting audit baseline:** `b9cec5cfe0fc334d748bb8869536ddc7189d9b6e`
+**Remediation commit:** `afc32878fbaea36e52daeeac82982a47af5653b7`
 **Branch:** `main`
 **Evidence source:** local source inspection, 299 Python tests, 16 MCP tests, AndroidHarness upstream manifest/plugin documentation, GitHub Actions run state.
 
@@ -12,12 +13,12 @@ NOT RELEASE READY. The repository has substantial implementation, but critical r
 
 | ID | Severity | Status | Evidence |
 |---|---|---|---|
-| LIVE-001 | CRITICAL | RESOLVED | `androidharness-mordecai-plugin/plugin.json` contains unsupported `format` and incorrect MCP/skills shape for the current AndroidHarness plugin schema. |
-| LIVE-002 | CRITICAL | PARTIAL | Remote worker pairing still uses an automatically approving callback and a bearer secret, without challenge-response identity or mTLS. |
-| LIVE-003 | CRITICAL | PARTIAL | `sandbox.py` reports a protocol abstraction but executes one fallback implementation and only wraps bubblewrap directly. |
-| LIVE-004 | HIGH | PARTIAL | Specialist roles are descriptions and role toolsets, not independent model/provider execution identities. |
-| LIVE-005 | HIGH | PARTIAL | Project-aware verification is not uniformly adapter-based for Android, JS/TS, Rust, Go and C/C++. |
-| LIVE-006 | HIGH | RESOLVED | Canonical runtime cache reset is split across bootstrap and core runtime caches. |
+| LIVE-001 | CRITICAL | RESOLVED | Manifest now uses AndroidHarness-compatible `name`, `version`, `instructions`, `skills` and namespaced stdio `mcp` fields. |
+| LIVE-002 | CRITICAL | PARTIAL | Challenge-response pairing, host approval, task ownership and idempotency are implemented; two-machine TLS/mTLS acceptance remains unavailable. |
+| LIVE-003 | CRITICAL | PARTIAL | Backend discovery now selects bubblewrap/nsjail/Windows/Termux/restricted profiles; cross-host backend acceptance remains incomplete. |
+| LIVE-004 | HIGH | PARTIAL | Immutable role identities and verifier write denial exist; independent provider/process executors remain incomplete. |
+| LIVE-005 | HIGH | PARTIAL | Concrete verification adapters exist for Python, Gradle, JavaScript, Rust, Go and CMake; Android/Java/C/C++ parity and evidence integration remain incomplete. |
+| LIVE-006 | HIGH | RESOLVED | Runtime composition caches now expose one reset path that clears settings and runtime/component caches together. |
 | LIVE-007 | HIGH | BLOCKED | Two-device TLS, physical-device and independent worker acceptance remain unavailable. |
 
 ## Live Evidence
@@ -26,6 +27,8 @@ NOT RELEASE READY. The repository has substantial implementation, but critical r
 - MCP unittest: 16 passed.
 - Documentation sync: passed.
 - Package build: passed.
+- Main CI for `afc3287`: run 49242627770 FAILED at Documentation Sync because the remediation commit did not update README/live audit docs.
+- Debug Smoke for `afc3287`: run 49242627620 FAILED before preserved bundle upload; output-preserving workflow repair is applied for the follow-up run.
 - Android SDK is unavailable on the local workstation.
 - Current worktree has only `.vscode/` untracked.
 

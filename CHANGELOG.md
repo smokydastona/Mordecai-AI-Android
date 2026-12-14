@@ -4,6 +4,7 @@
 
 ### Added
 
+- **CI and Live-Audit Follow-up** (2026-12-14): Reconciled README and live/canonical audit status after the `afc3287` remediation, recording exact main CI and Debug Smoke failures. Debug Smoke now preserves pytest, app-smoke and Gradle status/output into the bundle and uploads diagnostics on failure instead of stopping before artifact collection.
 - **Live Remediation: Plugin, Sandbox, Remote Pairing and Specialist Contracts** (2026-12-13): Rewrote the AndroidHarness plugin manifest to the current bundle format, added instructions and specialist skills, connected explicit adb devices/install/launch/logcat tools, added challenge-response remote pairing with host approval and optional mTLS client-certificate enforcement, added task ownership/idempotency, added authoritative sandbox backend selection for bubblewrap/nsjail/Windows/Termux/fallback, and added immutable specialist identities plus typed verification/provider contracts. Validation: 299 Python tests and 16 MCP tests pass; package build, docs sync and source diagnostics pass.
 
 - **Repository Graph and Proof-Gate Integration** (2026-12-13): Added repo2graph-style blast-radius analysis with heuristic edge confidence and `[cite:path:start-end]` context provenance. Added a Proofbench-inspired persistent engineering stop switch that blocks task and coding-loop execution until explicitly cleared. Added API/MCP controls and tests. OpenBot remains a noncommercial design reference; ZilongAI remains closed-source/no-reuse.

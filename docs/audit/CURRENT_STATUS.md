@@ -2,7 +2,7 @@
 
 **Status:** NOT RELEASE READY
 
-**Canonical baseline:** `85af870637f8c6728413c4d92e475d46c0fc93fb`
+**Canonical baseline:** `afc32878fbaea36e52daeeac82982a47af5653b7`
 **Branch:** `main`
 **As of:** 2026-12-13
 
@@ -12,12 +12,12 @@ This document is the current evidence source for implementation status. Older au
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Full Python pytest suite | VERIFIED | 285 passed, 1 deprecation warning |
+| Full Python pytest suite | VERIFIED | 299 passed, 1 deprecation warning |
 | MCP stdio suite | VERIFIED | 16 tests passed |
 | Documentation sync | VERIFIED | `scripts/check_docs_sync.py` passed |
 | Python package build | VERIFIED | sdist and wheel generated |
-| Main CI | IN_PROGRESS | GitHub Actions run 49236389782 for commit 85af870 |
-| Android Debug Smoke | IN_PROGRESS | GitHub Actions run 49236389775 for commit 85af870 |
+| Main CI | FAILURE | GitHub Actions run 49242627770 for commit afc3287: Documentation Sync Gate failed because the remediation commit did not update README/live audit docs. |
+| Android Debug Smoke | FAILURE | GitHub Actions run 49242627620 for commit afc3287: the shell stopped before bundle upload at a redirected diagnostic command; the workflow is repaired to preserve and upload all output on future runs. |
 | Android APK build | VERIFIED in CI | Debug APK/rolling release evidence produced by GitHub Actions |
 | Local Android SDK | BLOCKED | No SDK is configured on the local workstation |
 | Physical Android device matrix | BLOCKED | No attached-device install/launch evidence |
@@ -26,7 +26,7 @@ This document is the current evidence source for implementation status. Older au
 
 ## Historical Count Rule
 
-Counts such as 240, 246, 250, 266, 269, 278, and 281 are test snapshots from earlier commits or environments. They are not authoritative for the current baseline. Only current commands and the commit/branch associated with them may be used for release claims.
+Counts such as 240, 246, 250, 266, 269, 278, 281, 285, and 299 are test snapshots from earlier commits or environments. They are not authoritative for the current baseline. Only current commands and the commit/branch associated with them may be used for release claims.
 
 ## Implemented at the Current Baseline
 
@@ -36,8 +36,10 @@ Counts such as 240, 246, 250, 266, 269, 278, and 281 are test snapshots from ear
 - Project-aware verification discovery for Python, Gradle, JavaScript, Rust, Go and CMake.
 - Bounded sandbox output and process-group/process-tree timeout termination.
 - SnapshotStore external-modification and rollback integrity checks.
-- Loopback remote-worker listener with scoped HMAC auth, nonce replay prevention and revoke.
+- Loopback remote-worker listener with challenge-response pairing, scoped HMAC auth, nonce replay prevention and revoke.
 - Dashboard persisted coding-task summary view.
+- Authoritative execution-backend discovery for bubblewrap, nsjail, Windows, Termux and restricted fallback.
+- Immutable specialist identities and typed verification/provider capability contracts.
 - Samsung exact-build and read-only privileged-surface catalog, including DeX UID-2000, DirtyInit exclusions and A50s recovery exclusions.
 
 ## Release-Blocking Remainers
