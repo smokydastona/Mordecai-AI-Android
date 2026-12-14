@@ -24,7 +24,8 @@ class OriginalSnapshot:
 class AppliedFileState:
     task_id: str
     relative_path: str
-    latest_written_sha256: str
+    exists_after: bool
+    latest_written_sha256: str | None
     updated_at: float
 
 
@@ -117,9 +118,24 @@ class SnapshotStore:
         if not target.is_file():
             raise SnapshotError("successful write target is missing")
         data = target.read_bytes()
-        state = AppliedFileState(task_id, rel, hashlib.sha256(data).hexdigest(), time.time())
+        state = AppliedFileState(task_id, rel, True, hashlib.sha256(data).hexdigest(), time.time())
         self._write_json_atomic(self._state_path(task_id, rel), {
             "task_id": state.task_id, "relative_path": state.relative_path,
+            "exists_after": state.exists_after,
+            "latest_written_sha256": state.latest_written_sha256,
+            "updated_at": state.updated_at,
+        })
+        return state
+
+    def record_successful_delete(self, task_id: str, path: Path | str) -> AppliedFileState:
+        target, rel = self._confine(task_id, path)
+        if target.exists() or target.is_symlink():
+            raise SnapshotError("successful delete target still exists")
+        state = AppliedFileState(task_id, rel, False, None, time.time())
+        self._write_json_atomic(self._state_path(task_id, rel), {
+            "task_id": state.task_id,
+            "relative_path": state.relative_path,
+            "exists_after": state.exists_after,
             "latest_written_sha256": state.latest_written_sha256,
             "updated_at": state.updated_at,
         })
@@ -167,8 +183,14 @@ class SnapshotStore:
         if state_path.is_file():
             try:
                 state_record = json.loads(state_path.read_text(encoding="utf-8"))
-                expected = str(state_record["latest_written_sha256"])
-                if target.is_file():
+                exists_after = bool(state_record.get("exists_after", True))
+                if not exists_after:
+                    if target.exists() or target.is_symlink():
+                        raise SnapshotError(f"external modification conflict for deleted file {rel}")
+                else:
+                    expected = str(state_record["latest_written_sha256"])
+                    if not target.is_file():
+                        raise SnapshotError(f"external modification conflict for missing file {rel}")
                     current = hashlib.sha256(target.read_bytes()).hexdigest()
                     if current != expected:
                         raise SnapshotError(f"external modification conflict for {rel}")

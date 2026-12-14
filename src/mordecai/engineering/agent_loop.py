@@ -371,6 +371,10 @@ class CodingAgentLoop:
         except SnapshotError as exc:
             raise AgentLoopError(str(exc))
         target.unlink()
+        try:
+            self.snapshot_store.record_successful_delete(self._snapshot_task_id, target)
+        except SnapshotError as exc:
+            raise AgentLoopError(str(exc))
         return {"path": rel, "deleted": True}
 
     def _tool_find_symbol(self, args: dict) -> dict:

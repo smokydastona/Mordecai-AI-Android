@@ -30,6 +30,8 @@ Engineering task transitions now use one validated lifecycle boundary. Task stat
 
 Coding specialists now receive tool permissions from one registry-derived toolset. Read/write/command authorization is enforced before agent-loop dispatch, and verifier identities reject write tools.
 
+Snapshot rollback now records whether files exist after an agent operation. Deletions restore the original bytes when unchanged, and externally recreated or replaced files trigger explicit conflicts instead of overwrite.
+
 The Android shell has a live API 35 emulator usability audit and remediation package in `docs/audit/EMULATOR_USABILITY_AUDIT.md`, `docs/audit/UX_REMEDIATION_TRACKER.md`, and `docs/audit/EMULATOR_VALIDATION_REPORT.md`. The current design and onboarding specifications are in `docs/design/MORDECAI_DESIGN_SYSTEM.md` and `docs/design/ONBOARDING_EXPERIENCE.md`. The verified small-screen remediation makes all Compose destinations reachable through a scrollable drawer and provides a centralized dark technical theme; native runtime, inference, signed updater and physical-device acceptance remain separately gated.
 
 Mordecai now includes evidence-backed Termux capability surfaces: a central execution router, app-sandbox terminal sessions, a terminal hardline, architecture-aware package discovery, maintained Sora/Termux terminal components, Android battery/network/sensor/audio/clipboard/vibration/TTS/notification capabilities and operator-visible approval boundaries. Native package installation, a packaged Linux/Python runtime, desktop/X11, real local inference and physical two-device acceptance remain blocked until independently executed evidence exists.
