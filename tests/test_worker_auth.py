@@ -1,4 +1,6 @@
 import base64
+import hashlib
+import hmac
 
 import pytest
 
@@ -27,6 +29,29 @@ def test_worker_pair_issue_scope_expiry_and_revoke(tmp_path):
     store.revoke("worker-1")
     with pytest.raises(WorkerAuthError, match="revoked"):
         store.verify_token(token, "task.run", "nonce-3", now=grant.expires_at - 1)
+
+
+def test_pairing_challenge_is_one_time_and_requires_secret(tmp_path):
+    store = WorkerAuthStore(tmp_path / "worker", master_secret=b"test-master-secret")
+    challenge = store.create_pairing_challenge("worker-1", ttl_seconds=60)
+    response = hmac.new(
+        b"pair-secret",
+        f"worker-1.{challenge}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+    assert store.verify_pairing_challenge("worker-1", challenge, response, "pair-secret") is True
+    with pytest.raises(WorkerAuthError, match="already used"):
+        store.verify_pairing_challenge("worker-1", challenge, response, "pair-secret")
+
+    wrong_challenge = store.create_pairing_challenge("worker-2", ttl_seconds=60)
+    wrong_response = hmac.new(
+        b"wrong-secret",
+        f"worker-2.{wrong_challenge}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    with pytest.raises(WorkerAuthError, match="response mismatch"):
+        store.verify_pairing_challenge("worker-2", wrong_challenge, wrong_response, "pair-secret")
 
 
 def test_worker_token_expiry_and_wrong_signature(tmp_path):

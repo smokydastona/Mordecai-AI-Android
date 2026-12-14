@@ -1,0 +1,25 @@
+{
+  "schema": "mordecai-live-audit/v1",
+  "branch": "main",
+  "head": "b9cec5cfe0fc334d748bb8869536ddc7189d9b6e",
+  "as_of": "2026-12-13",
+  "verdict": "NOT_RELEASE_READY",
+  "evidence": {
+    "python_pytest": {"status": "VERIFIED", "count": 299, "warning": 1},
+    "mcp_unittest": {"status": "VERIFIED", "count": 16},
+    "docs_sync": {"status": "VERIFIED"},
+    "package_build": {"status": "VERIFIED"},
+    "android_sdk": "BLOCKED",
+    "physical_device": "BLOCKED",
+    "remote_worker_two_device": "BLOCKED"
+  },
+  "findings": [
+    {"id": "LIVE-001", "severity": "CRITICAL", "status": "RESOLVED", "affected_files": ["androidharness-mordecai-plugin/plugin.json"], "issue": "Manifest is not AndroidHarness plugin.schema compatible."},
+    {"id": "LIVE-002", "severity": "CRITICAL", "status": "PARTIAL", "affected_files": ["src/mordecai/engineering/remote_worker.py", "src/mordecai/engineering/remote_client.py", "src/mordecai/engineering/worker_auth.py"], "issue": "Pairing has no challenge response, cryptographic identity or mTLS."},
+    {"id": "LIVE-003", "severity": "CRITICAL", "status": "PARTIAL", "affected_files": ["src/mordecai/engineering/sandbox.py"], "issue": "Execution backend discovery and implementations are not authoritative or complete."},
+    {"id": "LIVE-004", "severity": "HIGH", "status": "PARTIAL", "affected_files": ["src/mordecai/engineering/specialist_agents.py", "src/mordecai/engineering/agent_service.py"], "issue": "Specialists are role metadata rather than independent executors."},
+    {"id": "LIVE-005", "severity": "HIGH", "status": "PARTIAL", "affected_files": ["src/mordecai/engineering/verification.py"], "issue": "Verification adapters are incomplete across required project types."},
+    {"id": "LIVE-006", "severity": "HIGH", "status": "RESOLVED", "affected_files": ["src/mordecai/bootstrap.py", "mordecai_core/runtime.py"], "issue": "Cache lifecycle is split across composition roots."},
+    {"id": "LIVE-007", "severity": "HIGH", "status": "BLOCKED", "affected_files": ["src/mordecai/engineering/remote_worker.py", "docs/audit/RELEASE_READINESS.md"], "issue": "Infrastructure acceptance gates remain unexecuted."}
+  ]
+}

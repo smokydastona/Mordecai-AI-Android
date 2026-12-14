@@ -49,6 +49,7 @@ class WorkerAuthStore:
         self.grants_path = self.state_dir / "worker-grants.json"
         self.nonces_path = self.state_dir / "worker-nonces.json"
         self.revoked_path = self.state_dir / "worker-revoked.json"
+        self.pairing_challenges_path = self.state_dir / "worker-pairing-challenges.json"
 
     def _load(self, path: Path, default: dict) -> dict:
         if not path.is_file():
@@ -63,6 +64,41 @@ class WorkerAuthStore:
         tmp = path.with_name(path.name + ".tmp")
         tmp.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
         tmp.replace(path)
+
+    def create_pairing_challenge(self, worker_id: str, ttl_seconds: int = 300) -> str:
+        if not worker_id or any(ch in worker_id for ch in "/\\\n\r\x00"):
+            raise WorkerAuthError("invalid worker_id")
+        challenge = secrets.token_urlsafe(32)
+        challenges = self._load(self.pairing_challenges_path, {})
+        challenges[worker_id] = {
+            "challenge": challenge,
+            "expires_at": time.time() + max(30, ttl_seconds),
+            "consumed": False,
+        }
+        self._save(self.pairing_challenges_path, challenges)
+        return challenge
+
+    def verify_pairing_challenge(self, worker_id: str, challenge: str,
+                                 response: str, pairing_secret: str,
+                                 now: float | None = None) -> bool:
+        now = time.time() if now is None else now
+        challenges = self._load(self.pairing_challenges_path, {})
+        record = challenges.get(worker_id)
+        if not record or record.get("consumed"):
+            raise WorkerAuthError("pairing challenge not found or already used")
+        if float(record.get("expires_at", 0)) <= now:
+            raise WorkerAuthError("pairing challenge expired")
+        expected_challenge = str(record.get("challenge") or "")
+        if not hmac.compare_digest(challenge, expected_challenge):
+            raise WorkerAuthError("pairing challenge mismatch")
+        payload = f"{worker_id}.{challenge}".encode("utf-8")
+        expected_response = hmac.new(pairing_secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(response, expected_response):
+            raise WorkerAuthError("pairing response mismatch")
+        record["consumed"] = True
+        challenges[worker_id] = record
+        self._save(self.pairing_challenges_path, challenges)
+        return True
 
     def pair(self, identity: WorkerIdentity, scopes: Iterable[str], ttl_seconds: int = 3600) -> PairingGrant:
         if not identity.worker_id or any(ch in identity.worker_id for ch in "/\\\n\r\x00"):

@@ -152,6 +152,86 @@ def gradle_task(workspace: Path, task: str, timeout: float = 600.0) -> AndroidCo
     return _run([str(wrapper), task], workspace, timeout)
 
 
+def adb_devices(workspace: Path) -> AndroidCommandResult:
+    env = detect_android_environment(workspace)
+    if not env.adb:
+        return AndroidCommandResult(("adb", "devices", "-l"), str(workspace), None, False,
+                                    "", "adb unavailable", 0.0)
+    return _run([env.adb, "devices", "-l"], workspace, 30)
+
+
+def adb_install(workspace: Path, apk_path: str, serial: str = "") -> AndroidCommandResult:
+    env = detect_android_environment(workspace)
+    workspace = workspace.resolve()
+    apk = (workspace / apk_path).resolve() if not Path(apk_path).is_absolute() else Path(apk_path)
+    if workspace not in apk.parents and apk != workspace:
+        return AndroidCommandResult(("adb", "install", "-r", apk_path), str(workspace), None, False,
+                                    "", "APK path escapes workspace", 0.0)
+    if not apk.is_file():
+        return AndroidCommandResult(("adb", "install", "-r", apk_path), str(workspace), None, False,
+                                    "", "APK not found", 0.0)
+    if not env.adb:
+        return AndroidCommandResult(("adb", "install", "-r", apk_path), str(workspace), None, False,
+                                    "", "adb unavailable", 0.0)
+    argv = [env.adb]
+    if serial:
+        if not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", serial):
+            return AndroidCommandResult(("adb", "install", "-r", apk_path), str(workspace), None, False,
+                                        "", "invalid ADB serial", 0.0)
+        argv += ["-s", serial]
+    argv += ["install", "-r", str(apk)]
+    return _run(argv, workspace, 300)
+
+
+def adb_launch(workspace: Path, package: str, serial: str = "") -> AndroidCommandResult:
+    env = detect_android_environment(workspace)
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+", package):
+        return AndroidCommandResult(("adb", "shell", "monkey", package), str(workspace), None, False,
+                                    "", "invalid Android package name", 0.0)
+    if not env.adb:
+        return AndroidCommandResult(("adb", "shell", "monkey", package), str(workspace), None, False,
+                                    "", "adb unavailable", 0.0)
+    argv = [env.adb]
+    if serial:
+        if not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", serial):
+            return AndroidCommandResult(("adb", "shell", "monkey", package), str(workspace), None, False,
+                                        "", "invalid ADB serial", 0.0)
+        argv += ["-s", serial]
+    argv += ["shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1"]
+    return _run(argv, workspace, 60)
+
+
+def adb_logcat(workspace: Path, serial: str = "", lines: int = 200,
+               package: str = "") -> AndroidCommandResult:
+    env = detect_android_environment(workspace)
+    if not env.adb:
+        return AndroidCommandResult(("adb", "logcat", "-d"), str(workspace), None, False,
+                                    "", "adb unavailable", 0.0)
+    if lines < 1 or lines > 5000:
+        return AndroidCommandResult(("adb", "logcat", "-d"), str(workspace), None, False,
+                                    "", "lines must be between 1 and 5000", 0.0)
+    argv = [env.adb]
+    if serial:
+        if not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", serial):
+            return AndroidCommandResult(("adb", "logcat", "-d"), str(workspace), None, False,
+                                        "", "invalid ADB serial", 0.0)
+        argv += ["-s", serial]
+    argv += ["logcat", "-d", "-t", str(lines)]
+    if package:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+", package):
+            return AndroidCommandResult(tuple(argv), str(workspace), None, False,
+                                        "", "invalid Android package name", 0.0)
+        pid_argv = list(argv[:-4]) + ["shell", "pidof", "-s", package]
+        pid_result = _run(pid_argv, workspace, 30)
+        pid = (pid_result.stdout or "").strip().split()[0] if pid_result.stdout else ""
+        if pid_result.exit_code != 0 or not pid.isdigit():
+            return AndroidCommandResult(tuple(pid_argv), str(workspace), pid_result.exit_code,
+                                        pid_result.timed_out, pid_result.stdout,
+                                        f"Package {package} is not running or has no PID", pid_result.duration_s)
+        argv += ["--pid=" + pid]
+    return _run(argv, workspace, 60)
+
+
 def inspect_apk(workspace: Path, apk_path: str) -> AndroidCommandResult:
     workspace = workspace.resolve()
     apk = (workspace / apk_path).resolve() if not Path(apk_path).is_absolute() else Path(apk_path)

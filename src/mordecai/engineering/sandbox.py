@@ -63,6 +63,7 @@ class ExecutionCapabilities:
     resource_limits: bool
     process_tree_termination: bool
     platform: str
+    backend_name: str = "restricted-fallback"
 
 
 @dataclass(frozen=True)
@@ -130,6 +131,17 @@ def probe_sandbox_tools() -> dict[str, str | None]:
             ("bwrap", "bubblewrap", "nsjail", "podman", "docker", "firejail", "unshare")}
 
 
+def build_nsjail_argv(workspace: Path, argv: list[str], *, network_allowed: bool,
+                     workdir: Path | None = None) -> list[str]:
+    ws = str(workspace.resolve())
+    chdir = str((workdir or workspace).resolve())
+    wrapped = ["nsjail", "--mode", "o", "--chroot", "/", "--bindmount", f"{ws}:{ws}", "--cwd", chdir]
+    if not network_allowed:
+        wrapped += ["--disable_clone_newnet"]
+    wrapped += ["--", *argv]
+    return wrapped
+
+
 def build_namespaced_argv(workspace: Path, argv: list[str], *, network_allowed: bool,
                           workdir: Path | None = None) -> list[str]:
     """Pure builder for the bubblewrap invocation (unit-testable without bwrap)."""
@@ -158,22 +170,136 @@ def isolation_status() -> dict:
     }
 
 
-class SandboxRunner:
-    def __init__(self, policy: ExecutionPolicy, audit_path: Path | None = None) -> None:
-        self.policy = policy
-        self.audit_path = audit_path
+class RestrictedFallbackBackend:
+    def __init__(self, runner: "SandboxRunner") -> None:
+        self.runner = runner
 
     def capabilities(self) -> ExecutionCapabilities:
-        platform = "windows" if os.name == "nt" else "android-termux" if os.environ.get("TERMUX_VERSION") or os.environ.get("TERMUX_PREFIX") else "linux"
-        bwrap = shutil.which("bwrap") is not None
         return ExecutionCapabilities(
-            filesystem_isolation=bwrap,
-            network_isolation=bwrap,
-            process_isolation=bwrap,
-            resource_limits=resource is not None or os.name == "nt",
+            filesystem_isolation=False,
+            network_isolation=False,
+            process_isolation=False,
+            resource_limits=False,
             process_tree_termination=True,
-            platform=platform,
+            platform=self.runner.platform,
+            backend_name="restricted-fallback",
         )
+
+    def run(self, request: ExecutionRequest) -> ExecutionResult:
+        return self.runner._run_impl(list(request.argv), network=request.network_allowed,
+                                     cwd=request.cwd)
+
+
+class BubblewrapBackend:
+    def __init__(self, runner: "SandboxRunner") -> None:
+        self.runner = runner
+
+    def capabilities(self) -> ExecutionCapabilities:
+        return ExecutionCapabilities(
+            filesystem_isolation=True,
+            network_isolation=True,
+            process_isolation=True,
+            resource_limits=True,
+            process_tree_termination=True,
+            platform=self.runner.platform,
+            backend_name="bubblewrap",
+        )
+
+    def run(self, request: ExecutionRequest) -> ExecutionResult:
+        return self.runner._run_impl(list(request.argv), network=request.network_allowed,
+                                     cwd=request.cwd)
+
+
+class NsjailBackend:
+    def __init__(self, runner: "SandboxRunner") -> None:
+        self.runner = runner
+
+    def capabilities(self) -> ExecutionCapabilities:
+        return ExecutionCapabilities(
+            filesystem_isolation=True,
+            network_isolation=True,
+            process_isolation=True,
+            resource_limits=True,
+            process_tree_termination=True,
+            platform=self.runner.platform,
+            backend_name="nsjail",
+        )
+
+    def run(self, request: ExecutionRequest) -> ExecutionResult:
+        return self.runner._run_impl(list(request.argv), network=request.network_allowed,
+                                     cwd=request.cwd)
+
+
+class WindowsRestrictedBackend:
+    def __init__(self, runner: "SandboxRunner") -> None:
+        self.runner = runner
+
+    def capabilities(self) -> ExecutionCapabilities:
+        return ExecutionCapabilities(
+            filesystem_isolation=False,
+            network_isolation=False,
+            process_isolation=True,
+            resource_limits=resource is not None,
+            process_tree_termination=True,
+            platform="windows",
+            backend_name="windows-restricted",
+        )
+
+    def run(self, request: ExecutionRequest) -> ExecutionResult:
+        return self.runner._run_impl(list(request.argv), network=request.network_allowed,
+                                     cwd=request.cwd)
+
+
+class TermuxRestrictedBackend:
+    def __init__(self, runner: "SandboxRunner") -> None:
+        self.runner = runner
+
+    def capabilities(self) -> ExecutionCapabilities:
+        return ExecutionCapabilities(
+            filesystem_isolation=False,
+            network_isolation=False,
+            process_isolation=False,
+            resource_limits=resource is not None,
+            process_tree_termination=True,
+            platform="android-termux",
+            backend_name="termux-restricted",
+        )
+
+    def run(self, request: ExecutionRequest) -> ExecutionResult:
+        return self.runner._run_impl(list(request.argv), network=request.network_allowed,
+                                     cwd=request.cwd)
+
+
+def discover_execution_backend(runner: "SandboxRunner") -> ExecutionBackend:
+    policy = runner.policy
+    if policy.use_namespace_isolation:
+        if shutil.which("bwrap"):
+            return BubblewrapBackend(runner)
+        if shutil.which("nsjail"):
+            return NsjailBackend(runner)
+        return RestrictedFallbackBackend(runner)
+    if os.name == "nt":
+        return WindowsRestrictedBackend(runner)
+    if os.environ.get("TERMUX_VERSION") or os.environ.get("TERMUX_PREFIX"):
+        return TermuxRestrictedBackend(runner)
+    return RestrictedFallbackBackend(runner)
+
+
+class SandboxRunner:
+    def __init__(self, policy: ExecutionPolicy | Path, audit_path: Path | ExecutionPolicy | None = None) -> None:
+        if isinstance(policy, Path) and hasattr(audit_path, "workspace"):
+            audit_policy = audit_path
+            policy = audit_policy
+            audit_path = None
+        if not hasattr(policy, "workspace"):
+            policy = ExecutionPolicy(workspace=Path(policy).resolve())
+        self.policy = policy
+        self.audit_path = audit_path
+        self.platform = "windows" if os.name == "nt" else "android-termux" if os.environ.get("TERMUX_VERSION") or os.environ.get("TERMUX_PREFIX") else "linux"
+        self.backend = discover_execution_backend(self)
+
+    def capabilities(self) -> ExecutionCapabilities:
+        return self.backend.capabilities()
 
     # -- validation -------------------------------------------------------
     def _audit(self, record: dict) -> None:
@@ -233,6 +359,21 @@ class SandboxRunner:
 
     def run(self, argv: list[str], *, network: bool = False,
             cwd: Path | None = None) -> ExecutionResult:
+        request = ExecutionRequest(
+            argv=tuple(argv),
+            workspace=self.policy.workspace,
+            cwd=(cwd or self.policy.workspace).resolve(),
+            timeout_seconds=self.policy.timeout_seconds,
+            network_allowed=network,
+            max_memory_bytes=self.policy.memory_bytes,
+            max_cpu_seconds=self.policy.cpu_seconds,
+        )
+        if self.policy.use_namespace_isolation and not isinstance(self.backend, (BubblewrapBackend, NsjailBackend)):
+            raise SandboxDenied("required namespace isolation unavailable: bubblewrap not found; nsjail not found")
+        return self.backend.run(request)
+
+    def _run_impl(self, argv: list[str], *, network: bool = False,
+                  cwd: Path | None = None) -> ExecutionResult:
         reasons = self.validate_argv(argv, network=network)
         started = time.time()
         if reasons:
@@ -256,11 +397,17 @@ class SandboxRunner:
                     network_allowed=self.policy.network_allowed, workdir=workdir)
                 namespaced = True
                 limits_applied.append("bwrap-namespace")
+            elif shutil.which("nsjail"):
+                exec_argv = build_nsjail_argv(
+                    self.policy.workspace, argv,
+                    network_allowed=self.policy.network_allowed, workdir=workdir)
+                namespaced = True
+                limits_applied.append("nsjail-namespace")
             else:
                 self._audit({"event": "denied", "argv": self._audit_argv(argv),
-                             "reasons": ["required namespace isolation unavailable: bubblewrap not found"],
+                             "reasons": ["required namespace isolation unavailable: bubblewrap or nsjail not found"],
                              "at": started, "network": network})
-                raise SandboxDenied("required namespace isolation unavailable: bubblewrap not found")
+                raise SandboxDenied("required namespace isolation unavailable: bubblewrap not found; nsjail not found")
         if self.policy.cpu_seconds:
             limits_applied.append("RLIMIT_CPU(requested-in-child)")
         if self.policy.memory_bytes:

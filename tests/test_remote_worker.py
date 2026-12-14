@@ -26,8 +26,9 @@ def test_remote_worker_pair_submit_status_and_revoke(tmp_path):
         )
         assert host.host_id
 
-        remote_task = client.submit_task(host.host_id, "inspect repository")
-        assert remote_task.task_id
+        remote_task = client.submit_task(host.host_id, "inspect repository", idempotency_key="inspect-1")
+        repeated = client.submit_task(host.host_id, "inspect repository", idempotency_key="inspect-1")
+        assert repeated.task_id == remote_task.task_id
 
         status = client.get_task_status(remote_task.task_id)
         assert status.status in {"submitted", "running", "paused", "completed", "failed", "blocked", "cancelled"}
@@ -45,5 +46,28 @@ def test_remote_worker_pair_submit_status_and_revoke(tmp_path):
             assert "revoked" in str(exc).lower()
         else:
             raise AssertionError("revoked worker token was accepted")
+    finally:
+        server.stop()
+
+
+def test_remote_worker_requires_host_approval(tmp_path):
+    policy = ExecutionPolicy(workspace=tmp_path, network_allowed=False)
+    service = build_engineering_service(tmp_path, tmp_path / "state", policy)
+    server = RemoteWorkerServer(
+        service,
+        tmp_path / "worker-auth",
+        "pair-secret",
+        approve_pairing=lambda worker_id: False,
+    )
+    base_url = server.start()
+    client = RemoteClient()
+
+    try:
+        try:
+            client.pair_with_host(base_url, "pair-secret", approve_on_host=lambda: True)
+        except RuntimeError as exc:
+            assert "host approval" in str(exc).lower()
+        else:
+            raise AssertionError("worker pair was approved without explicit host approval")
     finally:
         server.stop()

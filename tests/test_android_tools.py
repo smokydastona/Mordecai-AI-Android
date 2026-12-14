@@ -3,6 +3,10 @@ from mordecai.engineering.android_tools import (
     detect_android_project,
     gradle_task,
     inspect_apk,
+    adb_devices,
+    adb_install,
+    adb_launch,
+    adb_logcat,
 )
 
 
@@ -30,6 +34,31 @@ def test_gradle_and_apk_report_missing_honestly(tmp_path):
     result = inspect_apk(tmp_path, "missing.apk")
     assert result.exit_code is None
     assert "APK not found" in result.stderr
+
+
+def test_android_lifecycle_reports_missing_adb_honestly(tmp_path):
+    devices = adb_devices(tmp_path)
+    assert devices.exit_code is None
+    assert "adb unavailable" in devices.stderr
+
+    install = adb_install(tmp_path, "app/build/outputs/apk/debug/app.apk")
+    assert install.exit_code is None
+
+    launch = adb_launch(tmp_path, "ai.mordecai.shell")
+    assert launch.exit_code is None
+
+    logcat = adb_logcat(tmp_path, lines=200)
+    assert logcat.exit_code is None
+
+
+def test_android_lifecycle_validates_paths_and_packages(tmp_path):
+    outside = adb_install(tmp_path, "../outside.apk")
+    assert outside.exit_code is None
+    assert "escapes workspace" in outside.stderr
+
+    invalid_package = adb_launch(tmp_path, "not a package")
+    assert invalid_package.exit_code is None
+    assert "invalid Android package name" in invalid_package.stderr
 
 
 def test_real_repository_android_environment_and_project():

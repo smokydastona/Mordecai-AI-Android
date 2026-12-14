@@ -7,6 +7,7 @@ import hmac
 import json
 import threading
 import ssl
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable
@@ -28,13 +29,17 @@ class RemoteWorkerServer:
         port: int = 0,
         tls_cert: Path | None = None,
         tls_key: Path | None = None,
+        tls_ca: Path | None = None,
     ) -> None:
         if not pairing_secret.strip():
             raise ValueError("pairing_secret is required")
         self.engineering_service = engineering_service
         self.auth = WorkerAuthStore(state_dir)
         self.pairing_secret = pairing_secret
-        self.approve_pairing = approve_pairing or (lambda _worker_id: True)
+        self.approve_pairing = approve_pairing or (lambda _worker_id: False)
+        self.task_owners: dict[str, str] = {}
+        self.task_idempotency: dict[str, str] = {}
+        self.task_lock = threading.Lock()
         owner = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -76,7 +81,7 @@ class RemoteWorkerServer:
                 try:
                     body = self._body()
                     path = urlsplit(self.path).path
-                    if path == "/pair":
+                    if path == "/pair/challenge":
                         secret = str(body.get("secret") or "")
                         worker_id = str(body.get("client_id") or "")
                         if not hmac.compare_digest(secret, owner.pairing_secret):
@@ -85,19 +90,36 @@ class RemoteWorkerServer:
                         if not worker_id or any(ch in worker_id for ch in "/\\\n\r\x00"):
                             self._json(400, {"status": "error", "error": "invalid client_id"})
                             return
+                        challenge = owner.auth.create_pairing_challenge(worker_id)
+                        self._json(200, {"status": "challenge", "client_id": worker_id, "challenge": challenge})
+                        return
+
+                    if path == "/pair/response":
+                        worker_id = str(body.get("client_id") or "")
+                        challenge = str(body.get("challenge") or "")
+                        response = str(body.get("response") or "")
+                        owner.auth.verify_pairing_challenge(worker_id, challenge, response, owner.pairing_secret)
                         if not owner.approve_pairing(worker_id):
                             self._json(403, {"status": "denied", "error": "host approval required"})
                             return
+                        fingerprint = ""
+                        if getattr(owner, "require_client_cert", False):
+                            cert = getattr(self.connection, "getpeercert", lambda binary_form=False: None)(binary_form=True)
+                            if not cert:
+                                self._json(403, {"status": "denied", "error": "TLS client certificate required"})
+                                return
+                            fingerprint = hashlib.sha256(cert).hexdigest()
                         grant = owner.auth.pair(
-                            WorkerIdentity(worker_id, "", "remote-http", ("engineering",)),
+                            WorkerIdentity(worker_id, fingerprint, "remote-http", ("engineering",)),
                             ("tasks.write", "tasks.read", "tasks.control"),
                         )
                         token = owner.auth.issue_token(grant)
-                        self._json(200, {"status": "approved", "host_id": worker_id, "token": token})
+                        self._json(200, {"status": "approved", "host_id": worker_id, "token": token,
+                                         "certificate_fingerprint": fingerprint or None})
                         return
 
                     if path == "/tasks":
-                        self._authorized("tasks.write")
+                        identity = self._authorized("tasks.write")
                         goal = str(body.get("goal") or "").strip()
                         if not goal:
                             self._json(400, {"status": "error", "error": "goal is required"})
@@ -112,15 +134,34 @@ class RemoteWorkerServer:
                             allow_deployment=bool(body.get("allow_deployment", False)),
                             allow_paid_models=bool(body.get("allow_paid_models", False)),
                         )
-                        task_id = owner.engineering_service.create_task(goal, permissions=permissions)
-                        result = asyncio.run(owner.engineering_service.run_task(task_id))
+                        idempotency_key = str(body.get("idempotency_key") or "")
+                        with owner.task_lock:
+                            task_id = owner.task_idempotency.get(f"{identity.worker_id}:{idempotency_key}") if idempotency_key else None
+                        if task_id:
+                            result = asyncio.run(owner.engineering_service.run_task(task_id))
+                        else:
+                            task_id = owner.engineering_service.create_task(
+                                goal,
+                                idempotency_key=idempotency_key or None,
+                                permissions=permissions,
+                            )
+                            result = asyncio.run(owner.engineering_service.run_task(task_id))
+                            with owner.task_lock:
+                                owner.task_owners[task_id] = identity.worker_id
+                                if idempotency_key:
+                                    owner.task_idempotency[f"{identity.worker_id}:{idempotency_key}"] = task_id
                         self._json(200, {"status": "submitted", "task_id": task_id, "result": result})
                         return
 
                     parts = path.strip("/").split("/")
                     if len(parts) == 3 and parts[0] == "tasks" and parts[2] in {"pause", "resume", "cancel"}:
-                        self._authorized("tasks.control")
+                        identity = self._authorized("tasks.control")
                         task_id = parts[1]
+                        with owner.task_lock:
+                            owner_id = owner.task_owners.get(task_id)
+                        if owner_id != identity.worker_id:
+                            self._json(403, {"status": "denied", "error": "task ownership denied"})
+                            return
                         action = parts[2]
                         if action == "pause":
                             payload = owner.engineering_service.pause_task(task_id)
@@ -143,17 +184,32 @@ class RemoteWorkerServer:
                     path = urlsplit(self.path).path
                     parts = path.strip("/").split("/")
                     if len(parts) == 3 and parts[0] == "tasks" and parts[2] == "checkpoint":
-                        self._authorized("tasks.read")
+                        identity = self._authorized("tasks.read")
+                        with owner.task_lock:
+                            owner_id = owner.task_owners.get(parts[1])
+                        if owner_id != identity.worker_id:
+                            self._json(403, {"status": "denied", "error": "task ownership denied"})
+                            return
                         modifications = owner.engineering_service.get_task_modifications(parts[1])
                         self._json(200, {"checkpoint": {"task_id": parts[1], "modifications": modifications}})
                         return
                     if len(parts) == 2 and parts[0] == "tasks":
-                        self._authorized("tasks.read")
+                        identity = self._authorized("tasks.read")
+                        with owner.task_lock:
+                            owner_id = owner.task_owners.get(parts[1])
+                        if owner_id != identity.worker_id:
+                            self._json(403, {"status": "denied", "error": "task ownership denied"})
+                            return
                         task = owner.engineering_service.get_task(parts[1])
                         self._json(200, task.summary())
                         return
                     if len(parts) == 3 and parts[0] == "tasks" and parts[2] == "events":
-                        self._authorized("tasks.read")
+                        identity = self._authorized("tasks.read")
+                        with owner.task_lock:
+                            owner_id = owner.task_owners.get(parts[1])
+                        if owner_id != identity.worker_id:
+                            self._json(403, {"status": "denied", "error": "task ownership denied"})
+                            return
                         events = owner.engineering_service.get_task_events(parts[1])
                         self._json(200, {"events": events})
                         return
@@ -166,11 +222,15 @@ class RemoteWorkerServer:
 
         self.httpd = ThreadingHTTPServer((host, port), Handler)
         self._tls = False
+        self.require_client_cert = bool(tls_ca)
         if tls_cert or tls_key:
             if not tls_cert or not tls_key:
                 raise ValueError("tls_cert and tls_key are required together")
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             context.load_cert_chain(certfile=str(tls_cert), keyfile=str(tls_key))
+            if tls_ca:
+                context.load_verify_locations(cafile=str(tls_ca))
+                context.verify_mode = ssl.CERT_REQUIRED
             self.httpd.socket = context.wrap_socket(self.httpd.socket, server_side=True)
             self._tls = True
         self.thread: threading.Thread | None = None

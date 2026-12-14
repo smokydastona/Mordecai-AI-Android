@@ -46,6 +46,39 @@ class ProviderProfile:
 
 
 @dataclass(frozen=True)
+class ProviderCapabilityContract:
+    provider: str
+    model: str
+    source: str
+    measured: bool
+    tool_calling: bool
+    streaming: bool
+    vision: bool
+    max_context: int
+    offline_capable: bool
+    paid: bool
+
+    def to_dict(self) -> dict:
+        return dict(self.__dict__)
+
+
+def provider_capability_contract(profile: ProviderProfile, *, measured: bool = False,
+                                 source: str = "declared") -> ProviderCapabilityContract:
+    return ProviderCapabilityContract(
+        provider=profile.name,
+        model=profile.model,
+        source=source,
+        measured=bool(measured),
+        tool_calling=profile.tool_calling,
+        streaming=profile.streaming,
+        vision=profile.vision,
+        max_context=profile.max_context,
+        offline_capable=profile.offline_capable,
+        paid=profile.paid,
+    )
+
+
+@dataclass(frozen=True)
 class RoutingRequirements:
     requires_streaming: bool = False
     requires_vision: bool = False

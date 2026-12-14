@@ -33,7 +33,8 @@ from mordecai.engineering.sandbox import ExecutionPolicy, SandboxRunner, Sandbox
 from mordecai.engineering.task_manager import TaskRegistry
 from mordecai.engineering.permissions import GlobalPermissions, TaskPermissions, effective_permissions
 from mordecai.engineering.stop_switch import EngineeringStopSwitch
-from mordecai.engineering.verification import discover_project_verification
+from mordecai.engineering.specialist_agents import build_specialist_identity
+from mordecai.engineering.verification import VerificationResult, discover_project_verification
 from mordecai.engineering.snapshot_store import SnapshotStore, SnapshotError
 from mordecai.engineering.workflow import (
     CodingTask, Evidence, Step, WorkflowError, generate_task_branch_name,
@@ -188,6 +189,12 @@ class EngineeringService:
                               f"started {step.step_id}")
             self.workflow.update_task(task_id, task)
             effective_permissions_for_task = task.permissions
+            specialist_identity = build_specialist_identity(
+                step.role,
+                provider=self.profile.name,
+                model=self.profile.model or self.profile.name,
+                tool_permissions=tuple(role_toolsets.get(step.role, ()) or ()),
+            )
             loop = CodingAgentLoop(
                 self.workspace,
                 allow_file_writes=effective_permissions_for_task.allow_file_writes,
@@ -233,13 +240,14 @@ class EngineeringService:
 
             task.attach_evidence(step.step_id, Evidence(
                 kind=evidence_kind,
-                summary=f"coding agent completed {step.step_id}",
+                summary=f"coding agent completed {step.step_id} as {specialist_identity.identity_id}",
                 detail=result.content,
             ), step.role)
             for tool_event in result.tool_log:
                 self.workflow.record_event(
                     task_id,
                     step_id=step.step_id,
+                    specialist_identity=specialist_identity.identity_id,
                     tool=str(tool_event.get("tool")),
                     result="tool succeeded" if tool_event.get("ok") else "tool failed",
                     finished=bool(tool_event.get("ok") and step.repair_stage == "diff_review"),
@@ -371,6 +379,29 @@ class EngineeringService:
         if self.workflow.get_task(task_id) is None:
             raise WorkflowError(f"Task {task_id} not found")
         return self.workflow.get_task_events(task_id)
+
+    def verify_task_structured(self, task_id: TaskId) -> VerificationResult:
+        task = self.workflow.get_task(task_id)
+        if task is None:
+            raise WorkflowError(f"Task {task_id} not found")
+        passed = self.verify_task(task_id)
+        checks: list[dict] = []
+        evidence: list[dict] = []
+        if task.steps:
+            verifier_step = next((s for s in reversed(task.steps) if s.role == "verifier"), task.steps[-1])
+            for item in verifier_step.evidence:
+                evidence.append({"kind": item.kind, "summary": item.summary, "detail": item.detail})
+                checks.append({"name": item.summary, "passed": item.kind in {"test_execution", "static_analysis", "build", "benchmark"}})
+        blockers = [] if passed else ["independent verification failed or project verification blocked"]
+        return VerificationResult(
+            task_id=task_id,
+            status="passed" if passed else "blocked",
+            passed=passed,
+            checks=checks,
+            evidence=evidence,
+            blockers=blockers,
+            verifier_identity="verifier",
+        )
 
     def verify_task(self, task_id: TaskId) -> bool:
         task = self.workflow.get_task(task_id)

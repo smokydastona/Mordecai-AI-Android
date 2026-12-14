@@ -714,6 +714,55 @@ def create_app() -> FastAPI:
         result = gradle_task(_Path(settings.workspace_dir), task, timeout=float(timeout))
         return asdict(result)
 
+    @app.get("/api/android/toolchain/adb/devices")
+    async def android_adb_devices() -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.engineering.android_tools import adb_devices
+
+        return asdict(adb_devices(_Path(settings.workspace_dir)))
+
+    @app.post("/api/android/toolchain/adb/install")
+    async def android_adb_install(request: dict[str, object]) -> dict[str, object]:
+        if request.get("authorized") is not True:
+            raise HTTPException(status_code=403, detail="ADB APK install requires authorized=true")
+        from pathlib import Path as _Path
+        from mordecai.engineering.android_tools import adb_install
+
+        result = adb_install(
+            _Path(settings.workspace_dir),
+            str(request.get("apk_path") or ""),
+            str(request.get("serial") or ""),
+        )
+        return asdict(result)
+
+    @app.post("/api/android/toolchain/adb/launch")
+    async def android_adb_launch(request: dict[str, object]) -> dict[str, object]:
+        if request.get("authorized") is not True:
+            raise HTTPException(status_code=403, detail="ADB launch requires authorized=true")
+        from pathlib import Path as _Path
+        from mordecai.engineering.android_tools import adb_launch
+
+        result = adb_launch(
+            _Path(settings.workspace_dir),
+            str(request.get("package") or ""),
+            str(request.get("serial") or ""),
+        )
+        return asdict(result)
+
+    @app.post("/api/android/toolchain/adb/logcat")
+    async def android_adb_logcat(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.engineering.android_tools import adb_logcat
+
+        lines = int(request.get("lines", 200))
+        result = adb_logcat(
+            _Path(settings.workspace_dir),
+            str(request.get("serial") or ""),
+            lines,
+            str(request.get("package") or ""),
+        )
+        return asdict(result)
+
     @app.post("/api/android/toolchain/apk-inspect")
     async def android_toolchain_apk_inspect(request: dict[str, object]) -> dict[str, object]:
         from pathlib import Path as _Path

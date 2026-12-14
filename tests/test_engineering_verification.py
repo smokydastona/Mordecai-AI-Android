@@ -10,7 +10,8 @@ from mordecai.engineering.plugin_contract import (
 )
 from mordecai.engineering.verification import (
     Level, VerificationError, classify_pytest_output, require_level,
-    run_benchmark, syntax_check_python,
+    run_benchmark, syntax_check_python, discover_project_verification,
+    VerificationResult,
 )
 
 PASS_OUT = "collected 3 items\n\ntest_x.py ...\n== 3 passed in 0.42s ==\n"
@@ -47,6 +48,66 @@ def test_benchmark_and_regression():
     assert run.pass_rate == 0.6667
     assert run.check_regression(0.5)["regressed"] is False
     assert run.check_regression(0.9)["regressed"] is True
+
+
+def test_structured_verification_result_is_serializable():
+    result = VerificationResult(
+        task_id="task-1",
+        status="passed",
+        passed=True,
+        checks=[{"name": "pytest", "passed": True}],
+        evidence=[{"kind": "test_execution", "summary": "pytest"}],
+        verifier_identity="verifier:pytest",
+    )
+    payload = result.to_dict()
+    assert payload["task_id"] == "task-1"
+    assert payload["passed"] is True
+
+
+def test_provider_capability_contract_distinguishes_measured_from_declared():
+    from mordecai.engineering.routing import openai_compatible_profile, provider_capability_contract
+
+    profile = openai_compatible_profile(name="local-test", base_url="http://127.0.0.1:9/v1",
+                                        model="test", local=True)
+    declared = provider_capability_contract(profile, source="declared")
+    measured = provider_capability_contract(profile, measured=True, source="probe")
+    assert declared.measured is False
+    assert measured.measured is True
+    assert measured.to_dict()["provider"] == "local-test"
+
+
+def test_project_verification_adapters_detect_real_commands(tmp_path):
+    (tmp_path / "pyproject.toml").write_text("[tool.pytest.ini_options]\n", encoding="utf-8")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "package.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "Cargo.toml").write_text("[package]\nname='demo'\n", encoding="utf-8")
+    (tmp_path / "go.mod").write_text("module demo\n", encoding="utf-8")
+
+    commands = discover_project_verification(tmp_path)
+    names = {name for name, _ in commands}
+    assert "python-syntax" in names
+    assert "python-test" in names
+    assert "javascript-test" in names
+    assert "rust-test" in names
+    assert "go-test" in names
+
+
+def test_provider_profile_exposes_declared_capability_boundaries():
+    from mordecai.engineering.routing import openai_compatible_profile
+
+    profile = openai_compatible_profile(
+        name="local-test",
+        base_url="http://127.0.0.1:8000/v1",
+        model="test",
+        local=True,
+        streaming=False,
+        tool_calling=False,
+    )
+    snapshot = profile.to_dict()
+    assert snapshot["local"] is True
+    assert snapshot["paid"] is False
+    assert snapshot["streaming"] is False
+    assert snapshot["tool_calling"] is False
 
 
 def test_syntax_check_levels():

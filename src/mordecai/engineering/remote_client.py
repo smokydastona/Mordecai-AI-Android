@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import json
 import ssl
+import hashlib
+import hmac
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -109,10 +111,28 @@ class RemoteClient:
         3. Receive JWT token with scoped permissions
         4. Store RemoteHost
         """
+        client_id = str(uuid.uuid4())
+        challenge_response = self._post(host_url.rstrip("/") + "/pair/challenge", {
+            "secret": pairing_secret,
+            "client_id": client_id,
+        })
+        if challenge_response.get("status") != "challenge":
+            raise RuntimeError(f"Pairing failed: {challenge_response.get('error', 'unknown')}")
+        challenge = str(challenge_response.get("challenge") or "")
+        if not challenge:
+            raise RuntimeError("Pairing failed: host returned no challenge")
         if not approve_on_host():
             raise RuntimeError("Pairing rejected: host approval is required")
-        payload = {"secret": pairing_secret, "client_id": str(uuid.uuid4())}
-        response = self._post(host_url.rstrip("/") + "/pair", payload)
+        signed = hmac.new(
+            pairing_secret.encode("utf-8"),
+            f"{client_id}.{challenge}".encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        response = self._post(host_url.rstrip("/") + "/pair/response", {
+            "client_id": client_id,
+            "challenge": challenge,
+            "response": signed,
+        })
         if response.get("status") != "approved":
             raise RuntimeError(f"Pairing failed: {response.get('error', 'unknown')}")
 
@@ -129,13 +149,15 @@ class RemoteClient:
     # Remote task execution
     # ------------------------------------------------------------------ #
 
-    def submit_task(self, host_id: str, goal: str) -> RemoteTask:
+    def submit_task(self, host_id: str, goal: str, idempotency_key: str | None = None) -> RemoteTask:
         """Submit a new engineering task to the remote host."""
         host = self.hosts.get(host_id)
         if not host:
             raise KeyError(f"Host {host_id} not paired")
 
         payload = {"goal": goal}
+        if idempotency_key:
+            payload["idempotency_key"] = idempotency_key
         response = self._post(f"{host.base_url}/tasks", payload, auth_token=host.token)
         task_id = str(response.get("task_id") or uuid.uuid4())
         task = RemoteTask(

@@ -48,6 +48,30 @@ class SpecialistAgent:
     preferred_evidence_kinds: List[str] = field(default_factory=list)
     forbidden_actions: List[str] = field(default_factory=list)
 
+
+@dataclass(frozen=True)
+class SpecialistIdentity:
+    identity_id: str
+    role: str
+    provider: str
+    model: str
+    tool_permissions: tuple[str, ...]
+
+
+def build_specialist_identity(role: str, provider: str = "rule-based",
+                              model: str = "deterministic", tool_permissions: tuple[str, ...] = ()) -> SpecialistIdentity:
+    if role not in SPECIALISTS:
+        raise ValueError(f"unknown specialist role: {role}")
+    if role == "verifier" and "write_file" in tool_permissions:
+        raise ValueError("independent verifier cannot receive write_file permission")
+    return SpecialistIdentity(
+        identity_id=f"specialist:{role}:{provider}:{model}".replace(" ", "-"),
+        role=role,
+        provider=provider,
+        model=model,
+        tool_permissions=tuple(tool_permissions),
+    )
+
 # Pre‑instantiated agents – one per role
 SPECIALISTS = {
     "architect": SpecialistAgent(

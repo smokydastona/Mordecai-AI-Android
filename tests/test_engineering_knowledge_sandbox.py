@@ -8,7 +8,7 @@ PY = sys.executable  # portable: "python3" does not exist on Windows runners
 from mordecai.engineering.knowledge import KnowledgeStore, hash_vector, cosine
 from mordecai.engineering.sandbox import (
     ExecutionPolicy, SandboxDenied, SandboxRunner, build_namespaced_argv,
-    isolation_status, redact,
+    isolation_status, discover_execution_backend, redact,
 )
 
 
@@ -118,6 +118,22 @@ def test_sandbox_module_survives_missing_resource_module(tmp_path):
         else:
             _sys.modules.pop("resource", None)
         importlib.reload(sandbox_mod)
+
+
+def test_backend_discovery_reports_authoritative_name(tmp_path, monkeypatch):
+    import mordecai.engineering.sandbox as sandbox_mod
+
+    policy = ExecutionPolicy(workspace=tmp_path)
+    runner = SandboxRunner(policy)
+    capabilities = runner.capabilities()
+    assert capabilities.backend_name in {
+        "restricted-fallback", "bubblewrap", "nsjail", "windows-restricted", "termux-restricted"
+    }
+
+    monkeypatch.setattr(sandbox_mod.shutil, "which", lambda name: "/usr/bin/bwrap" if name == "bwrap" else None)
+    strict = ExecutionPolicy(workspace=tmp_path, use_namespace_isolation=True)
+    strict_runner = SandboxRunner(strict)
+    assert strict_runner.capabilities().backend_name == "bubblewrap"
 
 
 def test_redact_patterns():

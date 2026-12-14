@@ -791,6 +791,44 @@ def tool_android_gradle_test(args: dict) -> dict:
     return tool_android_gradle(args, ":android-shell:testDebugUnitTest", "mordecai_android_gradle_test")
 
 
+def tool_android_adb_devices(args: dict) -> dict:
+    return _backend_json_tool("mordecai_android_adb_devices", args, "GET", "/api/android/toolchain/adb/devices")
+
+
+def tool_android_apk_install(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_android_apk_install", "approval_required",
+                         "APK installation requires authorized=true", {})
+    apk_path = str(args.get("apk_path") or "").strip()
+    if not apk_path:
+        return _envelope("mordecai_android_apk_install", "error", "apk_path is required", {})
+    body = {"authorized": True, "apk_path": apk_path,
+            "serial": str(args.get("serial") or "")}
+    return _backend_json_tool("mordecai_android_apk_install", args, "POST",
+                              "/api/android/toolchain/adb/install", body)
+
+
+def tool_android_app_launch(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_android_app_launch", "approval_required",
+                         "Application launch requires authorized=true", {})
+    package = str(args.get("package") or "").strip()
+    if not package:
+        return _envelope("mordecai_android_app_launch", "error", "package is required", {})
+    body = {"authorized": True, "package": package,
+            "serial": str(args.get("serial") or "")}
+    return _backend_json_tool("mordecai_android_app_launch", args, "POST",
+                              "/api/android/toolchain/adb/launch", body)
+
+
+def tool_android_logcat(args: dict) -> dict:
+    body = {"serial": str(args.get("serial") or ""),
+            "lines": int(args.get("lines", 200)),
+            "package": str(args.get("package") or "")}
+    return _backend_json_tool("mordecai_android_logcat", args, "POST",
+                              "/api/android/toolchain/adb/logcat", body)
+
+
 def tool_android_apk_inspect(args: dict) -> dict:
     apk_path = str(args.get("apk_path") or "").strip()
     if not apk_path:
@@ -889,6 +927,10 @@ TOOLS = {
     "mordecai_android_gradle_build": (tool_android_gradle_build, "Execute an authorized Android shell debug Gradle build and return actual command evidence."),
     "mordecai_android_gradle_test": (tool_android_gradle_test, "Execute an authorized Android shell unit test task and return actual command evidence."),
     "mordecai_android_apk_inspect": (tool_android_apk_inspect, "Inspect an APK using available aapt2 and return actual command evidence."),
+    "mordecai_android_adb_devices": (tool_android_adb_devices, "List authorized adb devices and their serial state through the backend."),
+    "mordecai_android_apk_install": (tool_android_apk_install, "Install an authorized APK on an authorized adb target."),
+    "mordecai_android_app_launch": (tool_android_app_launch, "Launch an authorized Android package on an authorized adb target."),
+    "mordecai_android_logcat": (tool_android_logcat, "Retrieve bounded adb logcat output; package filtering is optional."),
     "mordecai_provider_list": (tool_provider_list, "Retrieve the live provider inventory and routing profiles."),
     "mordecai_provider_health": (tool_provider_health, "Retrieve provider health snapshots; registration is not inference proof."),
     "mordecai_provider_capabilities": (tool_provider_capabilities, "Retrieve backend capability metadata."),
@@ -938,6 +980,22 @@ TOOL_DEFINITIONS["mordecai_android_gradle_build"] = _object_schema({
 TOOL_DEFINITIONS["mordecai_android_gradle_test"] = _object_schema({
     "authorized": {"type": "boolean"},
     "timeout_seconds": {"type": "integer", "minimum": 30, "maximum": 3600},
+})
+TOOL_DEFINITIONS["mordecai_android_adb_devices"] = _object_schema({})
+TOOL_DEFINITIONS["mordecai_android_apk_install"] = _object_schema({
+    "authorized": {"type": "boolean"},
+    "apk_path": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "serial": {"type": "string", "minLength": 1, "maxLength": 128},
+}, ["authorized", "apk_path"])
+TOOL_DEFINITIONS["mordecai_android_app_launch"] = _object_schema({
+    "authorized": {"type": "boolean"},
+    "package": {"type": "string", "minLength": 1, "maxLength": 256},
+    "serial": {"type": "string", "minLength": 1, "maxLength": 128},
+}, ["authorized", "package"])
+TOOL_DEFINITIONS["mordecai_android_logcat"] = _object_schema({
+    "serial": {"type": "string", "minLength": 1, "maxLength": 128},
+    "lines": {"type": "integer", "minimum": 1, "maximum": 5000},
+    "package": {"type": "string", "minLength": 1, "maxLength": 256},
 })
 TOOL_DEFINITIONS["mordecai_android_apk_inspect"] = _object_schema({
     "apk_path": {"type": "string", "minLength": 1, "maxLength": 4096},

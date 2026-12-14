@@ -8,6 +8,7 @@ conflated (a clean collection run is not a passing suite).
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 import time
@@ -36,6 +37,28 @@ STRENGTH = {lvl: i for i, lvl in enumerate(Level)}
 
 class VerificationError(RuntimeError):
     pass
+
+
+@dataclass
+class VerificationResult:
+    task_id: str
+    status: str
+    passed: bool
+    checks: list[dict] = field(default_factory=list)
+    evidence: list[dict] = field(default_factory=list)
+    blockers: list[str] = field(default_factory=list)
+    verifier_identity: str | None = None
+
+    def to_dict(self) -> dict:
+        return {
+            "task_id": self.task_id,
+            "status": self.status,
+            "passed": self.passed,
+            "checks": self.checks,
+            "evidence": self.evidence,
+            "blockers": self.blockers,
+            "verifier_identity": self.verifier_identity,
+        }
 
 
 @dataclass
@@ -179,30 +202,89 @@ class VerificationAdapter(Protocol):
     def discover_commands(self, workspace: Path) -> list[list[str]]: ...
 
 
-def discover_project_verification(workspace: Path) -> list[tuple[str, list[str]]]:
-    """Discover actual verification commands from project manifests."""
-    workspace = workspace.resolve()
-    commands: list[tuple[str, list[str]]] = []
-    if (workspace / "pyproject.toml").is_file() or (workspace / "pytest.ini").is_file() or (workspace / "tests").is_dir():
+class PythonVerificationAdapter:
+    def detect(self, workspace: Path) -> bool:
+        return any((workspace / name).exists() for name in ("pyproject.toml", "pytest.ini", "tests"))
+
+    def discover_commands(self, workspace: Path) -> list[list[str]]:
+        commands: list[list[str]] = []
         syntax_dirs = [name for name in ("src", "mordecai_core", "providers", "net_proxy", "self_mod", "voice", "tests")
                        if (workspace / name).is_dir()]
         if syntax_dirs:
-            commands.append(("python-syntax", [sys.executable, "-m", "compileall", "-q", *syntax_dirs]))
+            commands.append([sys.executable, "-m", "compileall", "-q", *syntax_dirs])
         if (workspace / "tests").is_dir():
-            commands.append(("python-pytest", [sys.executable, "-m", "pytest", "-q", "tests"]))
-    if (workspace / "settings.gradle").is_file() or (workspace / "settings.gradle.kts").is_file() or (workspace / "build.gradle").is_file() or (workspace / "build.gradle.kts").is_file():
-        wrapper = workspace / ("gradlew.bat" if Path.cwd().anchor else "gradlew")
+            commands.append([sys.executable, "-m", "pytest", "-q", "tests"])
+        return commands
+
+
+class GradleVerificationAdapter:
+    def detect(self, workspace: Path) -> bool:
+        return any((workspace / name).is_file() for name in ("settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts"))
+
+    def discover_commands(self, workspace: Path) -> list[list[str]]:
+        wrapper = workspace / ("gradlew.bat" if os.name == "nt" else "gradlew")
         if not wrapper.is_file():
-            wrapper = workspace / "gradlew"
-        commands.append(("gradle-test", [str(wrapper), "test"]))
-    if (workspace / "package.json").is_file():
-        commands.append(("javascript-test", ["npm", "test", "--", "--runInBand"]))
-    if (workspace / "Cargo.toml").is_file():
-        commands.append(("rust-test", ["cargo", "test"]))
-    if (workspace / "go.mod").is_file():
-        commands.append(("go-test", ["go", "test", "./..."]))
-    if (workspace / "CMakeLists.txt").is_file():
-        commands.append(("cmake-build", ["cmake", "--build", "build"]))
+            return []
+        return [[str(wrapper), "test"]]
+
+
+class JavaScriptVerificationAdapter:
+    def detect(self, workspace: Path) -> bool:
+        return (workspace / "package.json").is_file()
+
+    def discover_commands(self, workspace: Path) -> list[list[str]]:
+        return [["npm", "test", "--", "--runInBand"]]
+
+
+class RustVerificationAdapter:
+    def detect(self, workspace: Path) -> bool:
+        return (workspace / "Cargo.toml").is_file()
+
+    def discover_commands(self, workspace: Path) -> list[list[str]]:
+        return [["cargo", "test"]]
+
+
+class GoVerificationAdapter:
+    def detect(self, workspace: Path) -> bool:
+        return (workspace / "go.mod").is_file()
+
+    def discover_commands(self, workspace: Path) -> list[list[str]]:
+        return [["go", "test", "./..."]]
+
+
+class CMakeVerificationAdapter:
+    def detect(self, workspace: Path) -> bool:
+        return (workspace / "CMakeLists.txt").is_file()
+
+    def discover_commands(self, workspace: Path) -> list[list[str]]:
+        return [["cmake", "--build", "build"]]
+
+
+VERIFICATION_ADAPTERS: tuple[VerificationAdapter, ...] = (
+    PythonVerificationAdapter(), GradleVerificationAdapter(), JavaScriptVerificationAdapter(),
+    RustVerificationAdapter(), GoVerificationAdapter(), CMakeVerificationAdapter(),
+)
+
+
+def discover_project_verification(workspace: Path) -> list[tuple[str, list[str]]]:
+    """Discover actual verification commands through concrete project adapters."""
+    workspace = workspace.resolve()
+    commands: list[tuple[str, list[str]]] = []
+    name_by_adapter = {
+        PythonVerificationAdapter: "python",
+        GradleVerificationAdapter: "gradle",
+        JavaScriptVerificationAdapter: "javascript",
+        RustVerificationAdapter: "rust",
+        GoVerificationAdapter: "go",
+        CMakeVerificationAdapter: "cmake",
+    }
+    for adapter in VERIFICATION_ADAPTERS:
+        if not adapter.detect(workspace):
+            continue
+        family = name_by_adapter[type(adapter)]
+        for index, argv in enumerate(adapter.discover_commands(workspace), start=1):
+            suffix = "syntax" if family == "python" and index == 1 else "test" if family != "cmake" else "build"
+            commands.append((f"{family}-{suffix}", argv))
     return commands
 
 
