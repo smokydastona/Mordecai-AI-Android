@@ -1,5 +1,8 @@
 # Implementation Evidence
 
+> **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
+> Counts and statuses below describe earlier verification points. Use [CURRENT_STATUS.md](CURRENT_STATUS.md) and [CURRENT_STATUS.json](CURRENT_STATUS.json) for the current evidence baseline.
+
 ## Baseline
 
 - Branch: `master-implementation-audit`

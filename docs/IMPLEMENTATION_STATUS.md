@@ -1,5 +1,8 @@
 # Mordecai Implementation Status
 
+> **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
+> Use [audit/CURRENT_STATUS.md](audit/CURRENT_STATUS.md) and [audit/CURRENT_STATUS.json](audit/CURRENT_STATUS.json) for current evidence.
+
 ## Repository Baseline
 - **Cloned from:** https://github.com/smokydastona/Mordecai-AI-Android
 - **Branch:** main

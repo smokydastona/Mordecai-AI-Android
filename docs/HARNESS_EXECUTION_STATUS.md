@@ -1,5 +1,8 @@
 # Mordecai Harness Execution Status
 
+> **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
+> The device and workflow evidence below is retained as an earlier mission record. Use [audit/CURRENT_STATUS.md](audit/CURRENT_STATUS.md) and [audit/CURRENT_STATUS.json](audit/CURRENT_STATUS.json) for current evidence.
+
 Persistent, evidence-backed record for the Android Harness mission
 ("COMPLETE, INSTALL, TEST AND CONTINUOUSLY IMPROVE MORDECAI").
 A feature is only **VERIFIED** when the cited command was actually run and

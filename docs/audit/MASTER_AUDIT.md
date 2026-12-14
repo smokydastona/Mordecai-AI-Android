@@ -1,5 +1,8 @@
 # Mordecai Master Audit
 
+> **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
+> This document records an earlier baseline and may contain older commit SHAs and test counts. Use [CURRENT_STATUS.md](CURRENT_STATUS.md) and [CURRENT_STATUS.json](CURRENT_STATUS.json) for the current evidence and release verdict.
+
 ## Baseline
 
 - Branch at audit start: `e21b31a130754847fe24d99bf82e37fcdbf4ed58`

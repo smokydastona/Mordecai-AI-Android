@@ -1,5 +1,8 @@
 # Mordecai Harness Defect Register
 
+> **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
+> Defects below are retained with their original evidence and repair state. Use [audit/CURRENT_STATUS.md](audit/CURRENT_STATUS.md) and [audit/CURRENT_STATUS.json](audit/CURRENT_STATUS.json) for the consolidated current verdict.
+
 Severity: **Critical** (blocks a claimed supported configuration) >
 **High** > **Medium** > **Low** > **Environment** (harness-device limitation,
 not a project defect — recorded so it is never mistaken for one, and never

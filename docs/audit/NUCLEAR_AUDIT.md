@@ -1,5 +1,8 @@
 # Mordecai Nuclear System Audit
 
+> **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
+> Use [CURRENT_STATUS.md](CURRENT_STATUS.md) and [CURRENT_STATUS.json](CURRENT_STATUS.json) for the consolidated baseline, current test counts and release verdict.
+
 ## Baseline
 
 - Branch: `main`

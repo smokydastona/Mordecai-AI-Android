@@ -1,5 +1,8 @@
 # Master Execution Checklist
 
+> **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
+> Task statuses below are from earlier remediation checkpoints. Use [CURRENT_STATUS.md](CURRENT_STATUS.md) and [CURRENT_STATUS.json](CURRENT_STATUS.json) for the current evidence source.
+
 | Order | Task | Status | Evidence/Blocker |
 |---|---|---|---|
 | 1 | T0-01 Sandbox isolation | PARTIAL | Process-group/Windows tree termination and bounded streaming implemented; container/Job Object and namespace parity still require host evidence |

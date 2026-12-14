@@ -1,0 +1,72 @@
+{
+  "schema": "mordecai-current-status/v1",
+  "baseline": {
+    "branch": "main",
+    "head": "92ab9ab74386688df38f6292ddd4e425b03f088e",
+    "as_of": "2026-12-13",
+    "release_decision": "NOT_RELEASE_READY"
+  },
+  "evidence": {
+    "python_pytest": {
+      "status": "VERIFIED",
+      "count": 281,
+      "warning": "1 Starlette deprecation warning",
+      "command": ".venv/Scripts/python.exe -m pytest -q"
+    },
+    "mcp_unittest": {
+      "status": "VERIFIED",
+      "count": 16,
+      "command": "python -m unittest discover -s androidharness-mordecai-plugin/mcp -p test_*.py -v"
+    },
+    "docs_sync": {
+      "status": "VERIFIED",
+      "command": "python scripts/check_docs_sync.py"
+    },
+    "package_build": {
+      "status": "VERIFIED",
+      "artifacts": ["sdist", "wheel"]
+    },
+    "github_ci": {
+      "status": "SUCCESS",
+      "run_id": 49232819914,
+      "head": "92ab9ab74386688df38f6292ddd4e425b03f088e"
+    },
+    "android_debug_smoke": {
+      "status": "SUCCESS",
+      "run_id": 49232819829,
+      "head": "92ab9ab74386688df38f6292ddd4e425b03f088e"
+    },
+    "local_android_sdk": "BLOCKED",
+    "physical_android_devices": "BLOCKED",
+    "remote_two_device_pairing": "BLOCKED"
+  },
+  "implemented": [
+    "task_permissions",
+    "patch_engine",
+    "mcp_per_tool_schemas",
+    "project_aware_verification",
+    "sandbox_process_control",
+    "snapshot_integrity",
+    "loopback_remote_worker",
+    "dashboard_coding_task_summary",
+    "read_only_samsung_reference_catalog"
+  ],
+  "remaining_release_gates": [
+    "authenticated_two_machine_remote_pairing",
+    "independent_specialist_execution_identity",
+    "physical_android_device_acceptance",
+    "benchmark_and_resource_routing_acceptance",
+    "green_release_commit_ci"
+  ],
+  "historical_documents": [
+    "docs/audit/MASTER_AUDIT.md",
+    "docs/audit/IMPLEMENTATION_EVIDENCE.md",
+    "docs/audit/RELEASE_READINESS.md",
+    "docs/audit/MASTER_EXECUTION_CHECKLIST.md",
+    "docs/audit/NUCLEAR_AUDIT.md",
+    "docs/CODING_AGENT_IMPLEMENTATION_AUDIT.md",
+    "docs/CODING_AGENT_IMPLEMENTATION_STATUS.md",
+    "docs/HARNESS_EXECUTION_STATUS.md",
+    "docs/HARNESS_DEFECT_REGISTER.md"
+  ]
+}

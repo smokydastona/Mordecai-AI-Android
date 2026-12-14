@@ -1,5 +1,8 @@
 # Mordecai Release Readiness
 
+> **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
+> This file contains multiple earlier snapshots and conflicting verdict sections. Use [CURRENT_STATUS.md](CURRENT_STATUS.md) and [CURRENT_STATUS.json](CURRENT_STATUS.json) for the consolidated current verdict.
+
 ## Verdict: NOT RELEASE READY
 
 ## Branch and Gate Status

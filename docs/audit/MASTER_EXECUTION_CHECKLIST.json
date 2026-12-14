@@ -1,4 +1,5 @@
 [
+  {"schema":"mordecai-historical-checklist/v1","canonical_status":"docs/audit/CURRENT_STATUS.md","status":"HISTORICAL_SNAPSHOT"},
  {"id":"T0-001","status":"PARTIAL"},
  {"id":"T0-002","status":"PARTIAL"},
  {"id":"T0-003","status":"PARTIAL"},

@@ -1,5 +1,8 @@
 # Advanced Coding Agent Audit — 2026-12-13
 
+> **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
+> This capability report predates later remediations and repository additions. Use [audit/CURRENT_STATUS.md](audit/CURRENT_STATUS.md) and [audit/CURRENT_STATUS.json](audit/CURRENT_STATUS.json) for current evidence.
+
 Authoritative capability audit against `main` baseline
 `98cf9cebdb1fad481a3b753f6993f97415e5f4e7` (HEAD == `origin/main` verified by
 fetch at audit start). Statuses: **VERIFIED** (executed here),

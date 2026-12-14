@@ -1,6 +1,9 @@
 @file-block
 # Mordecai Coding Agent Implementation Audit — 2026-12-13
 
+> **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
+> This report is retained for baseline analysis only. Use [audit/CURRENT_STATUS.md](audit/CURRENT_STATUS.md) and [audit/CURRENT_STATUS.json](audit/CURRENT_STATUS.json) for current evidence.
+
 **Authoritative baseline:** `HEAD = 96454d732ba456baf707336c013182c47b3b9ab8` on branch `main` (verified via `git rev-parse` and `git branch --show-current`).
 
 ## 1. Repository Baseline

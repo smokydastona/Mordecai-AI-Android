@@ -1,5 +1,8 @@
 # Mordecai Implementation Roadmap
 
+> **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
+> Use [audit/CURRENT_STATUS.md](audit/CURRENT_STATUS.md) and [audit/CURRENT_STATUS.json](audit/CURRENT_STATUS.json) for current release gates.
+
 ## Phases (per Mission 20)
 
 ### Phase 0 — Audit and baseline (COMPLETED)

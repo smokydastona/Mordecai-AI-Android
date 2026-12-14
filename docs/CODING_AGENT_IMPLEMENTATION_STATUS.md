@@ -1,5 +1,8 @@
 # Coding-Agent Implementation Status
 
+> **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
+> Use [audit/CURRENT_STATUS.md](audit/CURRENT_STATUS.md) and [audit/CURRENT_STATUS.json](audit/CURRENT_STATUS.json) for current evidence and test counts.
+
 ## VERIFIED
 
 - Session-keyed conversation persistence
