@@ -16,6 +16,9 @@ The backend hardening pass (`5690385`) fixed StateStore truncation of keyed reco
 
 ## Remediation status
 
+Cross-platform Android tooling tests are hermetic: missing-ADB behavior is tested with SDK variables cleared and executable discovery patched, so GitHub runner platform-tools do not make the negative test environment-dependent.
+
+
 The live remediation completed AndroidHarness manifest/skill compatibility, Android adb lifecycle tools, challenge-response worker pairing, task ownership/idempotency, execution backend discovery and immutable specialist identities. It also added typed verification/provider contracts and dedicated MCP tools. The current full Python suite is 299 tests, MCP is 16 tests, docs sync and package build pass. Physical-device, two-machine remote worker, and independent provider/process acceptance remain explicitly blocked in [docs/audit/LIVE_AUDIT_2026-12-13.md](docs/audit/LIVE_AUDIT_2026-12-13.md).
 
 ## Canonical audit status

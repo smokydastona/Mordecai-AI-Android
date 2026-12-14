@@ -36,7 +36,16 @@ def test_gradle_and_apk_report_missing_honestly(tmp_path):
     assert "APK not found" in result.stderr
 
 
-def test_android_lifecycle_reports_missing_adb_honestly(tmp_path):
+def test_android_lifecycle_reports_missing_adb_honestly(tmp_path, monkeypatch):
+    import mordecai.engineering.android_tools as android_tools
+
+    empty_path = tmp_path / "empty-path"
+    empty_path.mkdir()
+    monkeypatch.setenv("PATH", str(empty_path))
+    monkeypatch.delenv("ANDROID_HOME", raising=False)
+    monkeypatch.delenv("ANDROID_SDK_ROOT", raising=False)
+    monkeypatch.setattr(android_tools.shutil, "which", lambda _name: None)
+
     devices = adb_devices(tmp_path)
     assert devices.exit_code is None
     assert "adb unavailable" in devices.stderr
