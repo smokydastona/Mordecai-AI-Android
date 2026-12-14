@@ -18,6 +18,7 @@
 - **Architectural cause:** The Android app is a command-launch supervisor for an external Linux environment rather than an embedded product runtime.
 - **Process cause:** Emulator acceptance proved UI/backend lifecycle but not standalone phone operation.
 - **Concrete implementation:** Add a standalone Android runtime manager, packaged compatible backend bundle, first-run provisioning, health supervision, recovery, versioned storage, and a Termux compatibility fallback.
+- **Partial implementation (2026-12-14):** Added `AndroidRuntimeManager`, `RuntimeInstaller`, `RuntimeSupervisor`, `RuntimeCompatibility`, and `RuntimeStorage` with the complete lifecycle enum, app-private versioned layout, resumable staging/checksum/signature hooks, staged extraction, atomic switch/previous retention and health diagnostics. JVM tests pass for transitions, storage separation, mismatch/cancellation/interruption/rollback. Native install is intentionally blocked without a real packaged backend; Chaquopy and standalone CPython remain unclaimed and Termux support is preserved.
 - **Dependencies:** Python runtime integration, dependency wheel/build strategy, ABI support matrix, storage/runtime packaging.
 - **Validation:** Emulator test with Termux absent; full backend health, chat, coding task, and process recovery using only app-private files.
 - **Definition of Done:** Core Mordecai starts, restarts, serves `/health`, and completes a coding task with no Termux, proot, Ubuntu, root, or PC setup.

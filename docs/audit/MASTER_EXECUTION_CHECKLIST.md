@@ -5,17 +5,17 @@
 | ID | Priority | Status | Evidence/Next Gate |
 |---|---|---|---|
 | P0-01 | CRITICAL | BLOCKED | Secure credentials/shell interpolation remediation not implemented |
-| P0-02 | CRITICAL | BLOCKED | Android CPython/runtime integration decision and acceptance not complete |
+| P0-02 | CRITICAL | PARTIAL | Provisioning state/storage/installer/supervisor/compatibility infrastructure compiles and unit-tests; no Chaquopy or packaged standalone CPython backend exists, and Termux-free acceptance remains BLOCKED |
 | P0-03 | CRITICAL | PARTIAL | Android updater classes, strict manifest parser, integrity/history/recovery state and PackageInstaller receiver compile; local updater unit suite passes. Production Ed25519 public key, signed release assets and physical PackageInstaller acceptance remain BLOCKED. |
 | P0-04 | CRITICAL | BLOCKED | Remote-worker two-machine acceptance not demonstrated |
-| P1-01 | HIGH | BLOCKED | Persistent runtime jobs/recovery UI not complete |
-| P1-02 | HIGH | BLOCKED | Unified signed updater/backend runtime updater not complete |
+| P1-01 | HIGH | PARTIAL | Runtime state, diagnostics and retry/rollback APIs exist; persistent operator jobs/recovery UI and process instrumentation are incomplete |
+| P1-02 | HIGH | PARTIAL | Separate signed APK updater and runtime installer infrastructure exist; unified real updater/backend archive publication and staged end-to-end acceptance remain BLOCKED |
 | P1-03 | HIGH | PARTIAL | API 35 onboarding exists, but real standalone onboarding/device assessment is blocked |
 | P1-04 | HIGH | BLOCKED | Real local/cloud inference acceptance not complete |
 | P1-05 | HIGH | BLOCKED | Physical-device acceptance remains blocked |
 | P2-01 | HIGH | BLOCKED | Compose navigation/app architecture not migrated |
 | P2-02 | HIGH | PARTIAL | Unified Python/API/runtime contracts exist; Android managed contract is not complete |
-| P2-03 | HIGH | BLOCKED | Android runtime/storage modularization not complete |
+| P2-03 | HIGH | PARTIAL | Runtime package now separates app-private downloads, archives, staging, versions, active, previous and diagnostics, with versioned switch/rollback units; product integration and storage-capacity instrumentation are incomplete |
 | P2-04 | HIGH | PARTIAL | AndroidHarness plugin exists; upstream compatibility lifecycle/installation update acceptance remains |
 | P3-01 | HIGH | PARTIAL | Coding engine exists; end-to-end native coding UI is incomplete |
 | P3-02 | MEDIUM | BLOCKED | Modern responsive/accessibility-focused design not complete |

@@ -82,6 +82,7 @@
     "specialist_profile_routing"
   ],
   "nuclear_transformation_progress": {
+    "nuclear_001_android_runtime_provisioning": "PARTIAL",
     "nuclear_002_secure_credentials": "PARTIAL",
     "nuclear_003_android_signed_updater": "PARTIAL"
   },

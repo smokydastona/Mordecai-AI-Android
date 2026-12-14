@@ -63,7 +63,9 @@ The Android shell is the native app layer that supervises the portable Termux-ba
 - the repository tracks `gradlew` with the executable bit, and Linux CI still applies `chmod +x ./gradlew` defensively before invoking it
 - the app module depends on `androidx.lifecycle:lifecycle-service` because the foreground supervisor is implemented as a `LifecycleService`
 - `ai.mordecai.shell.update` provides a P0 updater implementation slice for strict `mordecai-release/v1` manifests, stable GitHub release assets, resumable/cancel-aware private-cache downloads, Ed25519 key availability, APK integrity checks, PackageInstaller confirmation, history and recovery state
-- the P0 updater currently passes local Android Kotlin compilation and `:android-shell:testDebugUnitTest`; physical PackageInstaller confirmation, a real signed manifest, production public-key custody and compatibility acceptance remain BLOCKED and no such values are configured by default
+- `ai.mordecai.shell.runtime` provides P0/P1 provisioning infrastructure: lifecycle reporting, app-private versioned storage, resumable archive downloads, SHA-256 verification, signature-unavailable/configured hooks, staged ZIP/tar.gz extraction, cancellation/retry, active-version switching, previous-version rollback and loopback health/crash recovery hooks
+- the P0 updater and P0/P1 runtime infrastructure pass local Android Kotlin compilation and `:android-shell:testDebugUnitTest`; physical PackageInstaller confirmation, real signed assets/public-key custody, a packaged native backend, real archive extraction/activation evidence and physical-device runtime acceptance remain BLOCKED and no such values are configured by default
+- the runtime package does not claim Chaquopy or standalone CPython support. Native provisioning fails explicitly until a real backend bundle is present; Termux remains the compatibility fallback and continues to use the existing `TermuxCommandClient` path
 
 ## Limitations
 

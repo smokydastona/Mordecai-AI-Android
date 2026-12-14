@@ -16,7 +16,7 @@ The backend hardening pass (`5690385`) fixed StateStore truncation of keyed reco
 
 ## Remediation status
 
-The nuclear transformation branch has completed Stage Zero and started P0 remediation. Provider credentials no longer use plaintext Android SharedPreferences keys or raw heredoc interpolation: Android provider secrets use AES-GCM ciphertext protected by the Android Keystore, legacy values migrate out of plaintext preferences, Pydantic secret fields are excluded from representations, and provider arguments are passed as encoded values. This is not yet standalone runtime or real-inference acceptance.
+The nuclear transformation branch has completed Stage Zero and started P0 remediation. The Android shell now includes P0/P1 runtime-provisioning infrastructure with explicit lifecycle states, app-private versioned storage, resumable HTTPS staging, SHA-256 and signature-hook verification, staged extraction, active-version switching and rollback evidence. It also preserves the existing Termux/proot fallback. This infrastructure is not evidence that a native Android Python backend exists: there is currently no packaged Chaquopy or standalone CPython backend, so native provisioning reports that fact and remains BLOCKED until a real compatible bundle is supplied. Provider credentials no longer use plaintext Android SharedPreferences keys or raw heredoc interpolation: Android provider secrets use AES-GCM ciphertext protected by the Android Keystore, legacy values migrate out of plaintext preferences, Pydantic secret fields are excluded from representations, and provider arguments are passed as encoded values. This is not yet standalone runtime or real-inference acceptance.
 
 
 Remote worker infrastructure now includes LAN discovery, challenge-response pairing, scoped bearer auth, nonce replay protection, persistent task ownership, bounded event polling, certificate pinning support and HTTP revoke. AndroidHarness MCP exposes exact discovery/pair/status/submit/cancel/revoke contracts; real two-machine TLS acceptance remains an external gate.
@@ -263,6 +263,8 @@ On Unix-like shells:
 ```
 
 The output APK is written under `android-shell/build/outputs/apk/debug/`.
+
+The Android runtime provisioning package lives under `android-shell/src/main/java/ai/mordecai/shell/runtime/`. It keeps download, archive, staging, version, active, previous and diagnostics data under app-private `filesDir/mordecai-runtime/`; it does not use external storage or claim silent success. Native bundles require a real compatibility manifest, packaged backend, archive checksum, configured signature key and loopback health proof. Until those exist, the manager reports `FAILED`/`BLOCKED` and the existing Termux bridge remains the supported runtime path.
 
 ## Phase 1 phone install
 
