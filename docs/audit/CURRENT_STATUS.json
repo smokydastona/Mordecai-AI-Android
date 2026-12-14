@@ -78,6 +78,9 @@
     "loopback_remote_worker",
     "dashboard_coding_task_summary",
     "android_harness_plugin_skills_and_manifest",
+    "android_harness_plugin_lifecycle_policy",
+    "android_harness_plugin_semver_release_metadata",
+    "android_harness_plugin_scheduled_manual_validation",
     "android_adb_lifecycle",
     "execution_backend_discovery",
     "challenge_response_worker_pairing",
@@ -105,6 +108,7 @@
     "authenticated_two_machine_remote_pairing",
     "physical_android_device_acceptance",
     "benchmark_and_resource_routing_acceptance",
+    "live_androidharness_plugin_manager_inspect_install_acceptance",
     "green_signed_release_commit_ci"
   ],
   "historical_documents": [

@@ -1,0 +1,53 @@
+name: AndroidHarness Plugin Lifecycle
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  plugin-lifecycle:
+    name: AndroidHarness Manifest and MCP Compatibility
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Validate repository lifecycle policy
+        run: python scripts/validate_androidharness_plugin.py --write-artifacts artifacts/androidharness-plugin
+
+      - name: Run MCP stdio tests
+        run: python -m unittest discover -s androidharness-mordecai-plugin/mcp -p test_*.py -v
+
+      - name: Run focused lifecycle pytest
+        run: python -m pytest -q tests/test_androidharness_plugin_manifest.py tests/test_androidharness_plugin_lifecycle.py
+
+      - name: Record upstream compatibility status
+        shell: bash
+        run: |
+          mkdir -p artifacts/androidharness-plugin
+          set +e
+          python scripts/androidharness_plugin_compat.py --json > artifacts/androidharness-plugin/upstream-compatibility.json
+          code=$?
+          test "$code" -eq 1
+
+      - name: Upload lifecycle evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: androidharness-plugin-lifecycle
+          path: |
+            artifacts/androidharness-plugin/**
+          if-no-files-found: warn

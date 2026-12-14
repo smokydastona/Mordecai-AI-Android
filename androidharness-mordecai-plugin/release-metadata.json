@@ -1,0 +1,16 @@
+{
+  "schema": "mordecai.androidharness-plugin-release/v1",
+  "name": "mordecai-diagnostics",
+  "version": "0.2.1",
+  "pluginRoot": "androidharness-mordecai-plugin",
+  "sourceRevision": "2b43b569a654c6471f862218918da92c8517eec6",
+  "mcpProtocol": "2024-11-05",
+  "pythonMinimum": "3.12",
+  "releaseStatus": "candidate-not-installed",
+  "acceptanceStatus": "BLOCKED",
+  "acceptanceEvidence": "The repository has not exposed an installed AndroidHarness manager or live inspect/install approval result. No acceptance is fabricated.",
+  "approvalControls": {
+    "installedPluginMutationAllowed": false,
+    "hostApprovalRequiredForDestructiveTools": true
+  }
+}

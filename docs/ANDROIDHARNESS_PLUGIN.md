@@ -17,6 +17,17 @@ The plugin uses stdlib MCP over newline-delimited JSON-RPC. Backend access defau
 
 `15` unittest cases pass locally, including external URL rejection, redirect blocking, oversized response limits, tool enumeration, and fail-closed remote/sensitive operations.
 
+## Lifecycle
+
+The plugin lifecycle is policy-gated and evidence-based:
+
+- `androidharness-mordecai-plugin/lifecycle-policy.json` defines stable identity `mordecai-diagnostics`, the existing plugin root, accepted manifest/MCP/Python fields and approval controls.
+- `scripts/validate_androidharness_plugin.py` validates semantic versioning, manifest/server/release freshness, MCP protocol compatibility, tool registry/schema/dispatch alignment and Python runtime compatibility.
+- `scripts/androidharness_plugin_compat.py` reads `androidharness-mordecai-plugin/upstream-compatibility.json` and reports pinned source revision plus explicit live-acceptance status.
+- `.github/workflows/androidharness-plugin.yml` runs scheduled/manual validation and uploads lifecycle and changelog/release artifacts.
+
+Live plugin-manager inspect/install acceptance remains `BLOCKED`. No installed plugin is modified by repository scripts or CI, and no approval control is bypassed.
+
 ## Installation
 
 AndroidHarness compatibility must be verified against the host's actual MCP discovery and tool invocation. The plugin remains a stdlib-only MCP server; live backend auth remains an external deployment contract.

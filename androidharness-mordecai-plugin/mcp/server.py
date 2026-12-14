@@ -39,7 +39,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 SERVER_NAME = "mordecai-diagnostics"
-SERVER_VERSION = "0.1.0"
+SERVER_VERSION = "0.2.1"
 PROTOCOL_VERSION = "2024-11-05"
 HTTP_TIMEOUT = 5.0
 MAX_HTTP_RESPONSE_BYTES = 1_048_576

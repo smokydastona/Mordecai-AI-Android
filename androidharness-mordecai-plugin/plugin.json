@@ -1,6 +1,6 @@
 {
     "name": "mordecai-diagnostics",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "description": "Diagnostics and development integration for the Mordecai AI runtime: inspect live backend health, runtime configuration, provider routing, the served API surface (OpenAPI), policy/SSRF decisions (including an executed loopback probe), event/proxy/latency logs, repository test state (git, compileall, pytest collection), and Android device/APK state — then produce evidence-cited repair recommendations. Read-only by design: every check reports verified/blocked/error with verbatim evidence; blocked is never presented as passed, and registration snapshots are never claimed as proof of live inference.",
     "instructions": [
         "instructions.md"

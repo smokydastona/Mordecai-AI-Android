@@ -56,6 +56,26 @@ teaching the agent the diagnostic flow and the reporting vocabulary
 
 The `base_url` argument is not accepted. Configure `MORDECAI_BASE_URL` as loopback HTTP or add an exact host to `MORDECAI_PAIRED_HTTPS_HOSTS` for paired HTTPS. Coding, repository, provider, diff, and verification tools call Mordecai through the authenticated backend contract; remote-worker tools remain blocked until pairing exists.
 
+## Lifecycle and Compatibility
+
+The repository has a repository-owned lifecycle policy at `lifecycle-policy.json`.
+`scripts/validate_androidharness_plugin.py` validates manifest semver/freshness,
+MCP protocol and tool-schema/registry dispatch, Python runtime compatibility,
+release metadata and explicit blocked/approval states. The dedicated
+`.github/workflows/androidharness-plugin.yml` workflow runs it on a weekly schedule
+and by manual dispatch, plus MCP and pytest coverage.
+
+The pinned source and upstream compatibility record is
+`upstream-compatibility.json`. It records `BLOCKED` until live AndroidHarness
+plugin-manager inspect/install evidence exists. The compatibility script does
+not install, update or mutate a plugin and never converts repository checks into
+an upstream acceptance claim.
+
+```bash
+python scripts/validate_androidharness_plugin.py
+python scripts/androidharness_plugin_compat.py --json
+```
+
 ## Install (AndroidHarness)
 
 Install from this source (owner/repo `smokydastona/Mordecai-AI-Android`,

@@ -6,6 +6,8 @@ This repository is the canonical home of the Mordecai Android runtime project. I
 
 Mordecai itself is a policy-bound AI runtime for Android phones. The current implementation provides a formal assistant identity, a restricted outbound network surface, a dashboard and HTTP API, git-backed backups, Android control hooks, a sandboxed self-improvement workflow, and a Phase 1 Termux installer for portable Mode A deployment.
 
+The AndroidHarness plugin lifecycle now uses a repository-owned manifest policy and weekly/manual workflow to validate semver, MCP tool schemas/dispatch, Python runtime compatibility, changelog/release metadata and secret/blocked-state behavior. Live plugin-manager inspect/install acceptance remains blocked and no installed plugin mutation or approval bypass is performed.
+
 That portable installer now provisions `ccache` alongside the Linux `llama.cpp` build toolchain, keeps `setuptools` below the current CPU-only `torch` incompatibility ceiling used by the local voice stack, avoids false policy blocks on the signed Hugging Face/Xet download URLs used by managed model bundle installs, and now tries a targeted `llama-cli` plus `llama-server` build before falling back to the broader upstream default build for compatibility.
 
 The shipped `start.sh` launcher now waits for the backend `/health` endpoint before declaring success and prints the recent backend log tail if startup fails, so phone-side bootstrap issues surface as concrete runtime errors instead of repeated blind connection failures.

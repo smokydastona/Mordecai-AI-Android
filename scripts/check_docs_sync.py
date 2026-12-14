@@ -24,6 +24,7 @@ IMPLEMENTATION_PREFIXES = (
     "self_mod/",
     "net_proxy/",
     "voice/",
+    "androidharness-mordecai-plugin/",
     "scripts/",
     "prompts/",
 )

@@ -15,7 +15,7 @@
 7. **P1-02 First-run onboarding and provider/model gates** — Device assessment, explicit provider/model selection and real inference health checks.
 8. **P1-03 Coding interface completion** — End-to-end task UI, pause/resume/cancel, repository operations, diffs and verification.
 9. **P1-04 Independent specialist and worker acceptance** — Separate execution identities and verifier; demonstrate real LAN/TLS/mTLS tasks.
-10. **P1-05 Plugin lifecycle** — Upstream compatibility schedule, schema validation and install/update evidence.
+10. **P1-05 Plugin lifecycle** — Repository-owned schema validation, semver/release metadata and scheduled/manual compatibility evidence implemented. Live upstream plugin-manager inspect/install acceptance remains external evidence-gated.
 11. **P2-01 Physical acceptance** — API/ABI/device matrix, performance, battery, process death and older-device tests.
 12. **P2-02 Release gate** — Signed APK, manifest, runtime bundle, plugin release, final CI and published evidence.
 

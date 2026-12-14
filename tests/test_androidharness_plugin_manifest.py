@@ -10,7 +10,7 @@ def test_androidharness_plugin_manifest_has_supported_shape():
     manifest = json.loads((PLUGIN_ROOT / "plugin.json").read_text(encoding="utf-8"))
 
     assert re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", manifest["name"])
-    assert manifest["version"].strip()
+    assert re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?", manifest["version"])
     assert not {"format", "bundle", "mcpServer"}.intersection(manifest)
 
     assert manifest.get("skills") or manifest.get("instructions") or manifest.get("mcp") or manifest.get("hooks")

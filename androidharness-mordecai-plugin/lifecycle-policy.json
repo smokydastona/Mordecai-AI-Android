@@ -1,0 +1,17 @@
+{
+  "schema": "mordecai.androidharness-plugin-lifecycle/v1",
+  "stableIdentity": "mordecai-diagnostics",
+  "pluginRoot": "androidharness-mordecai-plugin",
+  "manifestFile": "plugin.json",
+  "acceptedManifestRootKeys": ["name", "version", "description", "instructions", "skills", "mcp"],
+  "requiredManifestKeys": ["name", "version", "description", "instructions", "skills", "mcp"],
+  "mcpProtocol": "2024-11-05",
+  "pythonMinimum": "3.12",
+  "allowedMcpTypes": ["stdio", "local", "remote", "http", "sse"],
+  "forbiddenManifestKeys": ["format", "bundle", "mcpServer", "install", "postInstall", "preInstall"],
+  "approvalPolicy": {
+    "installedPluginMutationAllowed": false,
+    "hostApprovalRequiredForDestructiveTools": true,
+    "automaticAcceptanceClaimAllowed": false
+  }
+}

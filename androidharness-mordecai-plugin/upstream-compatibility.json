@@ -1,0 +1,15 @@
+{
+  "schema": "mordecai.androidharness-plugin-upstream-compatibility/v1",
+  "referenceUrl": "https://github.com/smokydastona/Mordecai-AI-Android/tree/main/androidharness-mordecai-plugin",
+  "pinnedRevision": "2b43b569a654c6471f862218918da92c8517eec6",
+  "pinScope": "Mordecai plugin source revision used for repository-owned compatibility evidence",
+  "status": "BLOCKED",
+  "acceptedByPluginManager": false,
+  "evidenceRequired": [
+    "installed AndroidHarness plugin-manager revision",
+    "live app_plugins inspect result",
+    "live app_plugins install acceptance or explicit host approval"
+  ],
+  "recordedAt": "2026-12-14",
+  "notes": "The script validates this repository's accepted manifest policy and MCP/Python compatibility. It does not claim upstream manager acceptance and never modifies an installed plugin."
+}

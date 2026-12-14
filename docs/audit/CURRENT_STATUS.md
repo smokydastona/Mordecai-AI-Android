@@ -46,6 +46,7 @@ Counts such as 240, 246, 250, 266, 269, 278, 281, 285, 299, and 305 are test sna
 - Immutable specialist identities and typed verification/provider capability contracts.
 - LAN remote-worker discovery, persisted ownership, certificate pinning support, HTTP revoke and exact AndroidHarness MCP remote tools.
 - Samsung exact-build and read-only privileged-surface catalog, including DeX UID-2000, DirtyInit exclusions and A50s recovery exclusions.
+- AndroidHarness plugin lifecycle policy, semver/manifest/server/release freshness, MCP registry/schema/dispatch and Python compatibility validation, plus scheduled/manual lifecycle workflow evidence. Live plugin-manager inspect/install acceptance remains BLOCKED and no installed plugin mutation or approval bypass was performed.
 
 ## Release-Blocking Remainers
 

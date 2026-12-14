@@ -120,6 +120,10 @@ class McpClient:
             self.proc.wait(timeout=10)
         except Exception:
             self.proc.kill()
+        finally:
+            for stream in (self.proc.stdin, self.proc.stdout, self.proc.stderr):
+                if stream is not None:
+                    stream.close()
 
 
 def free_port() -> int:
@@ -140,6 +144,7 @@ class DiagnosticsServerTest(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.stub.shutdown()
+        cls.stub.server_close()
 
     def setUp(self):
         self.client = McpClient({"MORDECAI_BASE_URL": self.base})
