@@ -1,7 +1,7 @@
 {
   "schema": "mordecai-live-audit/v1",
   "branch": "main",
-  "head": "18c7807c119c27bdbf7783f9f858d028aebba054",
+  "head": "2c86c719f8a522a10bc75aa08859d7a3fb409dd8",
   "starting_audit_baseline": "b9cec5cfe0fc334d748bb8869536ddc7189d9b6e",
   "as_of": "2026-12-14",
   "verdict": "NOT_RELEASE_READY",

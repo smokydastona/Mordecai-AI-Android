@@ -2,7 +2,7 @@
 
 **Status:** NOT RELEASE READY
 
-**Canonical baseline:** `18c7807c119c27bdbf7783f9f858d028aebba054`
+**Canonical baseline:** `2c86c719f8a522a10bc75aa08859d7a3fb409dd8`
 **Branch:** `main`
 **As of:** 2026-12-14
 
@@ -12,7 +12,7 @@ This document is the current evidence source for implementation status. Older au
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Full Python pytest suite | VERIFIED | 299 passed, 1 deprecation warning |
+| Full Python pytest suite | VERIFIED | 305 passed, 1 deprecation warning |
 | MCP stdio suite | VERIFIED | 16 tests passed |
 | Documentation sync | VERIFIED | `scripts/check_docs_sync.py` passed |
 | Python package build | VERIFIED | sdist and wheel generated |
@@ -26,7 +26,7 @@ This document is the current evidence source for implementation status. Older au
 
 ## Historical Count Rule
 
-Counts such as 240, 246, 250, 266, 269, 278, 281, 285, and 299 are test snapshots from earlier commits or environments. They are not authoritative for the current baseline. Only current commands and the commit/branch associated with them may be used for release claims.
+Counts such as 240, 246, 250, 266, 269, 278, 281, 285, 299, and 305 are test snapshots from earlier commits or environments. They are not authoritative for the current baseline. Only current commands and the commit/branch associated with them may be used for release claims.
 
 ## Implemented at the Current Baseline
 
@@ -40,6 +40,7 @@ Counts such as 240, 246, 250, 266, 269, 278, 281, 285, and 299 are test snapshot
 - Dashboard persisted coding-task summary view.
 - Authoritative execution-backend discovery for bubblewrap, nsjail, Windows, Termux and restricted fallback.
 - Immutable specialist identities and typed verification/provider capability contracts.
+- LAN remote-worker discovery, persisted ownership, certificate pinning support, HTTP revoke and exact AndroidHarness MCP remote tools.
 - Samsung exact-build and read-only privileged-surface catalog, including DeX UID-2000, DirtyInit exclusions and A50s recovery exclusions.
 
 ## Release-Blocking Remainers

@@ -2,14 +2,14 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "18c7807c119c27bdbf7783f9f858d028aebba054",
+    "head": "2c86c719f8a522a10bc75aa08859d7a3fb409dd8",
     "as_of": "2026-12-14",
     "release_decision": "NOT_RELEASE_READY"
   },
   "evidence": {
     "python_pytest": {
       "status": "VERIFIED",
-      "count": 299,
+      "count": 305,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv/Scripts/python.exe -m pytest -q"
     },
@@ -57,7 +57,10 @@
     "challenge_response_worker_pairing",
     "repo_blast_radius",
     "engineering_stop_switch",
-    "read_only_samsung_reference_catalog"
+    "read_only_samsung_reference_catalog",
+    "remote_worker_discovery_and_revoke",
+    "mcp_remote_worker_tools",
+    "specialist_profile_routing"
   ],
   "remaining_release_gates": [
     "authenticated_two_machine_remote_pairing",
