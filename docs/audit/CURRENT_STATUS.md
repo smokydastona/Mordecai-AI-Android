@@ -2,7 +2,7 @@
 
 **Status:** NOT RELEASE READY
 
-**Canonical baseline:** `fd2527828369ec86730f61672bc124101b5c98ec`
+**Canonical baseline:** `e785450a954d74c16addb9273272e242641615a3`
 **Transformation branch:** `transformation/nuclear-standalone-audit`
 **As of:** 2026-12-14
 
@@ -25,6 +25,7 @@ This document is the current evidence source for implementation status. Older au
 | Emulator install/launch/lifecycle | VERIFIED | Welcome, settings cog, notification/microphone permission grants, relaunch, adb reverse and Start/Refresh/Stop backend controls exercised |
 | Emulator backend/API smoke | VERIFIED | `/health` reached by Chrome through `adb reverse`; app UI reported backend online; process remained live with no Mordecai crash |
 | Compose API 35 emulator smoke | VERIFIED | Latest APK cold-launched and rendered Home with navigation drawer; Runtime Healthy, rule-based provider and plugin diagnostics were live; `hello.` chat received a real rule-based assistant reply with no Mordecai crash marker |
+| Mobile approval, lease and APKtool integration | VERIFIED software | Argument-bound approvals, strictest-wins policy, resource leases, origin/file browser target authorization and workspace-confined APKtool decode/build/search are implemented. Live apktool/browser/device endpoints remain external evidence. |
 | Device and vulnerability intelligence | VERIFIED software | Exact fingerprint fields, SELinux/recovery/regional/ADB/battery/storage evidence, provenance-backed advisory records, exact patch/kernel applicability and NVD lookup are implemented. No exploitability or payload execution is inferred. |
 | Root operation execution foundation | VERIFIED in automated tests | Typed contracts, journal, registry, preflight, SHA-256 verification, Platform Tools discovery and MCP/UI status implemented. Mutating operations and physical-device acceptance remain BLOCKED. |
 | P0 Android updater implementation | PARTIAL | `:android-shell:compileDebugKotlin` and `:android-shell:testDebugUnitTest` pass locally; strict manifest, mismatch, missing-key, history and recovery tests pass. No production Ed25519 public key or signed release assets are configured; physical PackageInstaller acceptance remains BLOCKED. |
