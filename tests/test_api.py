@@ -110,6 +110,31 @@ def test_samsung_firmware_reference_route_is_read_only(tmp_path, monkeypatch):
     assert unknown.json()["status"] == "unknown_or_not_cataloged"
 
 
+def test_root_access_inventory_requires_explicit_confirmation(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    inventory = client.get("/api/android/root/options")
+    assert inventory.status_code == 200
+    payload = inventory.json()
+    ids = {option["id"] for option in payload["options"]}
+    assert {"shizuku-wireless-adb", "official-oem-unlock", "vendor-recovery-fastboot", "public-vulnerability-research"} <= ids
+    assert payload["no_root_required"] is True
+    assert payload["confirmation_required"] is True
+
+    rejected = client.post("/api/android/root/confirm", json={
+        "option_id": "public-vulnerability-research",
+        "understood_risk": False,
+    })
+    assert rejected.status_code == 400
+
+    confirmed = client.post("/api/android/root/confirm", json={
+        "option_id": "public-vulnerability-research",
+        "understood_risk": True,
+    })
+    assert confirmed.status_code == 200
+    assert confirmed.json()["mutation_performed"] is False
+
+
 def test_android_toolchain_environment_and_project_routes(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
     environment = client.get("/api/android/toolchain/environment")

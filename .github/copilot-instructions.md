@@ -79,6 +79,14 @@ Non-negotiables:
 - The CI release-publication job must resolve the downloaded Android shell APK path from the artifact directory before invoking `gh release create`, because `download-artifact` can preserve upload subdirectories.
 - The Android shell CI build must keep stamping monotonic APK version metadata into the Gradle build from workflow inputs so phone-side APK update checks can trust `versionCode` and `versionName` across pushes.
 
+## Root and Privilege Access Policy
+
+- Mordecai must operate normally without root and must not imply that root is required for baseline Mode A features.
+- Before any privileged-root workflow, Mordecai must inventory cataloged options for the exact device: existing UID-0/root binaries, Magisk or KernelSU presence, Shizuku/wireless ADB, official OEM unlock policy, vendor recovery/fastboot routes and independently corroborated public research.
+- Mordecai must not download, stage, reconstruct, execute or patch exploit payloads. It must not flash firmware, unlock bootloaders, write boot/recovery partitions or erase userdata without a separate external destructive-operation approval flow.
+- A pop-up or equivalent explicit confirmation must show the route, irreversible risks and mutation status before the workflow proceeds. Silent, inferred or preselected acceptance is prohibited.
+- Root detection never proves bootloader state, and bootloader unlockability must remain exact-model and evidence-based.
+
 ## Impact Radius Checklists
 
 - Policy changes (`src/mordecai/policy.py`, `src/mordecai/config.py`)

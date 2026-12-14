@@ -29,6 +29,8 @@ interface ShellRepository {
     suspend fun androidToolchainEnvironment(): JSONObject
     suspend fun androidToolchainProject(): JSONObject
     suspend fun adbDevices(): JSONObject
+    suspend fun rootOptions(): JSONObject
+    suspend fun confirmRootOption(optionId: String): JSONObject
     suspend fun gradleTask(task: String): JSONObject
     suspend fun agentPlans(): JSONArray
     suspend fun voiceSessions(): JSONArray
@@ -79,6 +81,11 @@ class HttpShellRepository(
     override suspend fun androidToolchainEnvironment(): JSONObject = client.getJson("/api/android/toolchain/environment")
     override suspend fun androidToolchainProject(): JSONObject = client.getJson("/api/android/toolchain/project")
     override suspend fun adbDevices(): JSONObject = client.getJson("/api/android/toolchain/adb/devices")
+    override suspend fun rootOptions(): JSONObject = client.getJson("/api/android/root/options")
+    override suspend fun confirmRootOption(optionId: String): JSONObject =
+        client.postJsonSnapshot("/api/android/root/confirm", JSONObject()
+            .put("option_id", optionId)
+            .put("understood_risk", true))
     override suspend fun gradleTask(task: String): JSONObject =
         client.postJsonSnapshot("/api/android/toolchain/gradle", JSONObject().put("task", task).put("timeout_seconds", 600))
     override suspend fun agentPlans(): JSONArray = client.getJsonArray("/api/agent/plans")

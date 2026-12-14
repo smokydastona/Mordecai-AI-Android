@@ -1040,6 +1040,39 @@ def create_app() -> FastAPI:
         idx, _stats = build_index(root, cache_path=cache)
         return {"file": rel, "impact": idx.change_impact([rel]), "tests": idx.tests_for(rel)}
 
+    @app.get("/api/android/root/options")
+    async def android_root_options() -> dict[str, object]:
+        """Inventory root-access routes without executing any privilege operation."""
+        from mordecai.unlock_intel.device_profile import collect_device_profile
+        from mordecai.unlock_intel.research import inventory_root_access_options
+
+        inventory = inventory_root_access_options(collect_device_profile())
+        return inventory.model_dump(mode="json")
+
+    @app.post("/api/android/root/confirm")
+    async def android_root_confirm(request: dict[str, object]) -> dict[str, object]:
+        """Record explicit operator acknowledgment; no mutation is performed."""
+        option_id = str(request.get("option_id") or "").strip()
+        understood = request.get("understood_risk") is True
+        if not option_id:
+            raise HTTPException(status_code=400, detail="option_id is required")
+        if not understood:
+            raise HTTPException(status_code=400, detail="explicit risk confirmation is required")
+
+        from mordecai.unlock_intel.device_profile import collect_device_profile
+        from mordecai.unlock_intel.research import inventory_root_access_options
+
+        inventory = inventory_root_access_options(collect_device_profile())
+        if not any(option.id == option_id for option in inventory.options):
+            raise HTTPException(status_code=404, detail="root option is not available for this device")
+        return {
+            "confirmed": True,
+            "option_id": option_id,
+            "mutation_performed": False,
+            "mutation_allowed": False,
+            "message": "Operator confirmation recorded for research preparation only.",
+        }
+
     @app.get("/api/android/samsung/firmware-reference")
     async def android_samsung_firmware_reference(
         model: str | None = Query(default=None, max_length=32),

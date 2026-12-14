@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -157,7 +158,7 @@ fun MordecaiApp(viewModel: AppViewModel) {
                 composable(AppDestinations.Git.route) { GitScreen(ui, viewModel) }
                 composable(AppDestinations.Providers.route) { ProvidersScreen(ui) }
                 composable(AppDestinations.Agents.route) { AgentsScreen() }
-                composable(AppDestinations.Devices.route) { DevicesScreen(ui) }
+                composable(AppDestinations.Devices.route) { DevicesScreen(ui, viewModel) }
                 composable(AppDestinations.Tasks.route) { TasksScreen(ui) }
                 composable(AppDestinations.Diagnostics.route) { DiagnosticsScreen(ui) }
                 composable(AppDestinations.Models.route) { ModelsScreen(ui, viewModel) }
@@ -387,7 +388,7 @@ private fun AgentsScreen() {
 }
 
 @Composable
-private fun DevicesScreen(ui: AppUiState) {
+private fun DevicesScreen(ui: AppUiState, viewModel: AppViewModel) {
     val context = LocalContext.current
     val pairing = remember { DevicePairingManager(context) }
     val capabilities = remember { AndroidDeviceCapabilityService(context) }
@@ -396,6 +397,7 @@ private fun DevicesScreen(ui: AppUiState) {
     var clientId by rememberSaveable { mutableStateOf("mordecai-client") }
     var pairingSecret by rememberSaveable { mutableStateOf("") }
     var pairStatus by rememberSaveable { mutableStateOf(if (pairing.pairedHost() == null) "Not paired" else "Paired") }
+    var pendingRootOption by remember { mutableStateOf<JSONObject?>(null) }
     val qrBitmap = remember(hostUrl, pairingSecret) {
         if (hostUrl.isBlank() || pairingSecret.isBlank()) null
         else try {
@@ -405,7 +407,45 @@ private fun DevicesScreen(ui: AppUiState) {
         }
     }
 
+    pendingRootOption?.let { option ->
+        AlertDialog(
+            onDismissRequest = { pendingRootOption = null },
+            title = { Text("Confirm ${option.optString("title")}") },
+            text = { Text("This route may involve irreversible or destructive device changes. Mordecai will remain in research-only mode unless you explicitly approve a separate privileged action.\n\n${option.optString("description")}") },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        try {
+                            pairStatus = viewModel.confirmRootOption(option.optString("id"))
+                        } catch (error: Exception) {
+                            pairStatus = "Root confirmation blocked: ${error.message ?: "confirmation failed"}"
+                        }
+                        pendingRootOption = null
+                    }
+                }) { Text("I understand the risks") }
+            },
+            dismissButton = { TextButton(onClick = { pendingRootOption = null }) { Text("Cancel") } },
+        )
+    }
+
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { StatusCard("Root access inventory", if (ui.rootOptions.optBoolean("already_rooted")) "Already rooted" else "No verified root", ui.rootOptions.optString("disclaimer", "Inventory not loaded")) }
+        ui.rootOptions.optJSONArray("options")?.let { options ->
+            for (index in 0 until options.length()) {
+                val option = options.optJSONObject(index) ?: continue
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(option.optString("title"), style = MaterialTheme.typography.titleSmall)
+                            Text(option.optString("description"), style = MaterialTheme.typography.bodySmall)
+                            Text("Status: ${option.optString("status")}", style = MaterialTheme.typography.labelSmall)
+                            Text("Mutations: ${if (option.optBoolean("mutation_allowed")) "Cataloged" else "Disabled"}", style = MaterialTheme.typography.labelSmall)
+                            TextButton(onClick = { pendingRootOption = option }) { Text("Review and confirm") }
+                        }
+                    }
+                }
+            }
+        }
         item { StatusCard("ADB devices", ui.adbDevices.optString("stdout", "No adb response"), "Authorized device inventory") }
         item { StatusCard("Android capabilities", capabilities.catalog().size.toString(), "Permission-bound device APIs") }
         capabilities.catalog().forEach { capability ->

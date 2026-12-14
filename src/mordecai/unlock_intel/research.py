@@ -20,6 +20,8 @@ from mordecai.unlock_intel.models import (
     EvidenceClassification,
     FeasibilityClassification,
     ResearchRecord,
+    RootAccessInventory,
+    RootAccessOption,
     UnlockFeasibilityReport,
 )
 
@@ -199,3 +201,118 @@ def assess_device(
 ) -> UnlockFeasibilityReport:
     """Assess unlock feasibility for a device profile."""
     return UnlockResearcher().assess(device, evidence)
+
+
+def inventory_root_access_options(
+    device: DeviceProfile,
+    evidence: list[ResearchRecord] | None = None,
+) -> RootAccessInventory:
+    """Inventory all supported research paths without performing mutations."""
+    evidence = evidence or []
+    codename = (device.device_codename.value or "").strip().lower()
+    profile = profile_for_codename(codename)
+    root_status = (device.root_status.value or "").lower()
+    magisk_status = (device.magisk_status.value or "").lower()
+    bootloader = (device.bootloader_state.value or "unknown").lower()
+    oem_setting = (device.oem_unlock_setting.value or "unknown").lower()
+
+    already_rooted = root_status in {"uid0_verified", "su_binary_present", "rooted"}
+    options: list[RootAccessOption] = []
+
+    if already_rooted:
+        options.append(RootAccessOption(
+            id="existing-root",
+            title="Existing root access",
+            category="active",
+            status="available",
+            description="Mordecai detected an existing privileged root surface.",
+            risks=["Third-party root tooling may be unstable", "No hidden persistence is permitted"],
+            confirmation_required=True,
+            evidence_source="root_status",
+        ))
+
+    if "magisk" in magisk_status:
+        options.append(RootAccessOption(
+            id="magisk-management",
+            title="Magisk management",
+            category="existing_tool",
+            status="detected",
+            description="Magisk is present. Mordecai may inspect status but not install or patch it.",
+            risks=["Module conflicts", "Loss of banking/payment compatibility"],
+            mutation_allowed=False,
+        ))
+
+    options.extend([
+        RootAccessOption(
+            id="shizuku-wireless-adb",
+            title="Shizuku / wireless ADB",
+            category="privileged_api",
+            status="cataloged_user_authorized",
+            description="Use Android's explicitly approved privileged-shell surface without permanent root.",
+            requirements=["Shizuku app and operator approval", "ADB pairing only when the device exposes it"],
+            risks=["ADB/Shizuku grants are revocable", "Not all operations are supported"],
+            evidence_source="android_privilege_catalog",
+        ),
+        RootAccessOption(
+            id="official-oem-unlock",
+            title="Official OEM unlock workflow",
+            category="bootloader",
+            status="potential" if profile and profile.official_unlock_supported else "requires_verification",
+            description="Search exact-model policy and prepare verified recovery checks. No unlock action is automated.",
+            requirements=["Exact model and regional variant", "OEM unlock setting", "Verified recovery path", "Data backup"],
+            risks=["User-data wipe", "Warranty and Knox counter effects", "Bootloader/partition damage"],
+            evidence_source="official_or_public_evidence",
+        ),
+        RootAccessOption(
+            id="vendor-recovery-fastboot",
+            title="Vendor recovery / fastboot route",
+            category="bootloader",
+            status="cataloged",
+            description="Document vendor recovery, Download Mode or fastboot checks and required PC/USB steps.",
+            requirements=["Exact firmware and partition variant", "Compatible vendor tooling", "Recovery media"],
+            risks=["Bricking", "Data wipe", "Anti-rollback and signature failures"],
+            evidence_source="capability_profile",
+        ),
+        RootAccessOption(
+            id="public-vulnerability-research",
+            title="Public vulnerability research",
+            category="research_only",
+            status="cataloged_excluded",
+            description="Track public security research for evidence only. Mordecai will not obtain or execute payloads.",
+            requirements=["Independent corroboration", "Exact build applicability", "Verified recovery path"],
+            risks=["Outdated or variant-mismatched exploit information", "Device instability"],
+            mutation_allowed=False,
+            evidence_source="public_research_catalog",
+        ),
+    ])
+
+    if evidence:
+        public = [record for record in evidence if record.evidence_classification in {
+            EvidenceClassification.OFFICIAL_OEM_POLICY,
+            EvidenceClassification.OFFICIAL_SOURCE,
+            EvidenceClassification.PUBLIC_VULNERABILITY_RESEARCH,
+        }]
+        if public:
+            options.append(RootAccessOption(
+                id="evidence-matched-path",
+                title="Evidence-matched research path",
+                category="research",
+                status="evidence_available",
+                description="A cataloged record matches the supplied evidence set; exact-device applicability still requires confirmation.",
+                risks=["Research may be obsolete", "Exact build and carrier variants may differ"],
+                mutation_allowed=False,
+                evidence_source="independent_research_record",
+            ))
+
+    return RootAccessInventory(
+        device=device,
+        options=options,
+        already_rooted=already_rooted,
+        no_root_required=True,
+        confirmation_required=True,
+        disclaimer=(
+            "Inventory and research only. Mordecai does not download, stage, "
+            f"execute or reconstruct exploit payloads. Bootloader={bootloader}; "
+            f"OEM unlock={oem_setting}."
+        ),
+    )

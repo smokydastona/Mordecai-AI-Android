@@ -148,3 +148,33 @@ class UnlockFeasibilityReport(BaseModel):
         "any device. Destructive operations require explicit operator "
         "confirmation and a verified recovery path."
     )
+
+
+class RootAccessOption(BaseModel):
+    """One cataloged route to privilege or root-level device access."""
+
+    id: str
+    title: str
+    category: str
+    status: str
+    description: str
+    risks: list[str] = Field(default_factory=list)
+    requirements: list[str] = Field(default_factory=list)
+    confirmation_required: bool = True
+    mutation_allowed: bool = False
+    evidence_source: str = "local_device_profile"
+
+
+class RootAccessInventory(BaseModel):
+    """Complete cataloged, non-destructive root-access inventory."""
+
+    device: DeviceProfile
+    options: list[RootAccessOption] = Field(default_factory=list)
+    already_rooted: bool = False
+    no_root_required: bool = True
+    confirmation_required: bool = True
+    disclaimer: str = (
+        "Inventory and research only. Mordecai does not download, stage, "
+        "execute or reconstruct exploit payloads. Any privileged or "
+        "destructive action requires a separate explicit user confirmation."
+    )

@@ -32,9 +32,15 @@ from mordecai.unlock_intel.models import (
     FeasibilityClassification,
     ResearchRecord,
     UnlockFeasibilityReport,
+    RootAccessInventory,
+    RootAccessOption,
 )
 from mordecai.unlock_intel.device_profile import collect_device_profile, DeviceProfiler
-from mordecai.unlock_intel.research import UnlockResearcher, assess_device
+from mordecai.unlock_intel.research import (
+    UnlockResearcher,
+    assess_device,
+    inventory_root_access_options,
+)
 from mordecai.unlock_intel.samsung_firmware import (
     PrivilegedSurfaceReference,
     SamsungFirmwareReference,
@@ -50,6 +56,9 @@ __all__ = [
     "FeasibilityClassification",
     "ResearchRecord",
     "UnlockFeasibilityReport",
+    "RootAccessInventory",
+    "RootAccessOption",
+    "inventory_root_access_options",
     "collect_device_profile",
     "DeviceProfiler",
     "UnlockResearcher",

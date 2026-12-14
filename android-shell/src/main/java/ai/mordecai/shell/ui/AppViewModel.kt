@@ -35,6 +35,7 @@ data class AppUiState(
     val toolchainEnvironment: JSONObject = JSONObject(),
     val toolchainProject: JSONObject = JSONObject(),
     val adbDevices: JSONObject = JSONObject(),
+    val rootOptions: JSONObject = JSONObject(),
     val agentPlans: JSONArray = JSONArray(),
     val voiceSessions: JSONArray = JSONArray(),
     val timelines: JSONArray = JSONArray(),
@@ -98,6 +99,7 @@ class AppViewModel(
             load("Android environment", { repository.androidToolchainEnvironment() }) { _state.value = _state.value.copy(toolchainEnvironment = it) }
             load("Android project", { repository.androidToolchainProject() }) { _state.value = _state.value.copy(toolchainProject = it) }
             load("ADB devices", { repository.adbDevices() }) { _state.value = _state.value.copy(adbDevices = it) }
+            load("Root access options", { repository.rootOptions() }) { _state.value = _state.value.copy(rootOptions = it) }
             load("Agent plans", { repository.agentPlans() }) { _state.value = _state.value.copy(agentPlans = it) }
             load("Voice sessions", { repository.voiceSessions() }) { _state.value = _state.value.copy(voiceSessions = it) }
             load("Timelines", { repository.runtimeTimelines() }) { _state.value = _state.value.copy(timelines = it) }
@@ -159,6 +161,19 @@ class AppViewModel(
             } catch (error: Exception) {
                 _state.value = _state.value.copy(error = "Routing update failed: ${error.message ?: "unknown failure"}")
             }
+        }
+    }
+
+    suspend fun confirmRootOption(optionId: String): String {
+        return try {
+            val result = repository.confirmRootOption(optionId)
+            val message = result.optString("message", "Risk acknowledgment recorded")
+            _state.value = _state.value.copy(error = null, codeActionOutput = message)
+            message
+        } catch (error: Exception) {
+            val message = "Root confirmation blocked: ${error.message ?: "unknown failure"}"
+            _state.value = _state.value.copy(error = message)
+            message
         }
     }
 

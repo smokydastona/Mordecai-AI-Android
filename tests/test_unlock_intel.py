@@ -159,6 +159,34 @@ def test_unknown_samsung_firmware_is_not_inferred() -> None:
     assert parsed["reference"] is None
 
 
+def test_root_access_inventory_is_complete_and_non_mutating() -> None:
+    from mordecai.unlock_intel.research import inventory_root_access_options
+
+    profile = DeviceProfile(
+        model=_known("SM-G970F"),
+        device_codename=_known("beyond0lte"),
+        bootloader_state=_known("locked", "getprop:test"),
+        oem_unlock_setting=_known("1", "settings:test"),
+        root_status=_known("not_detected", "su_path_scan"),
+        magisk_status=_known("not_detected", "magisk_path_scan"),
+    )
+    inventory = inventory_root_access_options(profile)
+    ids = {option.id for option in inventory.options}
+
+    assert {"shizuku-wireless-adb", "official-oem-unlock", "vendor-recovery-fastboot", "public-vulnerability-research"} <= ids
+    assert inventory.no_root_required is True
+    assert inventory.confirmation_required is True
+    assert all(option.mutation_allowed is False for option in inventory.options)
+
+
+def test_existing_root_is_reported_without_automatic_privilege() -> None:
+    from mordecai.unlock_intel.research import inventory_root_access_options
+
+    inventory = inventory_root_access_options(DeviceProfile(root_status=_known("uid0_verified", "id:-u")))
+    assert inventory.already_rooted is True
+    assert any(option.id == "existing-root" for option in inventory.options)
+
+
 def test_report_disclaimer_present() -> None:
     report = UnlockResearcher().assess(DeviceProfile())
     assert "Research only" in report.disclaimer
