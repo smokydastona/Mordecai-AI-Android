@@ -180,6 +180,37 @@ def test_samsung_firmware_reference_route_is_read_only(tmp_path, monkeypatch):
     assert unknown.json()["status"] == "unknown_or_not_cataloged"
 
 
+def test_vulnerability_lookup_and_exact_assessment_routes(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    assessed = client.post("/api/android/vulnerability/assess", json={
+        "device_profile": {
+            "model": {"value": "SM-G970F", "source": "test", "confidence": "verified"},
+            "device_codename": {"value": "beyond0lte", "source": "test", "confidence": "verified"},
+            "security_patch_level": {"value": "2020-06-01", "source": "test", "confidence": "verified"},
+        },
+        "advisories": [{
+            "cve_id": "CVE-2020-0001",
+            "title": "Test advisory",
+            "publisher": "Vendor",
+            "source_url": "https://example.com/advisory",
+            "exact_models": ["SM-G970F"],
+            "product_codenames": ["beyond0lte"],
+            "fixed_patch_date": "2020-05-01",
+            "evidence_excerpt": "Fixed in May 2020",
+            "corroborated": True,
+        }],
+    })
+    assert assessed.status_code == 200
+    record = assessed.json()["records"][0]
+    assert record["applicability"] == "patched"
+    assert record["exploitability_confirmed"] is False
+
+    invalid = client.get("/api/android/vulnerability/cve/not-a-cve")
+    assert invalid.status_code == 200
+    assert invalid.json()["status"] == "blocked"
+
+
 def test_root_platform_preflight_procedure_and_artifact_routes(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
 

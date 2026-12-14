@@ -39,6 +39,10 @@ _PROPERTY_MAP: dict[str, str] = {
     "ro.boot.hardware.revision": "hardware_revision",
     "ro.product.cpu.abi": "architecture",
     "ro.boot.dynamic_partitions": "dynamic_partitions",
+    "ro.csc.country_code": "regional_variant",
+    "ro.boot.carrier": "regional_variant",
+    "ro.carrier": "regional_variant",
+    "ro.build.characteristics": "hardware_revision",
     "ro.product.first_api_level": "api_level",
     "ro.build.version.security_patch": "security_patch_level",
     "ro.boot.verifiedbootstate": "verified_boot_state",
@@ -245,6 +249,57 @@ class DeviceProfiler:
                 confidence=Confidence.VERIFIED,
             )
 
+        selinux = _run_command(["getenforce"])
+        if selinux:
+            fields["selinux_status"] = DeviceField(
+                value=selinux.lower(),
+                source="getenforce",
+                confidence=Confidence.REPORTED,
+            )
+
+        recovery = _run_command(["ls", "/system/bin/recovery"])
+        if recovery:
+            fields["recovery_available"] = DeviceField(
+                value="stock_recovery_binary_present",
+                source="ls:/system/bin/recovery",
+                confidence=Confidence.REPORTED,
+            )
+        else:
+            recovery_path = _run_command(["ls", "/system/etc/recovery-resource-packages"])
+            if recovery_path:
+                fields["recovery_available"] = DeviceField(
+                    value="recovery_resource_present",
+                    source="ls:/system/etc/recovery-resource-packages",
+                    confidence=Confidence.REPORTED,
+                )
+
+        adb_authorized = _run_command(["getprop", "persist.adb.tcp.port"])
+        if adb_authorized:
+            fields["adb_authorization"] = DeviceField(
+                value="adb_tcp_configured",
+                source="getprop:persist.adb.tcp.port",
+                confidence=Confidence.REPORTED,
+            )
+
+        storage = _run_command(["df", "-m", "/data"])
+        if storage:
+            fields["available_storage"] = DeviceField(
+                value=" ".join(storage.splitlines()[1].split()[3:4]) if len(storage.splitlines()) > 1 else storage[:500],
+                source="df:-m:/data",
+                confidence=Confidence.REPORTED,
+            )
+
+        battery = _run_command(["dumpsys", "battery"])
+        if battery:
+            level = next((line.strip() for line in battery.splitlines() if line.strip().startswith("level:")), None)
+            status = next((line.strip() for line in battery.splitlines() if line.strip().startswith("status:")), None)
+            if level or status:
+                fields["battery_condition"] = DeviceField(
+                    value="; ".join(part for part in (level, status) if part),
+                    source="dumpsys:battery",
+                    confidence=Confidence.REPORTED,
+                )
+
         root_field = _root_status()
         fields["root_status"] = root_field
         fields["magisk_status"] = _magisk_status(root_field)
@@ -271,6 +326,12 @@ class DeviceProfiler:
             kernel_version=fields.get("kernel_version", DeviceField()),
             bootloader_version=fields.get("bootloader_version", DeviceField()),
             usb_debugging=fields.get("usb_debugging", DeviceField()),
+            adb_authorization=fields.get("adb_authorization", DeviceField()),
+            selinux_status=fields.get("selinux_status", DeviceField()),
+            regional_variant=fields.get("regional_variant", DeviceField()),
+            recovery_available=fields.get("recovery_available", DeviceField()),
+            available_storage=fields.get("available_storage", DeviceField()),
+            battery_condition=fields.get("battery_condition", DeviceField()),
             encryption_state=fields.get("encryption_state", DeviceField()),
             ab_partitions=fields.get("ab_partitions", DeviceField()),
             dynamic_partitions=fields.get("dynamic_partitions", DeviceField()),

@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from mordecai.unlock_intel.models import DeviceProfile, RootAccessOption
 from mordecai.unlock_intel.root_operations import RootOperationContract
+from mordecai.unlock_intel.vulnerability import VulnerabilityIntelligenceEngine
 
 
 class DiscoveryStatus(str, Enum):
@@ -213,13 +214,17 @@ class RootDiscoveryEngine:
                 unresolved_questions=["Android version, kernel version and patch level"],
                 reasons_for_rejection=["CVE applicability is not device-specific exploitability"],
             )
+        report = VulnerabilityIntelligenceEngine().assess(device, [])
+        status = DiscoveryStatus.POSSIBLE_UNVERIFIED
+        if report.unresolved_questions:
+            status = DiscoveryStatus.BLOCKED_BY_MISSING_EVIDENCE
         return DiscoveryModuleResult(
             module="vulnerability_intelligence",
-            status=DiscoveryStatus.POSSIBLE_UNVERIFIED,
-            findings=["Public advisory mapping is cataloged but exploitability is not verified"],
+            status=status,
+            findings=["No exact advisory record was supplied; public CVE applicability remains unverified", "Exact exploitability is never inferred from CVE applicability"],
             evidence=[device.security_patch_level.source, device.kernel_version.source],
             compatibility="Research only; no payload execution",
-            unresolved_questions=["Independent corroboration and exact affected/fixed build range"],
+            unresolved_questions=report.unresolved_questions or ["Independent corroboration and exact affected/fixed build range"],
         )
 
     def _existing_root(self, device: DeviceProfile) -> DiscoveryModuleResult:

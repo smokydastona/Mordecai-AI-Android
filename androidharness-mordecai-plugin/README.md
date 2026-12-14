@@ -20,6 +20,8 @@ dependencies to install) with nine tools:
 | `mordecai_policy` | `GET /api/policy/audits`; optional `probe=true` executes a real loopback `/api/fetch` that SSRF policy must deny |
 | `mordecai_logs` | `GET /api/events`, `/api/proxy/logs`, `/api/runtime/latency` |
 | `mordecai_repo_tests` | git state, `compileall`, `pytest --collect-only`, optional docs-sync test run (in the Mordecai checkout) |
+| `mordecai_vulnerability_cve_lookup` | Read-only NVD CVE lookup; no exploitability or payload claim |
+| `mordecai_vulnerability_assessment` | Exact-device advisory applicability; no exploitability claim |
 | `mordecai_root_assessment` | Read-only root and recovery assessment |
 | `mordecai_root_platform_tools` | Read-only adb/fastboot discovery; no mutation |
 | `mordecai_root_procedures` | Registered procedure inventory; disabled procedures remain blocked |

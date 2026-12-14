@@ -187,6 +187,21 @@ def test_existing_root_is_reported_without_automatic_privilege() -> None:
     assert any(option.id == "existing-root" for option in inventory.options)
 
 
+def test_device_profile_supports_security_recovery_and_regional_fields() -> None:
+    profile = DeviceProfile(
+        selinux_status=_known("enforcing", "getenforce"),
+        regional_variant=_known("SIM-free", "getprop:test"),
+        recovery_available=_known("stock-recovery-detected", "recovery:path"),
+        usb_debugging=_known("1", "settings:get:global.adb_enabled"),
+        adb_authorization=_known("authorized", "adb:test"),
+        available_storage=_known("4096 MB", "df:test"),
+        battery_condition=_known("charging 75%", "dumpsys:battery"),
+    )
+    summary = profile.summary()
+    assert summary["regional_variant"] == "SIM-free"
+    assert summary["recovery_available"] == "stock-recovery-detected"
+
+
 def test_report_disclaimer_present() -> None:
     report = UnlockResearcher().assess(DeviceProfile())
     assert "Research only" in report.disclaimer

@@ -768,6 +768,21 @@ def tool_samsung_firmware_reference(args: dict) -> dict:
     return _backend_json_tool("mordecai_samsung_firmware_reference", args, "GET", path)
 
 
+def tool_vulnerability_cve_lookup(args: dict) -> dict:
+    cve_id = str(args.get("cve_id") or "").strip()
+    if not cve_id:
+        return _envelope("mordecai_vulnerability_cve_lookup", "error", "cve_id is required", {})
+    return _backend_json_tool("mordecai_vulnerability_cve_lookup", args, "GET", f"/api/android/vulnerability/cve/{cve_id}")
+
+
+def tool_vulnerability_assessment(args: dict) -> dict:
+    body = {
+        "device_profile": args.get("device_profile") or {},
+        "advisories": args.get("advisories") or [],
+    }
+    return _backend_json_tool("mordecai_vulnerability_assessment", args, "POST", "/api/android/vulnerability/assess", body)
+
+
 def tool_root_assessment(args: dict) -> dict:
     del args
     return _backend_json_tool("mordecai_root_assessment", args, "GET", "/api/android/root/assessment")
@@ -1055,6 +1070,8 @@ TOOLS = {
     "mordecai_rollback_file": (tool_rollback_file, "Rollback one durable task snapshot through the authorized backend route."),
     "mordecai_get_verification_evidence": (tool_get_verification_evidence, "Retrieve task verification event evidence."),
     "mordecai_samsung_firmware_reference": (tool_samsung_firmware_reference, "Perform read-only Samsung model/build reference lookup; no exploit or firmware operation."),
+    "mordecai_vulnerability_cve_lookup": (tool_vulnerability_cve_lookup, "Perform read-only public NVD CVE lookup; no exploitability or payload claim."),
+    "mordecai_vulnerability_assessment": (tool_vulnerability_assessment, "Assess exact-device advisory applicability without claiming exploitability."),
     "mordecai_root_assessment": (tool_root_assessment, "Perform read-only root and recovery assessment through the backend."),
     "mordecai_root_platform_tools": (tool_root_platform_tools, "Discover adb/fastboot availability and connected fastboot serials; no mutation."),
     "mordecai_root_procedures": (tool_root_procedures, "Retrieve the exact root and unlock procedure registry; disabled procedures remain blocked."),
@@ -1112,6 +1129,13 @@ TOOL_DEFINITIONS["mordecai_samsung_firmware_reference"] = _object_schema({
     "incremental_build": {"type": "string", "minLength": 1, "maxLength": 64},
     "repository": {"type": "string", "minLength": 1, "maxLength": 128},
 })
+TOOL_DEFINITIONS["mordecai_vulnerability_cve_lookup"] = _object_schema({
+    "cve_id": {"type": "string", "minLength": 5, "maxLength": 64, "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"},
+}, ["cve_id"])
+TOOL_DEFINITIONS["mordecai_vulnerability_assessment"] = _object_schema({
+    "device_profile": {"type": "object"},
+    "advisories": {"type": "array", "items": {"type": "object"}},
+}, ["device_profile"])
 TOOL_DEFINITIONS["mordecai_root_assessment"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_root_platform_tools"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_root_procedures"] = _object_schema({})

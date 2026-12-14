@@ -497,6 +497,15 @@ private fun DevicesScreen(ui: AppUiState, viewModel: AppViewModel) {
         }
         item { StatusCard("Root access inventory", if (ui.rootOptions.optBoolean("already_rooted")) "Already rooted" else "No verified root", ui.rootOptions.optString("disclaimer", "Inventory not loaded")) }
         item {
+            val device = ui.rootAssessment.optJSONObject("device")
+            val model = device?.optJSONObject("model")?.optString("value")?.ifBlank { "Unknown" } ?: "Unknown"
+            val codename = device?.optJSONObject("device_codename")?.optString("value")?.ifBlank { "Unknown" } ?: "Unknown"
+            val patch = device?.optJSONObject("security_patch_level")?.optString("value")?.ifBlank { "Unknown" } ?: "Unknown"
+            val kernel = device?.optJSONObject("kernel_version")?.optString("value")?.ifBlank { "Unknown" } ?: "Unknown"
+            val selinux = device?.optJSONObject("selinux_status")?.optString("value")?.ifBlank { "Unknown" } ?: "Unknown"
+            StatusCard("Device fingerprint", "$model / $codename", "Patch: $patch; kernel: $kernel; SELinux: $selinux")
+        }
+        item {
             val complete = ui.rootAssessment.optBoolean("complete")
             val modules = ui.rootAssessment.optJSONArray("modules")?.length() ?: 0
             val unresolved = ui.rootAssessment.optJSONArray("unresolved_questions")?.length() ?: 0

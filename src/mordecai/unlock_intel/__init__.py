@@ -76,6 +76,14 @@ from mordecai.unlock_intel.root_operations import (
     RootOperationContract,
     default_device_operation_registry,
 )
+from mordecai.unlock_intel.vulnerability import (
+    AdvisoryApplicability,
+    AdvisoryRecord,
+    AssessedAdvisory,
+    PublicAdvisoryLookup,
+    VulnerabilityIntelligenceEngine,
+    VulnerabilityReport,
+)
 from mordecai.unlock_intel.samsung_firmware import (
     PrivilegedSurfaceReference,
     SamsungFirmwareReference,
@@ -125,6 +133,12 @@ __all__ = [
     "RealPlatformToolsAdapter",
     "RootOperationContract",
     "default_device_operation_registry",
+    "AdvisoryApplicability",
+    "AdvisoryRecord",
+    "AssessedAdvisory",
+    "PublicAdvisoryLookup",
+    "VulnerabilityIntelligenceEngine",
+    "VulnerabilityReport",
     "collect_device_profile",
     "DeviceProfiler",
     "UnlockResearcher",

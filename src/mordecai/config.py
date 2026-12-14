@@ -88,6 +88,8 @@ class Settings(BaseSettings):
             "docs.python.org",
             "duckduckgo.com",
             "html.duckduckgo.com",
+            "services.nvd.nist.gov",
+            "api.osv.dev",
         ]
     )
 

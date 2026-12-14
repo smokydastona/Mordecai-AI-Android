@@ -8,6 +8,7 @@ Mordecai can investigate root and bootloader options without making root a prere
 - Independent discovery modules for manufacturer unlock, fastboot, established root solutions, recovery, firmware, vulnerability intelligence and existing root.
 - Explicit discovery result states: verified compatible, likely compatible, possible/unverified, incompatible, unavailable, blocked by device, blocked by missing evidence and not investigated.
 - A complete assessment report that preserves unresolved questions and a recovery plan.
+- Provenance-backed vulnerability advisory matching across exact model, codename, Android version, kernel prefix and security patch date, with patched/potential/inconclusive/not-applicable classifications that never claim exploitability.
 - Individual, expiring root consent records and second confirmation for irreversible operations.
 - Typed operation contracts, durable journal state, exact procedure registry, Platform Tools discovery, artifact SHA-256 verification and serial-bound preflight adapters.
 - A fail-closed mutating adapter that refuses mutation until a verified, locally authorized and physically enabled procedure exists.

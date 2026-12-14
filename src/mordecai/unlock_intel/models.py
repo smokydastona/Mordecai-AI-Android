@@ -63,6 +63,8 @@ class DeviceProfile(BaseModel):
     kernel_version: DeviceField = Field(default_factory=DeviceField)
     bootloader_version: DeviceField = Field(default_factory=DeviceField)
     usb_debugging: DeviceField = Field(default_factory=DeviceField)
+    adb_authorization: DeviceField = Field(default_factory=DeviceField)
+    selinux_status: DeviceField = Field(default_factory=DeviceField)
     encryption_state: DeviceField = Field(default_factory=DeviceField)
     ab_partitions: DeviceField = Field(default_factory=DeviceField)
     dynamic_partitions: DeviceField = Field(default_factory=DeviceField)
@@ -100,6 +102,8 @@ class DeviceProfile(BaseModel):
             "kernel_version": self.kernel_version.value,
             "bootloader_version": self.bootloader_version.value,
             "usb_debugging": self.usb_debugging.value,
+            "adb_authorization": self.adb_authorization.value,
+            "selinux_status": self.selinux_status.value,
             "encryption_state": self.encryption_state.value,
             "ab_partitions": self.ab_partitions.value,
             "dynamic_partitions": self.dynamic_partitions.value,

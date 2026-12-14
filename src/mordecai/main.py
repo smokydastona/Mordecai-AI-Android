@@ -1163,6 +1163,34 @@ def create_app() -> FastAPI:
         idx, _stats = build_index(root, cache_path=cache)
         return {"file": rel, "impact": idx.change_impact([rel]), "tests": idx.tests_for(rel)}
 
+    @app.get("/api/android/vulnerability/cve/{cve_id}")
+    async def android_vulnerability_cve(cve_id: str) -> dict[str, object]:
+        from mordecai.unlock_intel.vulnerability import PublicAdvisoryLookup
+
+        return PublicAdvisoryLookup().lookup_cve(cve_id)
+
+    @app.post("/api/android/vulnerability/assess")
+    async def android_vulnerability_assess(request: dict[str, object]) -> dict[str, object]:
+        from mordecai.unlock_intel.models import DeviceProfile
+        from mordecai.unlock_intel.vulnerability import AdvisoryRecord, VulnerabilityIntelligenceEngine
+
+        try:
+            profile = DeviceProfile.model_validate(request.get("device_profile") or {})
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"invalid device profile: {exc}")
+        raw_records = request.get("advisories")
+        if not isinstance(raw_records, list):
+            raw_records = []
+        records: list[AdvisoryRecord] = []
+        for raw in raw_records:
+            if not isinstance(raw, dict):
+                continue
+            try:
+                records.append(AdvisoryRecord.model_validate(raw))
+            except Exception:
+                continue
+        return VulnerabilityIntelligenceEngine().assess(profile, records).model_dump(mode="json")
+
     @app.get("/api/android/root/assessment")
     async def android_root_assessment() -> dict[str, object]:
         """Run a non-destructive complete assessment and return grouped methods."""
