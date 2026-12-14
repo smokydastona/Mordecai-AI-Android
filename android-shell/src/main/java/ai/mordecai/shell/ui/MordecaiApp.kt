@@ -64,6 +64,7 @@ import ai.mordecai.shell.state.ShellState
 import ai.mordecai.shell.editor.MordecaiEditor
 import ai.mordecai.shell.terminal.MordecaiTerminal
 import ai.mordecai.shell.pairing.DevicePairingManager
+import ai.mordecai.shell.devices.AndroidDeviceCapabilityService
 import java.io.File
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -389,6 +390,7 @@ private fun AgentsScreen() {
 private fun DevicesScreen(ui: AppUiState) {
     val context = LocalContext.current
     val pairing = remember { DevicePairingManager(context) }
+    val capabilities = remember { AndroidDeviceCapabilityService(context) }
     val scope = rememberCoroutineScope()
     var hostUrl by rememberSaveable { mutableStateOf(pairing.pairedHost().orEmpty()) }
     var clientId by rememberSaveable { mutableStateOf("mordecai-client") }
@@ -405,6 +407,26 @@ private fun DevicesScreen(ui: AppUiState) {
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { StatusCard("ADB devices", ui.adbDevices.optString("stdout", "No adb response"), "Authorized device inventory") }
+        item { StatusCard("Android capabilities", capabilities.catalog().size.toString(), "Permission-bound device APIs") }
+        capabilities.catalog().forEach { capability ->
+            item {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(capability.title, style = MaterialTheme.typography.titleSmall)
+                        Text(capability.description, style = MaterialTheme.typography.bodySmall)
+                        Text("Risk: ${capability.risk.name}", style = MaterialTheme.typography.labelSmall)
+                        if (capability.risk == AndroidDeviceCapabilityService.Risk.READ) {
+                            TextButton(onClick = {
+                                val result = capabilities.read(capability.id)
+                                pairStatus = "${capability.title}: ${result.status} - ${result.detail}"
+                            }) { Text("Read") }
+                        } else {
+                            Text("Operator approval required", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
         item { StatusCard("Paired device", pairStatus, pairing.pairedHost()?.ifBlank { "No host configured" } ?: "No host configured") }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
