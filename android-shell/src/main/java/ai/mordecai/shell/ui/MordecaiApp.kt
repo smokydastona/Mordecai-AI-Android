@@ -2,6 +2,7 @@ package ai.mordecai.shell.ui
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
@@ -58,6 +61,10 @@ import androidx.navigation.compose.rememberNavController
 import ai.mordecai.shell.MordecaiShellService
 import ai.mordecai.shell.SettingsActivity
 import ai.mordecai.shell.state.ShellState
+import ai.mordecai.shell.editor.MordecaiEditor
+import ai.mordecai.shell.terminal.MordecaiTerminal
+import ai.mordecai.shell.pairing.DevicePairingManager
+import java.io.File
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -65,6 +72,20 @@ import org.json.JSONObject
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MordecaiApp(viewModel: AppViewModel) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("mordecai-shell-prefs", android.content.Context.MODE_PRIVATE) }
+    var onboardingComplete by remember { mutableStateOf(prefs.getBoolean("welcome_completed", false)) }
+    if (!onboardingComplete) {
+        OnboardingScreen(onComplete = { mode ->
+            prefs.edit()
+                .putBoolean("welcome_completed", true)
+                .putString("installation_mode", mode)
+                .apply()
+            onboardingComplete = true
+        })
+        return
+    }
+
     val ui by viewModel.state.collectAsStateWithLifecycle()
     val shell by viewModel.shellState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
@@ -128,7 +149,16 @@ fun MordecaiApp(viewModel: AppViewModel) {
             ) {
                 composable(AppDestinations.Home.route) { HomeScreen(ui, shell, viewModel) }
                 composable(AppDestinations.Chat.route) { ChatScreen(ui, viewModel) }
-                composable(AppDestinations.Code.route) { CodeScreen(ui, viewModel) }
+                composable(AppDestinations.Code.route) { CodingWorkspaceScreen(ui, viewModel) }
+                composable(AppDestinations.Terminal.route) { TerminalScreen() }
+                composable(AppDestinations.Projects.route) { ProjectsScreen(ui) }
+                composable(AppDestinations.Files.route) { FilesScreen() }
+                composable(AppDestinations.Git.route) { GitScreen(ui, viewModel) }
+                composable(AppDestinations.Providers.route) { ProvidersScreen(ui) }
+                composable(AppDestinations.Agents.route) { AgentsScreen() }
+                composable(AppDestinations.Devices.route) { DevicesScreen(ui) }
+                composable(AppDestinations.Tasks.route) { TasksScreen(ui) }
+                composable(AppDestinations.Diagnostics.route) { DiagnosticsScreen(ui) }
                 composable(AppDestinations.Models.route) { ModelsScreen(ui, viewModel) }
                 composable(AppDestinations.Tools.route) { ToolsScreen(ui) }
                 composable(AppDestinations.Plugins.route) { PluginsScreen(ui) }
@@ -136,6 +166,44 @@ fun MordecaiApp(viewModel: AppViewModel) {
                 composable(AppDestinations.Settings.route) { SettingsScreen(shell, viewModel) }
             }
         }
+    }
+}
+
+@Composable
+private fun OnboardingScreen(onComplete: (String) -> Unit) {
+    var selectedMode by rememberSaveable { mutableStateOf("standard") }
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("Welcome to Mordecai AI", style = MaterialTheme.typography.headlineMedium)
+        Text("Write software, inspect repositories, run tests, use providers and connect devices. Choose how Mordecai is installed.")
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.RadioButton(selected = selectedMode == "standard", onClick = { selectedMode = "standard" })
+                    Text("Standard Mode", style = MaterialTheme.typography.titleMedium)
+                }
+                Text("Use the Android interface, cloud or paired devices, repository tools and app-sandbox terminal. No full runtime is silently installed.")
+            }
+        }
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.RadioButton(selected = selectedMode == "full", onClick = { selectedMode = "full" })
+                    Text("Full Installation", style = MaterialTheme.typography.titleMedium)
+                }
+                Text("Installs an app-managed Mordecai runtime without Termux or root. A verified runtime package is currently required.")
+                val abis = android.os.Build.SUPPORTED_ABIS.joinToString()
+                val storage = android.os.StatFs(context.filesDir.absolutePath)
+                val available = (storage.availableBlocksLong * storage.blockSizeLong)
+                Text("Architecture: $abis")
+                Text("Available app storage: ${available / 1024 / 1024} MiB")
+                Text("Runtime status: BLOCKED until a compatible packaged backend is available")
+            }
+        }
+        Button(onClick = { onComplete(selectedMode) }, modifier = Modifier.fillMaxWidth()) { Text("Continue") }
     }
 }
 
@@ -193,7 +261,7 @@ private fun ChatScreen(ui: AppUiState, viewModel: AppViewModel) {
 }
 
 @Composable
-private fun CodeScreen(ui: AppUiState, viewModel: AppViewModel) {
+private fun CodingWorkspaceScreen(ui: AppUiState, viewModel: AppViewModel) {
     var taskGoal by rememberSaveable { mutableStateOf("") }
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { StatusCard("Repository", repoSummary(ui), "Repo index and impact context") }
@@ -234,6 +302,167 @@ private fun CodeScreen(ui: AppUiState, viewModel: AppViewModel) {
         }
         if (ui.codeActionOutput.isNotBlank()) { item { StatusCard("Last action", ui.codeActionOutput, "Backend execution output") } }
         ui.error?.takeUnless { it.startsWith("Chat:") }?.let { item { ErrorBanner(it) } }
+    }
+}
+
+@Composable
+private fun TerminalScreen() {
+    val context = LocalContext.current
+    val workspace = remember { File(context.filesDir, "mordecai/workspace") }
+    workspace.mkdirs()
+    Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+        StatusCard("Execution profile", "Android sandbox", workspace.absolutePath)
+        MordecaiTerminal(modifier = Modifier.fillMaxSize(), workingDirectory = workspace)
+    }
+}
+
+@Composable
+private fun FilesScreen() {
+    val context = LocalContext.current
+    val workspace = remember { File(context.filesDir, "mordecai/workspace") }
+    var selectedName by rememberSaveable { mutableStateOf("README.md") }
+    var editorText by rememberSaveable { mutableStateOf("# Mordecai Workspace\n") }
+    var message by rememberSaveable { mutableStateOf("") }
+
+    LaunchedEffect(selectedName) {
+        workspace.mkdirs()
+        val file = File(workspace, selectedName)
+        editorText = if (file.isFile) file.readText() else "# Mordecai Workspace\n"
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(value = selectedName, onValueChange = { selectedName = it }, modifier = Modifier.weight(1f), label = { Text("Relative file") })
+            Button(onClick = {
+                val file = File(workspace, selectedName)
+                if (file.canonicalPath.startsWith(workspace.canonicalPath)) {
+                    file.parentFile?.mkdirs()
+                    file.writeText(editorText)
+                    message = "Saved ${file.relativeTo(workspace).path}"
+                } else message = "Path escaped workspace"
+            }) { Text("Save") }
+        }
+        if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodySmall)
+        MordecaiEditor(text = editorText, modifier = Modifier.fillMaxSize().weight(1f), onTextChanged = { editorText = it })
+    }
+}
+
+@Composable
+private fun ProjectsScreen(ui: AppUiState) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { StatusCard("Repository", repoSummary(ui), ui.repoSummary.optString("contract", "repository-index")) }
+        item { StatusCard("Git", ui.gitStatus.optString("branch", "Unknown branch"), ui.gitStatus.optString("status", "No status")) }
+        item { StatusCard("Indexed files", ui.repoSummary.optJSONObject("stats")?.optInt("files", 0)?.toString() ?: "0", "Incremental repository index") }
+    }
+}
+
+@Composable
+private fun GitScreen(ui: AppUiState, viewModel: AppViewModel) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { StatusCard("Branch", ui.gitStatus.optString("branch", "Unknown"), "Live Git status") }
+        item { StatusCard("Working tree", ui.gitStatus.optString("status", "Unknown"), ui.gitStatus.optString("dirty", "No dirty-state response")) }
+        item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = viewModel::refresh) { Text("Refresh") }
+        } }
+    }
+}
+
+@Composable
+private fun ProvidersScreen(ui: AppUiState) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { StatusCard("Configured default", ui.providerRegistry.optString("configured_default_provider", "Unknown"), ui.providerRegistry.optString("preferred_provider", "No preferred provider") ) }
+        val health = ui.providerHealth
+        if (health.length() == 0) item { EmptyState("No provider health records", "Provider registration is not inference proof.") }
+        items(count = health.length()) { index -> itemProviderRecord(health.optJSONObject(index) ?: JSONObject()) }
+    }
+}
+
+@Composable
+private fun AgentsScreen() {
+    val identities = listOf("Architect", "Senior Developer", "Android Engineer", "Python Engineer", "Testing Engineer", "Security Engineer", "Research Engineer", "Database Engineer", "DevOps Engineer", "Documentation Engineer", "Independent Code Reviewer", "Release Engineer")
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        identities.forEach { identity -> item { StatusCard(identity, "Defined profile", "Execution identity and verifier separation require engineering identity acceptance") } }
+    }
+}
+
+@Composable
+private fun DevicesScreen(ui: AppUiState) {
+    val context = LocalContext.current
+    val pairing = remember { DevicePairingManager(context) }
+    val scope = rememberCoroutineScope()
+    var hostUrl by rememberSaveable { mutableStateOf(pairing.pairedHost().orEmpty()) }
+    var clientId by rememberSaveable { mutableStateOf("mordecai-client") }
+    var pairingSecret by rememberSaveable { mutableStateOf("") }
+    var pairStatus by rememberSaveable { mutableStateOf(if (pairing.pairedHost() == null) "Not paired" else "Paired") }
+    val qrBitmap = remember(hostUrl, pairingSecret) {
+        if (hostUrl.isBlank() || pairingSecret.isBlank()) null
+        else try {
+            pairing.createQr(pairing.pairingQrPayload(hostUrl, pairingSecret), 512)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { StatusCard("ADB devices", ui.adbDevices.optString("stdout", "No adb response"), "Authorized device inventory") }
+        item { StatusCard("Paired device", pairStatus, pairing.pairedHost()?.ifBlank { "No host configured" } ?: "No host configured") }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = hostUrl, onValueChange = { hostUrl = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Receiving device HTTPS URL") })
+                OutlinedTextField(value = clientId, onValueChange = { clientId = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Client identity") })
+                OutlinedTextField(value = pairingSecret, onValueChange = { pairingSecret = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Pairing secret") })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        scope.launch {
+                            try {
+                                val result = pairing.pair(hostUrl, clientId, pairingSecret)
+                                pairStatus = if (result.ok) "Approved" else "Blocked: ${result.detail}"
+                            } catch (error: Exception) {
+                                pairStatus = "Blocked: ${error.message ?: "pairing failed"}"
+                            }
+                        }
+                    }) { Text("Pair") }
+                    TextButton(onClick = {
+                        pairing.revokeLocalPairing()
+                        pairStatus = "Not paired"
+                    }) { Text("Revoke") }
+                }
+            }
+        }
+        item {
+            if (qrBitmap != null) {
+                Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = "Mordecai device pairing QR", modifier = Modifier.fillMaxWidth())
+            } else if (hostUrl.isNotBlank() && pairingSecret.isNotBlank()) {
+                EmptyState("Pairing QR unavailable", "Use HTTPS or loopback HTTP and a valid address.")
+            } else EmptyState("QR pairing", "Enter a receiving HTTPS address and pairing secret to generate a QR payload.")
+        }
+    }
+}
+
+@Composable
+private fun TasksScreen(ui: AppUiState) {
+    val tasks = ui.engineeringTasks.optJSONArray("tasks") ?: JSONArray()
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { StatusCard("Engineering tasks", tasks.length().toString(), "Persisted task registry") }
+        if (tasks.length() == 0) item { EmptyState("No tasks", "Create a coding task from the Coding Workspace.") }
+        items(count = tasks.length()) { index ->
+            val task = tasks.optJSONObject(index) ?: JSONObject()
+            Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+                Text(task.optString("title").ifBlank { task.optString("goal", "Engineering task") }, style = MaterialTheme.typography.titleSmall)
+                Text("Status: ${task.optString("status", "unknown")}")
+                Text("Phase: ${task.optString("phase", "unknown")}")
+            } }
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticsScreen(ui: AppUiState) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { StatusCard("Backend", if (ui.health.optString("status") == "ok") "Healthy" else "Unavailable", ui.health.toString(2)) }
+        item { StatusCard("Plugin", ui.pluginDiagnostics.optString("bundle", "Unknown"), ui.pluginDiagnostics.optString("version", "Unknown version") ) }
+        item { StatusCard("Tool manifest", ui.toolManifest.optInt("tool_count", 0).toString(), ui.toolManifest.optString("contract", "tool-manifest") ) }
+        item { StatusCard("Android environment", ui.toolchainEnvironment.optString("platform", "Unknown"), ui.toolchainEnvironment.toString(2)) }
     }
 }
 

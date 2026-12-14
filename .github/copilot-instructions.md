@@ -62,6 +62,12 @@ Non-negotiables:
    - Do not leave broken workflows in `.github/workflows/`.
   - Do not push implementation changes without updating `CHANGELOG.md`, `README.md`, and relevant files under `docs/`.
 
+## Direct Main Implementation
+
+- Implementation work is performed directly on `main`; do not create feature or transformation branches.
+- Commit tested logical units to `main` and push them before moving to the next phase.
+- Full runtime, local inference, terminal PTY, remote pairing, signed updater and AndroidHarness claims require execution evidence; never use mock or compile-only success as a release gate.
+
 ## Push Discipline
 
 - Every completed pushed change must update `CHANGELOG.md`.

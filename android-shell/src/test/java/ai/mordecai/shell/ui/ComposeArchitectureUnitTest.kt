@@ -8,7 +8,7 @@ import org.junit.Test
 class ComposeArchitectureUnitTest {
     @Test
     fun allPrimaryDestinationsHaveValidRoutes() {
-        val routes = setOf("home", "chat", "code", "models", "tools", "plugins", "history", "settings")
+        val routes = setOf("home", "chat", "code", "terminal", "projects", "files", "git", "models", "providers", "agents", "devices", "tools", "plugins", "tasks", "history", "diagnostics", "settings")
         assertEquals(routes, AppDestinations.all.map { it.route }.toSet())
         assertTrue(AppDestinations.isValidRoute("chat"))
         assertTrue(AppDestinations.isValidRoute("settings"))

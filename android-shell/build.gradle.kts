@@ -6,6 +6,11 @@ plugins {
 
 val androidVersionCode = providers.environmentVariable("MORDECAI_ANDROID_VERSION_CODE").orNull?.toIntOrNull() ?: 1
 val androidVersionName = providers.environmentVariable("MORDECAI_ANDROID_VERSION_NAME").orNull ?: "0.1.0"
+val releasePublicKey = providers.environmentVariable("MORDECAI_RELEASE_PUBLIC_KEY_BASE64").orNull ?: ""
+val releaseKeystorePath = providers.environmentVariable("MORDECAI_RELEASE_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("MORDECAI_RELEASE_STORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("MORDECAI_RELEASE_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("MORDECAI_RELEASE_KEY_PASSWORD").orNull
 val githubReleaseRepository = providers.environmentVariable("MORDECAI_GITHUB_RELEASE_REPOSITORY").orNull ?: "smokydastona/Mordecai-AI-Android"
 val releaseManifestAsset = providers.environmentVariable("MORDECAI_RELEASE_MANIFEST_ASSET").orNull ?: "mordecai-release-v1.json"
 val releaseSignatureAsset = providers.environmentVariable("MORDECAI_RELEASE_SIGNATURE_ASSET").orNull ?: "mordecai-release-v1.sig"
@@ -22,12 +27,13 @@ android {
 
     defaultConfig {
         applicationId = "ai.mordecai.shell"
-        minSdk = 29
+        minSdk = 26
         targetSdk = 35
         versionCode = androidVersionCode
         versionName = androidVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "MORDECAI_RELEASE_PUBLIC_KEY_BASE64", "\"${releasePublicKey.replace("\"", "\\\"")}\"")
 
         buildConfigField("String", "GITHUB_RELEASE_REPOSITORY", "\"${escapedBuildConfigString(githubReleaseRepository)}\"")
         buildConfigField("String", "RELEASE_MANIFEST_ASSET", "\"${escapedBuildConfigString(releaseManifestAsset)}\"")
@@ -39,8 +45,20 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKeystorePath != null && releaseStorePassword != null && releaseKeyAlias != null && releaseKeyPassword != null) {
+            create("production") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfigs.findByName("production")?.let { signingConfig = it }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -79,6 +97,15 @@ dependencies {
     implementation("androidx.browser:browser:1.8.0")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
 
+    // Maintained source editor and terminal emulation components.
+    implementation("io.github.rosemoe:editor:0.23.7")
+    implementation("io.github.rosemoe:language-java:0.23.7")
+    implementation("io.github.rosemoe:language-textmate:0.23.7")
+    implementation("com.github.termux.termux-app:terminal-view:v0.118.0")
+    implementation("com.github.termux.termux-app:terminal-emulator:v0.118.0")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    implementation("com.google.zxing:core:3.5.3")
+
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
@@ -92,6 +119,7 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    testImplementation("org.robolectric:robolectric:4.14.1")
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

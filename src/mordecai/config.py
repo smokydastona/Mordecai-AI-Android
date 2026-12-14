@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     enable_coding_commands: bool = False
     enable_coding_paid_models: bool = False
     engineering_api_token: str | None = Field(default=None, repr=False)
+    device_pairing_secret: str | None = Field(default=None, repr=False)
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str | None = None
     model_routing_preference: str = "automatic"

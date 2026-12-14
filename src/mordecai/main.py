@@ -1,6 +1,10 @@
 import asyncio
+import base64
+import hashlib
 import hmac
 import json
+import secrets
+import shutil
 from collections import defaultdict
 from time import perf_counter
 from dataclasses import asdict
@@ -18,6 +22,11 @@ from mordecai.models import AgentPlanRequest, AndroidActionRequest, AndroidPerce
 from mordecai.perception import PerceptionService
 from mordecai.planner import PlannerService
 from mordecai.runtime_contracts import provider_registry_snapshot, tool_manifest_snapshot
+from mordecai.runtime_contract_models import RuntimeHealth, RuntimeInstallRequest, RuntimeInstallResponse, TerminalInputRequest, TerminalResizeRequest, TerminalSessionRequest, TerminalSessionResponse
+from mordecai.runtime_lifecycle import RuntimeLifecycle, TerminalService
+from mordecai.device_contract_models import DeviceIdentity, DevicePairApprove, DevicePairChallenge, DevicePairRequest, DevicePairResponse, DevicePairResult
+from mordecai.engineering.worker_auth import WorkerAuthStore, WorkerAuthError, WorkerIdentity
+from mordecai.engineering.permissions import TaskPermissions
 from mordecai.store import StateStoreError
 from mordecai.voice import VoiceService
 from mordecai.voice_sessions import VoiceSessionService
@@ -41,7 +50,20 @@ def create_app() -> FastAPI:
     perception_service = PerceptionService(components.store)
     planner_service = PlannerService(components, perception_service)
     voice_sessions = VoiceSessionService(components.store, planner_service, voice_service, runtime.voice().wake_words)
+    runtime_lifecycle = RuntimeLifecycle(settings.state_dir, settings.workspace_dir)
+    terminal_service = TerminalService(settings.workspace_dir)
+    worker_auth_store = WorkerAuthStore(settings.state_dir)
+    pairing_secret = settings.device_pairing_secret or base64.urlsafe_b64encode(worker_auth_store.secret).decode("ascii").rstrip("=")
+    pending_device_approvals: set[str] = set()
+    device_task_owners: dict[str, str] = {}
+    device_terminal_owners: dict[str, str] = {}
+    app.state.worker_auth_store = worker_auth_store
+    app.state.pending_device_approvals = pending_device_approvals
+    app.state.device_task_owners = device_task_owners
+    app.state.device_terminal_owners = device_terminal_owners
     app.state.local_models = local_models
+    app.state.runtime_lifecycle = runtime_lifecycle
+    app.state.terminal_service = terminal_service
     app.state.voice_service = voice_service
     app.state.perception_service = perception_service
     app.state.planner_service = planner_service
@@ -151,6 +173,296 @@ def create_app() -> FastAPI:
     @app.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok", "name": settings.app_name, "environment": settings.environment}
+
+    def require_runtime_mutation(request: Request) -> None:
+        configured_token = settings.engineering_api_token
+        if not configured_token:
+            client_host = request.client.host if request.client else ""
+            if client_host not in {"127.0.0.1", "::1", "localhost"}:
+                raise HTTPException(status_code=401, detail="Runtime mutation requires MORDECAI_ENGINEERING_API_TOKEN")
+            return
+        authorization = request.headers.get("Authorization", "")
+        supplied = authorization[7:] if authorization.startswith("Bearer ") else ""
+        if not hmac.compare_digest(supplied, configured_token):
+            raise HTTPException(status_code=401, detail="Runtime mutation bearer token required")
+
+    @app.get("/api/v1/runtime/health")
+    async def runtime_health_v1() -> RuntimeHealth:
+        state = runtime_lifecycle.load()
+        storage = shutil.disk_usage(settings.data_dir).free if settings.data_dir.exists() else 0
+        return RuntimeHealth(
+            mode=state.mode,
+            status=state.status,
+            version=state.version,
+            architecture=state.architecture,
+            provider_available=runtime.provider_router.preferred_provider_name() != "rule-based",
+            local_inference_available=False,
+            active_tasks=0,
+            storage_available_bytes=max(0, storage),
+            issues=[state.detail] if state.detail else [],
+        )
+
+    def worker_authorized(request: Request, scope: str):
+        authorization = request.headers.get("Authorization", "")
+        nonce = request.headers.get("X-Worker-Nonce", "")
+        if not authorization.startswith("Bearer "):
+            raise HTTPException(status_code=401, detail="Worker bearer token required")
+        try:
+            return worker_auth_store.verify_token(authorization[7:].strip(), scope, nonce)
+        except WorkerAuthError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    def device_id() -> str:
+        identity_path = settings.state_dir / "device-id.txt"
+        if identity_path.is_file():
+            return identity_path.read_text(encoding="utf-8").strip()
+        value = hashlib.sha256(worker_auth_store.secret).hexdigest()[:32]
+        identity_path.parent.mkdir(parents=True, exist_ok=True)
+        identity_path.write_text(value, encoding="utf-8")
+        return value
+
+    @app.get("/api/v1/device/identity", response_model=DeviceIdentity)
+    async def device_identity_v1() -> DeviceIdentity:
+        return DeviceIdentity(device_id=device_id(), name=settings.app_name, platform="android")
+
+    @app.get("/api/v1/device/health")
+    async def device_health_v1(request: Request) -> dict:
+        worker_authorized(request, "tasks.read")
+        return {"status": "healthy", "device_id": device_id(), "runtime": "Mordecai", "tls_required": True}
+
+    @app.get("/api/v1/device/capabilities")
+    async def device_capabilities_v1() -> dict:
+        return {"device_id": device_id(), "capabilities": ["tasks", "terminal", "repository", "health"], "approval_required": True}
+
+    @app.post("/api/v1/device/pair/request", response_model=DevicePairChallenge)
+    async def device_pair_request_v1(request: Request, payload: DevicePairRequest) -> DevicePairChallenge:
+        external = request.url.scheme != "http" or (request.client.host if request.client else "") not in {"127.0.0.1", "::1", "localhost"}
+        if external:
+            raise HTTPException(status_code=426, detail="Remote pairing requires an explicit TLS reverse proxy")
+        try:
+            challenge = worker_auth_store.create_pairing_challenge(payload.client_id)
+        except WorkerAuthError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return DevicePairChallenge(client_id=payload.client_id, challenge=challenge)
+
+    @app.post("/api/v1/device/pair/approve", response_model=DevicePairResult)
+    async def device_pair_approve_v1(request: Request, payload: DevicePairApprove) -> DevicePairResult:
+        require_runtime_mutation(request)
+        pending_device_approvals.add(payload.client_id)
+        return DevicePairResult(status="approved", host_id=payload.client_id)
+
+    @app.post("/api/v1/device/pair/response", response_model=DevicePairResult)
+    async def device_pair_response_v1(payload: DevicePairResponse) -> DevicePairResult:
+        try:
+            worker_auth_store.verify_pairing_challenge(payload.client_id, payload.challenge, payload.response, pairing_secret)
+        except WorkerAuthError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        if payload.client_id not in pending_device_approvals:
+            raise HTTPException(status_code=403, detail="Host approval required")
+        pending_device_approvals.remove(payload.client_id)
+        grant = worker_auth_store.pair(
+            WorkerIdentity(payload.client_id, "", "android", ("tasks", "terminal")),
+            ("tasks.write", "tasks.read", "tasks.control", "terminal.read", "terminal.write"),
+        )
+        token = worker_auth_store.issue_token(grant)
+        return DevicePairResult(status="approved", host_id=payload.client_id, token=token)
+
+    @app.post("/api/v1/device/pair/revoke")
+    async def device_pair_revoke_v1(request: Request, payload: dict[str, str]) -> dict:
+        require_runtime_mutation(request)
+        client_id = (payload.get("client_id") or "").strip()
+        if not client_id:
+            raise HTTPException(status_code=400, detail="client_id is required")
+        worker_auth_store.revoke(client_id)
+        pending_device_approvals.discard(client_id)
+        for task_id, owner_id in list(device_task_owners.items()):
+            if owner_id == client_id:
+                device_task_owners.pop(task_id, None)
+        return {"status": "revoked", "client_id": client_id}
+
+    @app.get("/api/v1/device/tasks/{task_id}")
+    async def device_task_status_v1(request: Request, task_id: str) -> dict:
+        identity = worker_authorized(request, "tasks.read")
+        if device_task_owners.get(task_id) != identity.worker_id:
+            raise HTTPException(status_code=403, detail="task ownership denied")
+        try:
+            return runtime.engineering.get_task(task_id).summary()
+        except Exception as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/v1/device/tasks/{task_id}/cancel")
+    async def device_task_cancel_v1(request: Request, task_id: str) -> dict:
+        identity = worker_authorized(request, "tasks.control")
+        if device_task_owners.get(task_id) != identity.worker_id:
+            raise HTTPException(status_code=403, detail="task ownership denied")
+        return runtime.engineering.cancel_task(task_id)
+
+    @app.post("/api/v1/device/tasks")
+    async def device_task_create_v1(request: Request, payload: dict[str, object]) -> dict:
+        identity = worker_authorized(request, "tasks.write")
+        goal = str(payload.get("goal") or "").strip()
+        if not goal:
+            raise HTTPException(status_code=400, detail="goal is required")
+        permissions = TaskPermissions(
+            allow_file_reads=True,
+            allow_file_writes=bool(payload.get("allow_file_writes", False)),
+            allow_commands=bool(payload.get("allow_commands", False)),
+            allow_network=bool(payload.get("allow_network", False)),
+            allow_git_write=bool(payload.get("allow_git_write", False)),
+            allow_package_install=bool(payload.get("allow_package_install", False)),
+            allow_deployment=bool(payload.get("allow_deployment", False)),
+            allow_paid_models=bool(payload.get("allow_paid_models", False)),
+        )
+        task_id = runtime.engineering.create_task(goal, permissions=permissions)
+        device_task_owners[task_id] = identity.worker_id
+        result = await runtime.engineering.run_task(task_id)
+        return {"status": "submitted", "task_id": task_id, "result": result}
+
+    @app.get("/api/v1/device/tasks/{task_id}/events")
+    async def device_task_events_v1(request: Request, task_id: str) -> dict:
+        identity = worker_authorized(request, "tasks.read")
+        if device_task_owners.get(task_id) != identity.worker_id:
+            raise HTTPException(status_code=403, detail="task ownership denied")
+        return {"task_id": task_id, "events": runtime.engineering.get_task_events(task_id)}
+
+    @app.get("/api/v1/runtime/manifest")
+    async def runtime_manifest_v1() -> dict:
+        return runtime_lifecycle.manifest()
+
+    @app.post("/api/v1/runtime/install", response_model=RuntimeInstallResponse)
+    async def runtime_install_v1(request: Request, payload: RuntimeInstallRequest) -> RuntimeInstallResponse:
+        require_runtime_mutation(request)
+        result = runtime_lifecycle.install(payload.version, payload.architecture, payload.install_models, payload.approved)
+        return RuntimeInstallResponse.model_validate(result)
+
+    @app.get("/api/v1/runtime/install/{install_id}", response_model=RuntimeInstallResponse)
+    async def runtime_install_status_v1(request: Request, install_id: str) -> RuntimeInstallResponse:
+        require_runtime_mutation(request)
+        state = runtime_lifecycle.load()
+        status = "installing" if state.status == "installing" else "failed" if state.status == "failed" else "blocked"
+        return RuntimeInstallResponse(install_id=install_id, status=status, detail=state.detail)
+
+    @app.post("/api/v1/runtime/install/{install_id}/cancel", response_model=RuntimeInstallResponse)
+    async def runtime_install_cancel_v1(request: Request, install_id: str) -> RuntimeInstallResponse:
+        require_runtime_mutation(request)
+        state = runtime_lifecycle.rollback()
+        return RuntimeInstallResponse(install_id=install_id, status="blocked", detail=state.detail)
+
+    @app.post("/api/v1/runtime/start")
+    async def runtime_start_v1(request: Request) -> dict:
+        require_runtime_mutation(request)
+        state = runtime_lifecycle.start()
+        return state.model_dump(mode="json")
+
+    @app.post("/api/v1/runtime/stop")
+    async def runtime_stop_v1(request: Request) -> dict:
+        require_runtime_mutation(request)
+        return runtime_lifecycle.stop().model_dump(mode="json")
+
+    @app.post("/api/v1/runtime/restart")
+    async def runtime_restart_v1(request: Request) -> dict:
+        require_runtime_mutation(request)
+        return runtime_lifecycle.restart().model_dump(mode="json")
+
+    @app.post("/api/v1/runtime/rollback")
+    async def runtime_rollback_v1(request: Request) -> dict:
+        require_runtime_mutation(request)
+        return runtime_lifecycle.rollback().model_dump(mode="json")
+
+    @app.post("/api/v1/terminal/sessions", response_model=TerminalSessionResponse)
+    async def terminal_create_v1(request: Request, payload: TerminalSessionRequest) -> TerminalSessionResponse:
+        require_runtime_mutation(request)
+        try:
+            session = terminal_service.create(payload.cwd, payload.shell, payload.columns, payload.rows, payload.execution_profile, payload.timeout_seconds)
+        except (ValueError, PermissionError, RuntimeError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        return TerminalSessionResponse(session_id=session.session_id, status=session.status, cwd=str(session.cwd), shell=session.shell, execution_profile=session.execution_profile, created_at=session.created_at)
+
+    @app.get("/api/v1/terminal/sessions/{session_id}/output")
+    async def terminal_output_v1(request: Request, session_id: str) -> dict:
+        require_runtime_mutation(request)
+        try:
+            payload, output = terminal_service.read(session_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        import base64 as b64
+        payload["stdout_b64"] = b64.b64encode(output).decode("ascii")
+        return payload
+
+    @app.post("/api/v1/terminal/sessions/{session_id}/input")
+    async def terminal_input_v1(request: Request, session_id: str, payload: TerminalInputRequest) -> dict:
+        require_runtime_mutation(request)
+        try:
+            terminal_service.write(session_id, payload.input_b64)
+        except (KeyError, ValueError, RuntimeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"session_id": session_id, "status": "accepted"}
+
+    @app.post("/api/v1/terminal/sessions/{session_id}/resize")
+    async def terminal_resize_v1(request: Request, session_id: str, payload: TerminalResizeRequest) -> dict:
+        require_runtime_mutation(request)
+        try:
+            terminal_service.resize(session_id, payload.columns, payload.rows)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return {"session_id": session_id, "columns": payload.columns, "rows": payload.rows}
+
+    @app.post("/api/v1/terminal/sessions/{session_id}/terminate")
+    async def terminal_terminate_v1(request: Request, session_id: str) -> dict:
+        require_runtime_mutation(request)
+        terminal_service.terminate(session_id)
+        return {"session_id": session_id, "status": "exited"}
+
+    def verify_terminal_owner(request: Request, session_id: str, scope: str) -> str:
+        identity = worker_authorized(request, scope)
+        if device_terminal_owners.get(session_id) != identity.worker_id:
+            raise HTTPException(status_code=403, detail="terminal session ownership denied")
+        return identity.worker_id
+
+    @app.post("/api/v1/device/terminal/sessions", response_model=TerminalSessionResponse)
+    async def device_terminal_create_v1(request: Request, payload: TerminalSessionRequest) -> TerminalSessionResponse:
+        identity = worker_authorized(request, "terminal.write")
+        try:
+            session = terminal_service.create(payload.cwd, payload.shell, payload.columns, payload.rows, payload.execution_profile, payload.timeout_seconds)
+        except (ValueError, PermissionError, RuntimeError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        device_terminal_owners[session.session_id] = identity.worker_id
+        return TerminalSessionResponse(session_id=session.session_id, status=session.status, cwd=str(session.cwd), shell=session.shell, execution_profile=session.execution_profile, created_at=session.created_at)
+
+    @app.get("/api/v1/device/terminal/sessions/{session_id}/output")
+    async def device_terminal_output_v1(request: Request, session_id: str) -> dict:
+        verify_terminal_owner(request, session_id, "terminal.read")
+        try:
+            payload, output = terminal_service.read(session_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        payload["stdout_b64"] = base64.b64encode(output).decode("ascii")
+        return payload
+
+    @app.post("/api/v1/device/terminal/sessions/{session_id}/input")
+    async def device_terminal_input_v1(request: Request, session_id: str, payload: TerminalInputRequest) -> dict:
+        verify_terminal_owner(request, session_id, "terminal.write")
+        try:
+            terminal_service.write(session_id, payload.input_b64)
+        except (KeyError, ValueError, RuntimeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"session_id": session_id, "status": "accepted"}
+
+    @app.post("/api/v1/device/terminal/sessions/{session_id}/resize")
+    async def device_terminal_resize_v1(request: Request, session_id: str, payload: TerminalResizeRequest) -> dict:
+        verify_terminal_owner(request, session_id, "terminal.write")
+        try:
+            terminal_service.resize(session_id, payload.columns, payload.rows)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return {"session_id": session_id, "columns": payload.columns, "rows": payload.rows}
+
+    @app.post("/api/v1/device/terminal/sessions/{session_id}/terminate")
+    async def device_terminal_terminate_v1(request: Request, session_id: str) -> dict:
+        verify_terminal_owner(request, session_id, "terminal.write")
+        terminal_service.terminate(session_id)
+        device_terminal_owners.pop(session_id, None)
+        return {"session_id": session_id, "status": "exited"}
 
     @app.get("/api/status")
     async def status() -> dict[str, object]:
