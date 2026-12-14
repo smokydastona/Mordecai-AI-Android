@@ -2,7 +2,7 @@
 
 **Status:** NOT RELEASE READY
 
-**Canonical baseline:** `61c73f38cecfa1e5ab7f4d4de137982b5019435f`
+**Canonical baseline:** `41330637367559dcd58ca8dc87b99afaf5d240ea`
 **Transformation branch:** `transformation/nuclear-standalone-audit`
 **As of:** 2026-12-14
 
@@ -25,6 +25,7 @@ This document is the current evidence source for implementation status. Older au
 | Emulator install/launch/lifecycle | VERIFIED | Welcome, settings cog, notification/microphone permission grants, relaunch, adb reverse and Start/Refresh/Stop backend controls exercised |
 | Emulator backend/API smoke | VERIFIED | `/health` reached by Chrome through `adb reverse`; app UI reported backend online; process remained live with no Mordecai crash |
 | Compose API 35 emulator smoke | VERIFIED | Latest APK cold-launched and rendered Home with navigation drawer; Runtime Healthy, rule-based provider and plugin diagnostics were live; `hello.` chat received a real rule-based assistant reply with no Mordecai crash marker |
+| Device and vulnerability intelligence | VERIFIED software | Exact fingerprint fields, SELinux/recovery/regional/ADB/battery/storage evidence, provenance-backed advisory records, exact patch/kernel applicability and NVD lookup are implemented. No exploitability or payload execution is inferred. |
 | Root operation execution foundation | VERIFIED in automated tests | Typed contracts, journal, registry, preflight, SHA-256 verification, Platform Tools discovery and MCP/UI status implemented. Mutating operations and physical-device acceptance remain BLOCKED. |
 | P0 Android updater implementation | PARTIAL | `:android-shell:compileDebugKotlin` and `:android-shell:testDebugUnitTest` pass locally; strict manifest, mismatch, missing-key, history and recovery tests pass. No production Ed25519 public key or signed release assets are configured; physical PackageInstaller acceptance remains BLOCKED. |
 | Managed model/provider slice | VERIFIED software / external runtime gates | Key pools, live key rotation, custom headers, measured Ollama/OpenAI model discovery and secret-safe profiles are implemented. Native GGUF/Vulkan inference and live third-party endpoints remain external gates. |
