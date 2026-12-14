@@ -2,7 +2,7 @@
 
 **Status:** NOT RELEASE READY
 
-**Canonical baseline:** `92ab9ab74386688df38f6292ddd4e425b03f088e`
+**Canonical baseline:** `85af870637f8c6728413c4d92e475d46c0fc93fb`
 **Branch:** `main`
 **As of:** 2026-12-13
 
@@ -16,8 +16,8 @@ This document is the current evidence source for implementation status. Older au
 | MCP stdio suite | VERIFIED | 16 tests passed |
 | Documentation sync | VERIFIED | `scripts/check_docs_sync.py` passed |
 | Python package build | VERIFIED | sdist and wheel generated |
-| Main CI | VERIFIED | GitHub Actions run 49232819914 success on commit 92ab9ab |
-| Android Debug Smoke | VERIFIED | GitHub Actions run 49232819829 success on commit 92ab9ab |
+| Main CI | IN_PROGRESS | GitHub Actions run 49236389782 for commit 85af870 |
+| Android Debug Smoke | IN_PROGRESS | GitHub Actions run 49236389775 for commit 85af870 |
 | Android APK build | VERIFIED in CI | Debug APK/rolling release evidence produced by GitHub Actions |
 | Local Android SDK | BLOCKED | No SDK is configured on the local workstation |
 | Physical Android device matrix | BLOCKED | No attached-device install/launch evidence |

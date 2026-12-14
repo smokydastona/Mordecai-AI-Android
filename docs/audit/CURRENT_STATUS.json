@@ -2,7 +2,7 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "92ab9ab74386688df38f6292ddd4e425b03f088e",
+    "head": "85af870637f8c6728413c4d92e475d46c0fc93fb",
     "as_of": "2026-12-13",
     "release_decision": "NOT_RELEASE_READY"
   },
@@ -27,14 +27,14 @@
       "artifacts": ["sdist", "wheel"]
     },
     "github_ci": {
-      "status": "SUCCESS",
-      "run_id": 49232819914,
-      "head": "92ab9ab74386688df38f6292ddd4e425b03f088e"
+      "status": "IN_PROGRESS",
+      "run_id": 49236389782,
+      "head": "85af870637f8c6728413c4d92e475d46c0fc93fb"
     },
     "android_debug_smoke": {
-      "status": "SUCCESS",
-      "run_id": 49232819829,
-      "head": "92ab9ab74386688df38f6292ddd4e425b03f088e"
+      "status": "IN_PROGRESS",
+      "run_id": 49236389775,
+      "head": "85af870637f8c6728413c4d92e475d46c0fc93fb"
     },
     "local_android_sdk": "BLOCKED",
     "physical_android_devices": "BLOCKED",
