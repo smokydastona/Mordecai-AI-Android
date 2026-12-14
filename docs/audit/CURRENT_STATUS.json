@@ -2,7 +2,7 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "41330637367559dcd58ca8dc87b99afaf5d240ea",
+    "head": "fd2527828369ec86730f61672bc124101b5c98ec",
     "as_of": "2026-12-14",
     "transformation_branch": "transformation/nuclear-standalone-audit",
     "release_decision": "NOT_RELEASE_READY"
@@ -22,11 +22,11 @@
       "plugin_archive_installation": "VERIFIED",
       "plugin_workspace_traversal_rejection": "VERIFIED",
       "android_keystore_behavior": "VERIFIED_JVM_PRODUCTION_PATH_PRESENT",
-      "automated_tests": 373
+      "automated_tests": 374
     },
     "python_pytest": {
       "status": "VERIFIED",
-      "count": 373,
+      "count": 374,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv/Scripts/python.exe -m pytest -q"
     },
@@ -87,7 +87,7 @@
       "status": "VERIFIED_SOFTWARE_READ_ONLY",
       "implemented": ["exact fingerprint fields", "SELinux/recovery/regional/ADB/storage/battery collection", "provenance-backed advisory records", "exact model/codename/kernel/patch matching", "NVD CVE lookup", "API and MCP assessment"],
       "blocked": ["live device investigation evidence", "vendor-specific advisory completeness", "exploitability confirmation", "payload acquisition or execution"],
-      "automated_tests": 373
+      "automated_tests": 374
     },
   "software_completion": {
       "provider_key_rotation": "VERIFIED",
@@ -96,7 +96,7 @@
       "plugin_archive_installation": "VERIFIED",
       "plugin_workspace_traversal_rejection": "VERIFIED",
       "android_keystore_behavior": "VERIFIED_JVM_PRODUCTION_PATH_PRESENT",
-      "automated_tests": 373
+      "automated_tests": 374
     },
   "implemented": [
     "task_permissions",

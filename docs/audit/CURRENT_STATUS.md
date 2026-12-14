@@ -2,7 +2,7 @@
 
 **Status:** NOT RELEASE READY
 
-**Canonical baseline:** `41330637367559dcd58ca8dc87b99afaf5d240ea`
+**Canonical baseline:** `fd2527828369ec86730f61672bc124101b5c98ec`
 **Transformation branch:** `transformation/nuclear-standalone-audit`
 **As of:** 2026-12-14
 
