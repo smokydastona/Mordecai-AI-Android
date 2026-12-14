@@ -8,6 +8,7 @@ import json
 import threading
 import ssl
 import hashlib
+import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable
@@ -30,6 +31,7 @@ class RemoteWorkerServer:
         tls_cert: Path | None = None,
         tls_key: Path | None = None,
         tls_ca: Path | None = None,
+        discovery_port: int | None = 8765,
     ) -> None:
         if not pairing_secret.strip():
             raise ValueError("pairing_secret is required")
@@ -37,8 +39,14 @@ class RemoteWorkerServer:
         self.auth = WorkerAuthStore(state_dir)
         self.pairing_secret = pairing_secret
         self.approve_pairing = approve_pairing or (lambda _worker_id: False)
+        self.discovery_port = discovery_port
+        self.discovery_socket: socket.socket | None = None
+        self.discovery_thread: threading.Thread | None = None
+        self.discovery_stop = threading.Event()
+        self._task_state_path = Path(state_dir).resolve() / "remote-worker-task-state.json"
         self.task_owners: dict[str, str] = {}
         self.task_idempotency: dict[str, str] = {}
+        self._load_task_state()
         self.task_lock = threading.Lock()
         owner = self
 
@@ -118,6 +126,15 @@ class RemoteWorkerServer:
                                          "certificate_fingerprint": fingerprint or None})
                         return
 
+                    if path == "/workers/revoke":
+                        identity = self._authorized("tasks.control")
+                        worker_id = str(body.get("worker_id") or "").strip()
+                        if not worker_id:
+                            self._json(400, {"status": "error", "error": "worker_id is required"})
+                            return
+                        owner.auth.revoke(worker_id)
+                        self._json(200, {"status": "revoked", "worker_id": worker_id})
+                        return
                     if path == "/tasks":
                         identity = self._authorized("tasks.write")
                         goal = str(body.get("goal") or "").strip()
@@ -148,8 +165,10 @@ class RemoteWorkerServer:
                             result = asyncio.run(owner.engineering_service.run_task(task_id))
                             with owner.task_lock:
                                 owner.task_owners[task_id] = identity.worker_id
+                                owner._save_task_state()
                                 if idempotency_key:
                                     owner.task_idempotency[f"{identity.worker_id}:{idempotency_key}"] = task_id
+                            owner._save_task_state()
                         self._json(200, {"status": "submitted", "task_id": task_id, "result": result})
                         return
 
@@ -235,6 +254,22 @@ class RemoteWorkerServer:
             self._tls = True
         self.thread: threading.Thread | None = None
 
+    def _load_task_state(self) -> None:
+        if not self._task_state_path.is_file():
+            return
+        try:
+            payload = json.loads(self._task_state_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return
+        self.task_owners = dict(payload.get("task_owners", {}))
+        self.task_idempotency = dict(payload.get("task_idempotency", {}))
+
+    def _save_task_state(self) -> None:
+        payload = {"task_owners": self.task_owners, "task_idempotency": self.task_idempotency}
+        tmp = self._task_state_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+        tmp.replace(self._task_state_path)
+
     @property
     def base_url(self) -> str:
         host, port = self.httpd.server_address[:2]
@@ -246,9 +281,47 @@ class RemoteWorkerServer:
             return self.base_url
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
+        if self.discovery_port:
+            if self.discovery_port < 1024 or self.discovery_port > 65535:
+                raise ValueError("discovery_port must be between 1024 and 65535")
+            discovery = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            discovery.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            discovery.bind(("0.0.0.0", self.discovery_port))
+            discovery.settimeout(0.5)
+            self.discovery_socket = discovery
+
+            def serve_discovery() -> None:
+                while not self.discovery_stop.is_set():
+                    try:
+                        request, address = discovery.recvfrom(4096)
+                        if request != b"MORDECAI_WORKER_DISCOVER":
+                            continue
+                        host, port = self.httpd.server_address[:2]
+                        payload = json.dumps({
+                            "service": "mordecai-worker",
+                            "host_id": getattr(self, "worker_host_id", "mordecai-worker"),
+                            "base_url": self.base_url,
+                            "capabilities": {"engineering": True, "tls": self._tls},
+                        }).encode("utf-8")
+                        discovery.sendto(payload, address)
+                    except socket.timeout:
+                        continue
+                    except OSError:
+                        break
+
+            self.discovery_stop.clear()
+            self.discovery_thread = threading.Thread(target=serve_discovery, daemon=True)
+            self.discovery_thread.start()
         return self.base_url
 
     def stop(self) -> None:
+        self.discovery_stop.set()
+        if self.discovery_socket:
+            self.discovery_socket.close()
+            self.discovery_socket = None
+        if self.discovery_thread:
+            self.discovery_thread.join(timeout=2)
+            self.discovery_thread = None
         self.httpd.shutdown()
         self.httpd.server_close()
         if self.thread:

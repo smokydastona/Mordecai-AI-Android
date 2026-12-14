@@ -16,6 +16,9 @@ The backend hardening pass (`5690385`) fixed StateStore truncation of keyed reco
 
 ## Remediation status
 
+Remote worker infrastructure now includes LAN discovery, challenge-response pairing, scoped bearer auth, nonce replay protection, persistent task ownership, bounded event polling, certificate pinning support and HTTP revoke. AndroidHarness MCP exposes exact discovery/pair/status/submit/cancel/revoke contracts; real two-machine TLS acceptance remains an external gate.
+
+
 Cross-platform Android tooling tests are hermetic: missing-ADB behavior is tested with SDK variables cleared and executable discovery patched, so GitHub runner platform-tools do not make the negative test environment-dependent.
 
 

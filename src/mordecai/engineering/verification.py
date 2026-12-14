@@ -252,6 +252,24 @@ class GoVerificationAdapter:
         return [["go", "test", "./..."]]
 
 
+class JavaVerificationAdapter:
+    def detect(self, workspace: Path) -> bool:
+        return (workspace / "pom.xml").is_file() or (workspace / "build.gradle").is_file() or (workspace / "build.gradle.kts").is_file()
+
+    def discover_commands(self, workspace: Path) -> list[list[str]]:
+        if (workspace / "pom.xml").is_file():
+            return [["mvn", "test"]]
+        return []
+
+
+class NativeBuildVerificationAdapter:
+    def detect(self, workspace: Path) -> bool:
+        return (workspace / "Makefile").is_file() or (workspace / "makefile").is_file()
+
+    def discover_commands(self, workspace: Path) -> list[list[str]]:
+        return [["make", "test"]]
+
+
 class CMakeVerificationAdapter:
     def detect(self, workspace: Path) -> bool:
         return (workspace / "CMakeLists.txt").is_file()
@@ -262,7 +280,8 @@ class CMakeVerificationAdapter:
 
 VERIFICATION_ADAPTERS: tuple[VerificationAdapter, ...] = (
     PythonVerificationAdapter(), GradleVerificationAdapter(), JavaScriptVerificationAdapter(),
-    RustVerificationAdapter(), GoVerificationAdapter(), CMakeVerificationAdapter(),
+    RustVerificationAdapter(), GoVerificationAdapter(), JavaVerificationAdapter(),
+    NativeBuildVerificationAdapter(), CMakeVerificationAdapter(),
 )
 
 
@@ -277,6 +296,8 @@ def discover_project_verification(workspace: Path) -> list[tuple[str, list[str]]
         RustVerificationAdapter: "rust",
         GoVerificationAdapter: "go",
         CMakeVerificationAdapter: "cmake",
+        JavaVerificationAdapter: "java",
+        NativeBuildVerificationAdapter: "native",
     }
     for adapter in VERIFICATION_ADAPTERS:
         if not adapter.detect(workspace):

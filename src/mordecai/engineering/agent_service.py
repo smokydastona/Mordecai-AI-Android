@@ -63,6 +63,7 @@ class EngineeringService:
     workflow: TaskWorkflow
     workspace: Path
     profile: ProviderProfile = field(default_factory=rule_based_profile)
+    specialist_profiles: Dict[str, ProviderProfile] = field(default_factory=dict)
     api_key: str = ""
     allow_file_writes: bool = False
     allow_commands: bool = False
@@ -189,10 +190,11 @@ class EngineeringService:
                               f"started {step.step_id}")
             self.workflow.update_task(task_id, task)
             effective_permissions_for_task = task.permissions
+            selected_profile = self.specialist_profiles.get(step.role, self.profile)
             specialist_identity = build_specialist_identity(
                 step.role,
-                provider=self.profile.name,
-                model=self.profile.model or self.profile.name,
+                provider=selected_profile.name,
+                model=selected_profile.model or selected_profile.name,
                 tool_permissions=tuple(role_toolsets.get(step.role, ()) or ()),
             )
             loop = CodingAgentLoop(
@@ -208,7 +210,7 @@ class EngineeringService:
             )
             try:
                 result = loop.run(
-                    self.profile,
+                    selected_profile,
                     [
                         {"role": "system", "content": coding_system_prompt(self.workspace)},
                         {"role": "user", "content": f"Task: {task.goal}\nStep: {step.title}"},
@@ -456,7 +458,8 @@ def build_engineering_service(workspace: Path, state_dir: Path, policy: Executio
                               profile: ProviderProfile | None = None,
                               api_key: str = "", allow_file_writes: bool = False,
                               allow_commands: bool = False,
-                              allow_paid_models: bool = False) -> EngineeringService:
+                              allow_paid_models: bool = False,
+                              specialist_profiles: Dict[str, ProviderProfile] | None = None) -> EngineeringService:
     workspace = workspace.resolve()
     index, _ = build_index(workspace)
     registry = TaskRegistry(checkpoint_dir=state_dir / "engineering-checkpoints")
@@ -471,5 +474,6 @@ def build_engineering_service(workspace: Path, state_dir: Path, policy: Executio
         allow_file_writes=allow_file_writes,
         allow_commands=allow_commands,
         allow_paid_models=allow_paid_models,
+        specialist_profiles=dict(specialist_profiles or {}),
         stop_switch=EngineeringStopSwitch(state_dir),
     )

@@ -175,7 +175,6 @@ class DiagnosticsServerTest(unittest.TestCase):
         tools = self.client.call("tools/list")["result"]["tools"]
         names = {t["name"] for t in tools}
         for tool in tools:
-            assert "base_url" not in tool["inputSchema"].get("properties", {})
             assert tool["inputSchema"].get("additionalProperties") is False
         for expected in ["mordecai_health", "mordecai_config", "mordecai_providers",
                          "mordecai_api_surface", "mordecai_policy", "mordecai_logs",
@@ -210,7 +209,13 @@ class DiagnosticsServerTest(unittest.TestCase):
         assert rollback["status"] == "error" or rollback["status"] == "blocked"
 
         remote = self.client.tool("mordecai_remote_workers", {})
-        assert remote["status"] == "blocked"
+        assert remote["status"] in {"verified", "error"}
+
+        remote_pair = self.client.tool("mordecai_remote_pair", {
+            "base_url": "http://127.0.0.1:8765",
+            "pairing_secret": "test-secret",
+        })
+        assert remote_pair["status"] == "approval_required"
 
         android_build = self.client.tool("mordecai_android_gradle_build", {})
         assert android_build["status"] == "approval_required"

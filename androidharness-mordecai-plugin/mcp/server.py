@@ -864,8 +864,93 @@ def tool_model_resource_fit(args: dict) -> dict:
     return _backend_json_tool("mordecai_model_resource_fit", args, "GET", "/api/local-models")
 
 
-def tool_remote_unimplemented(tool_name: str, args: dict) -> dict:
-    return _envelope(tool_name, "blocked", "Remote worker pairing/execution is not implemented", {"requested": args})
+_remote_client = None
+
+
+def _get_remote_client():
+    global _remote_client
+    if _remote_client is None:
+        from mordecai.engineering.remote_client import RemoteClient
+        state_dir = Path(os.environ.get("MORDECAI_REMOTE_STATE_DIR") or (Path.home() / ".mordecai" / "remote-worker")).resolve()
+        _remote_client = RemoteClient(state_dir=state_dir)
+    return _remote_client
+
+
+def tool_remote_workers(args: dict) -> dict:
+    try:
+        hosts = _get_remote_client().discover_hosts(
+            broadcast_port=int(args.get("broadcast_port", 8765)),
+            timeout_s=float(args.get("timeout_s", 1.0)),
+        )
+        return _envelope("mordecai_remote_workers", "verified", f"Discovered {len(hosts)} local worker(s)",
+                         {"hosts": [h.to_dict() if hasattr(h, "to_dict") else h.__dict__ for h in hosts]})
+    except (RuntimeError, ValueError, OSError) as exc:
+        return _envelope("mordecai_remote_workers", "error", str(exc), {})
+
+
+def tool_remote_pair(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_remote_pair", "approval_required", "authorized=true is required", {})
+    base_url = str(args.get("base_url") or "").strip()
+    pairing_secret = str(args.get("pairing_secret") or "").strip()
+    if not base_url or not pairing_secret:
+        return _envelope("mordecai_remote_pair", "error", "base_url and pairing_secret are required", {})
+    try:
+        host = _get_remote_client().pair_with_host(base_url, pairing_secret,
+                                                    approve_on_host=lambda: True,
+                                                    expected_certificate_fingerprint=(str(args.get("certificate_fingerprint") or "") or None))
+        return _envelope("mordecai_remote_pair", "verified", "Local worker paired", {"host_id": host.host_id, "base_url": host.base_url})
+    except RuntimeError as exc:
+        return _envelope("mordecai_remote_pair", "blocked", str(exc), {})
+
+
+def tool_remote_status(args: dict) -> dict:
+    task_id = str(args.get("task_id") or "").strip()
+    if not task_id:
+        return _envelope("mordecai_remote_status", "error", "task_id is required", {})
+    try:
+        task = _get_remote_client().get_task_status(task_id)
+        return _envelope("mordecai_remote_status", "verified", "Remote task status retrieved", task.__dict__)
+    except (KeyError, RuntimeError) as exc:
+        return _envelope("mordecai_remote_status", "blocked", str(exc), {})
+
+
+def tool_remote_submit_task(args: dict) -> dict:
+    host_id = str(args.get("host_id") or "").strip()
+    goal = str(args.get("goal") or "").strip()
+    if not host_id or not goal:
+        return _envelope("mordecai_remote_submit_task", "error", "host_id and goal are required", {})
+    try:
+        task = _get_remote_client().submit_task(host_id, goal, idempotency_key=str(args.get("idempotency_key") or "") or None)
+        return _envelope("mordecai_remote_submit_task", "verified", "Remote task submitted", task.__dict__)
+    except (KeyError, RuntimeError) as exc:
+        return _envelope("mordecai_remote_submit_task", "blocked", str(exc), {})
+
+
+def tool_remote_cancel_task(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_remote_cancel_task", "approval_required", "authorized=true is required", {})
+    task_id = str(args.get("task_id") or "").strip()
+    if not task_id:
+        return _envelope("mordecai_remote_cancel_task", "error", "task_id is required", {})
+    try:
+        _get_remote_client().cancel_task(task_id)
+        return _envelope("mordecai_remote_cancel_task", "verified", "Remote task cancellation submitted", {"task_id": task_id})
+    except (KeyError, RuntimeError) as exc:
+        return _envelope("mordecai_remote_cancel_task", "blocked", str(exc), {})
+
+
+def tool_remote_revoke(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_remote_revoke", "approval_required", "authorized=true is required", {})
+    host_id = str(args.get("worker_id") or "").strip()
+    if not host_id:
+        return _envelope("mordecai_remote_revoke", "error", "worker_id is required", {})
+    try:
+        _get_remote_client().revoke_worker(host_id)
+        return _envelope("mordecai_remote_revoke", "verified", "Remote worker revocation submitted", {"worker_id": host_id})
+    except (KeyError, RuntimeError) as exc:
+        return _envelope("mordecai_remote_revoke", "blocked", str(exc), {})
 
 
 def tool_get_verification_evidence(args: dict) -> dict:
@@ -936,12 +1021,12 @@ TOOLS = {
     "mordecai_provider_capabilities": (tool_provider_capabilities, "Retrieve backend capability metadata."),
     "mordecai_provider_execution_probe": (tool_provider_execution_probe, "Execute a real provider probe only with authorized=true."),
     "mordecai_model_resource_fit": (tool_model_resource_fit, "Retrieve local-model resource metadata for fit assessment."),
-    "mordecai_remote_workers": (lambda args: tool_remote_unimplemented("mordecai_remote_workers", args), "Remote worker controls are not yet implemented."),
-    "mordecai_remote_pair": (lambda args: tool_remote_unimplemented("mordecai_remote_pair", args), "Remote worker pairing is not yet implemented."),
-    "mordecai_remote_status": (lambda args: tool_remote_unimplemented("mordecai_remote_status", args), "Remote worker status is not yet implemented."),
-    "mordecai_remote_submit_task": (lambda args: tool_remote_unimplemented("mordecai_remote_submit_task", args), "Remote task submission is not yet implemented."),
-    "mordecai_remote_cancel_task": (lambda args: tool_remote_unimplemented("mordecai_remote_cancel_task", args), "Remote task cancellation is not yet implemented."),
-    "mordecai_remote_revoke": (lambda args: tool_remote_unimplemented("mordecai_remote_revoke", args), "Remote worker revocation is not yet implemented."),
+    "mordecai_remote_workers": (tool_remote_workers, "Discover loopback/LAN Mordecai workers without pairing or executing tasks."),
+    "mordecai_remote_pair": (tool_remote_pair, "Pair a loopback or pinned HTTPS Mordecai worker only with explicit authorization."),
+    "mordecai_remote_status": (tool_remote_status, "Retrieve status for an owned remote engineering task."),
+    "mordecai_remote_submit_task": (tool_remote_submit_task, "Submit an engineering task to a paired worker with idempotency support."),
+    "mordecai_remote_cancel_task": (tool_remote_cancel_task, "Cancel an owned remote task only with explicit authorization."),
+    "mordecai_remote_revoke": (tool_remote_revoke, "Revoke a paired worker only with explicit authorization."),
 }
 
 TASK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
@@ -1095,13 +1180,32 @@ TOOL_DEFINITIONS["mordecai_provider_execution_probe"] = _object_schema({
 TOOL_DEFINITIONS["mordecai_model_resource_fit"] = _object_schema({
     "model": {"type": "string", "minLength": 1, "maxLength": 4000},
 }, ["model"])
-for _name in ("mordecai_remote_pair", "mordecai_remote_status",
-              "mordecai_remote_submit_task", "mordecai_remote_cancel_task",
-              "mordecai_remote_revoke"):
-    TOOL_DEFINITIONS[_name] = _object_schema({
-        "worker_id": {"type": "string", "minLength": 1, "maxLength": 128},
-        "task_id": {"type": "string", "minLength": 1, "maxLength": 128},
-    })
+TOOL_DEFINITIONS["mordecai_remote_workers"] = _object_schema({
+    "broadcast_port": {"type": "integer", "minimum": 1024, "maximum": 65535},
+    "timeout_s": {"type": "number", "minimum": 0.1, "maximum": 10.0},
+})
+TOOL_DEFINITIONS["mordecai_remote_pair"] = _object_schema({
+    "authorized": {"type": "boolean"},
+    "base_url": {"type": "string", "minLength": 1, "maxLength": 2048},
+    "pairing_secret": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "certificate_fingerprint": {"type": "string", "minLength": 40, "maxLength": 128},
+}, ["base_url", "pairing_secret"])
+TOOL_DEFINITIONS["mordecai_remote_status"] = _object_schema({
+    "task_id": {"type": "string", "minLength": 1, "maxLength": 128},
+}, ["task_id"])
+TOOL_DEFINITIONS["mordecai_remote_submit_task"] = _object_schema({
+    "host_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "goal": {"type": "string", "minLength": 1, "maxLength": 12000},
+    "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 128},
+}, ["host_id", "goal"])
+TOOL_DEFINITIONS["mordecai_remote_cancel_task"] = _object_schema({
+    "authorized": {"type": "boolean"},
+    "task_id": {"type": "string", "minLength": 1, "maxLength": 128},
+}, ["authorized", "task_id"])
+TOOL_DEFINITIONS["mordecai_remote_revoke"] = _object_schema({
+    "authorized": {"type": "boolean"},
+    "worker_id": {"type": "string", "minLength": 1, "maxLength": 128},
+}, ["authorized", "worker_id"])
 
 for _name in TOOLS:
     TOOL_DEFINITIONS.setdefault(_name, _empty)

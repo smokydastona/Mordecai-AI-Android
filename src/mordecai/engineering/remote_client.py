@@ -15,6 +15,7 @@ avoid external dependencies on the Android device.
 from __future__ import annotations
 
 import json
+import socket
 import ssl
 import hashlib
 import hmac
@@ -24,7 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 from urllib import request as urllib_request
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 
 @dataclass
@@ -87,13 +88,46 @@ class RemoteClient:
     # Pairing
     # ------------------------------------------------------------------ #
 
-    def discover_hosts(self, broadcast_port: int = 8765) -> List[RemoteHost]:
-        """
-        Placeholder for local network discovery (mDNS / UDP broadcast).
-        In a real implementation this would send a discovery packet and
-        listen for responses from hosts advertising their pairing endpoint.
-        """
-        return []
+    def discover_hosts(self, broadcast_port: int = 8765, timeout_s: float = 1.0) -> List[RemoteHost]:
+        """Discover explicit Mordecai worker beacons on the local network."""
+        if timeout_s <= 0 or timeout_s > 10:
+            raise RuntimeError("discovery timeout must be between 0 and 10 seconds")
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        sock.settimeout(timeout_s)
+        discovered: dict[str, RemoteHost] = {}
+        try:
+            sock.sendto(b"MORDECAI_WORKER_DISCOVER", ("255.255.255.255", broadcast_port))
+            deadline = time.time() + timeout_s
+            while time.time() < deadline:
+                try:
+                    raw, address = sock.recvfrom(4096)
+                    payload = json.loads(raw.decode("utf-8", "replace"))
+                except (socket.timeout, json.JSONDecodeError, UnicodeDecodeError):
+                    break
+                if payload.get("service") != "mordecai-worker":
+                    continue
+                host_id = str(payload.get("host_id") or "")
+                base_url = str(payload.get("base_url") or "")
+                if not host_id or not base_url:
+                    continue
+                parsed = urlparse(base_url)
+                host_address = (parsed.hostname or "").lower()
+                if parsed.scheme == "http" and host_address not in {"127.0.0.1", "localhost", "::1"}:
+                    continue
+                if parsed.scheme not in {"http", "https"}:
+                    continue
+                if parsed.username or parsed.password:
+                    continue
+                discovered[host_id] = RemoteHost(
+                    host_id=host_id,
+                    base_url=base_url,
+                    token="",
+                    capabilities=dict(payload.get("capabilities", {})),
+                )
+        finally:
+            sock.close()
+        return list(discovered.values())
 
     def pair_with_host(
         self,
@@ -101,6 +135,7 @@ class RemoteClient:
         pairing_secret: str,
         *,
         approve_on_host: Callable[[], bool] = lambda: False,
+        expected_certificate_fingerprint: str | None = None,
     ) -> RemoteHost:
         """
         Pair with a remote host.
@@ -111,6 +146,10 @@ class RemoteClient:
         3. Receive JWT token with scoped permissions
         4. Store RemoteHost
         """
+        if expected_certificate_fingerprint:
+            actual = self._peer_certificate_fingerprint(host_url)
+            if not hmac.compare_digest(actual.lower(), expected_certificate_fingerprint.strip().lower().replace(":", "")):
+                raise RuntimeError("Pairing failed: TLS certificate fingerprint mismatch")
         client_id = str(uuid.uuid4())
         challenge_response = self._post(host_url.rstrip("/") + "/pair/challenge", {
             "secret": pairing_secret,
@@ -170,6 +209,20 @@ class RemoteClient:
         self._save_state()
         return task
 
+    def _peer_certificate_fingerprint(self, host_url: str) -> str:
+        parsed = urlparse(host_url)
+        if parsed.scheme != "https":
+            raise RuntimeError("TLS certificate fingerprint can only be checked for HTTPS")
+        if parsed.username or parsed.password:
+            raise RuntimeError("Remote URL must not contain credentials")
+        port = parsed.port or 443
+        with socket.create_connection((parsed.hostname or "", port), timeout=5) as raw:
+            with self.ssl_context.wrap_socket(raw, server_hostname=parsed.hostname) as tls:
+                der = tls.getpeercert(binary_form=True)
+        if not der:
+            raise RuntimeError("TLS peer certificate unavailable")
+        return hashlib.sha256(der).hexdigest()
+
     def get_task_status(self, task_id: str) -> RemoteTask:
         """Poll the remote host for task status."""
         task = self.tasks.get(task_id)
@@ -189,6 +242,8 @@ class RemoteClient:
         self,
         task_id: str,
         callback: Callable[[Dict[str, Any]], None],
+        timeout_s: float = 120.0,
+        poll_interval_s: float = 2.0,
     ) -> None:
         """
         Stream live events via SSE / WebSocket (simplified polling fallback).
@@ -202,8 +257,13 @@ class RemoteClient:
             raise KeyError(f"Host {task.host_id} not paired")
 
         # Simplified polling loop – replace with real SSE client
+        if timeout_s <= 0 or timeout_s > 3600:
+            raise RuntimeError("stream timeout must be between 0 and 3600 seconds")
+        if poll_interval_s < 0.1 or poll_interval_s > 30:
+            raise RuntimeError("poll interval must be between 0.1 and 30 seconds")
         last_event_idx = 0
-        while task.status in ("submitted", "running"):
+        deadline = time.time() + timeout_s
+        while task.status in ("submitted", "running") and time.time() < deadline:
             response = self._get(
                 f"{host.base_url}/tasks/{task_id}/events",
                 params={"since": last_event_idx},
@@ -214,7 +274,8 @@ class RemoteClient:
                 callback(ev)
             last_event_idx = len(new_events)
             task = self.get_task_status(task_id)
-            time.sleep(2)
+            self._save_state()
+            time.sleep(poll_interval_s)
 
     def pause_task(self, task_id: str) -> None:
         task = self.tasks.get(task_id)
@@ -239,6 +300,15 @@ class RemoteClient:
         host = self.hosts.get(task.host_id)
         self._post(f"{host.base_url}/tasks/{task_id}/cancel", {}, auth_token=host.token)
         task.status = "cancelled"
+
+    def revoke_worker(self, host_id: str) -> Dict[str, Any]:
+        host = self.hosts.get(host_id)
+        if not host:
+            raise KeyError(f"Host {host_id} not paired")
+        response = self._post(f"{host.base_url}/workers/revoke", {"worker_id": host_id}, auth_token=host.token)
+        self.hosts.pop(host_id, None)
+        self._save_state()
+        return response
 
     def fetch_checkpoint(self, task_id: str) -> Dict[str, Any]:
         """Retrieve checkpoint from remote host for resume after disconnect."""

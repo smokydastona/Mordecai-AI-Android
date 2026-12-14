@@ -55,6 +55,56 @@ def test_remote_pair_requires_approval_and_pairing_succeeds(tmp_path):
         server.shutdown()
 
 
+def test_remote_certificate_fingerprint_mismatch_is_rejected(monkeypatch):
+    client = RemoteClient()
+    monkeypatch.setattr(client, "_peer_certificate_fingerprint", lambda _url: "a" * 64)
+
+    try:
+        client.pair_with_host(
+            "https://127.0.0.1:8765",
+            "pair-secret",
+            approve_on_host=lambda: True,
+            expected_certificate_fingerprint="b" * 64,
+        )
+    except RuntimeError as exc:
+        assert "fingerprint mismatch" in str(exc)
+    else:
+        raise AssertionError("TLS certificate mismatch was accepted")
+
+
+def test_remote_discovery_is_bounded_and_uses_verified_local_metadata(monkeypatch):
+    import json
+    import socket
+    from mordecai.engineering.remote_client import RemoteClient
+
+    class FakeSocket:
+        def settimeout(self, timeout_s):
+            self.timeout_s = timeout_s
+        def setsockopt(self, *args):
+            pass
+        def sendto(self, data, address):
+            assert data == b"MORDECAI_WORKER_DISCOVER"
+        def recvfrom(self, size):
+            payload = json.dumps({
+                "service": "mordecai-worker",
+                "host_id": "worker-local",
+                "base_url": "http://127.0.0.1:8765",
+                "capabilities": {"engineering": True},
+            }).encode("utf-8")
+            return payload, ("127.0.0.1", 8765)
+        def close(self):
+            pass
+
+    monkeypatch.setattr(socket, "socket", lambda *args: FakeSocket())
+    client = RemoteClient()
+
+    hosts = client.discover_hosts(timeout_s=0.5)
+
+    assert len(hosts) == 1
+    assert hosts[0].host_id == "worker-local"
+    assert hosts[0].token == ""
+
+
 def test_remote_rejects_external_plain_http_and_response_credentials():
     client = RemoteClient()
     with pytest.raises(RuntimeError, match="loopback"):

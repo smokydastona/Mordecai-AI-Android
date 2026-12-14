@@ -6,7 +6,7 @@
   "as_of": "2026-12-14",
   "verdict": "NOT_RELEASE_READY",
   "evidence": {
-    "python_pytest": {"status": "VERIFIED", "count": 299, "warning": 1},
+    "python_pytest": {"status": "VERIFIED", "count": 305, "warning": 1},
     "android_missing_adb_test": {"status": "VERIFIED", "detail": "Hermetic SDK/PATH isolation; no runner-host adb assumption."},
     "mcp_unittest": {"status": "VERIFIED", "count": 16},
     "docs_sync": {"status": "VERIFIED"},

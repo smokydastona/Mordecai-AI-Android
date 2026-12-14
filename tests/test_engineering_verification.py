@@ -35,6 +35,23 @@ def test_collection_is_never_execution():
         require_level(rec, Level.EXECUTION, "suite passes")
 
 
+def test_java_native_and_gradle_verification_adapters(tmp_path):
+    from mordecai.engineering.verification import (
+        JavaVerificationAdapter,
+        NativeBuildVerificationAdapter,
+        GradleVerificationAdapter,
+    )
+
+    (tmp_path / "pom.xml").write_text("<project />", encoding="utf-8")
+    assert JavaVerificationAdapter().detect(tmp_path)
+    assert JavaVerificationAdapter().discover_commands(tmp_path) == [["mvn", "test"]]
+
+    (tmp_path / "pom.xml").unlink()
+    (tmp_path / "Makefile").write_text("test:\n\t@true\n", encoding="utf-8")
+    assert NativeBuildVerificationAdapter().detect(tmp_path)
+    assert NativeBuildVerificationAdapter().discover_commands(tmp_path) == [["make", "test"]]
+
+
 def test_benchmark_and_regression():
     def ok():
         return True, "fine"

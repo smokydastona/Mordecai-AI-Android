@@ -23,7 +23,7 @@ NOT RELEASE READY. The repository has substantial implementation, but critical r
 
 ## Live Evidence
 
-- Full pytest: 299 passed, 1 deprecation warning.
+- Full pytest: 305 passed, 1 deprecation warning.
 - CI cross-platform defect: repaired the missing-ADB test by isolating SDK/PATH discovery; Ubuntu and Windows no longer assume adb is unavailable based on runner host state.
 - MCP unittest: 16 passed.
 - Documentation sync: passed.

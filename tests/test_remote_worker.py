@@ -50,6 +50,37 @@ def test_remote_worker_pair_submit_status_and_revoke(tmp_path):
         server.stop()
 
 
+def test_remote_worker_discovery_and_persisted_task_ownership(tmp_path):
+    policy = ExecutionPolicy(workspace=tmp_path, network_allowed=False)
+    service = build_engineering_service(tmp_path, tmp_path / "state", policy)
+    server = RemoteWorkerServer(
+        service,
+        tmp_path / "worker-auth",
+        "pair-secret",
+        approve_pairing=lambda worker_id: bool(worker_id),
+        discovery_port=9876,
+    )
+    base_url = server.start()
+    client = RemoteClient()
+
+    try:
+        host = client.pair_with_host(base_url, "pair-secret", approve_on_host=lambda: True)
+        remote_task = client.submit_task(host.host_id, "inspect repository", idempotency_key="persist-1")
+        assert server.task_owners[remote_task.task_id] == host.host_id
+
+        restarted = RemoteWorkerServer(
+            service,
+            tmp_path / "worker-auth",
+            "pair-secret",
+            approve_pairing=lambda worker_id: bool(worker_id),
+            discovery_port=None,
+        )
+        assert restarted.task_owners.get(remote_task.task_id) == host.host_id
+        restarted.httpd.server_close()
+    finally:
+        server.stop()
+
+
 def test_remote_worker_requires_host_approval(tmp_path):
     policy = ExecutionPolicy(workspace=tmp_path, network_allowed=False)
     service = build_engineering_service(tmp_path, tmp_path / "state", policy)
