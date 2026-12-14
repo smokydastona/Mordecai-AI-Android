@@ -715,6 +715,16 @@ def tool_get_diff(args: dict) -> dict:
     return _envelope("mordecai_get_diff", "verified", "Working-tree diff retrieved", {"stat": git, "diff": text[:1_000_000]})
 
 
+def tool_samsung_firmware_reference(args: dict) -> dict:
+    params = {"model": str(args.get("model") or "").strip(),
+              "incremental_build": str(args.get("incremental_build") or "").strip()}
+    query = urllib.parse.urlencode({key: value for key, value in params.items() if value})
+    path = "/api/android/samsung/firmware-reference"
+    if query:
+        path = f"{path}?{query}"
+    return _backend_json_tool("mordecai_samsung_firmware_reference", args, "GET", path)
+
+
 def tool_android_environment(args: dict) -> dict:
     return _backend_json_tool("mordecai_android_environment", args, "GET", "/api/android/toolchain/environment")
 
@@ -826,6 +836,7 @@ TOOLS = {
     "mordecai_review_patch": (tool_review_patch, "Retrieve a diff for human review; no patch is applied."),
     "mordecai_rollback_file": (tool_rollback_file, "Rollback one durable task snapshot through the authorized backend route."),
     "mordecai_get_verification_evidence": (tool_get_verification_evidence, "Retrieve task verification event evidence."),
+    "mordecai_samsung_firmware_reference": (tool_samsung_firmware_reference, "Perform read-only Samsung model/build reference lookup; no exploit or firmware operation."),
     "mordecai_android_environment": (tool_android_environment, "Inspect JDK, Android SDK, Gradle wrapper and local tool availability through the backend."),
     "mordecai_android_project_detect": (tool_android_project, "Detect Android Gradle project metadata through the backend."),
     "mordecai_android_gradle_build": (tool_android_gradle_build, "Execute an authorized Android shell debug Gradle build and return actual command evidence."),
@@ -866,6 +877,10 @@ for _name in ("mordecai_health", "mordecai_config", "mordecai_providers",
               "mordecai_repo_summary", "mordecai_remote_workers"):
     TOOL_DEFINITIONS[_name] = _object_schema({})
 
+TOOL_DEFINITIONS["mordecai_samsung_firmware_reference"] = _object_schema({
+    "model": {"type": "string", "minLength": 1, "maxLength": 32},
+    "incremental_build": {"type": "string", "minLength": 1, "maxLength": 64},
+})
 TOOL_DEFINITIONS["mordecai_android_environment"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_android_project_detect"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_android_gradle_build"] = _object_schema({

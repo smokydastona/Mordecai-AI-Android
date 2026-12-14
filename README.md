@@ -106,7 +106,9 @@ session-keyed conversation history, fail-closed namespace requirements,
 immutable task snapshots, per-tool MCP validation, worker auth primitives, and
 real Android toolchain discovery/Gradle/APK operations with explicit environment evidence, restart-safe task snapshots, real
 pytest/compile verification evidence, and a hardened AndroidHarness MCP
-transport. Remote-worker pairing and physical-device acceptance remain
+transport. Samsung exact-build references are read-only: model/build catalog matches,
+root/bootloader fields remain separate, and no exploit payload or partition mutation
+is executed. Remote-worker pairing and physical-device acceptance remain
 explicitly blocked until their infrastructure is available. Read-only APIs are exposed under `/api/engineering/*`
 and a CLI via `python -m mordecai.engineering` (packaging shape — including
 the quoted `mordecai.engineering` package-data key for `resources.json` — is

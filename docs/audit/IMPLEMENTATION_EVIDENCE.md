@@ -16,9 +16,17 @@
 - Windows environment regression test: PASS
 - Exact verification test: PASS locally
 
+## Samsung/Galaxy Reference Evidence
+
+- Exact firmware reference module and API tests pass.
+- SM-X520 / X520XXSBCZI2 and SM-G990B / G990BXXSLIZH2 catalog entries are read-only.
+- MCP firmware lookup test passes.
+- No exploit payload, offset, flashing or bootloader mutation code was added.
+- Android root status now distinguishes uid 0, su/Magisk indicators and unknown state.
+
 ## Final Local Evidence
 
-- Full pytest: `266 passed, 1 warning`
+- Full pytest: `269 passed, 1 warning`
 - AndroidHarness unittest: `16 passed`
 - Package sdist/wheel build: PASS
 - Android JDK resolution: PASS with JDK 21.0.13.10002

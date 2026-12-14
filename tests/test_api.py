@@ -95,6 +95,21 @@ def test_chat_session_ids_keep_separate_history(tmp_path, monkeypatch):
     assert second.json()["memory_count"] == 2
 
 
+def test_samsung_firmware_reference_route_is_read_only(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+    matched = client.get("/api/android/samsung/firmware-reference", params={
+        "model": "SM-X520", "incremental_build": "X520XXSBCZI2",
+    })
+    unknown = client.get("/api/android/samsung/firmware-reference", params={
+        "model": "SM-G991B", "incremental_build": "UNKNOWNBUILD",
+    })
+    assert matched.status_code == 200
+    assert matched.json()["status"] == "matched_exact_build"
+    assert matched.json()["exploit_payload_integration"] is False
+    assert unknown.status_code == 200
+    assert unknown.json()["status"] == "unknown_or_not_cataloged"
+
+
 def test_android_toolchain_environment_and_project_routes(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
     environment = client.get("/api/android/toolchain/environment")

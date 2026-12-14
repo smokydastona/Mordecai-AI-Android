@@ -184,7 +184,7 @@ class DiagnosticsServerTest(unittest.TestCase):
                          "mordecai_engineering_task_status", "mordecai_repo_summary",
                          "mordecai_repo_search", "mordecai_get_diff",
                          "mordecai_provider_execution_probe", "mordecai_remote_workers",
-                         "mordecai_android_environment", "mordecai_android_project_detect",
+                         "mordecai_samsung_firmware_reference", "mordecai_android_environment", "mordecai_android_project_detect",
                          "mordecai_android_gradle_build", "mordecai_android_gradle_test",
                          "mordecai_android_apk_inspect"]:
             self.assertIn(expected, names)

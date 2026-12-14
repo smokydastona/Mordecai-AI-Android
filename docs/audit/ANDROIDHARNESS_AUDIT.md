@@ -15,6 +15,12 @@
 - APK build can be verified only if JDK/SDK/toolchain and build environment are present.
 - Physical install/launch/logcat require a connected device or emulator.
 
+## Samsung and Galaxy Reference
+
+- `mordecai_samsung_firmware_reference` performs exact model/build catalog lookup only.
+- Android root, su, Magisk, bootloader and Verified-Boot fields remain separate.
+- No MCP tool accepts, stages or executes upstream exploit payloads.
+
 ## Required
 
 - Individual schemas for every tool.

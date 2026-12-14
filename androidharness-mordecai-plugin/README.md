@@ -20,6 +20,7 @@ dependencies to install) with nine tools:
 | `mordecai_policy` | `GET /api/policy/audits`; optional `probe=true` executes a real loopback `/api/fetch` that SSRF policy must deny |
 | `mordecai_logs` | `GET /api/events`, `/api/proxy/logs`, `/api/runtime/latency` |
 | `mordecai_repo_tests` | git state, `compileall`, `pytest --collect-only`, optional docs-sync test run (in the Mordecai checkout) |
+| `mordecai_samsung_firmware_reference` | Read-only exact SM-X520/SM-G990B firmware catalog lookup; no exploit or mutation |
 | `mordecai_device` | `getprop`, `/proc/meminfo`, `pm` presence of `ai.mordecai.shell`/`com.termux`, debug APK + `aapt2` badging |
 | `mordecai_repair_plan` | Re-runs decisive checks; emits evidence-cited recommendations and an explicit *insufficient-evidence* list |
 

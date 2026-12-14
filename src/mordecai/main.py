@@ -640,6 +640,15 @@ def create_app() -> FastAPI:
         idx, _stats = build_index(root, cache_path=cache)
         return {"file": rel, "impact": idx.change_impact([rel]), "tests": idx.tests_for(rel)}
 
+    @app.get("/api/android/samsung/firmware-reference")
+    async def android_samsung_firmware_reference(
+        model: str | None = Query(default=None, max_length=32),
+        incremental_build: str | None = Query(default=None, max_length=64),
+    ) -> dict[str, object]:
+        from mordecai.unlock_intel.samsung_firmware import parse_samsung_fingerprint
+
+        return parse_samsung_fingerprint(model=model, incremental_build=incremental_build)
+
     @app.get("/api/android/toolchain/environment")
     async def android_toolchain_environment() -> dict[str, object]:
         from pathlib import Path as _Path
