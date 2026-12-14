@@ -28,6 +28,19 @@ def test_paid_only_candidate_raises_not_fallback():
         router.choose(RoutingRequirements())
 
 
+def test_openai_compatible_capabilities_are_explicit():
+    unknown = openai_compatible_profile(base_url="http://x", model="m")
+    assert unknown.streaming is False
+    assert unknown.tool_calling is False
+    assert unknown.vision is False
+
+    configured = openai_compatible_profile(base_url="http://x", model="m",
+                                           streaming=True, tool_calling=True, vision=True)
+    assert configured.streaming is True
+    assert configured.tool_calling is True
+    assert configured.vision is True
+
+
 def test_prefer_local_and_capability_filter():
     router = ModelRouter([
         openai_compatible_profile(base_url="http://x", model="m", paid=True),

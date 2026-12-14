@@ -59,6 +59,8 @@ class MordecaiRuntime:
                 model=settings.openai_model,
                 local=str(settings.openai_base_url).startswith(("http://127.", "http://localhost")),
                 paid=False,
+                streaming=True,
+                tool_calling=True,
             )
             coding_api_key = settings.openai_api_key or ""
         else:

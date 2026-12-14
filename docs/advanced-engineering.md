@@ -69,7 +69,10 @@ PYTHONPATH=src:. python3 scripts/audit_resources.py --remote   # upstream drift 
   techniques are independently implemented in stdlib Python under Mordecai's
   policy, sandbox, and evidence gates rather than copied as a whole runtime.
   OpenClaude's repository has a contributor-MIT notice plus explicit Anthropic-
-  derived-code caveats; Continue is Apache-2.0. The Awesome AI Coding Tools list
+  derived-code caveats; Continue is Apache-2.0 and now read-only upstream.
+  Mordecai implements its repository context providers and explicit provider
+  capability routing independently, with no source or binary vendoring. The
+  Awesome AI Coding Tools list
   is MIT-licensed and was used as a capability survey, not vendored as source.
   Other adaptation references include mini-SWE-agent (minimal loop), Cline
   (plan/act + approval), Goose (recipes), LangGraph (checkpointing idea),

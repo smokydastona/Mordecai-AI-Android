@@ -661,7 +661,8 @@ def create_app() -> FastAPI:
         if base:
             profiles.append(openai_compatible_profile(
                 base_url=base, model=settings.openai_model or "",
-                local=is_local, paid=not is_local))
+                local=is_local, paid=not is_local,
+                streaming=True, tool_calling=True))
         router = ModelRouter(profiles)
         try:
             chosen = router.choose(RoutingRequirements(prefer_local=True)).provider

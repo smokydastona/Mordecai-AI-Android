@@ -92,6 +92,17 @@ def test_search_files_finds_line(tmp_path):
     assert hits and hits[0]["file"] == "pkg/util.py"
 
 
+def test_context_engine_reads_real_repo_index(tmp_path):
+    from mordecai.engineering.context_engine import ContextEngine
+
+    root = _fixture(tmp_path)
+    idx, _ = build_index(root)
+    items = ContextEngine(idx).select_context("Engine run helper")
+    assert items
+    assert any(item.file_path.name == "core.py" for item in items)
+    assert all(item.token_estimate > 0 for item in items)
+
+
 def test_real_repo_indexes(tmp_path):
     # Smoke: this repository itself must index without error.
     idx, stats = build_index(Path("."))

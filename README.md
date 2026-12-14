@@ -98,6 +98,8 @@ and repository intelligence covers C/C++/C#/Swift/SQL/Go/Rust/TS in
 addition to Python/Kotlin/Java. It also adds focus-aware repository ranking,
 in-loop file snapshots with unified-diff and rollback tools, persisted
 task forking without bypassing workspace, sandbox, approval, or evidence gates,
+Continue-style context-provider composition over repository symbols/dependencies/tests,
+explicit provider tool/stream/vision capability declarations instead of URL-based assumptions,
 session-keyed conversation history, restart-safe task snapshots, real
 pytest/compile verification evidence, and a hardened AndroidHarness MCP
 transport. Remote-worker pairing and physical-device acceptance remain

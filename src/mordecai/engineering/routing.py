@@ -90,12 +90,13 @@ def llama_cpp_profile(base_url: str = "http://127.0.0.1:8080", model: str = "") 
 
 def openai_compatible_profile(name: str = "openai-compatible", base_url: str = "",
                               model: str = "", *, local: bool = False,
-                              paid: bool = False) -> ProviderProfile:
+                              paid: bool = False, streaming: bool = False,
+                              tool_calling: bool = False, vision: bool = False) -> ProviderProfile:
     """Any OpenAI-compatible endpoint. ``paid`` must be declared honestly."""
     return ProviderProfile(
         name=name, kind="openai-compatible", base_url=base_url.rstrip("/"), model=model,
-        local=local, paid=paid, offline_capable=local, streaming=True,
-        tool_calling=True, max_context=128000, cost_tier=1 if paid else 0,
+        local=local, paid=paid, offline_capable=local, streaming=streaming,
+        tool_calling=tool_calling, vision=vision, max_context=128000, cost_tier=1 if paid else 0,
         notes="User-configured endpoint; paid endpoints require explicit opt-in")
 
 

@@ -15,7 +15,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
+import re
+from typing import Any, Dict, Iterable, List, Optional, Protocol, Set
 
 from mordecai.engineering.repo_intel import RepoIndex
 
@@ -28,6 +29,13 @@ class ContextItem:
     snippet: str = ""
     relevance_score: float = 0.0
     token_estimate: int = 0
+
+
+class ContextProvider(Protocol):
+    """Produce task-relevant context items from a repository index."""
+
+    def provide(self, query: str, *, changed_files: Optional[List[Path]] = None,
+                test_files: Optional[List[Path]] = None) -> Iterable[ContextItem]: ...
 
 
 @dataclass
@@ -66,52 +74,63 @@ class ContextEngine:
         5. Budget enforcement and trimming
         """
         candidates: List[ContextItem] = []
+        root = Path(self.repo_index.root)
 
         # 1. Direct symbol matches (heuristic: search index for query tokens)
-        query_tokens = set(query.lower().split())
-        for file_path, symbols in self.repo_index.symbols.items():
-            for sym in symbols:
-                if any(tok in sym.lower() for tok in query_tokens):
+        query_tokens = {token for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", query.lower())}
+        for rel, record in self.repo_index.files.items():
+            for symbol in record.symbols:
+                if any(token in symbol.name.lower() for token in query_tokens):
                     candidates.append(ContextItem(
-                        file_path=file_path,
-                        symbol=sym,
-                        snippet=self._extract_snippet(file_path, sym),
+                        file_path=root / rel,
+                        symbol=symbol.name,
+                        snippet=self._extract_snippet(root / rel, symbol.name),
                         relevance_score=1.0,
                     ))
 
-        # 2. Import / call graph neighbours (one hop)
-        expanded = set()
-        for c in candidates:
-            for neighbour in self._neighbours(c.file_path, c.symbol):
-                if neighbour not in expanded:
-                    expanded.add(neighbour)
-                    candidates.append(ContextItem(
-                        file_path=neighbour,
-                        symbol=None,
-                        snippet=self._extract_snippet(neighbour),
-                        relevance_score=0.7,
-                    ))
+        # 2. Import/dependency neighbours (one hop) from direct matches
+        edges = self.repo_index.dependency_edges()
+        expanded: set[str] = set()
+        for candidate in list(candidates):
+            rel = candidate.file_path.relative_to(root).as_posix() if candidate.file_path.is_relative_to(root) else candidate.file_path.as_posix()
+            for neighbour in edges.get(rel, set()):
+                if neighbour in expanded:
+                    continue
+                expanded.add(neighbour)
+                candidates.append(ContextItem(
+                    file_path=root / neighbour,
+                    snippet=self._extract_snippet(root / neighbour),
+                    relevance_score=0.7,
+                ))
 
         # 3. Test → source mapping
         if test_files:
-            for tf in test_files:
-                src = self.repo_index.test_to_source.get(tf)
-                if src:
-                    candidates.append(ContextItem(
-                        file_path=src,
-                        symbol=None,
-                        snippet=self._extract_snippet(src),
-                        relevance_score=0.8,
-                    ))
+            for test_file in test_files:
+                rel = test_file.as_posix()
+                stem = test_file.stem
+                for src_rel in self.repo_index.files:
+                    if stem.lower() in src_rel.lower():
+                        candidates.append(ContextItem(
+                            file_path=root / src_rel,
+                            snippet=self._extract_snippet(root / src_rel),
+                            relevance_score=0.8,
+                        ))
 
-        # 4. Recently modified files
+        # 4. Recently modified/hot files
         if changed_files:
-            for cf in changed_files[:5]:  # top 5
+            for changed_file in changed_files[:5]:
                 candidates.append(ContextItem(
-                    file_path=cf,
-                    symbol=None,
-                    snippet=self._extract_snippet(cf),
+                    file_path=changed_file,
+                    snippet=self._extract_snippet(changed_file),
                     relevance_score=0.6,
+                ))
+        for rel in self.repo_index.git_hot_files[:5]:
+            candidate_path = root / rel
+            if candidate_path.is_file():
+                candidates.append(ContextItem(
+                    file_path=candidate_path,
+                    snippet=self._extract_snippet(candidate_path),
+                    relevance_score=0.55,
                 ))
 
         # 5. Deduplicate by file path (keep highest relevance)
