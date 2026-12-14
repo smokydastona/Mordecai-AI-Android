@@ -1,27 +1,29 @@
-# Mordecai Nuclear Implementation Roadmap
+# Mordecai Implementation Roadmap
 
-**Baseline:** `b19f85d969d2d6de8ce62f1eed02e2dac5a2d18f`
-**Branch:** `transformation/nuclear-standalone-audit`
-**Verdict:** NOT RELEASE READY
+**Source commit:** `e083b0d4003185284d03bfe584a422b49f675123`
+**Status:** NOT RELEASE READY
 
 ## Dependency Order
 
-1. **P0-01 Secure credentials and shell boundaries** — Replace string interpolation, add Android encrypted storage and atomic configuration rollback.
-2. **P0-02 Runtime architecture decision** — Validate Android-compatible CPython/package wheels or a maintained alternative against the actual dependency graph.
-3. **P0-03 Standalone runtime packaging** — Bundle/provision the backend, dependencies, health supervisor and app-private versioned storage.
-4. **P0-03 Provisioning state machine** — Implement and test all states, resumable downloads, checksums, cancellation, retry, rollback and migration checkpoints.
-5. **P0-04 Signed releases and updater** — Manifest, Ed25519 public key, SHA-256, PackageInstaller flow, history and recovery.
-6. **P1-01 Native Compose architecture** — Migrate Home, Chat, Code, Models, Tools, History and Settings with lifecycle-aware state.
-7. **P1-02 First-run onboarding and provider/model gates** — Device assessment, explicit provider/model selection and real inference health checks.
-8. **P1-03 Coding interface completion** — End-to-end task UI, pause/resume/cancel, repository operations, diffs and verification.
-9. **P1-04 Independent specialist and worker acceptance** — Separate execution identities and verifier; demonstrate real LAN/TLS/mTLS tasks.
-10. **P1-05 Plugin lifecycle** — Repository-owned schema validation, semver/release metadata and scheduled/manual compatibility evidence implemented. Live upstream plugin-manager inspect/install acceptance remains external evidence-gated.
-11. **P2-01 Physical acceptance** — API/ABI/device matrix, performance, battery, process death and older-device tests.
-12. **P2-02 Release gate** — Signed APK, manifest, runtime bundle, plugin release, final CI and published evidence.
+1. T002: complete credential audit and prove secret non-leakage.
+2. T003: verify sandbox capabilities on actual host backends.
+3. T004: complete and execute Standard Mode acceptance.
+4. T005/T006: select and package a real app-managed runtime, then prove recovery.
+5. T008-T010: execute real provider/local model inference and capability routing.
+6. T011-T013: persist, isolate and independently verify coding tasks.
+7. T014-T015: complete repository and interactive terminal workflows.
+8. T016: demonstrate two-machine TLS/mTLS workers.
+9. T017: validate AndroidHarness with the actual installed plugin manager.
+10. T018: configure trusted signing and execute signed updates.
+11. T019-T023: complete guided UI, workstation, accessibility and resource profiles.
+12. T024-T025: run complete regression and release gate.
+
+## T002 Next Action
+
+Audit every credential read/write/transport path, centralize Python storage behind the credential interface, validate Android Keystore migration and document exact logging/exception redaction behavior.
 
 ## Preservation Rules
 
-- Preserve `mordecai_core`, `src/mordecai/engineering`, policy enforcement, repository intelligence, patch/sandbox/rollback, task checkpoints and AndroidHarness diagnostics.
-- Do not replace functioning subsystems with mock or UI-only implementations.
-- Keep Termux support until standalone parity passes equivalent acceptance tests.
-- Record external infrastructure blockers honestly; do not downgrade severity to obtain a green verdict.
+- Preserve the existing policy, patch, snapshot, task, remote-worker, provider and AndroidHarness architecture.
+- Do not fabricate runtime, inference, physical-device or plugin-manager evidence.
+- Do not bypass authorization or execute destructive/root operations.

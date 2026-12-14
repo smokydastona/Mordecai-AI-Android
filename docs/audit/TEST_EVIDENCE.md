@@ -1,35 +1,28 @@
 # Mordecai Test Evidence
 
+**Source commit:** `e083b0d4003185284d03bfe584a422b49f675123`
 **Evidence date:** 2026-12-14
-**Starting commit:** `b19f85d969d2d6de8ce62f1eed02e2dac5a2d18f`
 
-## Executed Evidence
+## Executed
 
-| Check | Result | Evidence |
+| Check | Command | Result |
 |---|---|---|
-| Full Python pytest suite | PASS | `317 passed, 1 deprecation warning` |
-| Android shell debug build | PASS | Gradle `BUILD SUCCESSFUL in 4s`, 36 up-to-date tasks |
-| MCP stdlib suite | PASS | 16 tests passed in prior current baseline |
-| API 35 emulator install/launch | PASS | Package `ai.mordecai.shell`, version `0.1.0`, `versionCode 1` |
-| Emulator lifecycle | PASS | Welcome/settings/permissions/adb reverse/Start-Refresh-Stop/backend `/health` exercised |
-| Documentation sync | PASS | `scripts/check_docs_sync.py` passed for implementation/documentation policy |
-| Focused Android/API suite | PASS | `71 passed` in previous emulator validation |
-| Compose API 35 emulator smoke | PASS | Latest APK cold-launched, navigation drawer opened, Chat sent `hello.`, and received a rule-based Mordecai reply with no crash marker |
-| Android runtime/updater/model unit slices | PASS | Android debug assembly and focused unit suites passed, including 17 runtime, 9 updater and 28 managed-model tests where individually recorded |
+| Python suite | `.venv/Scripts/python.exe -m pytest -q` | 385 passed, 1 skipped, 1 warning |
+| Docs sync | `.venv/Scripts/python.exe scripts/check_docs_sync.py` | PASS |
+| Android unit/APK build | `gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug` | BUILD SUCCESSFUL |
+| Emulator device | `adb devices -l` | `emulator-5554` online |
+| APK metadata | `aapt dump badging` | `ai.mordecai.shell`, 0.1.0, versionCode 1 |
 
-## Evidence Not Claimed
+## Not Claimed
 
-- Termux-free standalone runtime installation.
-- Chaquopy or other embedded CPython runtime compatibility.
-- Real local model inference.
-- Real cloud provider inference with credentials.
-- Signed APK production release.
-- GitHub in-app PackageInstaller update.
-- Backend staged update/rollback.
-- Real physical-device older-API matrix.
-- Two-machine remote TLS/mTLS pairing.
-- Independent specialist process/provider identities.
+- No live backend `/health` result was executed at the final audit point.
+- No real local/cloud inference was executed.
+- No physical-device install/launch/logcat matrix was executed.
+- No signed release or real PackageInstaller acceptance was executed.
+- No two-machine TLS/mTLS worker execution was executed.
+- No live installed AndroidHarness plugin-manager acceptance was executed.
+- No accessibility/font-scale/tablet/older-device matrix was executed.
 
-## Required Future Evidence
+## Evidence Integrity
 
-Each mandatory release gate needs a command or instrumentation result, artifact, and timestamp. Mock transports and unit tests may validate protocol logic but cannot substitute for real inference, real machine pairing or physical device acceptance.
+Unit and compile results validate implementation behavior only where explicitly stated. They do not substitute for real runtime, inference, physical-device or remote-machine acceptance.
