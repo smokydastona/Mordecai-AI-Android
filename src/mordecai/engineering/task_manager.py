@@ -1,4 +1,3 @@
-@file-block
 """
 TaskManager – persistent task registry, event log and checkpoint persistence
 for engineering tasks.

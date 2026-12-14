@@ -1,4 +1,3 @@
-@file-block
 """
 PatchEngine – robust, context‑checked patch application with safety guarantees.
 

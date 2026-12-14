@@ -53,6 +53,8 @@ class ProviderRouter:
             result = await provider.chat(request)
         except asyncio.CancelledError:
             raise  # caller cancellation is not a provider failure
+        except PermissionError:
+            raise
         except Exception as exc:
             if provider.name == "rule-based":
                 raise  # nothing left to fall back to; surface the failure

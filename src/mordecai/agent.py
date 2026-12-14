@@ -6,10 +6,13 @@ from datetime import UTC, datetime
 import re
 
 from mordecai.config import Settings
-from mordecai.avatar import DEFAULT_AVATAR_EMOTION, build_avatar_profile, classify_avatar_emotion
+from mordecai.avatar import DEFAULT_AVATAR_EMOTION, build_avatar_profile
+from mordecai.conversation import ConversationSessionManager
 from mordecai.git_tools import GitService
 from mordecai.models import AvatarProfile, ChatResponse, ConversationEntry, GoalRecord, GoalRequest, MemoryRecord, MemorySearchResult, MemoryWriteRequest, RoutineRecord, RoutineRequest, RuntimeEvent, StatusSnapshot
 from mordecai.policy import PolicyEngine
+from mordecai.model_gateway import ModelGateway
+from mordecai.orchestrator import AgentOrchestrator
 from mordecai.providers import ProviderRouter
 from mordecai.proxy import SafeHttpClient
 from mordecai.self_improvement import SelfImprovementManager
@@ -41,43 +44,12 @@ class MordecaiRuntime:
         self.voice_profile = build_voice_profile(settings)
         self.avatar_emotion = DEFAULT_AVATAR_EMOTION
         self.system_prompt = self._load_system_prompt()
+        self.sessions = ConversationSessionManager(store)
+        self.model_gateway = ModelGateway(provider_router)
+        self.orchestrator = AgentOrchestrator(self)
 
     async def chat(self, message: str) -> ChatResponse:
-        self.store.append_conversation(ConversationEntry(role="user", content=message))
-        self._remember_from_message(message)
-        actions: list[str] = []
-        lowered = message.lower().strip()
-        context = self._build_context(message)
-
-        if lowered.startswith("override:"):
-            reply = "Override acknowledged. Safety and physical-harm constraints remain in force."
-            provider_name = "policy-engine"
-            actions.append("override-acknowledged")
-        elif lowered.startswith("github search "):
-            query = message[len("github search ") :].strip()
-            results = await self.proxy.github_search_repositories(query, 5)
-            reply = "\n".join(f"- {item['full_name']} ({item['stars']} stars): {item['url']}" for item in results) or "No repositories found."
-            provider_name = "github-search"
-            actions.append("github-search")
-        elif lowered.startswith("fetch "):
-            url = message[len("fetch ") :].strip()
-            text = await self.proxy.fetch_text(url)
-            reply = text[:2000]
-            provider_name = "safe-proxy"
-            actions.append("fetch-url")
-        else:
-            provider_reply = await self.provider_router.generate(self.system_prompt, message, context)
-            reply = provider_reply.content
-            provider_name = provider_reply.provider
-
-        self.store.append_conversation(ConversationEntry(role="assistant", content=reply))
-        self.avatar_emotion = classify_avatar_emotion(reply, actions)
-        return ChatResponse(
-            reply=reply,
-            provider=provider_name,
-            actions=actions,
-            memory_count=len(self.store.read_conversation()),
-        )
+        return await self.orchestrator.chat(message)
 
     def status(self) -> StatusSnapshot:
         git_status = self.git_service.status()
@@ -102,7 +74,7 @@ class MordecaiRuntime:
         )
 
     def memory(self) -> list[ConversationEntry]:
-        return self.store.read_conversation()
+        return self.sessions.history()
 
     def memory_records(self) -> list[MemoryRecord]:
         return self.store.read_memories()
@@ -185,7 +157,7 @@ class MordecaiRuntime:
 
     def _build_context(self, focus_message: str) -> str:
         git_state = self.git_service.status()
-        last_messages = self.store.read_conversation()[-6:]
+        last_messages = self.sessions.history()[-6:]
         history = "\n".join(f"{entry.role}: {entry.content}" for entry in last_messages)
         retrieved_memories = self.search_memory(focus_message, limit=4)
         memory_lines = "\n".join(

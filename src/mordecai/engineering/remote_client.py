@@ -1,4 +1,3 @@
-@file-block
 """
 RemoteClient – distributed Mordecai client for Part I.
 

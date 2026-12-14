@@ -1,4 +1,3 @@
-@file-block
 """
 ToolRegistry – typed, validated tool registry for the coding‑agent tool
 ecosystem (Part D2).

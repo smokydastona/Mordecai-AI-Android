@@ -1,4 +1,3 @@
-@file-block
 """
 Specialist Engineering Agents – cooperating roles with defined responsibilities.
 

@@ -26,7 +26,7 @@ this Android toolchain (no pydantic/fastapi required) and in CI.
 
 ## API surface (read-only endpoints in `src/mordecai/main.py`)
 
-Current limitation: normal imports of `mordecai.engineering` fail because the existing `task_manager.py` starts with invalid Python (`@file-block`). The grading test loads `verification.py` directly until that separate issue is repaired; the new grader is not exposed through an API or dashboard.
+Current limitation: the invalid Python markers documented in the baseline audit were removed and optional package exports now load lazily. Several engineering services remain incomplete, and the coding loop is not connected to the chat API. The security grader is not exposed through an API or dashboard.
 
 ### Offline security detection grading
 

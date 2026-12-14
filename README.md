@@ -23,7 +23,8 @@ The backend hardening pass (`5690385`) fixed StateStore truncation of keyed reco
 
 ## What is implemented
 
-- Offline security detection grading in the engineering verification source compares supplied findings with trusted labels and locations; it does not run scans or verify evidence. Normal engineering package imports are currently blocked by a pre-existing syntax error in the task manager; see `docs/advanced-engineering.md`.
+- Offline security detection grading in the engineering verification source compares supplied findings with trusted labels and locations; it does not run scans or verify evidence. See `docs/advanced-engineering.md` for engineering service limitations.
+- Chat uses an `AgentOrchestrator`, a shared `ConversationSessionManager`, and a `ModelGateway` exposing the provider catalog's `ModelCapability` records. Existing chat and policy contracts remain in place; independent text sessions and a chat-to-coding-agent connection are not implemented.
 - FastAPI dashboard and API surface for chat, status, policy, memory, git state, outbound fetches, web search, GitHub search, runtime events, proxy logs, and self-improvement candidates
 - Structured long-term memory for preferences, projects, tasks, facts, contacts, and episodic context, with explicit save/search endpoints and retrieval-backed chat context construction
 - Structured planning and agent execution on top of the tool registry, with plan generation, tool execution, and context assembly from both memory retrieval and the latest Android perception snapshot

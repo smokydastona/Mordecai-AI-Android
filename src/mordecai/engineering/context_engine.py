@@ -1,4 +1,3 @@
-@file-block
 """
 ContextEngine – context selection and budgeting for repository‑scale
 source retrieval (Part F2).
