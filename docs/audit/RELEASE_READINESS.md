@@ -4,7 +4,8 @@
 
 ## Final Implementation Commit
 
-- SHA: `9c589ca`
+- Implementation SHA: `9c589ca`
+- Clean-build fix SHA: `37a0083`
 - Branch: `main`
 
 ## Latest Evidence

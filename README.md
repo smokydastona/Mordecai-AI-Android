@@ -112,6 +112,11 @@ steered, never guaranteed, and the 1.7B engine is server/quantized-host
 class while Piper stays on-phone). Full architecture, integration
 decisions, and honest limitations: [docs/advanced-engineering.md](docs/advanced-engineering.md).
 
+## Clean-Build Configuration
+
+- Coding writes require `MORDECAI_ENABLE_CODING_WRITES=true`; the default is false.
+- Ollama configuration is explicitly declared in `Settings` with `MORDECAI_OLLAMA_BASE_URL` and `MORDECAI_OLLAMA_MODEL` support.
+
 ## Reliability and Security
 
 - Self-improvement test execution now includes comprehensive error handling, timeouts, and detailed failure reporting
