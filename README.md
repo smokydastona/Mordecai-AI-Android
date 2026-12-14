@@ -22,7 +22,7 @@ Remote worker infrastructure now includes LAN discovery, challenge-response pair
 Cross-platform Android tooling tests are hermetic: missing-ADB behavior is tested with SDK variables cleared and executable discovery patched, so GitHub runner platform-tools do not make the negative test environment-dependent.
 
 
-The live remediation completed AndroidHarness manifest/skill compatibility, Android adb lifecycle tools, challenge-response worker pairing, task ownership/idempotency, execution backend discovery and immutable specialist identities. It also added typed verification/provider contracts and dedicated MCP tools. The current full Python suite is 299 tests, MCP is 16 tests, docs sync and package build pass. Physical-device, two-machine remote worker, and independent provider/process acceptance remain explicitly blocked in [docs/audit/LIVE_AUDIT_2026-12-13.md](docs/audit/LIVE_AUDIT_2026-12-13.md).
+The live remediation completed AndroidHarness manifest/skill compatibility, Android adb lifecycle tools, challenge-response worker pairing, task ownership/idempotency, execution backend discovery and immutable specialist identities. It also added typed verification/provider contracts and dedicated MCP tools. Verified evidence includes 305 Python tests, 16 MCP tests, documentation sync, package build, CI and a live API 35 emulator lifecycle smoke. The emulator is verified for install, launch, permissions, settings, adb reverse, backend Start/Refresh/Stop controls and `/health`; real attached-device hardware and two-machine remote-worker acceptance remain explicitly gated in [docs/audit/CURRENT_STATUS.md](docs/audit/CURRENT_STATUS.md).
 
 ## Canonical audit status
 

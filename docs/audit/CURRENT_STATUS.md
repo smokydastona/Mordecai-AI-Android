@@ -2,7 +2,7 @@
 
 **Status:** NOT RELEASE READY
 
-**Canonical baseline:** `2c86c719f8a522a10bc75aa08859d7a3fb409dd8`
+**Canonical baseline:** `41fd7d99f1195303b2d7ba5af746395e160212ba`
 **Branch:** `main`
 **As of:** 2026-12-14
 
@@ -19,8 +19,10 @@ This document is the current evidence source for implementation status. Older au
 | Main CI | VERIFIED SUCCESS | GitHub Actions run 49320987838 for commit 2c86c71: docs, Android Shell Build, Ubuntu/Windows test matrix and release publication passed. |
 | Android Debug Smoke | VERIFIED SUCCESS | GitHub Actions run 49320988024 for commit 2c86c71: debug bundle and preserved diagnostics artifacts passed. |
 | Android APK build | VERIFIED in CI | Debug APK/rolling release evidence produced by GitHub Actions |
-| Local Android SDK | BLOCKED | No SDK is configured on the local workstation |
-| Physical Android device matrix | BLOCKED | No attached-device install/launch evidence |
+| Local Android SDK and emulator | VERIFIED | Android SDK configured locally; `Mordecai_API35` booted API 35/x86_64 and APK `0.1.0` (`versionCode 1`) installed |
+| Emulator install/launch/lifecycle | VERIFIED | Welcome, settings cog, notification/microphone permission grants, relaunch, adb reverse and Start/Refresh/Stop backend controls exercised |
+| Emulator backend/API smoke | VERIFIED | `/health` reached by Chrome through `adb reverse`; app UI reported backend online; process remained live with no Mordecai crash |
+| Physical attached-device matrix | BLOCKED | No Galaxy/real-hardware install/launch/logcat matrix has been recorded |
 | Remote two-device pairing | PARTIAL/BLOCKED | Loopback auth/task protocol is implemented and tested; two-device TLS evidence is unavailable |
 | Independent specialist identities | PARTIAL | Role tool boundaries exist; independent provider/execution identities are not fully proven |
 
@@ -47,7 +49,7 @@ Counts such as 240, 246, 250, 266, 269, 278, 281, 285, 299, and 305 are test sna
 
 1. Demonstrate authenticated remote pairing and execution across two real machines.
 2. Demonstrate independent specialist execution identities and verifier separation end to end.
-3. Complete physical Android API/device install/launch/runtime acceptance.
+3. Complete physical attached-device and broader Android API/device install/launch/runtime acceptance.
 4. Complete benchmark and resource-routing acceptance evidence.
 5. Preserve a final green CI result for the release commit.
 

@@ -89,7 +89,7 @@
 - **FastAPI/pydantic test collection:** BLOCKED – `pydantic` not installed; source build fails on Android Python 3.14.
 - **Gradle build:** BLOCKED – network timeout downloading Gradle distribution.
 - **Real provider endpoint / local inference:** BLOCKED – no credentials, no local model weights.
-- **Physical Android device APK install/launch:** BLOCKED – CI‑only environment; no device‑level verification.
+- **Real attached Android hardware APK install/launch:** BLOCKED – API 35 emulator install/launch is verified, but no Galaxy or other physical device matrix is available.
 - **Authenticated remote pairing between two endpoints:** BLOCKED – no second device or server endpoint.
 
 ## 7. Required Changes (next steps)

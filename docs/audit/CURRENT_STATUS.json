@@ -2,7 +2,7 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "2c86c719f8a522a10bc75aa08859d7a3fb409dd8",
+    "head": "41fd7d99f1195303b2d7ba5af746395e160212ba",
     "as_of": "2026-12-14",
     "release_decision": "NOT_RELEASE_READY"
   },
@@ -38,7 +38,25 @@
       "detail": "Debug bundle and preserved diagnostics artifacts passed.",
       "head": "2c86c719f8a522a10bc75aa08859d7a3fb409dd8"
     },
-    "local_android_sdk": "BLOCKED",
+    "local_android_sdk": "VERIFIED",
+    "android_api35_emulator": {
+      "status": "VERIFIED",
+      "avd": "Mordecai_API35",
+      "api": 35,
+      "abi": "x86_64",
+      "package": "ai.mordecai.shell",
+      "version_name": "0.1.0",
+      "version_code": 1,
+      "checks": [
+        "cold_install_and_launch",
+        "welcome_and_settings_navigation",
+        "notification_and_microphone_permission_grants",
+        "adb_reverse_health_smoke",
+        "start_refresh_stop_backend_lifecycle",
+        "live_process_no_mordecai_crash"
+      ],
+      "focused_test_count": 71
+    },
     "physical_android_devices": "BLOCKED",
     "remote_two_device_pairing": "BLOCKED"
   },

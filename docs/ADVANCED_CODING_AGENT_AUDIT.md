@@ -28,7 +28,7 @@ longer apply: direct pushes to `main` succeed from this environment.
 | Knowledge store (`knowledge.py`) | VERIFIED | SQLite hybrid lexical/vector, provenance/dedup/TTL — existing tests pass. |
 | Voice profiles (6× Qwen3-TTS VoiceDesign) | PARTIAL | Profiles registered (existing commit); **no audio synthesis executed** this session — accent quality claims remain unverified by design (`accent_guaranteed=False`). Piper baseline unchanged. |
 | AndroidHarness plugin (9 tools) | VERIFIED | `python3 -m unittest test_server`: 13 tests OK on-device. Read-only honesty contract preserved; no new tools added (none had real implementations ready). |
-| Android shell | PARTIAL / BLOCKED (device) | `minSdk = 29` — Android 8/9 explicitly unsupported. Shell builds are CI-verified (JDK 17 / SDK 35); on-device install/launch BLOCKED in this environment (no install route exercised this session). |
+| Android shell | VERIFIED (emulator) / PARTIAL (real hardware) | `minSdk = 29` — Android 8/9 explicitly unsupported. Shell builds are CI-verified (JDK 17 / SDK 35); API 35/x86_64 emulator install, launch, permissions, adb reverse and backend lifecycle were verified locally. Real attached-device acceptance remains separate infrastructure evidence. |
 | Remote Linux delegation / pairing | NOT IMPLEMENTED | No pairing, remote task assignment, or authenticated transport exists; localhost-only service is the current boundary. Documented here rather than implied. |
 | Self-improvement promotion | WORKING WITH LIMITATIONS | Existing policy-gated propose/apply/test flow untouched this session; audit-log redaction hardening applies to the shared sandbox runner. |
 

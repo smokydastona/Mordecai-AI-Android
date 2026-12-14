@@ -38,7 +38,7 @@
 | Feature | Status | Notes |
 |---------|--------|-------|
 | Application startup | WORKING | MainActivity + MordecaiShellService + MordecaiTileService defined. |
-| Backend connection | PARTIAL | BackendSupervisor.kt connects to http://127.0.0.1:8000; health endpoint not verified. |
+| Backend connection | VERIFIED on API 35 emulator | `BackendSupervisor.kt` connects to `http://127.0.0.1:8000`; adb reverse and Chrome `/health` reached the live backend, and Start/Refresh/Stop lifecycle controls were exercised. |
 | Backend health monitoring | PARTIAL | RuntimeCommandGateway.kt / ShellBackendClient.kt defined; no health check result consumption. |
 | Dashboard presentation | PARTIAL | dashboard.py has HTML template with voice/text inputs; not compiled into APK. |
 | Configuration interface | PARTIAL | SettingsActivity.kt defined; MORDECAI_ env vars. |
@@ -97,7 +97,7 @@
 
 ### Critical Defects (ranked)
 
-1. **Python package not installed (BLOCKED on Android)** — `pip install -e .` fails here because pydantic-core (Rust) has no Android/arm64 wheels and its build needs `libunwind`, which this environment lacks (both `maturin` and `pydantic-core` builds fail). **Status: BLOCKED in this environment; works on desktop/CI Linux** (`pip install -e .[dev]`). Next verification: run CI (`.github/workflows/ci.yml` test job) or a desktop Linux host.
+1. **Python package not installed (BLOCKED on Android runtime)** — `pip install -e .` fails here because pydantic-core (Rust) has no Android/arm64 wheels and its build needs `libunwind`, which this environment lacks (both `maturin` and `pydantic-core` builds fail). **Status: BLOCKED in this environment; works on desktop/CI Linux** (`pip install -e .[dev]`). Next verification: run CI (`.github/workflows/ci.yml` test job) or a desktop Linux host.
 2. **DNS resolution / external network blocked (environment)** — this sandbox blocks outbound DNS. Mitigated in code: `policy._ssrf_block_reason` allows-on-resolution-failure (honest connection errors), and tests use `MockTransport`. **Status: PARTIAL.**
 3. **Mode A vs Mode B contradictions — FIXED (docs + code data)** — `docs/mode-b-automation.md` now carries a scope note: S10e content is reference-device-only. Universal data lives in `src/mordecai/unlock_intel/capability_profiles.py`. **Status: FIXED.**
 4. **Self-improvement test-gate — VERIFIED PRESENT** — `apply_candidate()` enforces `tests_passed is True` (lines 91–94); `create_candidate` auto-apply re-checks via `apply_candidate`. **Status: WORKING (static-verified; runtime test BLOCKED by #1).**
