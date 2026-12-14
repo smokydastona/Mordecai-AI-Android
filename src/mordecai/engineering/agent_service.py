@@ -341,6 +341,12 @@ class EngineeringService:
             raise WorkflowError(f"Task {task_id} not found")
         return task
 
+    def list_tasks(self, status: str | None = None) -> List[dict]:
+        if hasattr(self.workflow, "list_tasks"):
+            task_ids = self.workflow.list_tasks(status=status)
+            return [self.workflow.get_task(task_id).summary() for task_id in task_ids if self.workflow.get_task(task_id) is not None]
+        return []
+
     def get_task_events(self, task_id: TaskId) -> List[dict]:
         if self.workflow.get_task(task_id) is None:
             raise WorkflowError(f"Task {task_id} not found")

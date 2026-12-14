@@ -747,6 +747,10 @@ def create_app() -> FastAPI:
         except Exception as exc:
             raise_mapped_exception(exc)
 
+    @app.get("/api/engineering/tasks")
+    async def engineering_task_list(status: str | None = Query(default=None)) -> dict[str, object]:
+        return {"tasks": runtime.engineering.list_tasks(status=status)}
+
     @app.post("/api/engineering/tasks")
     async def engineering_task_create(request: dict[str, object]) -> dict[str, object]:
         goal = str(request.get("goal") or "").strip()

@@ -28,6 +28,7 @@ except ImportError:  # pragma: no cover - exercised on Windows
     resource = None  # type: ignore[assignment]
 import shutil
 import subprocess  # noqa: S404 - argv execution is the point; shell=False always
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -266,6 +267,7 @@ class SandboxRunner:
             limits_applied.append("RLIMIT_AS(requested-in-child)")
 
         def _limits() -> None:  # runs in child
+            limit_errors: list[str] = []
             try:
                 if self.policy.cpu_seconds:
                     resource.setrlimit(resource.RLIMIT_CPU,
@@ -273,26 +275,72 @@ class SandboxRunner:
                 if self.policy.memory_bytes:
                     resource.setrlimit(resource.RLIMIT_AS,
                                        (self.policy.memory_bytes, self.policy.memory_bytes))
-            except (ValueError, OSError):
-                pass
+            except (ValueError, OSError) as exc:
+                limit_errors.append(type(exc).__name__)
+            # The child cannot mutate the parent result record; failures are
+            # represented in the parent audit record below.
 
-        # preexec_fn is unsupported on Windows (and resource may be absent):
-        # only wire rlimits where the platform genuinely supports them.
         use_preexec = resource is not None and hasattr(resource, "RLIMIT_CPU")
         timed_out = False
         exit_code: int | None = None
-        out = err = ""
-        try:
-            proc = subprocess.run(
-                exec_argv, cwd=str(workdir), env=self.build_env(), shell=False,  # noqa: S603 - allowlisted argv
-                capture_output=True, text=True, timeout=self.policy.timeout_seconds,
-                preexec_fn=_limits if use_preexec else None, check=False)
-            exit_code, out, err = proc.returncode, proc.stdout, proc.stderr
-        except subprocess.TimeoutExpired as exc:
-            timed_out = True
-            out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-            err = exc.stderr.decode() if isinstance(exc.stderr, bytes) else (exc.stderr or "")
         truncated = False
+        stdout_chunks: list[str] = []
+        stderr_chunks: list[str] = []
+
+        def drain(stream, chunks: list[str], limit: int) -> None:
+            nonlocal truncated
+            byte_count = 0
+            for chunk in iter(lambda: stream.read(4096), b""):
+                if not chunk:
+                    break
+                byte_count += len(chunk)
+                if byte_count <= limit:
+                    chunks.append(chunk.decode("utf-8", errors="replace"))
+                elif byte_count - len(chunk) < limit:
+                    remaining = max(0, limit - (byte_count - len(chunk)))
+                    chunks.append(chunk[:remaining].decode("utf-8", errors="replace"))
+                truncated = True
+            stream.close()
+
+        try:
+            popen_kwargs: dict[str, object] = {
+                "cwd": str(workdir), "env": self.build_env(), "shell": False,
+                "stdout": subprocess.PIPE, "stderr": subprocess.PIPE,
+                "preexec_fn": _limits if use_preexec else None,
+            }
+            if os.name == "posix":
+                popen_kwargs["start_new_session"] = True
+            elif os.name == "nt":
+                popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            proc = subprocess.Popen(exec_argv, **popen_kwargs)  # noqa: S603
+            stdout_thread = threading.Thread(
+                target=drain, args=(proc.stdout, stdout_chunks, self.policy.max_stdout_chars), daemon=True)
+            stderr_thread = threading.Thread(
+                target=drain, args=(proc.stderr, stderr_chunks, self.policy.max_stderr_chars), daemon=True)
+            stdout_thread.start()
+            stderr_thread.start()
+            try:
+                exit_code = proc.wait(timeout=self.policy.timeout_seconds)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                if os.name == "posix":
+                    os.killpg(proc.pid, 15)
+                    try:
+                        proc.wait(timeout=1)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(proc.pid, 9)
+                else:
+                    subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   timeout=5, check=False)
+                exit_code = proc.wait(timeout=5)
+            stdout_thread.join(timeout=2)
+            stderr_thread.join(timeout=2)
+        except (OSError, subprocess.SubprocessError) as exc:
+            exit_code = None
+            stderr_chunks.append(f"sandbox process start failed: {type(exc).__name__}: {exc}")
+        out = "".join(stdout_chunks)
+        err = "".join(stderr_chunks)
         if len(out) > self.policy.max_stdout_chars:
             out, truncated = out[: self.policy.max_stdout_chars], True
         if len(err) > self.policy.max_stderr_chars:
