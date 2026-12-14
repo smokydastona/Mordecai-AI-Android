@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     avatar_assets_dir: Path | None = None
     default_provider: str = "rule-based"
     openai_base_url: str | None = None
-    openai_api_key: str | None = None
+    openai_api_key: str | None = Field(default=None, repr=False)
     openai_model: str | None = None
     wake_words: list[str] = Field(default_factory=lambda: ["Mordecai", "Mori", "Cai"])
     allowed_android_packages: list[str] = Field(default_factory=lambda: ["com.termux"])
@@ -45,19 +45,19 @@ class Settings(BaseSettings):
     enable_coding_writes: bool = False
     enable_coding_commands: bool = False
     enable_coding_paid_models: bool = False
-    engineering_api_token: str | None = None
+    engineering_api_token: str | None = Field(default=None, repr=False)
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str | None = None
     home_automation_mode: str = "both"
     home_automation_require_confirmation: bool = True
     home_automation_timeout_seconds: float = 10.0
     home_assistant_base_url: str | None = None
-    home_assistant_access_token: str | None = None
+    home_assistant_access_token: str | None = Field(default=None, repr=False)
     home_assistant_allowed_hosts: list[str] = Field(default_factory=list)
     home_assistant_allowed_entity_ids: list[str] = Field(default_factory=list)
     home_assistant_allowed_scene_ids: list[str] = Field(default_factory=list)
     philips_hue_bridge_url: str | None = None
-    philips_hue_application_key: str | None = None
+    philips_hue_application_key: str | None = Field(default=None, repr=False)
     philips_hue_allowed_hosts: list[str] = Field(default_factory=list)
     philips_hue_allowed_light_ids: list[str] = Field(default_factory=list)
     philips_hue_allowed_scene_ids: list[str] = Field(default_factory=list)

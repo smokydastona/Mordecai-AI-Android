@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import ai.mordecai.shell.coordinator.ShellCoordinator
 import ai.mordecai.shell.state.ShellState
+import ai.mordecai.shell.security.SecureCredentialStore
 import ai.mordecai.shell.accessibility.MordecaiAccessibilityService
 import ai.mordecai.shell.databinding.ActivitySettingsBinding
 import kotlinx.coroutines.launch
@@ -75,6 +76,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var shellCoordinator: ShellCoordinator
     private lateinit var prefs: android.content.SharedPreferences
+    private lateinit var credentialStore: SecureCredentialStore
     private val pendingPermissionSteps = ArrayDeque<PermissionStep>()
     private var permissionDialogVisible = false
     private var awaitingPermissionContinuation = false
@@ -97,6 +99,7 @@ class SettingsActivity : AppCompatActivity() {
 
         shellCoordinator = ShellCoordinator.get(this)
         prefs = getSharedPreferences("mordecai-shell-prefs", Context.MODE_PRIVATE)
+        credentialStore = SecureCredentialStore(this)
 
         bindUi()
         observeShellState()
@@ -224,10 +227,10 @@ class SettingsActivity : AppCompatActivity() {
         binding.inputBackendUrl.setText(shellCoordinator.currentBackendUrl())
         binding.inputWakePhrase.setText(shellCoordinator.currentWakePhrase())
         binding.inputCloudBaseUrl.setText(prefs.getString(PREF_CLOUD_BASE_URL, "https://api.openai.com/v1"))
-        binding.inputCloudApiKey.setText(prefs.getString(PREF_CLOUD_API_KEY, ""))
+        binding.inputCloudApiKey.setText(currentSecureSecret(PREF_CLOUD_API_KEY))
         binding.inputCloudModel.setText(prefs.getString(PREF_CLOUD_MODEL, "gpt-4.1-mini"))
         binding.inputLocalBaseUrl.setText(prefs.getString(PREF_LOCAL_BASE_URL, "http://127.0.0.1:11434/v1"))
-        binding.inputLocalApiKey.setText(prefs.getString(PREF_LOCAL_API_KEY, "local-token"))
+        binding.inputLocalApiKey.setText(currentSecureSecret(PREF_LOCAL_API_KEY) ?: "local-token")
         binding.inputLocalModel.setText(prefs.getString(PREF_LOCAL_MODEL, "llama3.1"))
         binding.switchService.isChecked = prefs.getBoolean(MordecaiShellService.PREF_SERVICE_ENABLED, false)
         binding.switchWake.isChecked = prefs.getBoolean(MordecaiShellService.PREF_WAKE_ENABLED, false)
@@ -253,15 +256,17 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun persistAiSettings() {
         val mode = selectedProfileMode()
-        val editor = prefs.edit()
+        prefs.edit()
             .putString(PREF_MODEL_PROFILE_MODE, mode)
             .putString(PREF_CLOUD_BASE_URL, currentCloudBaseUrl())
-            .putString(PREF_CLOUD_API_KEY, currentCloudApiKey())
             .putString(PREF_CLOUD_MODEL, currentCloudModel())
             .putString(PREF_LOCAL_BASE_URL, currentLocalBaseUrl())
-            .putString(PREF_LOCAL_API_KEY, currentLocalApiKey())
             .putString(PREF_LOCAL_MODEL, currentLocalModel())
-        editor.apply()
+            .remove(PREF_CLOUD_API_KEY)
+            .remove(PREF_LOCAL_API_KEY)
+            .apply()
+        credentialStore.putSecret(PREF_CLOUD_API_KEY, currentCloudApiKey())
+        credentialStore.putSecret(PREF_LOCAL_API_KEY, currentLocalApiKey())
 
         if (mode != PROFILE_RULE_BASED) {
             val baseUrl = if (mode == PROFILE_CLOUD) currentCloudBaseUrl() else currentLocalBaseUrl()
@@ -298,6 +303,16 @@ class SettingsActivity : AppCompatActivity() {
     private fun currentCloudBaseUrl(): String = binding.inputCloudBaseUrl.text?.toString()?.trim().orEmpty()
 
     private fun currentCloudApiKey(): String = binding.inputCloudApiKey.text?.toString()?.trim().orEmpty()
+
+    private fun currentSecureSecret(key: String): String? {
+        credentialStore.getSecret(key)?.let { return it }
+        val legacy = prefs.getString(key, null)
+        if (!legacy.isNullOrEmpty()) {
+            credentialStore.putSecret(key, legacy)
+            prefs.edit().remove(key).apply()
+        }
+        return legacy
+    }
 
     private fun currentCloudModel(): String = binding.inputCloudModel.text?.toString()?.trim().orEmpty()
 

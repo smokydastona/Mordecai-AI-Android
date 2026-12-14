@@ -16,6 +16,9 @@ The backend hardening pass (`5690385`) fixed StateStore truncation of keyed reco
 
 ## Remediation status
 
+The nuclear transformation branch has completed Stage Zero and started P0 remediation. Provider credentials no longer use plaintext Android SharedPreferences keys or raw heredoc interpolation: Android provider secrets use AES-GCM ciphertext protected by the Android Keystore, legacy values migrate out of plaintext preferences, Pydantic secret fields are excluded from representations, and provider arguments are passed as encoded values. This is not yet standalone runtime or real-inference acceptance.
+
+
 Remote worker infrastructure now includes LAN discovery, challenge-response pairing, scoped bearer auth, nonce replay protection, persistent task ownership, bounded event polling, certificate pinning support and HTTP revoke. AndroidHarness MCP exposes exact discovery/pair/status/submit/cancel/revoke contracts; real two-machine TLS acceptance remains an external gate.
 
 

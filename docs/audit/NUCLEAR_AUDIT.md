@@ -1,5 +1,17 @@
 # Mordecai Nuclear System Audit
 
+## 2026-12-14 Transformation Baseline
+
+**Starting commit:** `b19f85d969d2d6de8ce62f1eed02e2dac5a2d18f`
+**Branch:** `transformation/nuclear-standalone-audit`
+**Verdict:** NOT RELEASE READY
+
+The repository passes 305 Python tests and a local API 35 APK emulator lifecycle, but those facts do not satisfy the standalone Android product gate. The decisive blockers are a mandatory Termux/proot runtime chain, plaintext and shell-interpolated credentials, no signed in-app update/rollback implementation, no managed Android runtime state machine, XML/Activity-only UI, unproven real inference, unproven independent specialist/verifier execution, unproven two-machine pairing and no physical-device compatibility matrix.
+
+See `FINDINGS_REGISTER.md`, `IMPLEMENTATION_ROADMAP.md`, `TEST_EVIDENCE.md`, `CURRENT_STATUS.md` and `CURRENT_STATUS.json` for the current evidence-backed transformation state.
+
+## Earlier Historical Audit
+
 > **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
 > Use [CURRENT_STATUS.md](CURRENT_STATUS.md) and [CURRENT_STATUS.json](CURRENT_STATUS.json) for the consolidated baseline, current test counts and release verdict.
 

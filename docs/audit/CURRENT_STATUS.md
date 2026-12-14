@@ -2,8 +2,8 @@
 
 **Status:** NOT RELEASE READY
 
-**Canonical baseline:** `41fd7d99f1195303b2d7ba5af746395e160212ba`
-**Branch:** `main`
+**Canonical baseline:** `b19f85d969d2d6de8ce62f1eed02e2dac5a2d18f`
+**Transformation branch:** `transformation/nuclear-standalone-audit`
 **As of:** 2026-12-14
 
 This document is the current evidence source for implementation status. Older audit and roadmap documents are historical records unless this file or the canonical JSON explicitly says otherwise.
@@ -47,11 +47,16 @@ Counts such as 240, 246, 250, 266, 269, 278, 281, 285, 299, and 305 are test sna
 
 ## Release-Blocking Remainers
 
-1. Demonstrate authenticated remote pairing and execution across two real machines.
-2. Demonstrate independent specialist execution identities and verifier separation end to end.
-3. Complete physical attached-device and broader Android API/device install/launch/runtime acceptance.
-4. Complete benchmark and resource-routing acceptance evidence.
-5. Preserve a final green CI result for the release commit.
+1. Deliver a Termux-free app-managed Android runtime with package/dependency compatibility evidence.
+2. Replace plaintext/shell-interpolated credentials with Android Keystore-backed encrypted storage and atomic configuration rollback.
+3. Demonstrate signed APK manifests, PackageInstaller upgrades and backend/runtime staged rollback.
+4. Migrate the product UI to lifecycle-aware Compose and complete native onboarding/model/provider gates.
+5. Demonstrate real local and approved cloud inference, not mock/provider-registration success.
+6. Demonstrate authenticated remote pairing and execution across two real machines.
+7. Demonstrate independent specialist execution identities and verifier separation end to end.
+8. Complete physical attached-device and broader Android API/device install/launch/runtime acceptance.
+9. Complete benchmark and resource-routing acceptance evidence.
+10. Preserve a final green signed-release CI result.
 
 ## Historical Documents
 

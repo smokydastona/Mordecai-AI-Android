@@ -2,8 +2,9 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "41fd7d99f1195303b2d7ba5af746395e160212ba",
+    "head": "b19f85d969d2d6de8ce62f1eed02e2dac5a2d18f",
     "as_of": "2026-12-14",
+    "transformation_branch": "transformation/nuclear-standalone-audit",
     "release_decision": "NOT_RELEASE_READY"
   },
   "evidence": {
@@ -80,12 +81,22 @@
     "mcp_remote_worker_tools",
     "specialist_profile_routing"
   ],
+  "nuclear_transformation_progress": {
+    "nuclear_002_secure_credentials": "PARTIAL"
+  },
   "remaining_release_gates": [
-    "authenticated_two_machine_remote_pairing",
+    "termux_free_standalone_android_runtime",
+    "android_keystore_credential_storage",
+    "signed_apk_release_manifest_and_package_installer_updater",
+    "staged_backend_runtime_updater_with_rollback",
+    "compose_native_application_and_onboarding",
+    "real_local_and_approved_cloud_inference",
+    "persistent_background_coding_task_recovery",
     "independent_specialist_execution_identity",
+    "authenticated_two_machine_remote_pairing",
     "physical_android_device_acceptance",
     "benchmark_and_resource_routing_acceptance",
-    "green_release_commit_ci"
+    "green_signed_release_commit_ci"
   ],
   "historical_documents": [
     "docs/audit/MASTER_AUDIT.md",

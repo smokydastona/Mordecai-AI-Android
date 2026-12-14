@@ -1,5 +1,38 @@
 # Mordecai Release Readiness
 
+## Nuclear Transformation Release Verdict: NOT RELEASE READY
+
+**Starting commit:** `b19f85d969d2d6de8ce62f1eed02e2dac5a2d18f`
+**Transformation branch:** `transformation/nuclear-standalone-audit`
+**Date:** 2026-12-14
+
+### Verified Baseline
+
+- 305 Python tests pass.
+- Android shell debug APK assembles successfully.
+- API 35 emulator install/launch/settings/permissions/adb reverse/backend lifecycle pass.
+- 16 MCP tests pass.
+- Documentation sync passes.
+
+### Mandatory Remaining Release Gates
+
+- Termux-free standalone runtime installation and operation.
+- Chaquopy or equivalent Android runtime compatibility accepted against dependencies.
+- Android Keystore credential storage and shell-injection-proof configuration.
+- Signed APK/release manifest and PackageInstaller updater acceptance.
+- Staged backend/runtime updater and rollback with preserved user data.
+- Compose native application and first-run inference gate.
+- Real local inference and real approved cloud inference.
+- Persistent background coding task recovery.
+- Independent specialist/verifier execution separation.
+- Two-machine TLS/mTLS remote-worker acceptance.
+- Physical-device compatibility matrix and AndroidHarness install/update acceptance.
+- Final signed release commit green in GitHub Actions.
+
+Until these gates have execution evidence, the exact final release verdict remains `NOT RELEASE READY`.
+
+## Earlier Release Snapshot
+
 > **HISTORICAL SNAPSHOT — NOT CURRENT AUTHORITY**
 > This file contains multiple earlier snapshots and conflicting verdict sections. Use [CURRENT_STATUS.md](CURRENT_STATUS.md) and [CURRENT_STATUS.json](CURRENT_STATUS.json) for the consolidated current verdict.
 

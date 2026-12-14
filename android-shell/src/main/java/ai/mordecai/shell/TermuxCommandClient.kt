@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.content.pm.PackageManager
+import android.util.Base64
+import java.net.URI
 
 class TermuxCommandClient(private val context: Context) {
     data class CommandResult(val ok: Boolean, val message: String)
@@ -42,9 +44,30 @@ class TermuxCommandClient(private val context: Context) {
         val normalizedBaseUrl = baseUrl.trim()
         val normalizedApiKey = apiKey.trim()
         val normalizedModel = model.trim()
+
+        if (normalizedMode != "rule-based") {
+            val uri = try {
+                URI(normalizedBaseUrl)
+            } catch (_: Exception) {
+                return CommandResult(false, "Invalid provider base URL.")
+            }
+            if (uri.scheme !in setOf("http", "https") || uri.userInfo != null || normalizedApiKey.isBlank() || normalizedModel.isBlank()) {
+                return CommandResult(false, "Invalid provider configuration.")
+            }
+        }
+
+        val providerArg = b64(defaultProvider)
+        val baseUrlArg = b64(normalizedBaseUrl)
+        val modelArg = b64(normalizedModel)
+        val apiKeyArg = b64(normalizedApiKey)
         val script = """
-python - <<'PY'
+python - "$providerArg" "$baseUrlArg" "$modelArg" <<'PY'
+import base64
+import sys
 from pathlib import Path
+
+def decode(value):
+    return base64.b64decode(value).decode("utf-8")
 
 env_path = Path.home() / "mordecai" / ".env"
 if not env_path.exists():
@@ -57,15 +80,16 @@ for line in env_path.read_text(encoding="utf-8").splitlines():
     key, value = line.split("=", 1)
     entries[key] = value
 
-entries["MORDECAI_DEFAULT_PROVIDER"] = "$defaultProvider"
-entries["MORDECAI_OPENAI_BASE_URL"] = "$normalizedBaseUrl"
-entries["MORDECAI_OPENAI_API_KEY"] = "$normalizedApiKey"
-entries["MORDECAI_OPENAI_MODEL"] = "$normalizedModel"
+provider, base_url, model = (decode(value) for value in sys.argv[1:4])
+entries["MORDECAI_DEFAULT_PROVIDER"] = provider
+entries["MORDECAI_OPENAI_BASE_URL"] = base_url
+entries["MORDECAI_OPENAI_MODEL"] = model
+entries.pop("MORDECAI_OPENAI_API_KEY", None)
 
 env_path.write_text("\n".join(f"{key}={value}" for key, value in entries.items()) + "\n", encoding="utf-8")
 PY
 $INSTALL_ROOT/scripts/stop.sh || true
-$INSTALL_ROOT/scripts/start.sh
+MORDECAI_OPENAI_API_KEY_B64="$apiKeyArg" $INSTALL_ROOT/scripts/start.sh
 """.trimIndent()
         return runBash(script, "Apply AI provider settings")
     }
@@ -102,6 +126,8 @@ $INSTALL_ROOT/scripts/start.sh
 """.trimIndent()
         return runBash(script, if (enabled) "Enable advanced mode" else "Disable advanced mode")
     }
+
+    private fun b64(value: String): String = Base64.encodeToString(value.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
 
     private fun runBash(command: String, description: String): CommandResult {
         if (!isTermuxInstalled()) {

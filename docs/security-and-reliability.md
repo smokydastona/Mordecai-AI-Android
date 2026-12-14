@@ -2,6 +2,10 @@
 
 This document outlines critical security and reliability fixes made to Mordecai as of 2026-05-08.
 
+## 2026-12-14 Credential Boundary Update
+
+Android provider secrets now use a dedicated Android Keystore-backed AES-GCM store instead of plaintext SharedPreferences. Settings migration removes legacy plaintext keys after encrypting their values. Provider configuration no longer inserts API keys directly into shell or Python heredoc source: arguments are base64-encoded and the key is passed ephemerally to the runtime start process. Pydantic credential fields are excluded from default representations. The runtime still needs end-to-end Android instrumentation and a fully standalone encrypted configuration contract before this surface can be declared complete.
+
 ## Critical Issues Fixed
 
 ### 1. Self-Improvement Test Execution Error Handling

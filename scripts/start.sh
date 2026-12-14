@@ -27,6 +27,11 @@ SERVICE_HOST="${MORDECAI_SERVICE_HOST:-127.0.0.1}"
 SERVICE_PORT="${MORDECAI_SERVICE_PORT:-8000}"
 HEALTH_URL="http://${SERVICE_HOST}:${SERVICE_PORT}/health"
 
+if [ -n "${MORDECAI_OPENAI_API_KEY_B64:-}" ]; then
+  MORDECAI_OPENAI_API_KEY="$(printf '%s' "${MORDECAI_OPENAI_API_KEY_B64}" | base64 -d)"
+  export MORDECAI_OPENAI_API_KEY
+fi
+
 run_in_distro() {
   local command="$1"
   proot-distro login "${PROOT_DISTRO}" --shared-tmp -- /bin/bash -lc "${command}"
@@ -97,6 +102,7 @@ nohup proot-distro login "${PROOT_DISTRO}" --shared-tmp -- /usr/bin/env \
   MORDECAI_ENABLE_ADVANCED_SELF_IMPROVEMENT="${MORDECAI_ENABLE_ADVANCED_SELF_IMPROVEMENT}" \
   MORDECAI_ENABLE_DAEMON_MODE="${MORDECAI_ENABLE_DAEMON_MODE}" \
   MORDECAI_ALLOW_GIT_PUSH="${MORDECAI_ALLOW_GIT_PUSH}" \
+  MORDECAI_OPENAI_API_KEY="${MORDECAI_OPENAI_API_KEY:-}" \
   PATH="${PATH}" \
   /bin/bash -lc "cd '${BACKEND_DIR}' && '${ENV_DIR}/bin/python' -m mordecai.main" >> "${LOG_FILE}" 2>&1 &
 echo "$!" > "${PID_FILE}"
