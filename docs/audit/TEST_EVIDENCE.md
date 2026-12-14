@@ -7,7 +7,7 @@
 
 | Check | Command | Result |
 |---|---|---|
-| Python suite | `.venv/Scripts/python.exe -m pytest -q` | 385 passed, 1 skipped, 1 warning |
+| Python suite | `.venv/Scripts/python.exe -m pytest -q` | 388 passed, 1 skipped, 1 warning |
 | Docs sync | `.venv/Scripts/python.exe scripts/check_docs_sync.py` | PASS |
 | Android unit/APK build | `gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug` | BUILD SUCCESSFUL |
 | Emulator device | `adb devices -l` | `emulator-5554` online |

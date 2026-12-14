@@ -6,6 +6,8 @@ This document outlines critical security and reliability fixes made to Mordecai 
 
 Android provider secrets now use a dedicated Android Keystore-backed AES-GCM store instead of plaintext SharedPreferences. Settings migration removes legacy plaintext keys after encrypting their values. Provider configuration no longer inserts API keys directly into shell or Python heredoc source: arguments are base64-encoded and the key is passed ephemerally to the runtime start process. Pydantic credential fields are excluded from default representations. The runtime still needs end-to-end Android instrumentation and a fully standalone encrypted configuration contract before this surface can be declared complete.
 
+The Python backend now also has `FernetCredentialStore`, a protocol-compatible centralized credential interface, migration for secret settings and provider key/header structures, atomic ciphertext replacement, 0600 key-file permissions where supported, and redaction helpers. Legacy secret keys are removed from the repository-root `.env` during settings initialization. Credential status is secret-safe and reports only configuration presence.
+
 ## Critical Issues Fixed
 
 ### 1. Self-Improvement Test Execution Error Handling

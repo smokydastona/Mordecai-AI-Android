@@ -231,7 +231,28 @@ class Settings(BaseSettings):
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    return Settings()
+    settings = Settings()
+    from mordecai.credentials import (
+        FernetCredentialStore,
+        migrate_settings_secrets,
+        strip_legacy_secret_lines,
+    )
+
+    credential_store = FernetCredentialStore(settings.data_dir)
+    migrate_settings_secrets(settings, credential_store)
+    strip_legacy_secret_lines(
+        Path(".env").resolve(),
+        {
+            "MORDECAI_OPENAI_API_KEY",
+            "MORDECAI_ENGINEERING_API_TOKEN",
+            "MORDECAI_DEVICE_PAIRING_SECRET",
+            "MORDECAI_HOME_ASSISTANT_ACCESS_TOKEN",
+            "MORDECAI_PHILIPS_HUE_APPLICATION_KEY",
+            "MORDECAI_PROVIDER_KEYS",
+            "MORDECAI_PROVIDER_CUSTOM_HEADERS",
+        },
+    )
+    return settings
 
 
 def ensure_state_dirs(settings: Settings) -> None:

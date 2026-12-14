@@ -9,6 +9,7 @@ description = "Mordecai: a sandboxed, policy-driven AI runtime for a repurposed 
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "cryptography>=44.0,<47.0",
     "fastapi>=0.115,<1.0",
     "httpx>=0.28,<1.0",
     "psutil>=6.1,<7.0; sys_platform != 'android' and platform_system != 'Android'",

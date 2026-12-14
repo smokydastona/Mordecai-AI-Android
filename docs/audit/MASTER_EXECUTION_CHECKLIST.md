@@ -6,7 +6,7 @@
 | Task | Status | Definition of done / current evidence |
 |---|---|---|
 | T001 Repository audit | IMPLEMENTED | Inventory and commit-scoped status created; executable baseline recorded |
-| T002 Credential audit | PARTIAL | Android Keystore and redaction code exist; end-to-end process/instrumentation evidence remains incomplete |
+| T002 Credential audit | IMPLEMENTED_SOFTWARE | Central encrypted Python store, legacy `.env` migration/removal, status/redaction and Android Keystore unit coverage exist; physical Android and live leak instrumentation remain incomplete |
 | T003 Execution isolation | PARTIAL | Sandbox/backend capabilities and unit tests exist; real host isolation acceptance remains incomplete |
 | T004 Standard Mode | PARTIAL | Native UI/API exist; full no-Termux/no-PC/provider/coding/recovery acceptance remains |
 | T005 Full runtime | BLOCKED | No validated packaged app-managed backend |
