@@ -28,15 +28,15 @@
     },
     "github_ci": {
       "status": "SUCCESS",
-      "run_id": 49307009711,
+      "run_id": 49320987838,
       "detail": "Docs, Android build, Ubuntu/Windows test matrix and rolling release publication passed.",
-      "head": "18c7807c119c27bdbf7783f9f858d028aebba054"
+      "head": "2c86c719f8a522a10bc75aa08859d7a3fb409dd8"
     },
     "android_debug_smoke": {
       "status": "SUCCESS",
-      "run_id": 49307009424,
+      "run_id": 49320988024,
       "detail": "Debug bundle and preserved diagnostics artifacts passed.",
-      "head": "18c7807c119c27bdbf7783f9f858d028aebba054"
+      "head": "2c86c719f8a522a10bc75aa08859d7a3fb409dd8"
     },
     "local_android_sdk": "BLOCKED",
     "physical_android_devices": "BLOCKED",

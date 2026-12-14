@@ -28,8 +28,8 @@ NOT RELEASE READY. The repository has substantial implementation, but critical r
 - MCP unittest: 16 passed.
 - Documentation sync: passed.
 - Package build: passed.
-- Main CI for `18c7807`: run 49307009711 SUCCESS across docs, Android Shell Build, Ubuntu/Windows test matrix and release publication.
-- Debug Smoke for `18c7807`: run 49307009424 SUCCESS with preserved debug bundle and diagnostics artifacts.
+- Main CI for `2c86c71`: run 49320987838 SUCCESS across docs, Android Shell Build, Ubuntu/Windows test matrix and release publication.
+- Debug Smoke for `2c86c71`: run 49320988024 SUCCESS with preserved debug bundle and diagnostics artifacts.
 - Android SDK is unavailable on the local workstation.
 - Current worktree has only `.vscode/` untracked.
 

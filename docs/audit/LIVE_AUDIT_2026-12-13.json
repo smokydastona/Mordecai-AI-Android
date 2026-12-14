@@ -11,8 +11,8 @@
     "mcp_unittest": {"status": "VERIFIED", "count": 16},
     "docs_sync": {"status": "VERIFIED"},
     "package_build": {"status": "VERIFIED"},
-    "main_ci": {"status": "SUCCESS", "run_id": 49307009711, "detail": "Docs, Android build, Ubuntu/Windows matrix and release publication passed."},
-    "debug_smoke": {"status": "SUCCESS", "run_id": 49307009424, "detail": "Debug bundle and preserved diagnostics artifacts passed."},
+    "main_ci": {"status": "SUCCESS", "run_id": 49320987838, "detail": "Docs, Android build, Ubuntu/Windows matrix and release publication passed."},
+    "debug_smoke": {"status": "SUCCESS", "run_id": 49320988024, "detail": "Debug bundle and preserved diagnostics artifacts passed."},
     "android_sdk": "BLOCKED",
     "physical_device": "BLOCKED",
     "remote_worker_two_device": "BLOCKED"

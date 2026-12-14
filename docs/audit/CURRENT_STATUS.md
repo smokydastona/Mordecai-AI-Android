@@ -16,8 +16,8 @@ This document is the current evidence source for implementation status. Older au
 | MCP stdio suite | VERIFIED | 16 tests passed |
 | Documentation sync | VERIFIED | `scripts/check_docs_sync.py` passed |
 | Python package build | VERIFIED | sdist and wheel generated |
-| Main CI | VERIFIED SUCCESS | GitHub Actions run 49307009711 for commit 18c7807: docs, Android Shell Build, Ubuntu/Windows test matrix and release publication passed. |
-| Android Debug Smoke | VERIFIED SUCCESS | GitHub Actions run 49307009424 for commit 18c7807: debug bundle and preserved diagnostics artifacts passed. |
+| Main CI | VERIFIED SUCCESS | GitHub Actions run 49320987838 for commit 2c86c71: docs, Android Shell Build, Ubuntu/Windows test matrix and release publication passed. |
+| Android Debug Smoke | VERIFIED SUCCESS | GitHub Actions run 49320988024 for commit 2c86c71: debug bundle and preserved diagnostics artifacts passed. |
 | Android APK build | VERIFIED in CI | Debug APK/rolling release evidence produced by GitHub Actions |
 | Local Android SDK | BLOCKED | No SDK is configured on the local workstation |
 | Physical Android device matrix | BLOCKED | No attached-device install/launch evidence |
