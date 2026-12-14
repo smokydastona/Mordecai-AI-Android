@@ -2,6 +2,9 @@ package ai.mordecai.shell.ui
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -336,6 +339,38 @@ private fun FilesScreen() {
     var selectedName by rememberSaveable { mutableStateOf("README.md") }
     var editorText by rememberSaveable { mutableStateOf("# Mordecai Workspace\n") }
     var message by rememberSaveable { mutableStateOf("") }
+    val openDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                val text = context.contentResolver.openInputStream(uri)?.use { input ->
+                    input.bufferedReader().use { reader -> reader.readText().take(10_000_000) }
+                }.orEmpty()
+                editorText = text
+                selectedName = uri.lastPathSegment?.substringAfterLast('/') ?: uri.toString()
+                message = "Opened SAF document"
+            } catch (error: Exception) {
+                message = "Open failed: ${error.message ?: "document unavailable"}"
+            }
+        }
+    }
+    val createDocument = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                }
+                context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                    output.writer(Charsets.UTF_8).use { writer -> writer.write(editorText) }
+                } ?: throw IllegalStateException("Document output is unavailable")
+                message = "Saved SAF document"
+            } catch (error: Exception) {
+                message = "Save failed: ${error.message ?: "document unavailable"}"
+            }
+        }
+    }
 
     LaunchedEffect(selectedName) {
         workspace.mkdirs()
@@ -345,6 +380,8 @@ private fun FilesScreen() {
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { openDocument.launch(arrayOf("text/*", "application/json", "application/xml", "application/yaml")) }) { Text("Open") }
+            Button(onClick = { createDocument.launch(selectedName.ifBlank { "mordecai.txt" }) }) { Text("Save as") }
             OutlinedTextField(value = selectedName, onValueChange = { selectedName = it }, modifier = Modifier.weight(1f), label = { Text("Relative file") })
             Button(onClick = {
                 val file = File(workspace, selectedName)

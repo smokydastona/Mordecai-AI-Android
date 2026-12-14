@@ -50,6 +50,8 @@ class AndroidDeviceCapabilityService(private val context: Context) {
         DeviceCapability("clipboard.write", "Clipboard write", "Write operator-approved text to the clipboard", Risk.SENSITIVE),
         DeviceCapability("tts.speak", "Text to speech", "Speak approved text through the Android TTS engine", Risk.CONTROL),
         DeviceCapability("notification.post", "Post notification", "Post an operator-approved notification", Risk.CONTROL, Manifest.permission.POST_NOTIFICATIONS),
+        DeviceCapability("storage.open_document", "Open document", "Open a user-selected SAF document", Risk.SENSITIVE),
+        DeviceCapability("storage.create_document", "Create document", "Create or save a user-selected SAF document", Risk.SENSITIVE),
     )
 
     fun read(capabilityId: String): CapabilityResult = when (capabilityId) {

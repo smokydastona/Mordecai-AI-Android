@@ -4,6 +4,8 @@
 
 ### Added
 
+- **Eleven-Repository Nuclear Source Audit and SAF File Access** (2026-12-14): Audited Taku OS, Xiaomi bootloader status, Eta, Maru OS, AnExplorer, JingOS, SVGAPlayer, OneOS, osu!droid, Ayza and Kyllene for safe reusable patterns. Added Android SAF Open Document and Create Document controls with user-selected URI access, persistable-permission best effort and no raw storage permission, plus storage capability catalog entries. Reviewed TLS/mTLS, task lifecycle, capability facade, integrity and recovery patterns while excluding bypass payloads, exploits, arbitrary binaries and destructive firmware/partition workflows. See `docs/UPSTREAM_NUCLEAR_SOURCE_AUDIT_2026-12-14.md`.
+
 - **Root Acquisition and Recovery Engine** (2026-12-14): Added evidence-backed device fingerprint expansion, independent read-only discovery modules, complete assessment grouping, expiring individual consent and second-confirmation contracts, fail-closed operation coordination, hash-chained audit logging, recovery failure classification and Android onboarding/Devices integration. Standard Mode remains fully usable without root. Exploit payloads and destructive mutation remain prohibited; no universal rooting support is claimed.
 
 - **Root-Access Intelligence and Explicit Confirmation Gate** (2026-12-14): Added a cataloged root-access inventory for existing root, Magisk/KernelSU, Shizuku/wireless ADB, official OEM unlock, vendor recovery/fastboot and public-research-only routes. Added read-only inventory and confirmation API contracts plus a Devices-screen risk dialog. Baseline Mode A remains usable without root; no exploit payload is downloaded, staged or executed and no mutation is performed by the confirmation workflow.

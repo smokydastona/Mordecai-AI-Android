@@ -22,6 +22,8 @@ class AndroidDeviceCapabilityUnitTest {
         assertTrue(ids.contains("clipboard.write"))
         assertTrue(ids.contains("tts.speak"))
         assertTrue(ids.contains("notification.post"))
+        assertTrue(ids.contains("storage.open_document"))
+        assertTrue(ids.contains("storage.create_document"))
         assertTrue(ids.contains("vibrate"))
     }
 
