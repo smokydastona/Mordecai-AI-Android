@@ -110,23 +110,28 @@ fun MordecaiApp(viewModel: AppViewModel) {
                 )
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = backStackEntry?.destination?.route
-                AppDestinations.all.forEach { destination ->
-                    NavigationDrawerItem(
-                        label = { Text(destination.label) },
-                        icon = { Icon(destination.icon, contentDescription = destination.label) },
-                        selected = currentRoute == destination.route,
-                        onClick = {
-                            if (AppDestinations.isValidRoute(destination.route)) {
-                                navController.navigate(destination.route) {
-                                    launchSingleTop = true
-                                    popUpTo(AppDestinations.Home.route) { saveState = true }
-                                    restoreState = true
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                ) {
+                    items(AppDestinations.all) { destination ->
+                        NavigationDrawerItem(
+                            label = { Text(destination.label) },
+                            icon = { Icon(destination.icon, contentDescription = destination.label) },
+                            selected = currentRoute == destination.route,
+                            onClick = {
+                                if (AppDestinations.isValidRoute(destination.route)) {
+                                    navController.navigate(destination.route) {
+                                        launchSingleTop = true
+                                        popUpTo(AppDestinations.Home.route) { saveState = true }
+                                        restoreState = true
+                                    }
                                 }
-                            }
-                            scope.launch { drawerState.close() }
-                        },
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-                    )
+                                scope.launch { drawerState.close() }
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+                        )
+                    }
                 }
             }
         },
@@ -184,8 +189,17 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Welcome to Mordecai AI", style = MaterialTheme.typography.headlineMedium)
-        Text("Write software, inspect repositories, run tests, use providers and connect devices. Choose how Mordecai is installed.")
+        Text("MORDECAI / ENGINEERING AI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text("Welcome to Mordecai", style = MaterialTheme.typography.headlineMedium)
+        Text("A policy-bound coding environment for existing servers and supported AI providers.")
+        Card(modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Start in three steps", style = MaterialTheme.typography.titleSmall)
+                Text("1. Choose a mode", style = MaterialTheme.typography.bodyMedium)
+                Text("2. Configure a provider later, if needed", style = MaterialTheme.typography.bodyMedium)
+                Text("3. Open Chat or Coding Workspace", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -4,6 +4,8 @@
 
 ### Added
 
+- **Android UX and Emulation Audit Remediation** (2026-12-14): Verified the installed API 35/x86_64 emulator flow for fresh onboarding, main workspace, chat, drawer reachability and returning-user relaunch. Added a centralized Mordecai dark Compose theme and replaced the static navigation drawer with a scrollable destination list so Settings and lower destinations remain reachable on 320x640 screens. Expanded onboarding identity and three-step setup guidance while preserving explicit full-runtime blocked state and optional root assessment boundaries. Added Android UX audit, design-system, onboarding, remediation and validation documents under `docs/audit/` and `docs/design/`.
+
 - **AndroidHarness Plugin Archive and Provider Completion** (2026-12-14): Added approval-gated traversal-safe ZIP plugin installation, workspace-confined archive APIs, MCP archive install tooling, credential-status APIs, Android credential-store test injection and production Android Keystore behavior, custom provider header support, and secret-safe Authorization precedence. Provider and plugin software paths are now end-to-end executable; native runtime binaries, production signing secrets and physical acceptance remain external evidence gates.
 
 - **AndroidHarness AI Execution Continuation** (2026-12-14): Added live OpenAI-compatible key rotation with failed-key cooldown, secret-safe key-pool snapshots, measured Ollama/OpenAI model-catalog discovery, MCP skill/plugin/model tools and strict `{plugin:root}` stdio path resolution. Provider inference remains explicit and evidence-gated.

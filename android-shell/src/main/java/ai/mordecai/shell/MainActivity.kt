@@ -3,7 +3,6 @@ package ai.mordecai.shell
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import ai.mordecai.shell.backend.ShellBackendClient
@@ -11,6 +10,7 @@ import ai.mordecai.shell.coordinator.ShellCoordinator
 import ai.mordecai.shell.ui.AppViewModel
 import ai.mordecai.shell.ui.HttpShellRepository
 import ai.mordecai.shell.ui.MordecaiApp
+import ai.mordecai.shell.ui.MordecaiTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         )[AppViewModel::class.java]
 
         setContent {
-            MaterialTheme {
+            MordecaiTheme {
                 MordecaiApp(viewModel)
             }
         }

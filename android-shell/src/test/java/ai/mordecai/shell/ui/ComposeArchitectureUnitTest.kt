@@ -43,4 +43,13 @@ class ComposeArchitectureUnitTest {
         assertEquals("Backend unavailable", error.error)
         assertTrue(empty.chatMessages.isEmpty())
     }
+
+    @Test
+    fun everyDestinationRemainsReachableThroughNavigationInventory() {
+        assertTrue(AppDestinations.all.isNotEmpty())
+        assertEquals(AppDestinations.all.size, AppDestinations.all.map { it.route }.distinct().size)
+        assertTrue(AppDestinations.all.none { it.label.isBlank() })
+        assertTrue(AppDestinations.all.contains(AppDestinations.Settings))
+        assertTrue(AppDestinations.all.contains(AppDestinations.Plugins))
+    }
 }
