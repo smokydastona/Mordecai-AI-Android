@@ -1,6 +1,6 @@
 # Mordecai Master Execution Checklist
 
-**Source commit:** `e083b0d4003185284d03bfe584a422b49f675123`
+**Source commit:** `178dbe7`
 **Status baseline:** NOT RELEASE READY
 
 | Task | Status | Definition of done / current evidence |
@@ -24,3 +24,10 @@
 | T023 Resource manager | PARTIAL | Device/resource classes exist; hardware benchmark acceptance incomplete |
 | T024 Regression | PARTIAL | Python/Android build evidence exists; external acceptance suites remain blocked |
 | T025 Release gate | BLOCKED | External infrastructure and signed release gates remain open |
+| AUD-A01 Canonical task lifecycle | PENDING | Replace free-form task status with validated persisted state machine |
+| AUD-A02 Durable task recovery | PENDING | Run a real task through restart and independent verification |
+| AUD-A03 Complete agent tool surface | PENDING | Add create/delete/list/find/reference and test/build tools through central permissions |
+| AUD-A04 Independent specialist executors | PENDING | Separate developer and verifier provider/process identities |
+| AUD-A05 Provider adapter completion | PENDING | Add genuine adapters only after real acceptance |
+| AUD-A06 Sandbox host truth | PENDING | Verify namespace/Windows/Termux/fallback isolation on actual hosts |
+| AUD-A07 Interactive terminal | PENDING | Complete persistent streaming terminal and recovery |

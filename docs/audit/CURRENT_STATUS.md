@@ -1,7 +1,7 @@
 # Mordecai Consolidated Current Status
 
 **Status:** NOT RELEASE READY
-**Canonical source commit:** `e083b0d4003185284d03bfe584a422b49f675123`
+**Canonical source commit:** `178dbe7`
 **Branch:** `main`
 **As of:** 2026-12-14
 

@@ -1,0 +1,26 @@
+{
+  "schema": "mordecai-transformation/v1",
+  "branch": "main",
+  "tasks": [
+    {"id":"M00","title":"Reconcile repository baseline","priority":"CRITICAL","effort":"MEDIUM","status":"verified","blocked_by":[],"unblocks":["M01","M02","M03"],"evidence":["latest main HEAD inventory","388 Python tests","Android unit/build","docs sync"]},
+    {"id":"M01","title":"Credential and secret hardening","priority":"CRITICAL","effort":"LARGE","status":"implemented","blocked_by":["M00"],"unblocks":["M03","M06"],"evidence":["FernetCredentialStore","Android SecureCredentialStore","71 focused credential/API tests","388 Python tests"]},
+    {"id":"M02","title":"Execution isolation truth and host acceptance","priority":"CRITICAL","effort":"LARGE","status":"pending","blocked_by":["M00"],"unblocks":["M04","M11"],"evidence":[]},
+    {"id":"M03","title":"Durable coding task lifecycle","priority":"CRITICAL","effort":"VERY_LARGE","status":"pending","blocked_by":["M00","M01"],"unblocks":["M04","M08","M09"],"evidence":[]},
+    {"id":"M04","title":"Transactional patch and agent tool completion","priority":"CRITICAL","effort":"LARGE","status":"pending","blocked_by":["M02","M03"],"unblocks":["M08","M10"],"evidence":[]},
+    {"id":"M05","title":"Unified provider and model adapter completion","priority":"CRITICAL","effort":"VERY_LARGE","status":"pending","blocked_by":["M00","M01"],"unblocks":["M06","M08"],"evidence":[]},
+    {"id":"M06","title":"Real provider/local inference acceptance","priority":"CRITICAL","effort":"VERY_LARGE","status":"pending","blocked_by":["M01","M05"],"unblocks":["M08","M19"],"evidence":[]},
+    {"id":"M07","title":"Repository semantic graph and context upgrade","priority":"HIGH","effort":"LARGE","status":"pending","blocked_by":["M00"],"unblocks":["M08","M10"],"evidence":[]},
+    {"id":"M08","title":"Autonomous coding and repair loop","priority":"CRITICAL","effort":"VERY_LARGE","status":"pending","blocked_by":["M03","M04","M05","M07"],"unblocks":["M10","M18"],"evidence":[]},
+    {"id":"M09","title":"Independent specialist execution identities","priority":"CRITICAL","effort":"LARGE","status":"pending","blocked_by":["M03","M05"],"unblocks":["M10"],"evidence":[]},
+    {"id":"M10","title":"Independent verification engine","priority":"CRITICAL","effort":"LARGE","status":"pending","blocked_by":["M04","M08","M09"],"unblocks":["M19"],"evidence":[]},
+    {"id":"M11","title":"Interactive terminal and Android tool integration","priority":"HIGH","effort":"LARGE","status":"pending","blocked_by":["M02","M03"],"unblocks":["M18"],"evidence":[]},
+    {"id":"M12","title":"Remote-worker two-machine TLS acceptance","priority":"CRITICAL","effort":"VERY_LARGE","status":"pending","blocked_by":["M01","M02","M03"],"unblocks":["M18","M19"],"evidence":[]},
+    {"id":"M13","title":"App-managed runtime and local model provisioning","priority":"CRITICAL","effort":"VERY_LARGE","status":"pending","blocked_by":["M01","M02"],"unblocks":["M06","M19"],"evidence":[]},
+    {"id":"M14","title":"Signed updater and production release assets","priority":"CRITICAL","effort":"LARGE","status":"pending","blocked_by":["M01","M13"],"unblocks":["M19"],"evidence":[]},
+    {"id":"M15","title":"Coding workspace and task UI completion","priority":"HIGH","effort":"LARGE","status":"pending","blocked_by":["M03","M04","M11"],"unblocks":["M18"],"evidence":[]},
+    {"id":"M16","title":"Accessibility and responsive Android acceptance","priority":"HIGH","effort":"LARGE","status":"pending","blocked_by":["M15"],"unblocks":["M19"],"evidence":[]},
+    {"id":"M17","title":"Project memory and engineering knowledge","priority":"HIGH","effort":"LARGE","status":"pending","blocked_by":["M07","M03"],"unblocks":["M08"],"evidence":[]},
+    {"id":"M18","title":"End-to-end coding workflow acceptance","priority":"CRITICAL","effort":"VERY_LARGE","status":"pending","blocked_by":["M08","M10","M11","M12","M15"],"unblocks":["M19"],"evidence":[]},
+    {"id":"M19","title":"Final production release gate","priority":"CRITICAL","effort":"LARGE","status":"blocked","blocked_by":["M06","M10","M12","M13","M14","M16","M18"],"unblocks":[],"evidence":[]}
+  ]
+}

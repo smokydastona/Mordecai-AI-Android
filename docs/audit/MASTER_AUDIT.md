@@ -78,3 +78,68 @@
 ## T001 Definition of Done
 
 This audit establishes an exact source commit, worktree state, module/dependency inventory, route/navigation/provider inventory and executable evidence. Historical documents remain superseded unless they are reconciled by this commit or a later evidence commit.
+
+## Complete Repository Audit
+
+**Source revision:** `178dbe7`
+
+The exact audit revision must be updated by the commit that adds this audit. The inventory below is based on the repository at the T002 credential implementation.
+
+### Inventory Summary
+
+| Area | Inventory |
+|---|---|
+| Python source | `src/mordecai/` (73 modules), `mordecai_core/`, `providers/`, `self_mod/`, `net_proxy/`, `voice/` |
+| Python tests | 49 test modules under `tests/` |
+| Android source | 50 Kotlin files under `android-shell/src/main/java/` |
+| Android tests | JVM unit tests and Compose instrumentation test |
+| FastAPI routes | 161 route declarations |
+| Android destinations | 17 Compose destinations |
+| MCP/plugin | `androidharness-mordecai-plugin/` |
+| CI | docs sync, Android build/release, Ubuntu/Windows test matrix |
+
+### Confirmed Implementation
+
+- Central task permissions and persisted task checkpoints.
+- Unified-diff patch engine with confinement, symlink, context and line-count checks.
+- Snapshot store and rollback surfaces.
+- Bounded process-tree cancellation and output streaming.
+- Bubblewrap/nsjail/Windows/Termux/restricted backend discovery.
+- Task registry and JSONL checkpoint persistence.
+- Repair workflow state stages and independent-verifier role.
+- Provider key pool, OpenAI-compatible adapter and rule-based fallback.
+- Ollama model discovery/probe support.
+- Android Compose app, backend transport, runtime provisioning classes and updater classes.
+- Android SecureCredentialStore and backend FernetCredentialStore.
+
+### Confirmed Findings
+
+| ID | Severity | Category | Evidence | Status |
+|---|---|---|---|---|
+| AUD-A01 | CRITICAL | orchestration | `CodingTask.status` remains a free string and has no required created/queued/inspecting/planning/executing/testing/verifying/completed state machine | OPEN |
+| AUD-A02 | CRITICAL | recovery | Task registry persists checkpoints/events, but restart recovery does not prove an authoritative end-to-end coding task loop | OPEN |
+| AUD-A03 | HIGH | coding engine | `CodingAgentLoop` exposes read/search/write/command/diff/rollback, not the complete project engineering tool surface | OPEN |
+| AUD-A04 | HIGH | verification | Specialist profiles and write-denied verifier construction exist; no independent provider/process executor is demonstrated | OPEN |
+| AUD-A05 | HIGH | provider | Unified routing exists, but Anthropic, Gemini, Hugging Face and AndroidHarness providers are not a demonstrated real-adapter set | OPEN |
+| AUD-A06 | HIGH | sandbox | Namespace capability classes exist and restricted fallback is truthfully reported; real Linux namespace isolation and Windows Job Object isolation are not execution-evidence complete | OPEN |
+| AUD-A07 | HIGH | terminal | Backend terminal sessions exist, but the Android UI remains a maintained terminal component rather than proven interactive PTY/session parity | OPEN |
+| AUD-A08 | HIGH | UX | 17 destinations exist, but live workflow coverage is incomplete across Projects, Files, Terminal, Agents, Tasks and Devices | OPEN |
+| AUD-A09 | CRITICAL | release | Full runtime, real inference, signed production update, physical devices and two-machine workers remain external-blocked | BLOCKED |
+| AUD-A10 | CRITICAL | credentials | Physical Android Keystore, process restart and live secret-log leak acceptance remain external | BLOCKED |
+
+## Import and Dependency Graph
+
+- FastAPI entrypoint: `main.py -> bootstrap/runtime/components -> policy/store/providers/engineering`.
+- Android UI: `MainActivity -> AppViewModel -> ShellRepository -> ShellBackendClient`.
+- Android runtime: `StartupOrchestrator -> ShellCoordinator -> BackendSupervisor -> HTTP/Termux adapters`.
+- Engineering API: `main.py -> TaskRegistry/AgentLoop/Workflow/Sandbox/Verification`.
+- Remote workers: `remote_worker.py <-> remote_client.py`, authenticated by `worker_auth.py`.
+- AndroidHarness: repository-owned MCP/plugin manifest, stdio/HTTP runtime and lifecycle policy.
+
+## Required Next Work
+
+1. Stabilize the task state machine and persisted recovery contract.
+2. Complete provider/capability and real inference acceptance.
+3. Complete transactional patch and agent-loop tool coverage.
+4. Build independent specialist executors and verifier separation.
+5. Complete terminal, remote-worker and Android workflow evidence.

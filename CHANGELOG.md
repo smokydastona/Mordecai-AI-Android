@@ -4,6 +4,8 @@
 
 ### Added
 
+- **Full Repository Transformation Audit** (2026-12-14): Reconciled the baseline to commit `178dbe7`, added architecture/security/release maps and an evidence-backed machine-readable transformation registry. Confirmed task-lifecycle, agent-tool, specialist-verifier, provider-adapter, sandbox, terminal and live-workflow gaps without inflating release readiness.
+
 - **Credential Store Centralization** (2026-12-14): Added an encrypted backend credential interface using Fernet, machine-local app-data key separation, atomic ciphertext-file replacement, legacy `.env` secret migration/removal, provider-key/custom-header persistence, secret redaction helpers and credential-status reporting. Added Unicode, quotes, newline, shell-metacharacter, ciphertext and redaction tests. Android Keystore AES-GCM credential storage remains separately implemented and physically instrumented only on the target; live process/credential leakage acceptance remains required.
 
 - **Android UX and Emulation Audit Remediation** (2026-12-14): Verified the installed API 35/x86_64 emulator flow for fresh onboarding, main workspace, chat, drawer reachability and returning-user relaunch. Added a centralized Mordecai dark Compose theme and replaced the static navigation drawer with a scrollable destination list so Settings and lower destinations remain reachable on 320x640 screens. Expanded onboarding identity and three-step setup guidance while preserving explicit full-runtime blocked state and optional root assessment boundaries. Added Android UX audit, design-system, onboarding, remediation and validation documents under `docs/audit/` and `docs/design/`.

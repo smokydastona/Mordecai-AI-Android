@@ -1,6 +1,6 @@
 # Mordecai Test Evidence
 
-**Source commit:** `e083b0d4003185284d03bfe584a422b49f675123`
+**Source commit:** `178dbe7`
 **Evidence date:** 2026-12-14
 
 ## Executed
@@ -10,6 +10,7 @@
 | Python suite | `.venv/Scripts/python.exe -m pytest -q` | 388 passed, 1 skipped, 1 warning |
 | Docs sync | `.venv/Scripts/python.exe scripts/check_docs_sync.py` | PASS |
 | Android unit/APK build | `gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug` | BUILD SUCCESSFUL |
+| Python package build | `python -m build --sdist --wheel` | PASS: wheel and sdist built |
 | Emulator device | `adb devices -l` | `emulator-5554` online |
 | APK metadata | `aapt dump badging` | `ai.mordecai.shell`, 0.1.0, versionCode 1 |
 
