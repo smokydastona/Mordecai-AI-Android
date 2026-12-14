@@ -18,7 +18,9 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 import sys
+import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -29,7 +31,9 @@ from mordecai.engineering.repo_intel import RepoIndex, build_index
 from mordecai.engineering.routing import ProviderProfile, ProviderExecutionError, rule_based_profile
 from mordecai.engineering.sandbox import ExecutionPolicy, SandboxRunner, SandboxDenied
 from mordecai.engineering.task_manager import TaskRegistry
-from mordecai.engineering.workflow import CodingTask, Evidence, Step, WorkflowError
+from mordecai.engineering.workflow import (
+    CodingTask, Evidence, Step, WorkflowError, generate_task_branch_name,
+)
 
 TaskId = str
 
@@ -61,14 +65,26 @@ class EngineeringService:
         self.workspace = Path(self.workspace).resolve()
         self._idempotency: Dict[str, str] = {}
 
-    def create_task(self, goal: str, *, repair_mode: bool = False, idempotency_key: str | None = None) -> TaskId:
+    def create_task(self, goal: str, *, repair_mode: bool = False, idempotency_key: str | None = None,
+                    title: str | None = None, branch_name: str | None = None,
+                    max_duration_seconds: int = 300, keep_alive: bool = False,
+                    agent_session_id: str | None = None) -> TaskId:
         goal = goal.strip()
         if not goal:
             raise WorkflowError("engineering goal must not be empty")
         if idempotency_key and idempotency_key in self._idempotency:
             return self._idempotency[idempotency_key]
+        if max_duration_seconds < 30 or max_duration_seconds > 18_000:
+            raise WorkflowError("max_duration_seconds must be between 30 and 18000")
         task_id = uuid.uuid4().hex
-        task = CodingTask(task_id=task_id, goal=goal, repair_mode=repair_mode, steps=[])
+        task_title = (title or goal).strip().replace("\n", " ")[:80]
+        branch = (branch_name or generate_task_branch_name(task_id, goal, repair_mode)).strip()
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-/]*-[A-Za-z0-9]{6}", branch):
+            raise WorkflowError("branch_name must use lowercase-safe task branch format")
+        task = CodingTask(task_id=task_id, goal=goal, repair_mode=repair_mode, steps=[],
+                          title=task_title, branch_name=branch,
+                          max_duration_seconds=max_duration_seconds, keep_alive=keep_alive,
+                          agent_session_id=agent_session_id or task_id)
         if repair_mode:
             task.plan_repair(goal)
         else:
@@ -93,6 +109,8 @@ class EngineeringService:
                 return {"status": "failed", "task_id": task_id}
 
         task.status = "running"
+        task.set_progress(5, "task started")
+        started_at = time.monotonic()
         self.workflow.update_task(task_id, task)
         loop = CodingAgentLoop(
             self.workspace,
@@ -104,6 +122,14 @@ class EngineeringService:
         )
 
         while True:
+            elapsed = time.monotonic() - started_at
+            if elapsed > task.max_duration_seconds:
+                task.status = "blocked"
+                task.set_progress(task.progress, "task duration limit reached")
+                self.workflow.record_error(task_id, f"task exceeded max_duration_seconds={task.max_duration_seconds}")
+                return {"status": "blocked", "task_id": task_id,
+                        "error": f"task exceeded max_duration_seconds={task.max_duration_seconds}",
+                        "result": task.summary()}
             step = task.next_pending()
             if step is None:
                 gate = task.commit_gate()
@@ -111,10 +137,12 @@ class EngineeringService:
                     verification = self.verify_task(task_id)
                     if verification:
                         task.status = "completed"
+                        task.set_progress(100, "verification passed")
                         self.workflow.mark_completed(task_id)
                         self.workflow.record_event(task_id, result="verification passed", finished=True)
                         return {"status": "completed", "task_id": task_id, "result": task.summary()}
                     task.status = "failed"
+                    task.set_progress(task.progress, "independent verification failed")
                     self.workflow.mark_failed(task_id)
                     return {"status": "failed", "task_id": task_id, "error": "independent verification failed"}
                 task.status = "blocked"
@@ -129,6 +157,9 @@ class EngineeringService:
 
             step.attempts += 1
             step.status = "in_progress"
+            step_index = task.steps.index(step)
+            task.set_progress(min(90, 10 + int(70 * (step_index + 1) / max(1, len(task.steps)))),
+                              f"started {step.step_id}")
             self.workflow.update_task(task_id, task)
             try:
                 result = loop.run(

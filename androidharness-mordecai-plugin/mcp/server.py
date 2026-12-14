@@ -586,7 +586,12 @@ def tool_engineering_create_task(args: dict) -> dict:
     if not goal:
         return _envelope("mordecai_engineering_create_task", "error", "goal is required", {})
     body = {"goal": goal, "repair_mode": bool(args.get("repair_mode", False)),
-            "idempotency_key": str(args.get("idempotency_key") or "") or None}
+            "idempotency_key": str(args.get("idempotency_key") or "") or None,
+            "title": str(args.get("title") or "").strip() or None,
+            "branch_name": str(args.get("branch_name") or "").strip() or None,
+            "max_duration_seconds": max(30, min(int(args.get("max_duration_seconds", 300)), 18000)),
+            "keep_alive": bool(args.get("keep_alive", False)),
+            "agent_session_id": str(args.get("agent_session_id") or "").strip() or None}
     return _backend_json_tool("mordecai_engineering_create_task", args, "POST", "/api/engineering/tasks", body)
 
 
@@ -814,6 +819,11 @@ TOOLS_LIST = [
                 "probe": {"type": "boolean", "description": "mordecai_policy only: execute live loopback SSRF probe via /api/fetch"},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Max entries to return (1-100)"},
                 "run_docs_tests": {"type": "boolean", "description": "mordecai_repo_tests only: also execute tests/test_docs_sync.py"},
+                "title": {"type": "string", "minLength": 1, "maxLength": 80},
+                "branch_name": {"type": "string", "minLength": 3, "maxLength": 80},
+                "max_duration_seconds": {"type": "integer", "minimum": 30, "maximum": 18000},
+                "keep_alive": {"type": "boolean"},
+                "agent_session_id": {"type": "string", "minLength": 1, "maxLength": 128},
             },
             "additionalProperties": False,
         },

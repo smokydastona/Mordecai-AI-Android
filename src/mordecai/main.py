@@ -689,7 +689,15 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=400, detail="goal is required")
         repair_mode = bool(request.get("repair_mode", False))
         idempotency_key = str(request.get("idempotency_key") or "") or None
-        task_id = runtime.engineering.create_task(goal, repair_mode=repair_mode, idempotency_key=idempotency_key)
+        title = str(request.get("title") or "").strip() or None
+        branch_name = str(request.get("branch_name") or "").strip() or None
+        max_duration_seconds = int(request.get("max_duration_seconds", 300))
+        keep_alive = bool(request.get("keep_alive", False))
+        agent_session_id = str(request.get("agent_session_id") or "").strip() or None
+        task_id = runtime.engineering.create_task(goal, repair_mode=repair_mode,
+            idempotency_key=idempotency_key, title=title, branch_name=branch_name,
+            max_duration_seconds=max_duration_seconds, keep_alive=keep_alive,
+            agent_session_id=agent_session_id)
         return {"task_id": task_id, "task": runtime.engineering.get_task(task_id).summary()}
 
     @app.post("/api/engineering/tasks/{task_id}/fork")

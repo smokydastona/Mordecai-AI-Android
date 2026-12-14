@@ -65,7 +65,9 @@ PYTHONPATH=src:. python3 scripts/audit_resources.py --remote   # upstream drift 
   Pyright, MCP specification, OWASP guidance documents.
 - **Selective adaptation (reimplement the technique):** OpenHands, Aider,
   OpenClaude (repo-map/ranking, session resume/fork, bounded context concepts),
-  and Continue (context-ranking and read–review–act workflow concepts). These
+  and Continue (context-ranking and read–review–act workflow concepts), plus
+  the Vercel Coding Agent Template (descriptive task branches, task title/progress
+  metadata, duration limits, keep-alive and agent-session state). These
   techniques are independently implemented in stdlib Python under Mordecai's
   policy, sandbox, and evidence gates rather than copied as a whole runtime.
   OpenClaude's repository has a contributor-MIT notice plus explicit Anthropic-

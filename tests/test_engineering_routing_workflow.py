@@ -86,6 +86,50 @@ def _drive(task: CodingTask, upto: str) -> None:
                     evidence_summary="independent check")
 
 
+def test_task_metadata_branch_title_progress_and_duration(tmp_path):
+    from mordecai.engineering.agent_service import build_engineering_service
+    from mordecai.engineering.sandbox import ExecutionPolicy
+    from mordecai.engineering.workflow import generate_task_branch_name
+
+    policy = ExecutionPolicy(workspace=tmp_path, network_allowed=False,
+                             use_namespace_isolation=False)
+    service = build_engineering_service(tmp_path, tmp_path / "state", policy)
+    task_id = service.create_task("Fix memory leak in parser",
+                                  title="Resolve parser memory leak",
+                                  max_duration_seconds=600,
+                                  keep_alive=True,
+                                  agent_session_id="session-1")
+    task = service.get_task(task_id)
+
+    assert task.title == "Resolve parser memory leak"
+    assert task.branch_name.startswith("fix/memory-leak-")
+    assert generate_task_branch_name(task_id, "Fix memory leak in parser", False).startswith("fix/")
+    assert task.progress == 0
+    assert task.max_duration_seconds == 600
+    assert task.keep_alive is True
+    assert task.agent_session_id == "session-1"
+    assert task.set_progress(42, "context inspected") == 42
+
+    path = tmp_path / "task.json"
+    task.save(path)
+    loaded = type(task).load(path)
+    assert loaded.progress == 42
+    assert loaded.keep_alive is True
+    assert loaded.branch_name == task.branch_name
+
+
+def test_task_duration_bounds_are_enforced(tmp_path):
+    from mordecai.engineering.agent_service import build_engineering_service
+    from mordecai.engineering.sandbox import ExecutionPolicy
+    from mordecai.engineering.workflow import WorkflowError
+
+    policy = ExecutionPolicy(workspace=tmp_path, network_allowed=False,
+                             use_namespace_isolation=False)
+    service = build_engineering_service(tmp_path, tmp_path / "state", policy)
+    with __import__("pytest").raises(WorkflowError, match="max_duration_seconds"):
+        service.create_task("short task", max_duration_seconds=29)
+
+
 def test_repair_order_enforced():
     task = _task()
     with pytest.raises(WorkflowError):

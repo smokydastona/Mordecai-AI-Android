@@ -100,6 +100,8 @@ in-loop file snapshots with unified-diff and rollback tools, persisted
 task forking without bypassing workspace, sandbox, approval, or evidence gates,
 Continue-style context-provider composition over repository symbols/dependencies/tests,
 explicit provider tool/stream/vision capability declarations instead of URL-based assumptions,
+deterministic task branches, titles, progress, overall duration limits, keep-alive metadata,
+and agent-session IDs,
 session-keyed conversation history, restart-safe task snapshots, real
 pytest/compile verification evidence, and a hardened AndroidHarness MCP
 transport. Remote-worker pairing and physical-device acceptance remain

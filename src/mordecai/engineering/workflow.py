@@ -17,7 +17,9 @@ Core invariants enforced here:
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -70,6 +72,32 @@ class Step:
             raise WorkflowError(f"unknown role {self.role!r}; expected one of {sorted(ROLES)}")
 
 
+def generate_task_branch_name(task_id: str, goal: str, repair_mode: bool = False) -> str:
+    lowered = goal.lower()
+    if repair_mode or any(word in lowered for word in ("fix", "bug", "crash", "repair", "resolve")):
+        prefix = "fix"
+    elif any(word in lowered for word in ("test", "regression", "qa")):
+        prefix = "test"
+    elif any(word in lowered for word in ("doc", "readme", "comment")):
+        prefix = "docs"
+    elif any(word in lowered for word in ("chore", "update", "upgrade", "dependency")):
+        prefix = "chore"
+    else:
+        prefix = "feature"
+    words = re.findall(r"[a-z0-9]+", lowered)
+    prefix_words = {"fix", "bug", "crash", "repair", "resolve", "test", "regression",
+                    "qa", "doc", "docs", "readme", "comment", "chore", "update",
+                    "upgrade", "dependency", "dependencies"}
+    meaningful = [word for word in words if word not in prefix_words]
+    slug = "-".join(meaningful[:8]) or "coding-task"
+    hash_value = hashlib.sha256(task_id.encode("utf-8")).hexdigest()[:6]
+    prefix_text = f"{prefix}/"
+    suffix = f"-{hash_value}"
+    max_slug_chars = 50 - len(prefix_text) - len(suffix)
+    slug = slug[:max_slug_chars].rstrip("-") or "coding-task"
+    return f"{prefix_text}{slug}{suffix}".replace(" ", "-")
+
+
 @dataclass
 class CodingTask:
     task_id: str
@@ -80,6 +108,12 @@ class CodingTask:
     created_at: float = field(default_factory=time.time)
     status: str = "active"  # active|cancelled
     max_attempts: int = 3
+    title: str = ""
+    branch_name: str = ""
+    progress: int = 0
+    max_duration_seconds: int = 300
+    keep_alive: bool = False
+    agent_session_id: str = ""
 
     # -- plan construction ----------------------------------------------
     def add_step(self, step_id: str, title: str, role: str,
@@ -122,6 +156,13 @@ class CodingTask:
         self.status = "cancelled"
         self._audit("cancelled", "", role, reason)
 
+    def set_progress(self, progress: int, detail: str = "") -> int:
+        if progress < 0 or progress > 100:
+            raise WorkflowError("progress must be between 0 and 100")
+        self.progress = progress
+        self._audit("progress", "", "operator", detail or f"progress {progress}%")
+        return progress
+
     def resume(self) -> int:
         """Resume after interruption/cancel: in-progress steps return to
         pending so they are re-driven exactly once; completed/verified
@@ -162,6 +203,9 @@ class CodingTask:
             "task_id": self.task_id, "goal": self.goal,
             "repair_mode": self.repair_mode, "status": self.status,
             "max_attempts": self.max_attempts, "created_at": self.created_at,
+            "title": self.title, "branch_name": self.branch_name,
+            "progress": self.progress, "max_duration_seconds": self.max_duration_seconds,
+            "keep_alive": self.keep_alive, "agent_session_id": self.agent_session_id,
             "audit": self.audit,
             "steps": [{"step_id": s.step_id, "title": s.title, "role": s.role,
                        "status": s.status, "verified_by": s.verified_by,
@@ -179,7 +223,13 @@ class CodingTask:
                    status=str(data.get("status") or "active"),
                    max_attempts=int(data.get("max_attempts") or 3),
                    created_at=float(data.get("created_at") or time.time()),
-                   audit=list(data.get("audit") or []))
+                   audit=list(data.get("audit") or []),
+                   title=str(data.get("title") or ""),
+                   branch_name=str(data.get("branch_name") or ""),
+                   progress=max(0, min(100, int(data.get("progress") or 0))),
+                   max_duration_seconds=max(30, int(data.get("max_duration_seconds") or 300)),
+                   keep_alive=bool(data.get("keep_alive", False)),
+                   agent_session_id=str(data.get("agent_session_id") or ""))
         for sd in data.get("steps") or []:
             step = Step(step_id=str(sd["step_id"]), title=str(sd.get("title") or ""),
                         role=str(sd.get("role") or "developer"),
@@ -202,6 +252,9 @@ class CodingTask:
         forked.task_id = new_task_id
         forked.goal = (goal or self.goal).strip() or self.goal
         forked.status = "active"
+        forked.branch_name = generate_task_branch_name(new_task_id, forked.goal, forked.repair_mode)
+        forked.agent_session_id = new_task_id
+        forked.progress = 0
         reset = 0
         for step in forked.steps:
             if step.status == "in_progress":
@@ -310,7 +363,9 @@ class CodingTask:
 
     def summary(self) -> dict:
         return {"task_id": self.task_id, "goal": self.goal, "repair_mode": self.repair_mode,
-                "status": self.status,
+                "status": self.status, "title": self.title, "branch_name": self.branch_name,
+                "progress": self.progress, "max_duration_seconds": self.max_duration_seconds,
+                "keep_alive": self.keep_alive, "agent_session_id": self.agent_session_id,
                 "steps": [{"step_id": s.step_id, "title": s.title, "role": s.role,
                            "status": s.status, "attempts": s.attempts,
                            "repair_stage": s.repair_stage,
