@@ -65,6 +65,28 @@ class ExecutionCapabilities:
     platform: str
     backend_name: str = "restricted-fallback"
 
+    @property
+    def strongly_isolated(self) -> bool:
+        return all((
+            self.filesystem_isolation,
+            self.network_isolation,
+            self.process_isolation,
+            self.resource_limits,
+            self.process_tree_termination,
+        ))
+
+    def to_dict(self) -> dict:
+        return {
+            "filesystem_isolation": self.filesystem_isolation,
+            "network_isolation": self.network_isolation,
+            "process_isolation": self.process_isolation,
+            "resource_limits": self.resource_limits,
+            "process_tree_termination": self.process_tree_termination,
+            "platform": self.platform,
+            "backend_name": self.backend_name,
+            "strongly_isolated": self.strongly_isolated,
+        }
+
 
 @dataclass(frozen=True)
 class ExecutionRequest:
@@ -105,6 +127,7 @@ class ExecutionPolicy:
     # unshare) but NOT a full FS jail: the host rootfs stays read-only-bound,
     # so readable host files remain readable. Honest degradation when absent.
     use_namespace_isolation: bool = False
+    require_strong_isolation: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "workspace", Path(self.workspace).resolve())
@@ -159,9 +182,12 @@ def build_namespaced_argv(workspace: Path, argv: list[str], *, network_allowed: 
 def isolation_status() -> dict:
     tools = probe_sandbox_tools()
     present = [k for k, v in tools.items() if v]
+    namespace_available = any(tools.get(t) for t in ("bwrap", "bubblewrap", "nsjail", "unshare"))
     return {
         "tools": tools,
-        "namespace_isolation_available": any(tools.get(t) for t in ("bwrap", "bubblewrap", "nsjail", "unshare")),
+        "namespace_isolation_available": namespace_available,
+        "platform": "windows" if os.name == "nt" else "android-termux" if os.environ.get("TERMUX_VERSION") or os.environ.get("TERMUX_PREFIX") else "linux",
+        "strong_isolation_available": namespace_available,
         "note": (f"namespace backend(s) present: {present} -- build a namespaced invocation around them."
                  if present else
                  "No namespace backend on this host: commands run with argv allowlist, "
@@ -359,6 +385,12 @@ class SandboxRunner:
 
     def run(self, argv: list[str], *, network: bool = False,
             cwd: Path | None = None) -> ExecutionResult:
+        capabilities = self.capabilities()
+        if self.policy.require_strong_isolation and not capabilities.strongly_isolated:
+            raise SandboxDenied(
+                f"strong isolation required; backend {capabilities.backend_name!r} "
+                "does not satisfy the ExecutionCapabilities acceptance predicate"
+            )
         request = ExecutionRequest(
             argv=tuple(argv),
             workspace=self.policy.workspace,

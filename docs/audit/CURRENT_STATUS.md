@@ -11,7 +11,7 @@ This file supersedes historical audit counts and branch snapshots. Machine-reada
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Full Python pytest suite | VERIFIED | 388 passed, 1 skipped, 1 deprecation warning |
+| Full Python pytest suite | VERIFIED | 390 passed, 1 skipped, 1 deprecation warning |
 | Documentation sync | VERIFIED | `scripts/check_docs_sync.py` passed |
 | Android unit/APK build | VERIFIED | `:android-shell:testDebugUnitTest :android-shell:assembleDebug` BUILD SUCCESSFUL |
 | Local Android SDK/emulator | VERIFIED | API 35/x86_64 `Mordecai_API35`, `emulator-5554` |
@@ -30,6 +30,7 @@ This file supersedes historical audit counts and branch snapshots. Machine-reada
 - AndroidHarness plugin lifecycle policy and diagnostics.
 - Security boundaries, approvals, leases, browser authorization and APKtool confinement.
 - Central encrypted Python credential store, legacy `.env` migration/removal and Android Keystore-backed provider credentials.
+- Machine-readable sandbox capabilities and strong-isolation policy gate.
 
 ## Release-Blocking Status
 

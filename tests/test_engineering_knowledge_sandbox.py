@@ -144,7 +144,33 @@ def test_redact_patterns():
 def test_isolation_status_is_honest_dict():
     status = isolation_status()
     assert "tools" in status and "namespace_isolation_available" in status
+    assert "strong_isolation_available" in status
     assert isinstance(status["note"], str) and status["note"]
+
+
+def test_require_strong_isolation_denies_restricted_fallback(tmp_path, monkeypatch):
+    import mordecai.engineering.sandbox as sandbox_mod
+
+    monkeypatch.setattr(sandbox_mod.shutil, "which", lambda _name: None)
+    policy = ExecutionPolicy(
+        workspace=tmp_path,
+        use_namespace_isolation=False,
+        require_strong_isolation=True,
+    )
+    runner = SandboxRunner(policy)
+    assert runner.capabilities().strongly_isolated is False
+    with pytest.raises(Exception, match="strong isolation required"):
+        runner.run([PY, "-c", "print('blocked')"])
+
+
+def test_execution_capabilities_expose_machine_readable_truth(tmp_path):
+    runner = SandboxRunner(ExecutionPolicy(workspace=tmp_path))
+    report = runner.capabilities().to_dict()
+    assert report["backend_name"] in {
+        "restricted-fallback", "bubblewrap", "nsjail",
+        "windows-restricted", "termux-restricted",
+    }
+    assert isinstance(report["strongly_isolated"], bool)
 
 
 def test_flag_equals_path_escape_is_denied(tmp_path):

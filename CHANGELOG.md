@@ -5,6 +5,7 @@
 ### Added
 
 - **Full Repository Transformation Audit** (2026-12-14): Reconciled the baseline to commit `178dbe7`, added architecture/security/release maps and an evidence-backed machine-readable transformation registry. Confirmed task-lifecycle, agent-tool, specialist-verifier, provider-adapter, sandbox, terminal and live-workflow gaps without inflating release readiness.
+- **Execution Isolation Capability Gate** (2026-12-14): Added the machine-readable `strongly_isolated` ExecutionCapabilities predicate, `require_strong_isolation` policy enforcement and focused weak-backend denial tests. Restricted Windows/Termux/fallback backends remain explicitly non-strong; real Linux namespace and Windows/physical isolation acceptance remains required.
 
 - **Credential Store Centralization** (2026-12-14): Added an encrypted backend credential interface using Fernet, machine-local app-data key separation, atomic ciphertext-file replacement, legacy `.env` secret migration/removal, provider-key/custom-header persistence, secret redaction helpers and credential-status reporting. Added Unicode, quotes, newline, shell-metacharacter, ciphertext and redaction tests. Android Keystore AES-GCM credential storage remains separately implemented and physically instrumented only on the target; live process/credential leakage acceptance remains required.
 

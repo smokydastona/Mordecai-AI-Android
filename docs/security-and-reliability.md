@@ -8,6 +8,10 @@ Android provider secrets now use a dedicated Android Keystore-backed AES-GCM sto
 
 The Python backend now also has `FernetCredentialStore`, a protocol-compatible centralized credential interface, migration for secret settings and provider key/header structures, atomic ciphertext replacement, 0600 key-file permissions where supported, and redaction helpers. Legacy secret keys are removed from the repository-root `.env` during settings initialization. Credential status is secret-safe and reports only configuration presence.
 
+## Execution Isolation Boundary
+
+`ExecutionCapabilities.strongly_isolated` is false unless filesystem, network and process isolation, resource limits and process-tree termination are all reported by the selected backend. `require_strong_isolation=True` rejects execution before launch under restricted, Windows or Termux backends that do not satisfy the acceptance predicate. This is a truthfulness boundary, not evidence that every weak fallback is strongly isolated.
+
 ## Critical Issues Fixed
 
 ### 1. Self-Improvement Test Execution Error Handling

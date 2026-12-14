@@ -7,7 +7,7 @@
 |---|---|---|
 | T001 Repository audit | IMPLEMENTED | Inventory and commit-scoped status created; executable baseline recorded |
 | T002 Credential audit | IMPLEMENTED_SOFTWARE | Central encrypted Python store, legacy `.env` migration/removal, status/redaction and Android Keystore unit coverage exist; physical Android and live leak instrumentation remain incomplete |
-| T003 Execution isolation | PARTIAL | Sandbox/backend capabilities and unit tests exist; real host isolation acceptance remains incomplete |
+| T003 Execution isolation | IMPLEMENTED_SOFTWARE | Machine-readable capability predicate and strong-isolation denial gate exist; real host namespace/Windows/Termux acceptance remains incomplete |
 | T004 Standard Mode | PARTIAL | Native UI/API exist; full no-Termux/no-PC/provider/coding/recovery acceptance remains |
 | T005 Full runtime | BLOCKED | No validated packaged app-managed backend |
 | T006 Runtime recovery | BLOCKED | Unit infrastructure exists; real interrupted install/crash/rollback acceptance absent |

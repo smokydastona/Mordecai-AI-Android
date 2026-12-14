@@ -4,7 +4,7 @@
   "tasks": [
     {"id":"M00","title":"Reconcile repository baseline","priority":"CRITICAL","effort":"MEDIUM","status":"verified","blocked_by":[],"unblocks":["M01","M02","M03"],"evidence":["latest main HEAD inventory","388 Python tests","Android unit/build","docs sync"]},
     {"id":"M01","title":"Credential and secret hardening","priority":"CRITICAL","effort":"LARGE","status":"implemented","blocked_by":["M00"],"unblocks":["M03","M06"],"evidence":["FernetCredentialStore","Android SecureCredentialStore","71 focused credential/API tests","388 Python tests"]},
-    {"id":"M02","title":"Execution isolation truth and host acceptance","priority":"CRITICAL","effort":"LARGE","status":"pending","blocked_by":["M00"],"unblocks":["M04","M11"],"evidence":[]},
+    {"id":"M02","title":"Execution isolation truth and host acceptance","priority":"CRITICAL","effort":"LARGE","status":"implemented_software","blocked_by":["M00"],"unblocks":["M04","M11"],"evidence":["ExecutionCapabilities.strongly_isolated","require_strong_isolation denial","390 Python tests","111 focused sandbox/API tests"]},
     {"id":"M03","title":"Durable coding task lifecycle","priority":"CRITICAL","effort":"VERY_LARGE","status":"pending","blocked_by":["M00","M01"],"unblocks":["M04","M08","M09"],"evidence":[]},
     {"id":"M04","title":"Transactional patch and agent tool completion","priority":"CRITICAL","effort":"LARGE","status":"pending","blocked_by":["M02","M03"],"unblocks":["M08","M10"],"evidence":[]},
     {"id":"M05","title":"Unified provider and model adapter completion","priority":"CRITICAL","effort":"VERY_LARGE","status":"pending","blocked_by":["M00","M01"],"unblocks":["M06","M08"],"evidence":[]},
