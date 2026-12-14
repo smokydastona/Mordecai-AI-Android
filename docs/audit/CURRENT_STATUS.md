@@ -2,9 +2,9 @@
 
 **Status:** NOT RELEASE READY
 
-**Canonical baseline:** `afc32878fbaea36e52daeeac82982a47af5653b7`
+**Canonical baseline:** `18c7807c119c27bdbf7783f9f858d028aebba054`
 **Branch:** `main`
-**As of:** 2026-12-13
+**As of:** 2026-12-14
 
 This document is the current evidence source for implementation status. Older audit and roadmap documents are historical records unless this file or the canonical JSON explicitly says otherwise.
 
@@ -16,8 +16,8 @@ This document is the current evidence source for implementation status. Older au
 | MCP stdio suite | VERIFIED | 16 tests passed |
 | Documentation sync | VERIFIED | `scripts/check_docs_sync.py` passed |
 | Python package build | VERIFIED | sdist and wheel generated |
-| Main CI | FAILURE | GitHub Actions run 49242627770 for commit afc3287: Documentation Sync Gate failed because the remediation commit did not update README/live audit docs. |
-| Android Debug Smoke | FAILURE | GitHub Actions run 49242627620 for commit afc3287: the shell stopped before bundle upload at a redirected diagnostic command; the workflow is repaired to preserve and upload all output on future runs. |
+| Main CI | VERIFIED SUCCESS | GitHub Actions run 49307009711 for commit 18c7807: docs, Android Shell Build, Ubuntu/Windows test matrix and release publication passed. |
+| Android Debug Smoke | VERIFIED SUCCESS | GitHub Actions run 49307009424 for commit 18c7807: debug bundle and preserved diagnostics artifacts passed. |
 | Android APK build | VERIFIED in CI | Debug APK/rolling release evidence produced by GitHub Actions |
 | Local Android SDK | BLOCKED | No SDK is configured on the local workstation |
 | Physical Android device matrix | BLOCKED | No attached-device install/launch evidence |

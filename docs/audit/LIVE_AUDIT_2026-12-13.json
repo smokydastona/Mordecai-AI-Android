@@ -1,9 +1,9 @@
 {
   "schema": "mordecai-live-audit/v1",
   "branch": "main",
-  "head": "afc32878fbaea36e52daeeac82982a47af5653b7",
+  "head": "18c7807c119c27bdbf7783f9f858d028aebba054",
   "starting_audit_baseline": "b9cec5cfe0fc334d748bb8869536ddc7189d9b6e",
-  "as_of": "2026-12-13",
+  "as_of": "2026-12-14",
   "verdict": "NOT_RELEASE_READY",
   "evidence": {
     "python_pytest": {"status": "VERIFIED", "count": 299, "warning": 1},
@@ -11,8 +11,8 @@
     "mcp_unittest": {"status": "VERIFIED", "count": 16},
     "docs_sync": {"status": "VERIFIED"},
     "package_build": {"status": "VERIFIED"},
-    "main_ci": {"status": "FAILURE", "run_id": 49242627770, "detail": "Documentation Sync Gate failed on missing README/live audit updates."},
-    "debug_smoke": {"status": "FAILURE", "run_id": 49242627620, "detail": "Shell stopped before bundle upload at a redirected diagnostic command; workflow repair preserves output on follow-up runs."},
+    "main_ci": {"status": "SUCCESS", "run_id": 49307009711, "detail": "Docs, Android build, Ubuntu/Windows matrix and release publication passed."},
+    "debug_smoke": {"status": "SUCCESS", "run_id": 49307009424, "detail": "Debug bundle and preserved diagnostics artifacts passed."},
     "android_sdk": "BLOCKED",
     "physical_device": "BLOCKED",
     "remote_worker_two_device": "BLOCKED"

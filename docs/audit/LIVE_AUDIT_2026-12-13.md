@@ -1,7 +1,7 @@
 # Live Repository Audit - 2026-12-13
 
 **Starting audit baseline:** `b9cec5cfe0fc334d748bb8869536ddc7189d9b6e`
-**Remediation commit:** `afc32878fbaea36e52daeeac82982a47af5653b7`
+**Remediation commit:** `18c7807c119c27bdbf7783f9f858d028aebba054`
 **Branch:** `main`
 **Evidence source:** local source inspection, 299 Python tests, 16 MCP tests, AndroidHarness upstream manifest/plugin documentation, GitHub Actions run state.
 
@@ -28,8 +28,8 @@ NOT RELEASE READY. The repository has substantial implementation, but critical r
 - MCP unittest: 16 passed.
 - Documentation sync: passed.
 - Package build: passed.
-- Main CI for `afc3287`: run 49242627770 FAILED at Documentation Sync because the remediation commit did not update README/live audit docs.
-- Debug Smoke for `afc3287`: run 49242627620 FAILED before preserved bundle upload; output-preserving workflow repair is applied for the follow-up run.
+- Main CI for `18c7807`: run 49307009711 SUCCESS across docs, Android Shell Build, Ubuntu/Windows test matrix and release publication.
+- Debug Smoke for `18c7807`: run 49307009424 SUCCESS with preserved debug bundle and diagnostics artifacts.
 - Android SDK is unavailable on the local workstation.
 - Current worktree has only `.vscode/` untracked.
 
