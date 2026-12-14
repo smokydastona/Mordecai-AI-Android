@@ -155,7 +155,13 @@ class RemoteWorkerServer:
                         with owner.task_lock:
                             task_id = owner.task_idempotency.get(f"{identity.worker_id}:{idempotency_key}") if idempotency_key else None
                         if task_id:
-                            result = asyncio.run(owner.engineering_service.run_task(task_id))
+                            existing = owner.engineering_service.get_task(task_id)
+                            result = {
+                                "status": existing.status,
+                                "task_id": task_id,
+                                "result": existing.summary(),
+                                "idempotent_replay": True,
+                            }
                         else:
                             task_id = owner.engineering_service.create_task(
                                 goal,
@@ -196,7 +202,11 @@ class RemoteWorkerServer:
                 except (ValueError, json.JSONDecodeError) as exc:
                     self._json(400, {"status": "error", "error": str(exc)})
                 except Exception as exc:
-                    self._json(500, {"status": "error", "error": type(exc).__name__})
+                    self._json(500, {
+                        "status": "error",
+                        "error": type(exc).__name__,
+                        "detail": str(exc)[:500],
+                    })
 
             def do_GET(self):
                 try:

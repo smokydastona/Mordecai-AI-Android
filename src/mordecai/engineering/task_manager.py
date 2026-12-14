@@ -19,6 +19,7 @@ from mordecai.engineering.workflow import (
     CodingTask,
     TaskState,
     WorkflowError,
+    transition_task,
 )
 
 TaskId = str
@@ -124,11 +125,7 @@ class TaskRegistry:
                 target = TaskState(status)
             except ValueError as exc:
                 raise WorkflowError(f"unknown task status {status!r}") from exc
-        if target in {TaskState.COMPLETED, TaskState.FAILED, TaskState.BLOCKED, TaskState.CANCELLED}:
-            task.state = target
-        else:
-            task.transition_to(target)
-        task.status = target.value
+        transition_task(self, task, target, "operator", f"status set to {target.value}")
         self.record_event(task_id, result=f"status:{status}", finished=status in {"completed", "cancelled", "failed"})
 
     def record_event(
@@ -158,31 +155,28 @@ class TaskRegistry:
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task {task_id} not found")
-        task.state = TaskState.COMPLETED
-        task.status = "completed"
+        transition_task(self, task, TaskState.COMPLETED, "verifier", "task completed")
         self.record_event(task_id, result="completed", finished=True)
 
     def mark_failed(self, task_id: TaskId) -> None:
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task {task_id} not found")
-        task.state = TaskState.FAILED
-        task.status = "failed"
+        transition_task(self, task, TaskState.FAILED, "operator", "task failed")
         self.record_event(task_id, result="failed", finished=True)
 
     def mark_cancelled(self, task_id: TaskId) -> None:
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task {task_id} not found")
-        task.cancel("operator", "cancelled by user")
+        transition_task(self, task, TaskState.CANCELLED, "operator", "cancelled by user")
         self.record_event(task_id, result="cancelled", finished=True)
 
     def record_error(self, task_id: TaskId, error: str) -> None:
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task {task_id} not found")
-        task.state = TaskState.BLOCKED
-        task.status = "blocked"
+        transition_task(self, task, TaskState.BLOCKED, "operator", error)
         self.record_event(task_id, result="error", error=str(error), finished=False)
 
     def list_tasks(self, workspace_id: Optional[str] = None, status: Optional[str] = None) -> List[TaskId]:

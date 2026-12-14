@@ -61,7 +61,7 @@ TASK_TRANSITIONS: dict[TaskState, frozenset[TaskState]] = {
     TaskState.CREATED: frozenset({TaskState.QUEUED, TaskState.INSPECTING, TaskState.PLANNING, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
     TaskState.QUEUED: frozenset({TaskState.INSPECTING, TaskState.PAUSED, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
     TaskState.INSPECTING: frozenset({TaskState.PLANNING, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
-    TaskState.PLANNING: frozenset({TaskState.AWAITING_APPROVAL, TaskState.EXECUTING, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
+    TaskState.PLANNING: frozenset({TaskState.AWAITING_APPROVAL, TaskState.EXECUTING, TaskState.VERIFYING, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
     TaskState.AWAITING_APPROVAL: frozenset({TaskState.EXECUTING, TaskState.PAUSED, TaskState.BLOCKED, TaskState.CANCELLED}),
     TaskState.EXECUTING: frozenset({TaskState.TESTING, TaskState.REPAIRING, TaskState.REVIEWING, TaskState.VERIFYING, TaskState.PAUSED, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
     TaskState.TESTING: frozenset({TaskState.REPAIRING, TaskState.VERIFYING, TaskState.PAUSED, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
@@ -89,6 +89,15 @@ LEGACY_TASK_STATUS_MAP: dict[str, TaskState] = {
     "blocked": TaskState.BLOCKED,
     "cancelled": TaskState.CANCELLED,
 }
+
+
+def transition_task(workflow: object, task: "CodingTask", target: TaskState,
+                   role: str, detail: str = "") -> TaskState:
+    task.transition_to(target, role=role, detail=detail)
+    update_task = getattr(workflow, "update_task", None)
+    if callable(update_task):
+        update_task(task.task_id, task)
+    return task.state
 
 
 class WorkflowError(RuntimeError):
@@ -174,6 +183,7 @@ class CodingTask:
     paused_at: float | None = None
     permissions: TaskPermissions = field(default_factory=TaskPermissions)
     state: TaskState = TaskState.CREATED
+    idempotency_key: str = ""
 
     def __post_init__(self) -> None:
         if self.state != TaskState.CREATED:
@@ -190,6 +200,10 @@ class CodingTask:
             raise WorkflowError(f"unknown task state {state!r}") from exc
         if role not in ROLES:
             raise WorkflowError(f"unknown role {role!r}")
+        if target == self.state:
+            self.status = target.value
+            self._audit("state_transition", "", role, detail or f"{target.value}")
+            return target
         if target not in TASK_TRANSITIONS.get(self.state, frozenset()):
             raise WorkflowError(f"invalid task transition {self.state.value} -> {target.value}")
         self.state = target
@@ -317,6 +331,7 @@ class CodingTask:
             "keep_alive": self.keep_alive, "agent_session_id": self.agent_session_id,
             "started_at": self.started_at, "deadline_at": self.deadline_at,
             "paused_at": self.paused_at,
+            "idempotency_key": self.idempotency_key,
             "permissions": {
                 "allow_file_reads": self.permissions.allow_file_reads,
                 "allow_file_writes": self.permissions.allow_file_writes,
@@ -368,6 +383,7 @@ class CodingTask:
                    progress=max(0, min(100, int(data.get("progress") or 0))),
                    max_duration_seconds=max(30, int(data.get("max_duration_seconds") or 300)),
                    keep_alive=bool(data.get("keep_alive", False)),
+                   idempotency_key=str(data.get("idempotency_key") or ""),
                    agent_session_id=str(data.get("agent_session_id") or ""),
                    started_at=float(data["started_at"]) if data.get("started_at") is not None else None,
                    deadline_at=float(data["deadline_at"]) if data.get("deadline_at") is not None else None,
@@ -394,7 +410,8 @@ class CodingTask:
         forked = CodingTask.from_dict(self.to_dict())
         forked.task_id = new_task_id
         forked.goal = (goal or self.goal).strip() or self.goal
-        forked.status = "active"
+        forked.state = TaskState.CREATED
+        forked.status = TaskState.CREATED.value
         forked.branch_name = generate_task_branch_name(new_task_id, forked.goal, forked.repair_mode)
         forked.agent_session_id = new_task_id
         forked.progress = 0

@@ -92,6 +92,25 @@ def test_legacy_task_status_migrates_and_interrupted_task_recovers_paused():
     assert payload["status"] == "paused"
 
 
+def test_duplicate_submission_is_persistent_and_cancelled_task_stays_cancelled(tmp_path):
+    from mordecai.engineering.agent_service import build_engineering_service
+    from mordecai.engineering.sandbox import ExecutionPolicy
+
+    policy = ExecutionPolicy(workspace=tmp_path)
+    service = build_engineering_service(tmp_path, tmp_path / "state", policy)
+    first = service.create_task("duplicate task", idempotency_key="submission-1")
+    second = service.create_task("duplicate task", idempotency_key="submission-1")
+    assert second == first
+
+    restarted = build_engineering_service(tmp_path, tmp_path / "state", policy)
+    third = restarted.create_task("duplicate task", idempotency_key="submission-1")
+    assert third == first
+
+    cancelled = restarted.cancel_task(first)
+    assert cancelled["status"] == "cancelled"
+    assert restarted.get_task(first).state.value == "cancelled"
+
+
 def _task() -> CodingTask:
     task = CodingTask(task_id="t1", goal="fix crash", repair_mode=True)
     task.plan_repair("crash on start")
@@ -272,7 +291,7 @@ def test_task_fork_preserves_completed_evidence_and_resets_running():
 
     assert forked.task_id == "forked-task"
     assert forked.goal == "investigate variant"
-    assert forked.status == "active"
+    assert forked.status == "created"
     reproduce = next(step for step in forked.steps if step.step_id == "repair-reproduce")
     assert reproduce.status == "verified"
     assert reproduce.evidence[0].kind == "reproduction"

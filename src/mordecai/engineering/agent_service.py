@@ -37,6 +37,8 @@ from mordecai.engineering.specialist_agents import build_specialist_identity
 from mordecai.engineering.verification import VerificationResult, discover_project_verification
 from mordecai.engineering.snapshot_store import SnapshotStore, SnapshotError
 from mordecai.engineering.workflow import (
+    TaskState,
+    transition_task,
     CodingTask, Evidence, Step, WorkflowError, generate_task_branch_name,
 )
 
@@ -84,6 +86,12 @@ class EngineeringService:
             raise WorkflowError("engineering goal must not be empty")
         if idempotency_key and idempotency_key in self._idempotency:
             return self._idempotency[idempotency_key]
+        if idempotency_key:
+            for existing_id in self.workflow.list_tasks() if hasattr(self.workflow, "list_tasks") else []:
+                existing = self.workflow.get_task(existing_id)
+                if existing and existing.idempotency_key == idempotency_key:
+                    self._idempotency[idempotency_key] = existing.task_id
+                    return existing.task_id
         if max_duration_seconds < 30 or max_duration_seconds > 18_000:
             raise WorkflowError("max_duration_seconds must be between 30 and 18000")
         task_id = uuid.uuid4().hex
@@ -101,6 +109,7 @@ class EngineeringService:
         task = CodingTask(task_id=task_id, goal=goal, repair_mode=repair_mode, steps=[],
                           title=task_title, branch_name=branch,
                           permissions=effective,
+                          idempotency_key=idempotency_key or "",
                           max_duration_seconds=max_duration_seconds, keep_alive=keep_alive,
                           agent_session_id=agent_session_id or task_id)
         if repair_mode:
@@ -124,11 +133,27 @@ class EngineeringService:
             return {"status": "completed", "task_id": task_id, "result": task.summary()}
         if task.status == "cancelled":
             return {"status": "cancelled", "task_id": task_id}
+        if task.status == "failed":
+            return {"status": "failed", "task_id": task_id}
+        if task.status == "blocked":
+            return {"status": "blocked", "task_id": task_id}
+        if task.state == TaskState.PAUSED:
+            task.resume()
+            self.workflow.update_task(task_id, task)
         if task.status not in {"active", "ready", "running", "paused"}:
             if task.status == "failed":
                 return {"status": "failed", "task_id": task_id}
 
-        task.status = "running"
+        if task.state == TaskState.CREATED:
+            transition_task(self.workflow, task, TaskState.QUEUED, "operator", "task queued")
+            transition_task(self.workflow, task, TaskState.INSPECTING, "operator", "repository inspection started")
+            transition_task(self.workflow, task, TaskState.PLANNING, "operator", "implementation planning started")
+        elif task.state == TaskState.QUEUED:
+            transition_task(self.workflow, task, TaskState.INSPECTING, "operator", "repository inspection started")
+            transition_task(self.workflow, task, TaskState.PLANNING, "operator", "implementation planning started")
+        elif task.state == TaskState.INSPECTING:
+            transition_task(self.workflow, task, TaskState.PLANNING, "operator", "implementation planning started")
+        transition_task(self.workflow, task, TaskState.EXECUTING, "operator", "task execution started")
         task.set_progress(5, "task started")
         now = time.time()
         if task.started_at is None:
@@ -152,7 +177,7 @@ class EngineeringService:
         }
         while True:
             if time.time() > float(task.deadline_at or 0):
-                task.status = "blocked"
+                transition_task(self.workflow, task, TaskState.BLOCKED, "operator", "task duration limit reached")
                 task.set_progress(task.progress, "task duration limit reached")
                 self.workflow.record_error(task_id, f"task exceeded max_duration_seconds={task.max_duration_seconds}")
                 return {"status": "blocked", "task_id": task_id,
@@ -164,22 +189,22 @@ class EngineeringService:
                 if gate["allowed"]:
                     verification = self.verify_task(task_id)
                     if verification:
-                        task.status = "completed"
+                        transition_task(self.workflow, task, TaskState.COMPLETED, "verifier", "independent verification passed")
                         task.set_progress(100, "verification passed")
                         self.workflow.mark_completed(task_id)
                         self.workflow.record_event(task_id, result="verification passed", finished=True)
                         return {"status": "completed", "task_id": task_id, "result": task.summary()}
-                    task.status = "failed"
+                    transition_task(self.workflow, task, TaskState.FAILED, "verifier", "independent verification failed")
                     task.set_progress(task.progress, "independent verification failed")
                     self.workflow.mark_failed(task_id)
                     return {"status": "failed", "task_id": task_id, "error": "independent verification failed"}
-                task.status = "blocked"
+                transition_task(self.workflow, task, TaskState.BLOCKED, "operator", "; ".join(gate["blockers"]))
                 self.workflow.record_error(task_id, "; ".join(gate["blockers"]))
                 return {"status": "blocked", "task_id": task_id, "error": "; ".join(gate["blockers"])}
 
             if step.attempts >= task.max_attempts:
                 task.block(step.step_id, "operator", "attempt budget exhausted")
-                task.status = "blocked"
+                transition_task(self.workflow, task, TaskState.BLOCKED, "operator", f"step {step.step_id} exceeded attempt budget")
                 self.workflow.record_error(task_id, f"step {step.step_id} exceeded attempt budget")
                 return {"status": "blocked", "task_id": task_id, "error": f"step {step.step_id} exceeded attempt budget"}
 
@@ -221,12 +246,12 @@ class EngineeringService:
                 )
             except ProviderExecutionError as exc:
                 task.block(step.step_id, step.role, f"provider error: {exc.classification}: {exc.detail}")
-                task.status = "blocked"
+                transition_task(self.workflow, task, TaskState.BLOCKED, step.role, f"provider error: {exc.classification}: {exc.detail}")
                 self.workflow.record_error(task_id, f"provider {exc.classification}: {exc.detail}")
                 return {"status": "blocked", "task_id": task_id, "error": f"provider {exc.classification}: {exc.detail}", "result": task.summary()}
             except Exception as exc:
                 task.block(step.step_id, step.role, f"execution error: {type(exc).__name__}: {exc}")
-                task.status = "blocked"
+                transition_task(self.workflow, task, TaskState.BLOCKED, step.role, f"execution error: {type(exc).__name__}: {exc}")
                 self.workflow.record_error(task_id, f"{type(exc).__name__}: {exc}")
                 return {"status": "blocked", "task_id": task_id, "error": str(exc), "result": task.summary()}
 
@@ -258,7 +283,7 @@ class EngineeringService:
             self.workflow.update_task(task_id, task)
 
             if not result.finished:
-                task.status = "blocked"
+                transition_task(self.workflow, task, TaskState.BLOCKED, "operator", "coding agent reached bounded step limit")
                 self.workflow.record_error(task_id, "coding agent reached bounded step limit without a final answer")
                 return {"status": "blocked", "task_id": task_id, "error": "coding agent reached bounded step limit without a final answer", "result": task.summary()}
 
@@ -269,7 +294,7 @@ class EngineeringService:
         for step in task.steps:
             if step.status == "in_progress":
                 step.status = "pending"
-        task.status = "paused"
+        transition_task(self.workflow, task, TaskState.PAUSED, "operator", "task paused")
         task.paused_at = time.time()
         self.workflow.update_task(task_id, task)
         self.workflow.record_event(task_id, result="paused")
@@ -409,11 +434,15 @@ class EngineeringService:
         task = self.workflow.get_task(task_id)
         if task is None:
             raise WorkflowError(f"Task {task_id} not found")
-        task.status = "verifying"
-        self.workflow.update_task(task_id, task)
+        if task.state == TaskState.CREATED:
+            transition_task(self.workflow, task, TaskState.QUEUED, "verifier", "verification queued")
+            transition_task(self.workflow, task, TaskState.INSPECTING, "verifier", "verification inspection")
+        if task.state == TaskState.INSPECTING:
+            transition_task(self.workflow, task, TaskState.PLANNING, "verifier", "verification planning")
+        transition_task(self.workflow, task, TaskState.VERIFYING, "verifier", "verification started")
         verification_commands = discover_project_verification(self.workspace)
         if not verification_commands:
-            task.status = "blocked"
+            transition_task(self.workflow, task, TaskState.BLOCKED, "verifier", "no supported project verification adapter")
             self.workflow.record_error(task_id, "verification blocked: no supported project verification adapter detected")
             return False
 
@@ -422,7 +451,7 @@ class EngineeringService:
             try:
                 result = self.sandbox.run(argv)
             except (SandboxDenied, OSError) as exc:
-                task.status = "blocked"
+                transition_task(self.workflow, task, TaskState.BLOCKED, "verifier", f"verification blocked for {name}: {exc}")
                 self.workflow.record_error(task_id, f"verification blocked for {name}: {exc}")
                 all_passed = False
                 break
