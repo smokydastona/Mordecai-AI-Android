@@ -394,7 +394,14 @@ def create_app() -> FastAPI:
     @app.post("/api/chat")
     async def chat(request: ChatRequest) -> dict[str, object]:
         try:
-            response = await runtime.chat(request.message)
+            response = await runtime.chat(
+                request.message,
+                mode=request.mode,
+                session_id=request.session_id,
+                request_id=request.request_id,
+                allow_writes=request.allow_writes,
+                allow_commands=request.allow_commands,
+            )
         except Exception as exc:  # pragma: no cover - surfaced for API clients
             raise_mapped_exception(exc)
         return response.model_dump(mode="json")
@@ -611,9 +618,10 @@ def create_app() -> FastAPI:
         cache = _Path(settings.state_dir) / "repo-index.json"
         idx, _stats = build_index(root, cache_path=cache)
         packed = idx.select_context(root, task, budget_chars=budget, seed_files=seed or None)
+        ranked = idx.ranked_files(seed or None, limit=20)
         for item in packed:
             item.pop("text", None)  # summaries only; full text via CLI --full-text
-        return {"task": task, "context": packed}
+        return {"task": task, "context": packed, "ranked_files": ranked}
 
     @app.get("/api/engineering/repo/impact")
     async def engineering_repo_impact(file: str = Query(min_length=1)) -> dict[str, object]:
@@ -662,6 +670,77 @@ def create_app() -> FastAPI:
                 "default_route_prefer_local": chosen,
                 "fallback_order": router.fallback_order(RoutingRequirements(prefer_local=True)),
                 "rule": "paid providers are excluded unless allow_paid=True is set explicitly"}
+
+    @app.post("/api/engineering/tasks")
+    async def engineering_task_create(request: dict[str, object]) -> dict[str, object]:
+        goal = str(request.get("goal") or "").strip()
+        if not goal:
+            raise HTTPException(status_code=400, detail="goal is required")
+        repair_mode = bool(request.get("repair_mode", False))
+        idempotency_key = str(request.get("idempotency_key") or "") or None
+        task_id = runtime.engineering.create_task(goal, repair_mode=repair_mode, idempotency_key=idempotency_key)
+        return {"task_id": task_id, "task": runtime.engineering.get_task(task_id).summary()}
+
+    @app.post("/api/engineering/tasks/{task_id}/fork")
+    async def engineering_task_fork(task_id: str, request: dict[str, object]) -> dict[str, object]:
+        try:
+            goal = str(request.get("goal") or "").strip() or None
+            fork_id = runtime.engineering.fork_task(task_id, goal=goal)
+            return {"task_id": fork_id, "task": runtime.engineering.get_task(fork_id).summary()}
+        except Exception as exc:
+            raise_mapped_exception(exc)
+
+    @app.post("/api/engineering/tasks/{task_id}/run")
+    async def engineering_task_run(task_id: str) -> dict[str, object]:
+        try:
+            return await runtime.engineering.run_task(task_id)
+        except Exception as exc:
+            raise_mapped_exception(exc)
+
+    @app.get("/api/engineering/tasks/{task_id}")
+    async def engineering_task_status(task_id: str) -> dict[str, object]:
+        try:
+            task = runtime.engineering.get_task(task_id)
+        except Exception as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        return task.summary()
+
+    @app.get("/api/engineering/tasks/{task_id}/events")
+    async def engineering_task_events(task_id: str) -> dict[str, object]:
+        try:
+            events = runtime.engineering.get_task_events(task_id)
+        except Exception as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        return {"task_id": task_id, "events": events}
+
+    @app.post("/api/engineering/tasks/{task_id}/pause")
+    async def engineering_task_pause(task_id: str) -> dict[str, object]:
+        try:
+            return runtime.engineering.pause_task(task_id)
+        except Exception as exc:
+            raise_mapped_exception(exc)
+
+    @app.post("/api/engineering/tasks/{task_id}/resume")
+    async def engineering_task_resume(task_id: str) -> dict[str, object]:
+        try:
+            return await runtime.engineering.resume_task(task_id)
+        except Exception as exc:
+            raise_mapped_exception(exc)
+
+    @app.post("/api/engineering/tasks/{task_id}/cancel")
+    async def engineering_task_cancel(task_id: str) -> dict[str, object]:
+        try:
+            return runtime.engineering.cancel_task(task_id)
+        except Exception as exc:
+            raise_mapped_exception(exc)
+
+    @app.post("/api/engineering/tasks/{task_id}/verify")
+    async def engineering_task_verify(task_id: str) -> dict[str, object]:
+        try:
+            passed = runtime.engineering.verify_task(task_id)
+        except Exception as exc:
+            raise_mapped_exception(exc)
+        return {"task_id": task_id, "passed": passed}
 
     return app
 

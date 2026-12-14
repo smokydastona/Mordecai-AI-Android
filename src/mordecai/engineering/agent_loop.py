@@ -19,6 +19,7 @@ Tools (OpenAI function format; Ollama accepts the same shapes):
 """
 from __future__ import annotations
 
+import difflib
 import json
 import re
 import time
@@ -63,6 +64,18 @@ CODING_TOOLS: list[dict] = [
             "argv": {"type": "array", "items": {"type": "string"},
                      "description": "e.g. [\"python3\", \"-m\", \"pytest\", \"-q\"]"}},
             "required": ["argv"]}}},
+    {"type": "function", "function": {
+        "name": "get_diff",
+        "description": "Preview unified diffs for files changed by this agent loop.",
+        "parameters": {"type": "object", "properties": {
+            "path": {"type": "string", "description": "Optional workspace-relative file path"}},
+            "required": []}}},
+    {"type": "function", "function": {
+        "name": "rollback_file",
+        "description": "Restore a file changed by this agent loop to its pre-write snapshot.",
+        "parameters": {"type": "object", "properties": {
+            "path": {"type": "string", "description": "Workspace-relative file path"}},
+            "required": ["path"]}}},
 ]
 
 
@@ -98,6 +111,7 @@ class CodingAgentLoop:
         self.policy = sandbox_policy or ExecutionPolicy(workspace=self.workspace)
         self.runner = SandboxRunner(self.policy, audit_path=audit_path)
         self.index = index
+        self._write_snapshots: dict[Path, str | None] = {}
         if self.index is None:
             self.index, _ = build_index(self.workspace)
 
@@ -125,6 +139,10 @@ class CodingAgentLoop:
                 payload = self._tool_write_file(args)
             elif name == "run_command":
                 payload = self._tool_run_command(args)
+            elif name == "get_diff":
+                payload = self._tool_get_diff(args)
+            elif name == "rollback_file":
+                payload = self._tool_rollback_file(args)
             else:
                 raise AgentLoopError(f"unknown tool {name!r}")
             return True, payload
@@ -164,11 +182,48 @@ class CodingAgentLoop:
         if len(content) > MAX_WRITE_CHARS:
             raise AgentLoopError(f"content exceeds {MAX_WRITE_CHARS} chars")
         target = self._confine(str(args.get("path") or ""))
+        if target.is_symlink():
+            raise AgentLoopError("refusing symlink target")
+        if target.exists() and not target.is_file():
+            raise AgentLoopError("target is not a regular file")
+        original = target.read_text(encoding="utf-8", errors="ignore") if target.is_file() else None
+        self._write_snapshots.setdefault(target, original)
         target.parent.mkdir(parents=True, exist_ok=True)
-        # Re-check after mkdir: a symlinked parent must not redirect out.
+        # Re-check after mkdir: a symlinked parent may redirect out.
         self._confine(str(args.get("path") or ""))
         target.write_text(content, encoding="utf-8")
         return {"path": str(args.get("path")), "bytes_written": len(content.encode("utf-8"))}
+
+    def _tool_get_diff(self, args: dict) -> dict:
+        requested = str(args.get("path") or "").strip()
+        diffs: list[str] = []
+        for target, original in sorted(self._write_snapshots.items(), key=lambda item: str(item[0])):
+            rel = target.relative_to(self.workspace).as_posix()
+            if requested and rel != requested.replace("\\", "/"):
+                continue
+            current = target.read_text(encoding="utf-8", errors="ignore") if target.is_file() else ""
+            before = original if original is not None else ""
+            diffs.extend(difflib.unified_diff(
+                before.splitlines(keepends=True), current.splitlines(keepends=True),
+                fromfile=f"a/{rel}", tofile=f"b/{rel}"))
+        return {"diff": "".join(diffs), "changed_files": len(self._write_snapshots)}
+
+    def _tool_rollback_file(self, args: dict) -> dict:
+        rel = str(args.get("path") or "").strip()
+        if not rel:
+            raise AgentLoopError("path is required")
+        target = self._confine(rel)
+        if target not in self._write_snapshots:
+            raise AgentLoopError(f"no agent write snapshot for {rel!r}")
+        original = self._write_snapshots.pop(target)
+        if original is None:
+            if target.is_file() or target.is_symlink():
+                target.unlink()
+        else:
+            if target.is_symlink():
+                raise AgentLoopError("refusing symlink target during rollback")
+            target.write_text(original, encoding="utf-8")
+        return {"path": rel, "rolled_back": True}
 
     def _tool_run_command(self, args: dict) -> dict:
         argv = args.get("argv")
@@ -229,7 +284,8 @@ def coding_system_prompt(workspace: Path | str) -> str:
         "before editing, run_command (allowlisted argv, no shell) to execute "
         "tests, and write_file only when the task requires changes. "
         "Base every claim on tool output; when tests fail, diagnose from "
-        "their output instead of guessing.")
+        "their output instead of guessing. Before finishing, use get_diff "
+        "to review changed files and rollback_file only for an intentional revert.")
 
 
 __all__ = ["CODING_TOOLS", "AgentLoopError", "AgentResult", "CodingAgentLoop",

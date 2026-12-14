@@ -194,6 +194,23 @@ class CodingTask:
             task.steps.append(step)
         return task
 
+    def fork(self, new_task_id: str, goal: str | None = None) -> "CodingTask":
+        """Branch a checkpoint into an independent task while preserving evidence."""
+        if not new_task_id.strip():
+            raise WorkflowError("fork task_id must not be empty")
+        forked = CodingTask.from_dict(self.to_dict())
+        forked.task_id = new_task_id
+        forked.goal = (goal or self.goal).strip() or self.goal
+        forked.status = "active"
+        reset = 0
+        for step in forked.steps:
+            if step.status == "in_progress":
+                step.status = "pending"
+                reset += 1
+        forked._audit("forked", "", "operator",
+                      f"forked from {self.task_id}; reset {reset} in-progress step(s)")
+        return forked
+
     def save(self, path: Path) -> None:
         """Atomic checkpoint: write-then-replace so an interrupted save
         never leaves a torn task file behind."""

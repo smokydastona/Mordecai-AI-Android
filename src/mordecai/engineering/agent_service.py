@@ -15,267 +15,259 @@ repository inspection.
 """
 from __future__ import annotations
 
-import json
-import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Protocol
 
+from mordecai.engineering.agent_loop import CodingAgentLoop, coding_system_prompt
 from mordecai.engineering.repo_intel import RepoIndex, build_index
-from mordecai.engineering.routing import ProviderProfile, chat_completion_tools
-from mordecai.engineering.sandbox import (
-    ExecutionPolicy,
-    SandboxDenied,
-    SandboxRunner,
-    redact,
-)
-from mordecai.engineering.workflow import (
-    CodingTask,
-    Step,
-    REPAIR_CYCLE,
-    EVIDENCE_KINDS,
-)
-
-# --------------------------------------------------------------------------- #
-# Types & Constants
-# --------------------------------------------------------------------------- #
+from mordecai.engineering.routing import ProviderProfile, ProviderExecutionError, rule_based_profile
+from mordecai.engineering.sandbox import ExecutionPolicy, SandboxRunner, SandboxDenied
+from mordecai.engineering.task_manager import TaskRegistry
+from mordecai.engineering.workflow import CodingTask, Evidence, Step, WorkflowError
 
 TaskId = str
-AuditEntry = Dict[str, Any]
 
-# --------------------------------------------------------------------------- #
-# Core Classes
-# --------------------------------------------------------------------------- #
 
-@dataclass
-class TaskState:
-    """Runtime state of a single engineering task."""
-    task_id: TaskId
-    goal: str
-    steps: List[Step] = field(default_factory=list)
-    audit: List[AuditEntry] = field(default_factory=list)
-    created_at: float = field(default_factory=time.time)
-    status: str = "active"  # active | cancelled | completed | blocked
-    max_attempts: int = 3
-    repair_mode: bool = False
-    checkpoint_path: Optional[Path] = None
+class TaskWorkflow(Protocol):
+    def store_task(self, task: CodingTask) -> None: ...
+    def get_task(self, task_id: TaskId) -> CodingTask | None: ...
+    def update_task(self, task_id: TaskId, task: CodingTask) -> None: ...
+    def mark_completed(self, task_id: TaskId) -> None: ...
+    def mark_failed(self, task_id: TaskId) -> None: ...
+    def mark_cancelled(self, task_id: TaskId) -> None: ...
+    def record_error(self, task_id: TaskId, error: str) -> None: ...
+    def get_task_events(self, task_id: TaskId) -> List[dict]: ...
 
 
 @dataclass
 class EngineeringService:
-    """High‑level service that coordinates task lifecycle and tool usage."""
-
-    # Dependencies injected for testability
     repo_index: RepoIndex
     sandbox: SandboxRunner
     policy: ExecutionPolicy
-    workflow: Any  # placeholder for workflow engine; concrete type depends on integration
+    workflow: TaskWorkflow
+    workspace: Path
+    profile: ProviderProfile = field(default_factory=rule_based_profile)
+    api_key: str = ""
+    allow_file_writes: bool = False
 
-    def __init__(
-        self,
-        repo_index: RepoIndex,
-        sandbox: SandboxRunner,
-        policy: ExecutionPolicy,
-        workflow: Any,
-    ) -> None:
-        self.repo_index = repo_index
-        self.sandbox = sandbox
-        self.policy = policy
-        self.workflow = workflow
+    def __post_init__(self) -> None:
+        self.workspace = Path(self.workspace).resolve()
+        self._idempotency: Dict[str, str] = {}
 
-    # ------------------------------------------------------------------- #
-    # Task Lifecycle
-    # ------------------------------------------------------------------- #
-
-    def create_task(self, goal: str, *, repair_mode: bool = False) -> TaskId:
-        """Create a new engineering task."""
-        task_id = str(uuid.uuid4())
-        task = CodingTask(
-            task_id=task_id,
-            goal=goal,
-            repair_mode=repair_mode,
-            steps=[],
-        )
-        self.workflow.store_task(task)  # placeholder for persistence
+    def create_task(self, goal: str, *, repair_mode: bool = False, idempotency_key: str | None = None) -> TaskId:
+        goal = goal.strip()
+        if not goal:
+            raise WorkflowError("engineering goal must not be empty")
+        if idempotency_key and idempotency_key in self._idempotency:
+            return self._idempotency[idempotency_key]
+        task_id = uuid.uuid4().hex
+        task = CodingTask(task_id=task_id, goal=goal, repair_mode=repair_mode, steps=[])
+        if repair_mode:
+            task.plan_repair(goal)
+        else:
+            task.add_step("inspect", "Inspect the repository and identify relevant files", "repository_analyst")
+            task.add_step("implement", "Perform the bounded implementation changes", "developer")
+            task.add_step("verify", "Run independent verification and inspect the result", "verifier")
+        self.workflow.store_task(task)
+        if idempotency_key:
+            self._idempotency[idempotency_key] = task_id
         return task_id
 
     async def run_task(self, task_id: TaskId) -> Dict[str, Any]:
-        """Execute the task to completion or until blocked."""
         task = self.workflow.get_task(task_id)
-        if not task:
+        if task is None:
             raise WorkflowError(f"Task {task_id} not found")
+        if task.status == "completed":
+            return {"status": "completed", "task_id": task_id, "result": task.summary()}
+        if task.status == "cancelled":
+            return {"status": "cancelled", "task_id": task_id}
+        if task.status not in {"active", "ready", "running", "paused"}:
+            if task.status == "failed":
+                return {"status": "failed", "task_id": task_id}
 
-        # Ensure the task has a plan – create canonical 8‑stage plan if missing
-        if not task.steps:
-            self._create_repair_plan(task)
+        task.status = "running"
+        self.workflow.update_task(task_id, task)
+        loop = CodingAgentLoop(
+            self.workspace,
+            allow_file_writes=self.allow_file_writes,
+            sandbox_policy=self.policy,
+            index=self.repo_index,
+            audit_path=Path(self.policy.workspace) / ".mordecai" / "engineering-audit.jsonl",
+        )
 
-        # Main loop – bounded by max_steps and max_attempts
-        attempt = 0
-        while task.status == "active" and attempt < task.max_attempts:
-            attempt += 1
-            try:
-                # Execute one step (or a batch) via the workflow engine
-                next_step = self._next_step(task)
-                if not next_step:
-                    # No more steps – task complete
-                    task.status = "completed"
-                    self.workflow.mark_completed(task_id)
-                    return {"status": "completed", "task_id": task_id}
-
-                # Execute step with tool calls
-                result = await self._execute_step(task, next_step)
-                if result["finished"]:
-                    task.status = "completed"
-                    self.workflow.mark_completed(task_id)
-                    return {"status": "completed", "task_id": task_id, "result": result}
-                else:
-                    # Update task state and continue
-                    task.status = "in_progress"
-                    self.workflow.update_task(task_id, task)
-            except Exception as exc:
-                # Record error, possibly retry or cancel
+        while True:
+            step = task.next_pending()
+            if step is None:
+                gate = task.commit_gate()
+                if gate["allowed"]:
+                    verification = self.verify_task(task_id)
+                    if verification:
+                        task.status = "completed"
+                        self.workflow.mark_completed(task_id)
+                        self.workflow.record_event(task_id, result="verification passed", finished=True)
+                        return {"status": "completed", "task_id": task_id, "result": task.summary()}
+                    task.status = "failed"
+                    self.workflow.mark_failed(task_id)
+                    return {"status": "failed", "task_id": task_id, "error": "independent verification failed"}
                 task.status = "blocked"
-                self.workflow.record_error(task_id, str(exc))
-                raise
+                self.workflow.record_error(task_id, "; ".join(gate["blockers"]))
+                return {"status": "blocked", "task_id": task_id, "error": "; ".join(gate["blockers"])}
 
-        # Exceeded attempts
-        task.status = "failed"
-        self.workflow.mark_failed(task_id)
-        return {"status": "failed", "task_id": task_id, "error": str(exc)}
+            if step.attempts >= task.max_attempts:
+                task.block(step.step_id, "operator", "attempt budget exhausted")
+                task.status = "blocked"
+                self.workflow.record_error(task_id, f"step {step.step_id} exceeded attempt budget")
+                return {"status": "blocked", "task_id": task_id, "error": f"step {step.step_id} exceeded attempt budget"}
 
-    def pause_task(self, task_id: TaskId) -> None:
-        """Pause execution and persist state (checkpoint)."""
-        task = self.workflow.get_task(task_id)
-        if not task:
-            raise WorkflowError(f"Task {task_id} not found")
-        task.status = "paused"
-        # Persist checkpoint (simplified – real impl would serialize to disk)
-        if task.checkpoint_path:
-            with open(task.checkpoint_path, "w") as f:
-                json.dump(
-                    {
-                        "task_id": task_id,
-                        "steps": [s.step_id for s in task.steps],
-                        "audit": [a["summary"] for a in task.audit],
-                        "status": task.status,
-                    },
-                    f,
+            step.attempts += 1
+            step.status = "in_progress"
+            self.workflow.update_task(task_id, task)
+            try:
+                result = loop.run(
+                    self.profile,
+                    [
+                        {"role": "system", "content": coding_system_prompt(self.workspace)},
+                        {"role": "user", "content": f"Task: {task.goal}\nStep: {step.title}"},
+                    ],
+                    api_key=self.api_key,
+                    allow_paid=self.profile.paid and False,
+                    max_steps=8,
                 )
+            except ProviderExecutionError as exc:
+                task.block(step.step_id, step.role, f"provider error: {exc.classification}: {exc.detail}")
+                task.status = "blocked"
+                self.workflow.record_error(task_id, f"provider {exc.classification}: {exc.detail}")
+                return {"status": "blocked", "task_id": task_id, "error": f"provider {exc.classification}: {exc.detail}", "result": task.summary()}
+            except Exception as exc:
+                task.block(step.step_id, step.role, f"execution error: {type(exc).__name__}: {exc}")
+                task.status = "blocked"
+                self.workflow.record_error(task_id, f"{type(exc).__name__}: {exc}")
+                return {"status": "blocked", "task_id": task_id, "error": str(exc), "result": task.summary()}
 
-    def resume_task(self, task_id: TaskId) -> None:
-        """Resume a paused task."""
-        task = self.workflow.get_task(task_id)
-        if not task:
-            raise WorkflowError(f"Task {task_id} not found")
-        if task.status != "paused":
-            raise WorkflowError(f"Task {task_id} is not paused")
-        task.status = "active"
-        # In a real system we would reload the checkpoint and resume steps
+            evidence_kind = "manual_observation"
+            if step.repair_stage in {"reproduce", "root_cause"}:
+                evidence_kind = "reproduction"
+            elif step.repair_stage in {"targeted_tests", "regression_tests", "regression_test"}:
+                evidence_kind = "test_execution"
+            elif step.repair_stage == "static_security":
+                evidence_kind = "static_analysis"
+            elif step.repair_stage == "diff_review":
+                evidence_kind = "diff"
 
-    def cancel_task(self, task_id: TaskId) -> None:
-        """Cancel a task and mark it as cancelled."""
+            task.attach_evidence(step.step_id, Evidence(
+                kind=evidence_kind,
+                summary=f"coding agent completed {step.step_id}",
+                detail=result.content,
+            ), step.role)
+            for tool_event in result.tool_log:
+                self.workflow.record_event(
+                    task_id,
+                    step_id=step.step_id,
+                    tool=str(tool_event.get("tool")),
+                    result="tool succeeded" if tool_event.get("ok") else "tool failed",
+                    finished=bool(tool_event.get("ok") and step.repair_stage == "diff_review"),
+                )
+            task.complete(step.step_id, step.role, require_evidence=True)
+            self.workflow.update_task(task_id, task)
+
+            if not result.finished:
+                task.status = "blocked"
+                self.workflow.record_error(task_id, "coding agent reached bounded step limit without a final answer")
+                return {"status": "blocked", "task_id": task_id, "error": "coding agent reached bounded step limit without a final answer", "result": task.summary()}
+
+    def pause_task(self, task_id: TaskId) -> Dict[str, Any]:
         task = self.workflow.get_task(task_id)
-        if not task:
+        if task is None:
             raise WorkflowError(f"Task {task_id} not found")
-        task.status = "cancelled"
+        for step in task.steps:
+            if step.status == "in_progress":
+                step.status = "pending"
+        task.status = "paused"
+        self.workflow.update_task(task_id, task)
+        self.workflow.record_event(task_id, result="paused")
+        return {"status": "paused", "task_id": task_id}
+
+    async def resume_task(self, task_id: TaskId) -> Dict[str, Any]:
+        task = self.workflow.get_task(task_id)
+        if task is None:
+            raise WorkflowError(f"Task {task_id} not found")
+        if task.status not in {"paused", "failed", "blocked"}:
+            raise WorkflowError(f"Task {task_id} cannot resume from {task.status}")
+        task.resume()
+        self.workflow.update_task(task_id, task)
+        self.workflow.record_event(task_id, result="resumed")
+        return await self.run_task(task_id)
+
+    def fork_task(self, task_id: TaskId, *, goal: str | None = None) -> TaskId:
+        task = self.workflow.get_task(task_id)
+        if task is None:
+            raise WorkflowError(f"Task {task_id} not found")
+        fork_id = uuid.uuid4().hex
+        forked = task.fork(fork_id, goal=goal)
+        self.workflow.store_task(forked)
+        self.workflow.record_event(fork_id, result="forked task created")
+        return fork_id
+
+    def cancel_task(self, task_id: TaskId) -> Dict[str, Any]:
+        task = self.workflow.get_task(task_id)
+        if task is None:
+            raise WorkflowError(f"Task {task_id} not found")
         self.workflow.mark_cancelled(task_id)
+        return {"status": "cancelled", "task_id": task_id}
 
     def get_task(self, task_id: TaskId) -> CodingTask:
-        """Return the task object for inspection."""
-        return self.workflow.get_task(task_id)
+        task = self.workflow.get_task(task_id)
+        if task is None:
+            raise WorkflowError(f"Task {task_id} not found")
+        return task
 
-    def get_task_events(self, task_id: TaskId) -> List[Dict[str, Any]]:
-        """Return execution history (events, tool calls, results)."""
+    def get_task_events(self, task_id: TaskId) -> List[dict]:
+        if self.workflow.get_task(task_id) is None:
+            raise WorkflowError(f"Task {task_id} not found")
         return self.workflow.get_task_events(task_id)
 
     def verify_task(self, task_id: TaskId) -> bool:
-        """Run independent verification that the task outcome meets requirements."""
         task = self.workflow.get_task(task_id)
-        if not task:
+        if task is None:
             raise WorkflowError(f"Task {task_id} not found")
-        # Placeholder – real verification would run tests, static analysis, etc.
-        return task.status == "completed"
+        task.status = "verifying"
+        self.workflow.update_task(task_id, task)
+        try:
+            result = self.sandbox.run(["python", "-m", "compileall", "-q", "."])
+        except (SandboxDenied, OSError) as exc:
+            task.status = "blocked"
+            self.workflow.record_error(task_id, f"verification blocked: {exc}")
+            return False
+        passed = result.exit_code == 0 and not result.timed_out
+        detail = f"compileall exit={result.exit_code} timed_out={result.timed_out} stdout={result.stdout[:400]!r}"
+        evidence = Evidence(kind="static_analysis" if passed else "manual_observation",
+                            summary="Python compileall verification",
+                            detail=detail)
+        if task.steps:
+            verifier_step = next((s for s in reversed(task.steps) if s.role == "verifier"), task.steps[-1])
+            if evidence not in verifier_step.evidence:
+                task.attach_evidence(verifier_step.step_id, evidence, "verifier")
+        self.workflow.record_event(task_id, step_id="verification", tool="python -m compileall", result=detail,
+                                   finished=passed, error=None if passed else detail)
+        self.workflow.update_task(task_id, task)
+        return passed
 
-    # ------------------------------------------------------------------- #
-    # Internal Helpers
-    # ------------------------------------------------------------------- #
 
-    def _create_repair_plan(self, task: CodingTask) -> None:
-        """Create the canonical 8‑stage repair plan for a defect."""
-        # This is a simplified version; real implementation would derive steps
-        # from the task goal and existing defects.
-        steps = [
-            Step(
-                step_id="reproduce",
-                title="Reproduce the defect",
-                role="developer",
-                repair_stage="reproduce",
-            ),
-            Step(
-                step_id="root_cause",
-                title="Identify root cause",
-                role="debugger",
-                repair_stage="root_cause",
-            ),
-            Step(
-                step_id="regression_test",
-                title="Add regression test",
-                role="test_engineer",
-                repair_stage="regression_test",
-            ),
-            Step(
-                step_id="fix",
-                title="Apply minimal fix",
-                role="developer",
-                repair_stage="fix",
-            ),
-            Step(
-                step_id="targeted_tests",
-                title="Run targeted tests",
-                role="test_engineer",
-                repair_stage="targeted_tests",
-            ),
-            Step(
-                step_id="regression_tests",
-                title="Run regression tests",
-                role="test_engineer",
-                repair_stage="regression_tests",
-            ),
-            Step(
-                step_id="static_security",
-                title="Static security analysis",
-                role="security_reviewer",
-                repair_stage="static_security",
-            ),
-            Step(
-                step_id="diff_review",
-                title="Review diff and get approval",
-                role="verifier",
-                repair_stage="diff_review",
-            ),
-        ]
-        for step in steps:
-            task.add_step(step.step_id, step.title, step.role, step.repair_stage)
-
-    def _next_step(self, task: CodingTask) -> Optional[Step]:
-        """Return the next pending step, or None if completed."""
-        pending = [s for s in task.steps if s.status == "pending"]
-        return pending[0] if pending else None
-
-    async def _execute_step(self, task: CodingTask, step: Step) -> Dict[str, Any]:
-        """Execute a single step using the sandbox and tool registry."""
-        # Example: if step.role == "developer", we may need to edit files
-        # For simplicity, we simulate a tool call.
-        result = {
-            "finished": False,
-            "content": f"Simulated execution of step {step.step_id}",
-            "tool_calls": [],
-            "steps": [],
-        }
-        # In a real implementation we would:
-        # 1. Determine required tools (read_file, run_command, etc.)
-        # 2. Execute them via self.sandbox.run_command(...)
-        # 3. Record results in task.audit
-        # 4. Update step.status accordingly
-        return result
+def build_engineering_service(workspace: Path, state_dir: Path, policy: ExecutionPolicy,
+                              profile: ProviderProfile | None = None,
+                              api_key: str = "", allow_file_writes: bool = False) -> EngineeringService:
+    workspace = workspace.resolve()
+    index, _ = build_index(workspace)
+    registry = TaskRegistry(checkpoint_dir=state_dir / "engineering-checkpoints")
+    return EngineeringService(
+        repo_index=index,
+        sandbox=SandboxRunner(policy, audit_path=state_dir / "engineering-audit.jsonl"),
+        policy=policy,
+        workflow=registry,
+        workspace=workspace,
+        profile=profile or rule_based_profile(),
+        api_key=api_key,
+        allow_file_writes=allow_file_writes,
+    )

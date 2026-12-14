@@ -126,6 +126,21 @@ def test_task_persistence_roundtrip_survives_restart(tmp_path):
     assert loaded.next_pending().step_id == "repair-root_cause"
 
 
+def test_task_fork_preserves_completed_evidence_and_resets_running():
+    task = _task()
+    task.attach_evidence("repair-reproduce", Evidence("reproduction", "crash reproduced"), role="debugger")
+    task.complete("repair-reproduce", role="debugger")
+    task.verify("repair-reproduce", verifier_role="verifier", evidence_summary="reproduced independently")
+    forked = task.fork("forked-task", goal="investigate variant")
+
+    assert forked.task_id == "forked-task"
+    assert forked.goal == "investigate variant"
+    assert forked.status == "active"
+    reproduce = next(step for step in forked.steps if step.step_id == "repair-reproduce")
+    assert reproduce.status == "verified"
+    assert reproduce.evidence[0].kind == "reproduction"
+
+
 def test_cancel_blocks_mutation_and_bounds_retries():
     task = _task()
     task.block("repair-fix", role="developer", reason="tests failing")
@@ -213,6 +228,34 @@ def test_agent_loop_write_disabled_and_escape_refused(tmp_path):
     assert result.finished is True
     assert [t["ok"] for t in result.tool_log] == [False, False]
     assert not (tmp_path / "x.txt").exists()
+
+
+def test_agent_loop_get_diff_and_rollback(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+    from mordecai.engineering.routing import openai_compatible_profile as ocp
+
+    (tmp_path / "kept.txt").write_text("before\n", encoding="utf-8")
+    script = [
+        _tool_call("c1", "write_file", {"path": "kept.txt", "content": "after\n"}),
+        _tool_call("c2", "get_diff", {"path": "kept.txt"}),
+        _tool_call("c3", "rollback_file", {"path": "kept.txt"}),
+        {"choices": [{"message": {"content": "rolled back"}}]},
+    ]
+    send, _state = _scripted_transport(script)
+    loop = CodingAgentLoop(tmp_path, allow_file_writes=True)
+    result = loop.run(
+        ocp(base_url="http://127.0.0.1:9/v1", model="m"),
+        [{"role": "user", "content": "change and revert"}],
+        transport=send,
+        max_steps=4,
+    )
+
+    assert result.finished is True
+    assert [t["tool"] for t in result.tool_log] == ["write_file", "get_diff", "rollback_file"]
+    assert (tmp_path / "kept.txt").read_text(encoding="utf-8") == "before\n"
+    diff_messages = [m for m in result.messages if m.get("role") == "tool"]
+    assert "-before" in diff_messages[1]["content"]
+    assert "+after" in diff_messages[1]["content"]
 
 
 def test_agent_loop_step_budget_exhaustion_is_honest(tmp_path):

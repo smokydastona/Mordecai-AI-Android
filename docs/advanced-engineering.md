@@ -37,10 +37,12 @@ This borrows the deterministic detection-grading idea from [sec-bench-core](http
 - `GET /api/engineering/catalogue` — filter by `disposition`/`category`
 - `GET /api/engineering/catalogue/validate` — vetting verdict
 - `GET /api/engineering/repo/summary` — index summary (incremental, cached in state dir)
-- `GET /api/engineering/repo/context?task=…&budget=…&seed=…` — ranked context pack
+- `GET /api/engineering/repo/context?task=…&budget=…&seed=…` — ranked context pack plus focus-aware file centrality
 - `GET /api/engineering/repo/impact?file=…` — transitive dependents + mapped tests (workspace-confined)
 - `GET /api/engineering/sandbox/status` — isolation backends present on this host
 - `GET /api/engineering/routing/providers` — provider inventory + default route under *prefer-local, never-silent-paid*
+- `POST /api/engineering/tasks/{task_id}/fork` — branch a persisted task with independent status and preserved evidence
+- Coding-agent tool calls expose `get_diff` and `rollback_file` for bounded review and reversal
 
 ## CLI
 
@@ -61,12 +63,19 @@ PYTHONPATH=src:. python3 scripts/audit_resources.py --remote   # upstream drift 
   future optional accelerator, llama.cpp/Ollama as local backends,
   bubblewrap (probe-first), Trivy/Syft/Grype/Bandit, pytest/Ruff/Mypy/
   Pyright, MCP specification, OWASP guidance documents.
-- **Selective adaptation (reimplement the technique):** OpenHands, Aider
-  (repo-map idea), mini-SWE-agent (minimal loop), Cline (plan/act +
-  approval), Goose (recipes), LangGraph (checkpointing idea), PydanticAI
-  (typed contracts), smolagents (small tool surface), DSPy (eval-driven
-  tuning), LiteLLM (routing policy subset), Mem0 (memory pipeline),
-  Hypothesis (property-testing concepts; MPL — isolate if adopted).
+- **Selective adaptation (reimplement the technique):** OpenHands, Aider,
+  OpenClaude (repo-map/ranking, session resume/fork, bounded context concepts),
+  and Continue (context-ranking and read–review–act workflow concepts). These
+  techniques are independently implemented in stdlib Python under Mordecai's
+  policy, sandbox, and evidence gates rather than copied as a whole runtime.
+  OpenClaude's repository has a contributor-MIT notice plus explicit Anthropic-
+  derived-code caveats; Continue is Apache-2.0. The Awesome AI Coding Tools list
+  is MIT-licensed and was used as a capability survey, not vendored as source.
+  Other adaptation references include mini-SWE-agent (minimal loop), Cline
+  (plan/act + approval), Goose (recipes), LangGraph (checkpointing idea),
+  PydanticAI (typed contracts), smolagents (small tool surface), DSPy
+  (eval-driven tuning), LiteLLM (routing policy subset), Mem0 (memory pipeline),
+  and Hypothesis (property-testing concepts; MPL - isolate if adopted).
 - **Research only:** most agent frameworks, SCIP/Zoekt/Kythe, Semgrep
   (LGPL core), heavyweight vector DBs (Qdrant/Chroma/Milvus — Linux-host
   candidates, wrong weight class for the phone), SWE-bench/Terminal-Bench

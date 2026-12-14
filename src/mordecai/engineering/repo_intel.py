@@ -147,6 +147,56 @@ class RepoIndex:
         n = needle.lower()
         return [s for rec in self.files.values() for s in rec.symbols if n in s.name.lower()]
 
+    def ranked_files(self, focus_files: list[str] | None = None, limit: int = 20) -> list[dict]:
+        """Rank files by graph centrality and optional task focus.
+
+        This is a stdlib adaptation of repo-map ranking: dependency edges are
+        weighted, PageRank-like iterations establish centrality, and focus
+        files plus direct neighbors receive deterministic boosts.
+        """
+        edges = self.dependency_edges()
+        nodes = set(self.files)
+        for source, targets in edges.items():
+            nodes.add(source)
+            nodes.update(targets)
+        if not nodes:
+            return []
+
+        scores = {node: 1.0 / len(nodes) for node in nodes}
+        damping = 0.85
+        for _ in range(100):
+            next_scores = {node: (1.0 - damping) / len(nodes) for node in nodes}
+            for source in nodes:
+                targets = sorted(edges.get(source, set()) & nodes)
+                if not targets:
+                    continue
+                share = damping * scores[source] / len(targets)
+                for target in targets:
+                    next_scores[target] += share
+            delta = sum(abs(next_scores[node] - scores[node]) for node in nodes)
+            scores = next_scores
+            if delta < 1e-6:
+                break
+
+        focused = {p.replace("\\", "/").lstrip("./") for p in (focus_files or [])}
+        neighbors: set[str] = set()
+        for focus in focused:
+            if focus in scores:
+                scores[focus] *= 100.0
+            for source, targets in edges.items():
+                if source == focus:
+                    neighbors.update(targets)
+                if focus in targets:
+                    neighbors.add(source)
+        for neighbor in neighbors:
+            if neighbor in scores:
+                scores[neighbor] *= 10.0
+
+        hot = set(self.git_hot_files)
+        ranked = sorted(nodes, key=lambda node: (-scores[node], node))
+        return [{"path": node, "score": scores[node], "recent_hotspot": node in hot}
+                for node in ranked[:max(0, limit)]]
+
     def dependency_edges(self) -> dict[str, set[str]]:
         """file -> files it depends on (best-effort module resolution)."""
         by_module: dict[str, str] = {}

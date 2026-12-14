@@ -45,6 +45,25 @@ def test_index_maps_tests_and_impact(tmp_path):
     assert any(s.name == "MainActivity" for s in kotlin.symbols)
 
 
+def test_focus_aware_ranking_prioritizes_focus_and_neighbors(tmp_path):
+    from mordecai.engineering.repo_intel import FileRecord, RepoIndex
+
+    idx = RepoIndex(root=str(tmp_path), git_hot_files=[])
+    idx.files = {
+        "a.py": FileRecord(path="a.py", language="python", sha256="", size=1,
+                           imports=["b"], module="a"),
+        "b.py": FileRecord(path="b.py", language="python", sha256="", size=1,
+                           imports=[], module="b"),
+        "unrelated.py": FileRecord(path="unrelated.py", language="python", sha256="", size=1,
+                                   imports=[], module="unrelated"),
+    }
+
+    ranked = idx.ranked_files(["a.py"], limit=3)
+    assert ranked[0]["path"] == "a.py"
+    assert ranked[1]["path"] == "b.py"
+    assert ranked[2]["path"] == "unrelated.py"
+
+
 def test_incremental_reindex_reuses_unchanged(tmp_path):
     root = _fixture(tmp_path)
     cache = tmp_path / "cache.json"
