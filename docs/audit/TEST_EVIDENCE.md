@@ -14,6 +14,7 @@
 | Canonical task lifecycle slice | `pytest tests/test_engineering_routing_workflow.py tests/test_remote_worker.py tests/test_engineering_permissions.py tests/test_api.py` | 104 passed |
 | Authoritative tool registry slice | `pytest tests/test_engineering_permissions.py tests/test_specialist_identity.py tests/test_engineering_routing_workflow.py` | 47 passed |
 | Transactional snapshot slice | `pytest tests/test_snapshot_store.py tests/test_engineering_permissions.py tests/test_patch_engine.py tests/test_engineering_routing_workflow.py` | 52 passed |
+| Verification evidence slice | `pytest tests/test_engineering_verification.py tests/test_engineering_routing_workflow.py tests/test_engineering_permissions.py` | 56 passed |
 | Docs sync | `.venv/Scripts/python.exe scripts/check_docs_sync.py` | PASS |
 | Android unit/APK build | `gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug` | BUILD SUCCESSFUL |
 | Python package build | `python -m build --sdist --wheel` | PASS: wheel and sdist built |

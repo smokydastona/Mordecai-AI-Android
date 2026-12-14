@@ -11,7 +11,7 @@ This file supersedes historical audit counts and branch snapshots. Machine-reada
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Full Python pytest suite | VERIFIED | 396 passed, 1 skipped, 1 deprecation warning |
+| Full Python pytest suite | VERIFIED | 397 passed, 1 skipped, 1 deprecation warning |
 | Documentation sync | VERIFIED | `scripts/check_docs_sync.py` passed |
 | Android unit/APK build | VERIFIED | `:android-shell:testDebugUnitTest :android-shell:assembleDebug` BUILD SUCCESSFUL |
 | Local Android SDK/emulator | VERIFIED | API 35/x86_64 `Mordecai_API35`, `emulator-5554` |

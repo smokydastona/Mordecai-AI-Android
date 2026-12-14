@@ -9,7 +9,7 @@ from mordecai.engineering.plugin_contract import (
     plugin_health, redact_secrets, ssrf_verdict, validate_plugin_manifest,
 )
 from mordecai.engineering.verification import (
-    Level, VerificationError, classify_pytest_output, require_level,
+    Level, VerificationLevel, VerificationRecord, VerificationError, classify_pytest_output, require_level,
     run_benchmark, syntax_check_python, discover_project_verification,
     VerificationResult,
 )
@@ -79,6 +79,33 @@ def test_structured_verification_result_is_serializable():
     payload = result.to_dict()
     assert payload["task_id"] == "task-1"
     assert payload["passed"] is True
+
+
+def test_verification_record_contains_complete_execution_evidence():
+    record = VerificationRecord(
+        level=Level.EXECUTION,
+        name="pytest",
+        passed=True,
+        task_id="task-1",
+        source_revision="2a64231",
+        command=["python", "-m", "pytest", "-q"],
+        exit_code=0,
+        started_at=100.0,
+        ended_at=101.5,
+        timeout_status=False,
+        captured_output="2 passed",
+        redacted_errors="",
+        executor_identity="verifier",
+        environment={"platform": "test"},
+    )
+    payload = record.to_dict()
+    assert payload["task_id"] == "task-1"
+    assert payload["source_revision"] == "2a64231"
+    assert payload["command"] == ["python", "-m", "pytest", "-q"]
+    assert payload["exit_code"] == 0
+    assert payload["timeout_status"] is False
+    assert payload["executor_identity"] == "verifier"
+    assert VerificationLevel.TEST_EXECUTION.value == "test_execution"
 
 
 def test_provider_capability_contract_distinguishes_measured_from_declared():

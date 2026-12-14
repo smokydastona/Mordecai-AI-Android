@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 from typing import Protocol
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import Enum, StrEnum
 
 
 class Level(str, Enum):
@@ -29,6 +29,19 @@ class Level(str, Enum):
     DEVICE_INSTALL = "device_installation"
     DEVICE_RUNTIME = "device_runtime_verification"
     BENCHMARK = "benchmark_result"
+    INDEPENDENT_REVIEW = "independent_review"
+
+
+class VerificationLevel(StrEnum):
+    SYNTAX = "syntax"
+    STATIC_ANALYSIS = "static_analysis"
+    TEST_DISCOVERY = "test_discovery"
+    TEST_EXECUTION = "test_execution"
+    INTEGRATION = "integration"
+    BUILD = "build"
+    DEVICE_INSTALL = "device_install"
+    DEVICE_RUNTIME = "device_runtime"
+    INDEPENDENT_REVIEW = "independent_review"
 
 
 # Ordering is evidentiary strength for a single claim, not a workflow order.
@@ -69,6 +82,17 @@ class VerificationRecord:
     detail: str = ""
     evidence: dict = field(default_factory=dict)
     at: float = field(default_factory=time.time)
+    task_id: str = ""
+    source_revision: str = ""
+    command: list[str] = field(default_factory=list)
+    exit_code: int | None = None
+    started_at: float | None = None
+    ended_at: float | None = None
+    timeout_status: bool = False
+    captured_output: str = ""
+    redacted_errors: str = ""
+    executor_identity: str = "verifier"
+    environment: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         d = dict(self.__dict__)
