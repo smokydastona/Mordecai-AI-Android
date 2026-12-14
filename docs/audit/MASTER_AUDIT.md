@@ -10,6 +10,13 @@
 - Relevant file scope: `1741` files
 - Dirty baseline: `src/mordecai/engineering/patch_engine.py` modified; `.vscode/` untracked
 
+## Implementation Evidence
+
+- Implementation commit: `3c8b60f`
+- Pull request: PR 1 targeting `main`
+- Final local tests: `266 pytest passed, 16 MCP unittest passed`
+- Package build: PASS
+
 ## Executed Evidence
 
 - Python compileall: PASS

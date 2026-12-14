@@ -2,6 +2,13 @@
 
 ## Verdict: NOT RELEASE READY
 
+## Branch and Gate Status
+
+- Implementation branch: `master-implementation-audit`
+- Implementation commit: `3c8b60f`
+- Pull request: PR 1
+- CI: documentation gate pending at the time of report update; full Windows/Linux/Android jobs remain to be verified
+
 ## Master Remediation Status
 
 - T0-01 Sandbox isolation: PARTIAL. Fail-closed missing-bwrap and Windows env fixes implemented; container/Job Object/process-tree profiles remain.
