@@ -22,6 +22,7 @@ import json
 import re
 import time
 from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
 
 from mordecai.engineering.permissions import TaskPermissions
@@ -36,6 +37,58 @@ REPAIR_CYCLE = (
 )
 EVIDENCE_KINDS = {"reproduction", "test_execution", "static_analysis",
                   "build", "diff", "benchmark", "manual_observation"}
+
+
+class TaskState(StrEnum):
+    CREATED = "created"
+    QUEUED = "queued"
+    INSPECTING = "inspecting"
+    PLANNING = "planning"
+    AWAITING_APPROVAL = "awaiting_approval"
+    EXECUTING = "executing"
+    TESTING = "testing"
+    REPAIRING = "repairing"
+    REVIEWING = "reviewing"
+    VERIFYING = "verifying"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    BLOCKED = "blocked"
+    CANCELLED = "cancelled"
+    PAUSED = "paused"
+
+
+TASK_TRANSITIONS: dict[TaskState, frozenset[TaskState]] = {
+    TaskState.CREATED: frozenset({TaskState.QUEUED, TaskState.INSPECTING, TaskState.PLANNING, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
+    TaskState.QUEUED: frozenset({TaskState.INSPECTING, TaskState.PAUSED, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
+    TaskState.INSPECTING: frozenset({TaskState.PLANNING, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
+    TaskState.PLANNING: frozenset({TaskState.AWAITING_APPROVAL, TaskState.EXECUTING, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
+    TaskState.AWAITING_APPROVAL: frozenset({TaskState.EXECUTING, TaskState.PAUSED, TaskState.BLOCKED, TaskState.CANCELLED}),
+    TaskState.EXECUTING: frozenset({TaskState.TESTING, TaskState.REPAIRING, TaskState.REVIEWING, TaskState.VERIFYING, TaskState.PAUSED, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
+    TaskState.TESTING: frozenset({TaskState.REPAIRING, TaskState.VERIFYING, TaskState.PAUSED, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
+    TaskState.REPAIRING: frozenset({TaskState.TESTING, TaskState.VERIFYING, TaskState.PAUSED, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
+    TaskState.REVIEWING: frozenset({TaskState.REPAIRING, TaskState.VERIFYING, TaskState.PAUSED, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
+    TaskState.VERIFYING: frozenset({TaskState.COMPLETED, TaskState.REPAIRING, TaskState.PAUSED, TaskState.BLOCKED, TaskState.CANCELLED, TaskState.FAILED}),
+    TaskState.PAUSED: frozenset({TaskState.QUEUED, TaskState.INSPECTING, TaskState.PLANNING, TaskState.EXECUTING, TaskState.CANCELLED, TaskState.BLOCKED, TaskState.FAILED}),
+    TaskState.BLOCKED: frozenset({TaskState.PAUSED, TaskState.QUEUED, TaskState.CANCELLED, TaskState.FAILED}),
+    TaskState.FAILED: frozenset(),
+    TaskState.CANCELLED: frozenset(),
+    TaskState.COMPLETED: frozenset(),
+}
+
+
+LEGACY_TASK_STATUS_MAP: dict[str, TaskState] = {
+    "active": TaskState.CREATED,
+    "ready": TaskState.QUEUED,
+    "submitted": TaskState.QUEUED,
+    "running": TaskState.EXECUTING,
+    "in_progress": TaskState.EXECUTING,
+    "paused": TaskState.PAUSED,
+    "verifying": TaskState.VERIFYING,
+    "completed": TaskState.COMPLETED,
+    "failed": TaskState.FAILED,
+    "blocked": TaskState.BLOCKED,
+    "cancelled": TaskState.CANCELLED,
+}
 
 
 class WorkflowError(RuntimeError):
@@ -120,6 +173,48 @@ class CodingTask:
     deadline_at: float | None = None
     paused_at: float | None = None
     permissions: TaskPermissions = field(default_factory=TaskPermissions)
+    state: TaskState = TaskState.CREATED
+
+    def __post_init__(self) -> None:
+        if self.state != TaskState.CREATED:
+            return
+        try:
+            self.state = TaskState(str(self.status))
+        except ValueError:
+            self.state = LEGACY_TASK_STATUS_MAP.get(str(self.status), TaskState.CREATED)
+
+    def transition_to(self, state: TaskState | str, role: str = "operator", detail: str = "") -> TaskState:
+        try:
+            target = state if isinstance(state, TaskState) else TaskState(str(state))
+        except ValueError as exc:
+            raise WorkflowError(f"unknown task state {state!r}") from exc
+        if role not in ROLES:
+            raise WorkflowError(f"unknown role {role!r}")
+        if target not in TASK_TRANSITIONS.get(self.state, frozenset()):
+            raise WorkflowError(f"invalid task transition {self.state.value} -> {target.value}")
+        self.state = target
+        self.status = target.value
+        self._audit("state_transition", "", role, detail or f"{target.value}")
+        return target
+
+    def recover_interrupted(self) -> TaskState:
+        if self.state in {TaskState.EXECUTING, TaskState.TESTING, TaskState.REPAIRING,
+                          TaskState.REVIEWING, TaskState.VERIFYING}:
+            return self.transition_to(TaskState.PAUSED, role="operator",
+                                      detail="process or worker interruption requires replay-safe recovery")
+        return self.state
+
+    def sync_legacy_state(self) -> TaskState:
+        """Map legacy persisted/API statuses into the canonical state for compatibility."""
+        mapped = LEGACY_TASK_STATUS_MAP.get(str(self.status))
+        if mapped is not None:
+            self.state = mapped
+        else:
+            try:
+                self.state = TaskState(str(self.status))
+            except ValueError:
+                raise WorkflowError(f"unknown task status {self.status!r}")
+        return self.state
 
     # -- plan construction ----------------------------------------------
     def add_step(self, step_id: str, title: str, role: str,
@@ -159,6 +254,8 @@ class CodingTask:
         """Cancel the task. Completed/verified steps keep their evidence."""
         if role not in ROLES:
             raise WorkflowError(f"unknown role {role!r}")
+        if self.state not in {TaskState.COMPLETED, TaskState.CANCELLED}:
+            self.state = TaskState.CANCELLED
         self.status = "cancelled"
         self._audit("cancelled", "", role, reason)
 
@@ -173,7 +270,11 @@ class CodingTask:
         """Resume after interruption/cancel: in-progress steps return to
         pending so they are re-driven exactly once; completed/verified
         steps are never re-executed. Returns the number of steps reset."""
-        self.status = "active"
+        if self.state in {TaskState.PAUSED, TaskState.BLOCKED}:
+            self.transition_to(TaskState.QUEUED, role="operator", detail="task resumed")
+        else:
+            self.status = "active"
+            self.state = TaskState.QUEUED
         reset = 0
         for s in self.steps:
             if s.status == "in_progress":
@@ -205,9 +306,11 @@ class CodingTask:
 
     # -- persistence (survive backgrounding/process death) -----------------
     def to_dict(self) -> dict:
+        self.sync_legacy_state()
         return {
             "task_id": self.task_id, "goal": self.goal,
             "repair_mode": self.repair_mode, "status": self.status,
+            "state": self.state.value,
             "max_attempts": self.max_attempts, "created_at": self.created_at,
             "title": self.title, "branch_name": self.branch_name,
             "progress": self.progress, "max_duration_seconds": self.max_duration_seconds,
@@ -249,9 +352,14 @@ class CodingTask:
             allow_paid_models=bool(permissions_data.get("allow_paid_models", False)),
             require_destructive_approval=bool(permissions_data.get("require_destructive_approval", True)),
         )
+        try:
+            persisted_state = TaskState(str(data.get("state") or ""))
+        except ValueError:
+            persisted_state = LEGACY_TASK_STATUS_MAP.get(str(data.get("status") or "active"), TaskState.CREATED)
         task = cls(task_id=str(data["task_id"]), goal=str(data["goal"]),
                    repair_mode=bool(data.get("repair_mode", False)),
                    status=str(data.get("status") or "active"),
+                   state=persisted_state,
                    max_attempts=int(data.get("max_attempts") or 3),
                    created_at=float(data.get("created_at") or time.time()),
                    audit=list(data.get("audit") or []),

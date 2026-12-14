@@ -9,7 +9,7 @@ from mordecai.engineering.routing import (
     rule_based_profile,
 )
 from mordecai.engineering.workflow import (
-    REPAIR_CYCLE, CodingTask, Evidence, WorkflowError,
+    REPAIR_CYCLE, CodingTask, Evidence, TaskState, WorkflowError,
 )
 
 
@@ -69,6 +69,29 @@ def test_parse_models_and_device_fit():
 
 
 # -- workflow ---------------------------------------------------------------
+def test_canonical_task_state_transition_and_invalid_rejection():
+    task = CodingTask(task_id="state-1", goal="implement state machine")
+    assert task.state == TaskState.CREATED
+    assert task.transition_to(TaskState.QUEUED) == TaskState.QUEUED
+    assert task.transition_to(TaskState.INSPECTING) == TaskState.INSPECTING
+    assert task.transition_to(TaskState.PLANNING) == TaskState.PLANNING
+    with pytest.raises(WorkflowError, match="invalid task transition"):
+        task.transition_to(TaskState.COMPLETED)
+
+
+def test_legacy_task_status_migrates_and_interrupted_task_recovers_paused():
+    task = CodingTask.from_dict({
+        "task_id": "legacy-1",
+        "goal": "resume legacy task",
+        "status": "running",
+    })
+    assert task.state == TaskState.EXECUTING
+    assert task.recover_interrupted() == TaskState.PAUSED
+    payload = task.to_dict()
+    assert payload["state"] == "paused"
+    assert payload["status"] == "paused"
+
+
 def _task() -> CodingTask:
     task = CodingTask(task_id="t1", goal="fix crash", repair_mode=True)
     task.plan_repair("crash on start")

@@ -12,7 +12,7 @@
 | T005 Full runtime | BLOCKED | No validated packaged app-managed backend |
 | T006 Runtime recovery | BLOCKED | Unit infrastructure exists; real interrupted install/crash/rollback acceptance absent |
 | T008-T010 Providers/models | PARTIAL | Contracts/routing/probes exist; real inference absent |
-| T011 Coding task engine | IMPLEMENTED_SOFTWARE | Persistent state exists; complete restart/recovery acceptance incomplete |
+| T011 Coding task engine | IMPLEMENTED_SOFTWARE | Canonical state/transitions and legacy recovery now exist; real process-death end-to-end acceptance remains incomplete |
 | T012 Specialists | PARTIAL | Distinct profiles exist; independent execution identities not proven |
 | T013 Verification | PARTIAL | Verification/report implementation exists; independent write-denied reviewer evidence absent |
 | T014 Repository intelligence | IMPLEMENTED_SOFTWARE | Indexing, context, patch and verification exist; parser coverage still incomplete |

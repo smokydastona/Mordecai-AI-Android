@@ -10,7 +10,7 @@
   "evidence": {
     "python_pytest": {
       "status": "VERIFIED",
-      "count": 390,
+      "count": 392,
       "skipped": 1,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv/Scripts/python.exe -m pytest -q"

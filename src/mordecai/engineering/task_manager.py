@@ -14,7 +14,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
-from mordecai.engineering.workflow import CodingTask, WorkflowError
+from mordecai.engineering.workflow import (
+    LEGACY_TASK_STATUS_MAP,
+    CodingTask,
+    TaskState,
+    WorkflowError,
+)
 
 TaskId = str
 CHECKPOINT_VERSION = 1
@@ -113,7 +118,17 @@ class TaskRegistry:
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task {task_id} not found")
-        task.status = status
+        target = LEGACY_TASK_STATUS_MAP.get(status)
+        if target is None:
+            try:
+                target = TaskState(status)
+            except ValueError as exc:
+                raise WorkflowError(f"unknown task status {status!r}") from exc
+        if target in {TaskState.COMPLETED, TaskState.FAILED, TaskState.BLOCKED, TaskState.CANCELLED}:
+            task.state = target
+        else:
+            task.transition_to(target)
+        task.status = target.value
         self.record_event(task_id, result=f"status:{status}", finished=status in {"completed", "cancelled", "failed"})
 
     def record_event(
@@ -143,6 +158,7 @@ class TaskRegistry:
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task {task_id} not found")
+        task.state = TaskState.COMPLETED
         task.status = "completed"
         self.record_event(task_id, result="completed", finished=True)
 
@@ -150,6 +166,7 @@ class TaskRegistry:
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task {task_id} not found")
+        task.state = TaskState.FAILED
         task.status = "failed"
         self.record_event(task_id, result="failed", finished=True)
 
@@ -164,6 +181,7 @@ class TaskRegistry:
         task = self.tasks.get(task_id)
         if task is None:
             raise KeyError(f"Task {task_id} not found")
+        task.state = TaskState.BLOCKED
         task.status = "blocked"
         self.record_event(task_id, result="error", error=str(error), finished=False)
 
