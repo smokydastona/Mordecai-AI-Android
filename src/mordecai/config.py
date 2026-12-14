@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     enable_daemon_mode: bool = False
     allow_git_push: bool = False
     auto_apply_improvements: bool = False
+    enable_coding_writes: bool = False
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_model: str | None = None
     home_automation_mode: str = "both"
     home_automation_require_confirmation: bool = True
     home_automation_timeout_seconds: float = 10.0
