@@ -161,6 +161,28 @@ def validate() -> dict:
     if compatibility.get("status") != "BLOCKED":
         errors.append("upstream compatibility status must remain BLOCKED without live evidence")
 
+    bundle_limits = policy.get("bundleLimits")
+    if bundle_limits != {
+        "downloadBytes": 26214400,
+        "expandedBytes": 67108864,
+        "individualFileBytes": 16777216,
+        "entries": 2048,
+        "nestingLevels": 24,
+    }:
+        errors.append("AndroidHarness bundle limits differ from the reviewed upstream policy")
+
+    source_policy = policy.get("sourcePolicy")
+    if source_policy != {
+        "githubRefMustResolveBeforeDownload": True,
+        "updatesResolveRefAgain": True,
+        "silentBackgroundPluginUpdate": False,
+        "archivePathEscapeRejected": True,
+        "archiveLinksRejected": True,
+        "duplicatePathsRejected": True,
+        "specialFilesRejected": True,
+    }:
+        errors.append("AndroidHarness source/update policy is not explicitly fail-closed")
+
     current = sys.version_info[:2]
     minimum = python_version_parts(policy["pythonMinimum"])
     if current < minimum:

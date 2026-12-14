@@ -9,6 +9,22 @@
   "pythonMinimum": "3.12",
   "allowedMcpTypes": ["stdio", "local", "remote", "http", "sse"],
   "forbiddenManifestKeys": ["format", "bundle", "mcpServer", "install", "postInstall", "preInstall"],
+  "bundleLimits": {
+    "downloadBytes": 26214400,
+    "expandedBytes": 67108864,
+    "individualFileBytes": 16777216,
+    "entries": 2048,
+    "nestingLevels": 24
+  },
+  "sourcePolicy": {
+    "githubRefMustResolveBeforeDownload": true,
+    "updatesResolveRefAgain": true,
+    "silentBackgroundPluginUpdate": false,
+    "archivePathEscapeRejected": true,
+    "archiveLinksRejected": true,
+    "duplicatePathsRejected": true,
+    "specialFilesRejected": true
+  },
   "approvalPolicy": {
     "installedPluginMutationAllowed": false,
     "hostApprovalRequiredForDestructiveTools": true,

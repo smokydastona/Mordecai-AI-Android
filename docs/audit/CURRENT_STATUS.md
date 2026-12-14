@@ -19,6 +19,8 @@ This document is the current evidence source for implementation status. Older au
 | Main CI | VERIFIED SUCCESS | GitHub Actions run 49320987838 for commit 2c86c71: docs, Android Shell Build, Ubuntu/Windows test matrix and release publication passed. |
 | Android Debug Smoke | VERIFIED SUCCESS | GitHub Actions run 49320988024 for commit 2c86c71: debug bundle and preserved diagnostics artifacts passed. |
 | Android APK build | VERIFIED in CI | Debug APK/rolling release evidence produced by GitHub Actions |
+| Upstream mobile-agent pattern audit | VERIFIED | Official Android AI samples/skills, mobile-agent topics, Andee and AndroidHarness reviewed; adopted patterns documented in `docs/UPSTREAM_MOBILE_AGENT_PATTERNS.md`; incompatible unauthenticated/silent/unbounded patterns remain excluded |
+| AndroidHarness immutable bundle policy | VERIFIED | Lifecycle policy enforces reviewed archive/download limits, immutable GitHub ref resolution, no silent background updates and namespaced MCP/host-approval boundaries |
 | Local Android SDK and emulator | VERIFIED | Android SDK configured locally; `Mordecai_API35` booted API 35/x86_64 and APK `0.1.0` (`versionCode 1`) installed |
 | Emulator install/launch/lifecycle | VERIFIED | Welcome, settings cog, notification/microphone permission grants, relaunch, adb reverse and Start/Refresh/Stop backend controls exercised |
 | Emulator backend/API smoke | VERIFIED | `/health` reached by Chrome through `adb reverse`; app UI reported backend online; process remained live with no Mordecai crash |
@@ -48,7 +50,8 @@ Counts such as 240, 246, 250, 266, 269, 278, 281, 285, 299, and 305 are test sna
 - LAN remote-worker discovery, persisted ownership, certificate pinning support, HTTP revoke and exact AndroidHarness MCP remote tools.
 - Samsung exact-build and read-only privileged-surface catalog, including DeX UID-2000, DirtyInit exclusions and A50s recovery exclusions.
 - Compose native app navigation for Home, Chat, Code, Models, Tools, Plugins, History and Settings, backed by existing HTTP engineering/provider/runtime APIs.
-- AndroidHarness plugin lifecycle policy, semver/manifest/server/release freshness, MCP registry/schema/dispatch and Python compatibility validation, plus scheduled/manual lifecycle workflow evidence. Live plugin-manager inspect/install acceptance remains BLOCKED and no installed plugin mutation or approval bypass was performed.
+- AndroidHarness plugin lifecycle policy, semver/manifest/server/release freshness, MCP registry/schema/dispatch and Python compatibility validation, plus scheduled/manual lifecycle workflow evidence. AndroidHarness-style immutable GitHub refs, archive limits, namespaced MCP servers and explicit host approval are represented in Mordecai's lifecycle policy.
+- Android official AI/skills and Andee-style permission/degradation patterns are recorded in the upstream pattern register; prompt-injection, unauthenticated LAN control and model-only safety caveats remain explicitly excluded. Live plugin-manager inspect/install acceptance remains BLOCKED and no installed plugin mutation or approval bypass was performed.
 
 ## Release-Blocking Remainers
 

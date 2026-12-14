@@ -94,7 +94,10 @@
   "nuclear_transformation_progress": {
     "nuclear_001_android_runtime_provisioning": "PARTIAL",
     "nuclear_002_secure_credentials": "PARTIAL",
-    "nuclear_003_android_signed_updater": "PARTIAL"
+    "nuclear_003_android_signed_updater": "PARTIAL",
+    "androidharness_plugin_lifecycle": "PARTIAL",
+    "upstream_mobile_agent_pattern_register": "VERIFIED",
+    "compose_api35_live_chat": "VERIFIED"
   },
   "remaining_release_gates": [
     "termux_free_standalone_android_runtime",
