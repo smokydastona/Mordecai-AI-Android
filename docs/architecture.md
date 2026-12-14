@@ -111,7 +111,7 @@ The discovery layer feeds the local model registry directly for selected phone-s
 
 **Local model profiles** — first-class runtime state; operators can inspect configured chat, STT, and TTS backends through dashboard and API. These are declarative integration targets, not proof that model weights are already present.
 
-**Managed local model assets and bundles** — downloads remain explicit and opt-in; every redirect validated against outbound allowlist; machine-readable sherpa manifest in managed setup directories.
+**Managed local model assets and bundles** — downloads remain explicit and opt-in; every redirect validated against outbound allowlist; machine-readable sherpa manifest in managed setup directories. The backend exposes activation/removal/routing actions, storage bounds and persisted diagnostics, while Android exposes resumable `.part` downloads, cancellation/retry and SHA-256 verification for catalog assets that supply authentic digests. Active profiles cannot be removed, and missing or malformed catalog/checksum data produces a diagnostic instead of success.
 
 ## Repository Mapping
 

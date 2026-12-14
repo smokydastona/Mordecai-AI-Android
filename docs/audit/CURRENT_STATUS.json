@@ -8,6 +8,13 @@
     "release_decision": "NOT_RELEASE_READY"
   },
   "evidence": {
+    "managed_model_provider_slice": {
+      "status": "PARTIAL",
+      "android_unit_tests": "VERIFIED",
+      "features": ["catalog parsing", "storage checks", "resumable downloads", "cancellation", "SHA-256 verification", "active-model protection", "removal", "routing preferences", "measured provider health"],
+      "limitations": ["no APK model weights", "real catalog digests and downloads not claimed", "live provider inference and physical-device acceptance remain external"],
+      "command": ".\\gradlew.bat :android-shell:testDebugUnitTest"
+    },
     "python_pytest": {
       "status": "VERIFIED",
       "count": 305,

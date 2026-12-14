@@ -14,7 +14,7 @@ from mordecai.config import ensure_state_dirs, get_settings
 from mordecai.bootstrap import build_runtime
 from mordecai.dashboard import render_dashboard
 from mordecai.local_models import LocalModelService
-from mordecai.models import AgentPlanRequest, AndroidActionRequest, AndroidPerceptionIngestRequest, ApiErrorResponse, ChatRequest, FetchRequest, GithubSearchRequest, GitBackupRequest, GoalRequest, ImprovementRequest, LocalModelInstallRequest, MemorySearchRequest, MemoryWriteRequest, RequestLatencyRecord, RoutineRequest, RuntimeFailure, ToolExecutionApiRequest, ToolExecutionApiResponse, VoiceSessionEventRequest, VoiceSessionStartRequest, VoiceSynthesizeRequest, VoiceTranscribeRequest, WebSearchRequest
+from mordecai.models import AgentPlanRequest, AndroidActionRequest, AndroidPerceptionIngestRequest, ApiErrorResponse, ChatRequest, FetchRequest, GithubSearchRequest, GitBackupRequest, GoalRequest, ImprovementRequest, LocalModelActionRequest, LocalModelInstallRequest, LocalModelRoutingRequest, MemorySearchRequest, MemoryWriteRequest, RequestLatencyRecord, RoutineRequest, RuntimeFailure, ToolExecutionApiRequest, ToolExecutionApiResponse, VoiceSessionEventRequest, VoiceSessionStartRequest, VoiceSynthesizeRequest, VoiceTranscribeRequest, WebSearchRequest
 from mordecai.perception import PerceptionService
 from mordecai.planner import PlannerService
 from mordecai.runtime_contracts import provider_registry_snapshot, tool_manifest_snapshot
@@ -443,6 +443,18 @@ def create_app() -> FastAPI:
         except Exception as exc:  # pragma: no cover - surfaced for API clients
             raise_mapped_exception(exc)
         return result.model_dump(mode="json")
+
+    @app.post("/api/local-models/activate")
+    async def local_models_activate(request: LocalModelActionRequest) -> dict[str, object]:
+        return app.state.local_models.activate_profile(request.profile_name).model_dump(mode="json")
+
+    @app.post("/api/local-models/remove")
+    async def local_models_remove(request: LocalModelActionRequest) -> dict[str, object]:
+        return app.state.local_models.remove_profile(request.profile_name).model_dump(mode="json")
+
+    @app.post("/api/local-models/routing")
+    async def local_models_routing(request: LocalModelRoutingRequest) -> dict[str, object]:
+        return app.state.local_models.set_routing_preference(request.preference, request.selected_profile).model_dump(mode="json")
 
     @app.post("/api/chat")
     async def chat(request: ChatRequest) -> dict[str, object]:

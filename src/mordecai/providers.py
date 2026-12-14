@@ -12,6 +12,7 @@ from mordecai.config import Settings
 from mordecai_core.events import EventBus
 from mordecai_core.provider_contracts import OpenAICompatibleProvider, ProviderCatalog, ProviderRequest, ProviderRequirements, RuleBasedProvider
 from mordecai.proxy import SafeHttpClient
+from mordecai.engineering.routing import ollama_profile, openai_compatible_profile, probe_provider
 
 
 @dataclass
@@ -112,6 +113,12 @@ class ProviderRouter:
         allowlisted = host in self.settings.allowed_domains if host else False
         healthy = not missing and allowlisted
         status = "ready" if healthy else "degraded"
+        if healthy:
+            measured = probe_provider(openai_compatible_profile(base_url=self.settings.openai_base_url or "", model=self.settings.openai_model or ""))
+            healthy = measured.status == "healthy"
+            status = "ready" if healthy else "degraded"
+        else:
+            measured = None
         records.append(
             ProviderHealthRecord(
                 provider="openai-compatible",
@@ -124,10 +131,30 @@ class ProviderRouter:
                     "allowlisted_host": allowlisted,
                     "hostname": host,
                     "missing_config": missing,
+                    "measured": measured is not None,
+                    "probe_status": measured.status if measured else None,
+                    "probe_latency_ms": measured.latency_ms if measured else None,
+                    "probe_detail": measured.detail if measured else None,
                 },
                 checked_at=now,
             )
         )
+
+        ollama = probe_provider(ollama_profile(base_url=self.settings.ollama_base_url, model=self.settings.ollama_model or ""))
+        records.append(ProviderHealthRecord(
+            provider="ollama",
+            healthy=ollama.status == "healthy",
+            status="ready" if ollama.status == "healthy" else "degraded",
+            details={
+                "base_url": self.settings.ollama_base_url,
+                "model": self.settings.ollama_model,
+                "measured": True,
+                "probe_status": ollama.status,
+                "probe_latency_ms": ollama.latency_ms,
+                "probe_detail": ollama.detail,
+            },
+            checked_at=now,
+        ))
 
         for record in records:
             self.proxy.store.save_provider_health(record)
@@ -141,6 +168,17 @@ class ProviderRouter:
         return list(records)
 
     def _preferred_provider_name(self) -> str:
+        if self.settings.model_routing_preference == "local-only":
+            return "rule-based"
+        if self.settings.model_routing_preference == "free":
+            if self.settings.openai_api_key:
+                return "rule-based"
+            return "rule-based"
+        if self.settings.model_routing_preference == "user-selected" and self.settings.selected_model_profile:
+            if self.settings.selected_model_profile.startswith("ollama") or self.settings.selected_model_profile.startswith("llama"):
+                return "rule-based"
+            if self.settings.selected_model_profile == "mordecai-cloud":
+                return "openai-compatible"
         required_fields = [self.settings.openai_api_key, self.settings.openai_base_url, self.settings.openai_model]
         if all(required_fields):
             return "openai-compatible"

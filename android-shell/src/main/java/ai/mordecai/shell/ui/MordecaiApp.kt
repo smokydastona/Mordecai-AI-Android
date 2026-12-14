@@ -253,11 +253,69 @@ private fun ModelsScreen(ui: AppUiState, viewModel: AppViewModel) {
         }
         val health = ui.providerHealth
         if (health.length() == 0) item { EmptyState("No provider health records", "The health endpoint returned no persisted records.") }
-        items(count = health.length()) { index ->
-            val record = health.optJSONObject(index) ?: JSONObject()
-            itemProviderRecord(record)
+        items(count = health.length()) { index -> itemProviderRecord(health.optJSONObject(index) ?: JSONObject()) }
+
+        val activeProfile = ui.localModels.optString("active_profile").ifBlank { null }
+        val routing = ui.localModels.optString("routing_preference").ifBlank { "automatic" }
+        item { StatusCard("Model routing", routing, if (activeProfile == null) "No active profile" else "Active: $activeProfile") }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf("local-only", "free", "automatic", "cloud-permitted", "user-selected").forEach { preference ->
+                    AssistChip(onClick = { viewModel.setModelRouting(preference, activeProfile) }, label = { Text(preference) })
+                }
+            }
         }
-        item { StatusCard("Local model catalog", ui.localModels.optJSONArray("profiles")?.length()?.toString() ?: "0 profiles", "Real local model resources") }
+
+        val bundles = ui.localModels.optJSONArray("bundles") ?: JSONArray()
+        item { StatusCard("Managed model catalog", "${ui.localModels.optJSONArray("assets")?.length() ?: 0} assets", "No model weights are embedded in the APK") }
+        if (bundles.length() == 0) item { EmptyState("No model bundles", "Refresh after the backend exposes a local-model catalog.") }
+        items(count = bundles.length()) { index ->
+            val bundle = bundles.optJSONObject(index) ?: JSONObject()
+            val approved = !bundle.optBoolean("requires_operator_approval")
+            Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+                Text(bundle.optString("display_name"), style = MaterialTheme.typography.titleSmall)
+                Text(bundle.optString("description"))
+                Text("Installed: ${bundle.optInt("installed_assets")}/${bundle.optInt("total_assets")}")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { viewModel.installModelBundle(bundle.optString("bundle_id"), approved) }, enabled = bundle.optInt("installed_assets") < bundle.optInt("total_assets") || bundle.optBoolean("requires_operator_approval")) { Text("Download") }
+                }
+            } }
+        }
+
+        val assets = ui.localModels.optJSONArray("assets") ?: JSONArray()
+        items(count = assets.length()) { index ->
+            val asset = assets.optJSONObject(index) ?: JSONObject()
+            val checksum = asset.optString("sha256").ifBlank { "SHA-256 unavailable" }
+            Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+                Text(asset.optString("display_name"), style = MaterialTheme.typography.titleSmall)
+                Text("${asset.optString("modality")} · ${if (asset.optBoolean("installed")) "installed" else "not installed"}")
+                Text(checksum, style = MaterialTheme.typography.bodySmall)
+            } }
+        }
+
+        val profiles = ui.localModels.optJSONArray("profiles") ?: JSONArray()
+        items(count = profiles.length()) { index ->
+            val profile = profiles.optJSONObject(index) ?: JSONObject()
+            val name = profile.optString("name")
+            if (name.isBlank()) return@items
+            Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+                Text(name, style = MaterialTheme.typography.titleSmall)
+                Text("Provider: ${profile.optString("provider")} · ${profile.optString("modality")}")
+                Text("Model available: ${profile.optBoolean("model_available")}")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { viewModel.activateModel(name) }, enabled = profile.optBoolean("model_available") || profile.optString("provider") == "rule-based") { Text("Activate") }
+                    TextButton(onClick = { viewModel.removeModel(name) }) { Text("Remove") }
+                }
+            } }
+        }
+
+        val diagnostics = ui.localModels.optJSONArray("diagnostics") ?: JSONArray()
+        if (diagnostics.length() > 0) {
+            item { Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+                Text("Failure diagnostics", style = MaterialTheme.typography.titleSmall)
+                for (index in 0 until diagnostics.length()) Text(diagnostics.optString(index))
+            } } }
+        }
         item { TextButton(onClick = viewModel::refresh) { Text("Refresh catalog") } }
     }
 }

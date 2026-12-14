@@ -84,6 +84,7 @@ Current implementation evidence and release verdict are consolidated in [docs/au
 - Local dashboard memory browser for recent conversation inspection, plus API-visible long-term memory records and ranked retrieval for assistant context reuse
 - Persisted long-term goals and daily routines surfaced through API and dashboard panels
 - Local model registry is now exposed through the runtime API and capabilities dashboard, including Whisper, Piper, cloud, Ollama, `llama.cpp`, and `llamafile` chat profiles
+- The Compose Models screen now manages existing local-model catalog bundles/assets, app-private installed-version metadata, storage checks, active-profile protection/removal, resumable cancellation-aware downloads with supplied SHA-256 verification, routing preferences, and measured provider/model health diagnostics. Model weights are not embedded in the APK; catalog entries without real hashes are reported as checksum-unverified rather than treated as verified.
 - Voice runtime APIs now support local engine discovery, Piper-based speech synthesis, and Whisper CLI transcription with explicit error reporting when binaries or model files are missing
 - Background voice sessions now support wake-word detection, streaming partial/final transcript events, interruption handling, planner-backed command execution, and persisted session state through `/api/voice/sessions`
 - The dashboard now exposes those voice sessions directly so operators can start sessions, inspect active state, and inject transcript events without leaving the console

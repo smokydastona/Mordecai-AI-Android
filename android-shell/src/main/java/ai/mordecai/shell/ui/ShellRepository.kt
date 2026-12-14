@@ -11,6 +11,10 @@ interface ShellRepository {
     suspend fun providerRegistry(): JSONObject
     suspend fun providerHealth(): JSONArray
     suspend fun localModels(): JSONObject
+    suspend fun localModelInstall(assetIds: List<String>, bundleId: String? = null, acknowledge: Boolean = false): JSONObject
+    suspend fun localModelActivate(profileName: String): JSONObject
+    suspend fun localModelRemove(profileName: String): JSONObject
+    suspend fun localModelRouting(preference: String, selectedProfile: String? = null): JSONObject
     suspend fun events(limit: Int = 50): JSONArray
     suspend fun engineeringTasks(): JSONObject
     suspend fun engineeringTaskEvents(taskId: String): JSONObject
@@ -41,6 +45,20 @@ class HttpShellRepository(
     override suspend fun providerRegistry(): JSONObject = client.getJson("/api/runtime/provider-registry")
     override suspend fun providerHealth(): JSONArray = client.getJsonArray("/api/runtime/provider-health")
     override suspend fun localModels(): JSONObject = client.getJson("/api/local-models")
+    override suspend fun localModelInstall(assetIds: List<String>, bundleId: String?, acknowledge: Boolean): JSONObject {
+        val payload = JSONObject().put("asset_ids", org.json.JSONArray(assetIds)).put("acknowledge_operator_approval", acknowledge)
+        if (!bundleId.isNullOrBlank()) payload.put("bundle_id", bundleId)
+        return client.postJsonSnapshot("/api/local-models/install", payload)
+    }
+    override suspend fun localModelActivate(profileName: String): JSONObject =
+        client.postJsonSnapshot("/api/local-models/activate", JSONObject().put("profile_name", profileName))
+    override suspend fun localModelRemove(profileName: String): JSONObject =
+        client.postJsonSnapshot("/api/local-models/remove", JSONObject().put("profile_name", profileName))
+    override suspend fun localModelRouting(preference: String, selectedProfile: String?): JSONObject {
+        val payload = JSONObject().put("preference", preference)
+        if (!selectedProfile.isNullOrBlank()) payload.put("selected_profile", selectedProfile)
+        return client.postJsonSnapshot("/api/local-models/routing", payload)
+    }
     override suspend fun events(limit: Int): JSONArray = client.getJsonArray("/api/events?limit=$limit")
     override suspend fun engineeringTasks(): JSONObject = client.getJson("/api/engineering/tasks")
     override suspend fun engineeringTaskEvents(taskId: String): JSONObject =

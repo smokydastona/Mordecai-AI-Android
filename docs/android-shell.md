@@ -43,6 +43,7 @@ The Android shell is the native app layer that supervises the portable Termux-ba
 - accessibility events now also feed `/api/android/perception`, letting the backend maintain current app, visible text, clickable action labels, and notification summaries without waiting for manual operator ingestion
 - the shell now starts with a dedicated welcome screen on first launch and uses explicit rationale popups before requesting microphone, notification, or accessibility access, keeping permission escalation visible and intentional; the cog in the main shell opens a dedicated settings screen for backend URL, wake phrase, permission review, shell toggles, live status summaries, and AI profile selection
 - AI settings are now applied explicitly through the shell by writing the selected provider mode and OpenAI-compatible endpoint settings into the Termux-managed runtime `.env`, then restarting the backend so cloud or local model routing changes take effect visibly
+- the Compose Models screen uses `/api/local-models`, `/api/runtime/provider-registry`, and `/api/runtime/provider-health`; it exposes catalog bundles/assets, storage and checksum state, active-profile/removal controls, routing preferences, and probe diagnostics. Downloads are resumable app-private operations with cancellation/retry and measured SHA-256 verification only when the catalog supplies a real 64-character digest. No model weights are shipped in the APK.
 
 ## Build Surface
 

@@ -108,6 +108,58 @@ class AppViewModel(
         }
     }
 
+    fun installModelBundle(bundleId: String, acknowledge: Boolean = false) {
+        viewModelScope.launch {
+            try {
+                val result = repository.localModelInstall(emptyList(), bundleId, acknowledge)
+                val skipped = result.optJSONArray("skipped_assets")?.length() ?: 0
+                _state.value = _state.value.copy(error = null, codeActionOutput = if (skipped > 0) "Model bundle already installed" else "Model bundle installation completed")
+                refresh()
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(error = "Model install failed: ${error.message ?: "unknown failure"}")
+            }
+        }
+    }
+
+    fun activateModel(profileName: String) {
+        viewModelScope.launch {
+            try {
+                val result = repository.localModelActivate(profileName)
+                val diagnostic = result.optJSONArray("diagnostics")?.optString(0) ?: ""
+                _state.value = _state.value.copy(error = if (result.optBoolean("ok")) null else diagnostic.ifBlank { null }, codeActionOutput = diagnostic)
+                refresh()
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(error = "Activate model failed: ${error.message ?: "unknown failure"}")
+            }
+        }
+    }
+
+    fun removeModel(profileName: String) {
+        viewModelScope.launch {
+            try {
+                val result = repository.localModelRemove(profileName)
+                val diagnostic = result.optJSONArray("diagnostics")?.optString(0) ?: ""
+                _state.value = _state.value.copy(error = if (result.optBoolean("ok")) null else diagnostic.ifBlank { null }, codeActionOutput = diagnostic)
+                refresh()
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(error = "Remove model failed: ${error.message ?: "unknown failure"}")
+            }
+        }
+    }
+
+    fun setModelRouting(preference: String, selectedProfile: String? = null) {
+        viewModelScope.launch {
+            try {
+                val result = repository.localModelRouting(preference, selectedProfile)
+                val diagnostic = result.optJSONArray("diagnostics")?.optString(0) ?: ""
+                _state.value = _state.value.copy(error = if (result.optBoolean("ok")) null else diagnostic.ifBlank { null }, codeActionOutput = diagnostic)
+                refresh()
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(error = "Routing update failed: ${error.message ?: "unknown failure"}")
+            }
+        }
+    }
+
     fun setChatDraft(value: String) {
         _state.value = _state.value.copy(chatDraft = value)
     }

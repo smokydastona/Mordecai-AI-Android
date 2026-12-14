@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     engineering_api_token: str | None = Field(default=None, repr=False)
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str | None = None
+    model_routing_preference: str = "automatic"
+    selected_model_profile: str | None = None
     home_automation_mode: str = "both"
     home_automation_require_confirmation: bool = True
     home_automation_timeout_seconds: float = 10.0
@@ -87,6 +89,8 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def resolve_paths(self) -> "Settings":
         self.home_automation_mode = self._normalize_home_automation_mode(self.home_automation_mode)
+        if self.model_routing_preference not in {"local-only", "free", "user-selected", "cloud-permitted", "automatic"}:
+            self.model_routing_preference = "automatic"
         self.home_assistant_base_url = self._normalize_url(self.home_assistant_base_url)
         self.philips_hue_bridge_url = self._normalize_url(self.philips_hue_bridge_url)
         self.home_assistant_allowed_hosts = self._normalize_host_list(self.home_assistant_allowed_hosts)

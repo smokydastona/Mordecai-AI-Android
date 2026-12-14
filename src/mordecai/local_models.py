@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from mordecai.config import Settings
-from mordecai.models import LocalModelAssetSnapshot, LocalModelBundleSnapshot, LocalModelCatalogSnapshot, LocalModelInstallRequest, LocalModelInstallResult, LocalModelProfileSnapshot
+from mordecai.models import LocalModelActionResult, LocalModelAssetSnapshot, LocalModelBundleSnapshot, LocalModelCatalogSnapshot, LocalModelInstallRequest, LocalModelInstallResult, LocalModelProfileSnapshot
 from mordecai.policy import PolicyEngine
 from mordecai.proxy import SafeHttpClient
 from mordecai.store import StateStore
@@ -94,6 +94,12 @@ class LocalModelService:
 
     def catalog_snapshot(self) -> LocalModelCatalogSnapshot:
         profiles = self.list_profiles()
+        metadata = self._read_metadata()
+        active_profile = metadata.get("active_profile") if isinstance(metadata, dict) else None
+        storage = self.storage_status()
+        diagnostics = [diagnostic for diagnostic in metadata.get("diagnostics", []) if isinstance(diagnostic, str)] if isinstance(metadata, dict) else []
+        if storage["insufficient"]:
+            diagnostics.append("Insufficient storage for the requested managed model assets")
         return LocalModelCatalogSnapshot(
             models_dir=self.settings.models_dir.as_posix(),
             available_profiles=sum(1 for profile in profiles if profile.binary_available and profile.enabled),
@@ -101,7 +107,89 @@ class LocalModelService:
             profiles=profiles,
             assets=self.list_assets(),
             bundles=self.list_bundles(),
+            active_profile=active_profile,
+            routing_preference=self.settings.model_routing_preference,
+            storage=storage,
+            diagnostics=list(dict.fromkeys(diagnostics)),
         )
+
+    def storage_status(self) -> dict[str, object]:
+        self.settings.models_dir.mkdir(parents=True, exist_ok=True)
+        usage = shutil.disk_usage(self.settings.models_dir)
+        required = sum(asset.max_bytes or 0 for asset in self.default_assets())
+        return {
+            "available_bytes": usage.free,
+            "required_catalog_upper_bound_bytes": required,
+            "insufficient": usage.free < required,
+        }
+
+    def activate_profile(self, profile_name: str) -> LocalModelActionResult:
+        profile = next((item for item in self.registry.load() if item.name == profile_name), None)
+        if profile is None:
+            return LocalModelActionResult(ok=False, diagnostics=[f"Unknown model profile '{profile_name}'"])
+        snapshot = self._snapshot(profile)
+        if not snapshot.enabled:
+            return LocalModelActionResult(ok=False, diagnostics=[f"Model profile '{profile_name}' is disabled"])
+        if profile.modality == "chat" and not snapshot.model_available:
+            return LocalModelActionResult(ok=False, diagnostics=[f"Model asset is not installed for '{profile_name}'"])
+        metadata = self._read_metadata()
+        metadata["active_profile"] = profile_name
+        metadata["updated_by"] = "local-model-api"
+        self._write_metadata(metadata)
+        return LocalModelActionResult(ok=True, active_profile=profile_name, diagnostics=["Active model updated"])
+
+    def remove_profile(self, profile_name: str) -> LocalModelActionResult:
+        metadata = self._read_metadata()
+        active = metadata.get("active_profile")
+        if active == profile_name:
+            return LocalModelActionResult(ok=False, active_profile=active, diagnostics=["Cannot remove the active model profile; activate another profile first"])
+        profile = next((item for item in self.registry.load() if item.name == profile_name), None)
+        if profile is None:
+            return LocalModelActionResult(ok=False, diagnostics=[f"Unknown model profile '{profile_name}'"])
+        removed: list[str] = []
+        for asset_id in profile.install_asset_ids or []:
+            asset = self._asset_by_id(asset_id)
+            destination = self.settings.models_dir / asset.filename
+            if destination.exists():
+                destination.unlink()
+                removed.append(asset_id)
+        return LocalModelActionResult(ok=True, removed_assets=removed, diagnostics=[f"Removed model profile '{profile_name}'"] if removed else ["No installed assets found"])
+
+    def set_routing_preference(self, preference: str, selected_profile: str | None = None) -> LocalModelActionResult:
+        allowed = {"local-only", "free", "user-selected", "cloud-permitted", "automatic"}
+        if preference not in allowed:
+            return LocalModelActionResult(ok=False, diagnostics=["Unknown model routing preference"])
+        if preference == "user-selected" and not selected_profile:
+            return LocalModelActionResult(ok=False, diagnostics=["A selected profile is required for user-selected routing"])
+        if selected_profile:
+            if selected_profile not in {profile.name for profile in self.registry.load()}:
+                return LocalModelActionResult(ok=False, diagnostics=[f"Unknown model profile '{selected_profile}'"])
+        self.settings.model_routing_preference = preference
+        self.settings.selected_model_profile = selected_profile
+        metadata = self._read_metadata()
+        metadata["routing_preference"] = preference
+        metadata["selected_profile"] = selected_profile
+        self._write_metadata(metadata)
+        return LocalModelActionResult(ok=True, diagnostics=[f"Routing preference set to '{preference}'"])
+
+    def _metadata_path(self) -> Path:
+        return self.settings.models_dir / "managed-models.json"
+
+    def _read_metadata(self) -> dict[str, object]:
+        path = self._metadata_path()
+        if not path.exists():
+            return {}
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            return payload if isinstance(payload, dict) else {"diagnostics": ["Malformed managed model metadata; state ignored"]}
+        except (json.JSONDecodeError, OSError) as exc:
+            return {"diagnostics": [f"Could not read managed model metadata: {exc}"]}
+
+    def _write_metadata(self, metadata: dict[str, object]) -> None:
+        self.settings.models_dir.mkdir(parents=True, exist_ok=True)
+        temporary = self._metadata_path().with_suffix(".json.tmp")
+        temporary.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+        temporary.replace(self._metadata_path())
 
     def capability_manifest(self) -> list[dict[str, object]]:
         return [profile.model_dump(mode="json") for profile in self.list_profiles()]
@@ -113,6 +201,11 @@ class LocalModelService:
             asset_ids = list(dict.fromkeys([*asset_ids, *bundle.asset_ids]))
         if not asset_ids:
             raise ValueError("Provide a bundle_id or at least one asset_id")
+
+        required_bytes = sum(asset.max_bytes or 0 for asset_id in asset_ids for asset in (self._asset_by_id(asset_id),))
+        storage = self.storage_status()
+        if required_bytes > storage["available_bytes"]:
+            raise RuntimeError(f"Insufficient storage: need {required_bytes} bytes, only {storage['available_bytes']} available")
 
         if self._install_requires_approval(asset_ids, request.bundle_id) and not request.acknowledge_operator_approval:
             raise PermissionError("Operator approval acknowledgement is required for this install manifest")

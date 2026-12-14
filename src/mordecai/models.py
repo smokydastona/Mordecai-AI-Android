@@ -552,6 +552,10 @@ class LocalModelCatalogSnapshot(BaseModel):
     profiles: list[LocalModelProfileSnapshot] = Field(default_factory=list)
     assets: list[LocalModelAssetSnapshot] = Field(default_factory=list)
     bundles: list[LocalModelBundleSnapshot] = Field(default_factory=list)
+    active_profile: str | None = None
+    routing_preference: str = "automatic"
+    storage: dict[str, object] = Field(default_factory=dict)
+    diagnostics: list[str] = Field(default_factory=list)
 
 
 class LocalModelInstallRequest(BaseModel):
@@ -567,3 +571,19 @@ class LocalModelInstallResult(BaseModel):
     skipped_assets: list[LocalModelAssetSnapshot] = Field(default_factory=list)
     approval_acknowledged: bool = False
     extracted_paths: list[str] = Field(default_factory=list)
+
+
+class LocalModelActionRequest(BaseModel):
+    profile_name: str
+
+
+class LocalModelRoutingRequest(BaseModel):
+    preference: str = Field(pattern=r"^(local-only|free|user-selected|cloud-permitted|automatic)$")
+    selected_profile: str | None = None
+
+
+class LocalModelActionResult(BaseModel):
+    ok: bool
+    active_profile: str | None = None
+    removed_assets: list[str] = Field(default_factory=list)
+    diagnostics: list[str] = Field(default_factory=list)

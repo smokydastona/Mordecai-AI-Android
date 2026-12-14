@@ -564,6 +564,25 @@ def test_plugin_diagnostics_endpoint_reports_read_only_manifest(tmp_path, monkey
     assert isinstance(payload["mcp"], dict)
 
 
+def test_local_model_active_removal_denial_and_routing(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+    settings = get_settings()
+    (settings.models_dir / "Qwen2.5-3B-Instruct-Q4_K_M.gguf").write_bytes(b"installed-test-model")
+
+    activate = client.post("/api/local-models/activate", json={"profile_name": "llama.cpp-qwen2.5-3b"})
+    assert activate.status_code == 200
+    assert activate.json()["ok"] is True
+
+    removal = client.post("/api/local-models/remove", json={"profile_name": "llama.cpp-qwen2.5-3b"})
+    assert removal.status_code == 200
+    assert removal.json()["ok"] is False
+    assert "active model" in removal.json()["diagnostics"][0].lower()
+
+    routing = client.post("/api/local-models/routing", json={"preference": "local-only", "selected_profile": "llama.cpp-qwen2.5-3b"})
+    assert routing.status_code == 200
+    assert routing.json()["ok"] is True
+
+
 def test_local_model_install_endpoint_downloads_bundle_assets(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
     settings = get_settings()
