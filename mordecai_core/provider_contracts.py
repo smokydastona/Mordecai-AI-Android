@@ -68,9 +68,10 @@ class OpenAICompatibleProvider:
         local=False,
     )
 
-    def __init__(self, settings: Settings, proxy: SafeHttpClient) -> None:
+    def __init__(self, settings: Settings, proxy: SafeHttpClient, key_resolver: object | None = None) -> None:
         self.settings = settings
         self.proxy = proxy
+        self.key_resolver = key_resolver
 
     async def chat(self, request: ProviderRequest) -> ProviderResult:
         payload = {
@@ -81,11 +82,21 @@ class OpenAICompatibleProvider:
                 {"role": "user", "content": request.message},
             ],
         }
-        response = await self.proxy.post_json(
-            f"{self.settings.openai_base_url.rstrip('/')}/chat/completions",
-            payload,
-            headers={"Authorization": f"Bearer {self.settings.openai_api_key}"},
-        )
+        api_key = self.settings.openai_api_key or ""
+        if self.key_resolver is not None:
+            resolved = self.key_resolver.next_key(self.name)
+            if resolved:
+                api_key = resolved
+        try:
+            response = await self.proxy.post_json(
+                f"{self.settings.openai_base_url.rstrip('/')}/chat/completions",
+                payload,
+                headers={"Authorization": f"Bearer {api_key}"},
+            )
+        except Exception:
+            if self.key_resolver is not None and api_key:
+                self.key_resolver.mark_failed(self.name, api_key)
+            raise
         try:
             content = response["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:

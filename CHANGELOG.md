@@ -4,6 +4,8 @@
 
 ### Added
 
+- **AndroidHarness AI Execution Continuation** (2026-12-14): Added live OpenAI-compatible key rotation with failed-key cooldown, secret-safe key-pool snapshots, measured Ollama/OpenAI model-catalog discovery, MCP skill/plugin/model tools and strict `{plugin:root}` stdio path resolution. Provider inference remains explicit and evidence-gated.
+
 - **AndroidHarness AI Plugin/Provider/Skill Parity** (2026-12-14): Audited AndroidHarness at HEAD `2fa9aa7f876a581df579b766f745e834241c54e9` under MIT terms. Added bounded skill discovery with bundled/user/project precedence, provider key pools with secret-safe snapshots and failed-key cooldown, hash-pinned local plugin trust, stdio/HTTP MCP connection primitives, provider/skill/plugin API snapshots and Compose Providers/Plugins rendering. Hidden plugin install/update, FULL_ACCESS, paid fallback and exploit/bypass behavior remain excluded.
 
 - **Authorized Root Operation Execution Foundation** (2026-12-14): Added typed root operation contracts, procedure registry, durable device-bound journal, consent context binding, Platform Tools discovery, SHA-256 artifact verification, HTTPS staged acquisition, serial-bound allowlisted fastboot/ADB adapters, bootloader/partition state services and independent verification classes. Added Compose procedure/platform status and AndroidHarness MCP read/preflight tools. Mutating adapters remain disabled until exact procedure and physical-device validation; exploit payload execution remains prohibited.

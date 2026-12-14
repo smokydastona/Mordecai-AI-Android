@@ -122,6 +122,23 @@ class PluginRuntime:
                 safe_mcp[server_name] = config
         return PluginManifest(name, version, description, root, instructions, skills, safe_mcp)
 
+    def resolve_mcp_command(self, manifest: PluginManifest, server_name: str) -> tuple[list[str], Path] | None:
+        if self.trust is not None and not self.trust.is_approved(manifest.root):
+            return None
+        config = manifest.mcp.get(server_name)
+        if not isinstance(config, dict) or config.get("type") != "stdio":
+            return None
+        command = config.get("command")
+        if not isinstance(command, list) or not command or not all(isinstance(item, str) for item in command):
+            return None
+        resolved = [item.replace("{plugin:root}", str(manifest.root)) for item in command]
+        for index, item in enumerate(resolved):
+            if "\n" in item or "\r" in item or "\x00" in item:
+                return None
+            if item.startswith(str(manifest.root)):
+                resolved[index] = str(Path(item).resolve())
+        return resolved, manifest.root
+
     def activate(self, name: str) -> PluginManifest | None:
         for roots in self.roots:
             candidates = [roots / "plugin.json"] if (roots / "plugin.json").is_file() else list(roots.glob("*/plugin.json"))

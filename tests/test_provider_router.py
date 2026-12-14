@@ -59,6 +59,26 @@ def _router(tmp_path, proxy):
     return ProviderRouter(settings, proxy)
 
 
+def test_provider_router_rotates_openai_keys(tmp_path):
+    settings = Settings(
+        workspace_dir=tmp_path,
+        state_dir=tmp_path / ".mordecai",
+        openai_base_url="https://api.openai.com/v1",
+        openai_api_key="secret",
+        openai_model="gpt-test",
+        provider_keys={"openai-compatible": ["rot-a", "rot-b"]},
+    )
+    store = StateStore(settings.state_dir, settings.max_log_entries)
+    proxy = RecordingProxy(settings, PolicyEngine(settings), store)
+    router = ProviderRouter(settings, proxy)
+
+    asyncio.run(router.generate("system", "first", "context"))
+    asyncio.run(router.generate("system", "second", "context"))
+
+    assert proxy.calls[0]["headers"]["Authorization"] == "Bearer rot-a"
+    assert proxy.calls[1]["headers"]["Authorization"] == "Bearer rot-b"
+
+
 def test_remote_failure_falls_back_to_rule_based(tmp_path):
     settings = Settings(
         workspace_dir=tmp_path, state_dir=tmp_path / ".mordecai",

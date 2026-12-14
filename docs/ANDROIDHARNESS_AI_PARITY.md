@@ -16,6 +16,9 @@ Audit source: `https://github.com/Sanuu7/AndroidHarness`
 - Workspace/plugin hash-pinned trust records.
 - Hash changes invalidate prior plugin approval.
 - MCP stdio and loopback/HTTPS HTTP connection primitives.
+- Live OpenAI-compatible provider key rotation with failed-key cooldown.
+- Measured provider model-catalog discovery over configured Ollama/OpenAI endpoints.
+- MCP tools for skill discovery, local plugin runtime trust and measured model catalogs.
 - Secret-safe provider and custom-header metadata.
 - Compose Providers and Plugins views consume provider, skill and plugin runtime snapshots.
 

@@ -39,6 +39,22 @@ def test_plugin_activation_requires_trust(tmp_path: Path) -> None:
     assert runtime.activate("test-plugin") is None
 
 
+def test_mcp_server_config_is_path_and_protocol_bound(tmp_path: Path) -> None:
+    plugin = tmp_path / "test-plugin"
+    make_plugin(plugin)
+    trust = WorkspaceTrust(tmp_path / "trust.json")
+    assert trust.approve(plugin)
+    runtime = PluginRuntime([tmp_path], trust=trust)
+    manifest = runtime.activate("test-plugin")
+    assert manifest is not None
+
+    resolved = runtime.resolve_mcp_command(manifest, "test-server")
+    assert resolved is not None
+    command, cwd = resolved
+    assert command == ["python3", str((plugin / "server.py").resolve())]
+    assert cwd == plugin
+
+
 def test_plugin_activation_succeeds_after_approval(tmp_path: Path) -> None:
     plugin = tmp_path / "test-plugin"
     make_plugin(plugin)

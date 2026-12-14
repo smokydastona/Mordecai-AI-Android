@@ -575,6 +575,26 @@ def create_app() -> FastAPI:
     async def runtime_capabilities() -> dict[str, object]:
         return components.discover_capabilities()
 
+    @app.get("/api/runtime/models/discover")
+    async def runtime_models_discover() -> dict[str, object]:
+        from mordecai.engineering.routing import (
+            discover_provider_models,
+            ollama_profile,
+            openai_compatible_profile,
+            rule_based_profile,
+        )
+
+        catalogs = [discover_provider_models(ollama_profile(base_url=settings.ollama_base_url, model=settings.ollama_model or ""))]
+        if settings.openai_base_url:
+            catalogs.append(discover_provider_models(openai_compatible_profile(
+                base_url=settings.openai_base_url,
+                model=settings.openai_model or "",
+                local=False,
+                paid=True,
+            )))
+        catalogs.insert(0, discover_provider_models(rule_based_profile()))
+        return {"contract": "measured-model-catalog", "providers": catalogs}
+
     @app.get("/api/runtime/provider-health")
     async def runtime_provider_health(refresh: bool = Query(default=False)) -> list[dict[str, object]]:
         return [record.model_dump(mode="json") for record in runtime.provider_router.health_snapshot(refresh=refresh)]

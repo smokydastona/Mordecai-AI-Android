@@ -42,6 +42,16 @@ def test_skill_and_plugin_runtime_routes(tmp_path, monkeypatch):
     assert denied.status_code in {403, 404}
 
 
+def test_measured_model_discovery_is_secret_safe(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+    response = client.get("/api/runtime/models/discover")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["contract"] == "measured-model-catalog"
+    assert isinstance(payload["providers"], list)
+    assert "api_key" not in response.text.lower()
+
+
 def test_provider_parity_snapshot_is_secret_safe(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
     response = client.get("/api/runtime/provider-parity")

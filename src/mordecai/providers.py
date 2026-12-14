@@ -27,17 +27,21 @@ class ProviderRouter:
         self.settings = settings
         self.proxy = proxy
         self.event_bus = event_bus
+        provider_keys = dict(settings.provider_keys)
+        if settings.openai_api_key:
+            provider_keys.setdefault("openai-compatible", [])
+            provider_keys["openai-compatible"] = list(dict.fromkeys([*provider_keys["openai-compatible"], settings.openai_api_key]))
+        self.key_pool = ProviderKeyPool(provider_keys)
+        self.fallback_order = list(settings.provider_fallback_order)
         self.catalog = ProviderCatalog(
             [
                 RuleBasedProvider(),
-                OpenAICompatibleProvider(settings, proxy),
+                OpenAICompatibleProvider(settings, proxy, key_resolver=self.key_pool),
             ]
         )
         self._recent_decisions: list[dict[str, Any]] = []
         self._health_cache: list[ProviderHealthRecord] = []
         self._health_cache_at: datetime | None = None
-        self.key_pool = ProviderKeyPool(settings.provider_keys)
-        self.fallback_order = list(settings.provider_fallback_order)
 
     async def generate(self, system_prompt: str, message: str, context: str) -> ProviderReply:
         request = ProviderRequest(system_prompt=system_prompt, message=message, context=context)

@@ -880,6 +880,21 @@ def tool_provider_execution_probe(args: dict) -> dict:
     return _backend_json_tool("mordecai_provider_execution_probe", args, "POST", "/api/chat", body)
 
 
+def tool_skills_catalog(args: dict) -> dict:
+    del args
+    return _backend_json_tool("mordecai_skills_catalog", args, "GET", "/api/skills")
+
+
+def tool_plugin_runtime(args: dict) -> dict:
+    del args
+    return _backend_json_tool("mordecai_plugin_runtime", args, "GET", "/api/plugins/runtime")
+
+
+def tool_measured_models(args: dict) -> dict:
+    del args
+    return _backend_json_tool("mordecai_measured_models", args, "GET", "/api/runtime/models/discover")
+
+
 def tool_model_resource_fit(args: dict) -> dict:
     model = str(args.get("model") or "").strip()
     if not model:
@@ -1048,6 +1063,9 @@ TOOLS = {
     "mordecai_provider_capabilities": (tool_provider_capabilities, "Retrieve backend capability metadata."),
     "mordecai_provider_execution_probe": (tool_provider_execution_probe, "Execute a real provider probe only with authorized=true."),
     "mordecai_model_resource_fit": (tool_model_resource_fit, "Retrieve local-model resource metadata for fit assessment."),
+    "mordecai_skills_catalog": (tool_skills_catalog, "Retrieve discovered enabled skills from bundled, user and project roots."),
+    "mordecai_plugin_runtime": (tool_plugin_runtime, "Retrieve hash-pinned local plugin discovery and approval state."),
+    "mordecai_measured_models": (tool_measured_models, "Probe configured provider model endpoints; never report registration as inference."),
     "mordecai_remote_workers": (tool_remote_workers, "Discover loopback/LAN Mordecai workers without pairing or executing tasks."),
     "mordecai_remote_pair": (tool_remote_pair, "Pair a loopback or pinned HTTPS Mordecai worker only with explicit authorization."),
     "mordecai_remote_status": (tool_remote_status, "Retrieve status for an owned remote engineering task."),
@@ -1214,6 +1232,9 @@ TOOL_DEFINITIONS["mordecai_provider_execution_probe"] = _object_schema({
 TOOL_DEFINITIONS["mordecai_model_resource_fit"] = _object_schema({
     "model": {"type": "string", "minLength": 1, "maxLength": 4000},
 }, ["model"])
+TOOL_DEFINITIONS["mordecai_skills_catalog"] = _object_schema({})
+TOOL_DEFINITIONS["mordecai_plugin_runtime"] = _object_schema({})
+TOOL_DEFINITIONS["mordecai_measured_models"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_remote_workers"] = _object_schema({
     "broadcast_port": {"type": "integer", "minimum": 1024, "maximum": 65535},
     "timeout_s": {"type": "number", "minimum": 0.1, "maximum": 10.0},

@@ -467,6 +467,20 @@ def test_probe_and_chat_via_fake_transport():
     assert denied.status == "unhealthy" and "auth" in denied.detail
 
 
+def test_discover_models_returns_only_measured_catalog():
+    from mordecai.engineering.routing import discover_provider_models
+
+    openai = openai_compatible_profile(base_url="http://127.0.0.1:9/v1", model="m1")
+    models = discover_provider_models(openai, transport=_json_transport(200, {"data": [{"id": "m1"}, {"id": "m2"}]}))
+    assert models["status"] == "measured"
+    assert models["models"] == ["m1", "m2"]
+
+    ollama = ollama_profile(base_url="http://127.0.0.1:9", model="qwen")
+    models = discover_provider_models(ollama, transport=_json_transport(200, {"models": [{"name": "qwen:7b"}]}))
+    assert models["status"] == "measured"
+    assert models["models"] == ["qwen:7b"]
+
+
 def test_chat_retries_transient_but_not_4xx_and_never_paid_silently():
     profile = ollama_profile(base_url="http://127.0.0.1:9", model="m")
     calls = {"n": 0}

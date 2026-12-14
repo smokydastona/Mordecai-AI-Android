@@ -348,6 +348,33 @@ def _guard_url(provider: str, url: str) -> str:
     return url
 
 
+def discover_provider_models(profile: ProviderProfile, *, transport: Callable | None = None,
+                            timeout_s: float = 5.0) -> dict:
+    """Return a measured model catalog or an honest failure class."""
+    if profile.kind == "rule-based":
+        return {"provider": profile.name, "status": "measured", "models": ["rule-based"]}
+    if not profile.base_url:
+        return {"provider": profile.name, "status": "blocked", "models": [], "detail": "no base_url configured"}
+    url = _guard_url(profile.name, _models_url(profile))
+    try:
+        status, body = (transport or _urllib_transport)("GET", url, {}, None, timeout_s)
+    except ProviderExecutionError as exc:
+        return {"provider": profile.name, "status": "blocked", "models": [], "detail": f"{exc.classification}: {exc.detail}"}
+    except TimeoutError:
+        return {"provider": profile.name, "status": "blocked", "models": [], "detail": "timeout"}
+    except OSError as exc:
+        return {"provider": profile.name, "status": "blocked", "models": [], "detail": f"unreachable: {type(exc).__name__}"}
+    if status != 200:
+        return {"provider": profile.name, "status": "blocked", "models": [], "detail": _classify_http(profile, status)}
+    try:
+        payload = json.loads(body.decode("utf-8", errors="ignore") or "{}")
+    except (json.JSONDecodeError, ValueError):
+        return {"provider": profile.name, "status": "blocked", "models": [], "detail": "malformed-response"}
+    if not isinstance(payload, dict):
+        return {"provider": profile.name, "status": "blocked", "models": [], "detail": "malformed-response"}
+    return {"provider": profile.name, "status": "measured", "models": parse_models_payload(payload), "detail": "provider models endpoint responded"}
+
+
 def _models_url(profile: ProviderProfile) -> str:
     base = profile.base_url.rstrip("/")
     if profile.kind == "ollama":
