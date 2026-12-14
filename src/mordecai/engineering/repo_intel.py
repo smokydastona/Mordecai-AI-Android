@@ -254,6 +254,40 @@ class RepoIndex:
             for rel, deps in base.items()
         }
 
+    def blast_radius(self, changed: str, max_depth: int = 3, visit_limit: int = 100) -> dict:
+        """Best-effort reverse-dependency closure with citations and confidence."""
+        normalized = changed.replace("\\", "/").lstrip("./")
+        if normalized not in self.files:
+            return {"root": normalized, "nodes": [], "edges": [], "confidence": "unknown", "visit_limit": visit_limit}
+        reverse = self.dependents()
+        nodes: list[str] = [normalized]
+        edges: list[dict] = []
+        seen = {normalized}
+        frontier = {normalized}
+        for depth in range(1, max_depth + 1):
+            next_frontier: set[str] = set()
+            for source in sorted(frontier):
+                for dependent in sorted(reverse.get(source, set())):
+                    if dependent in seen:
+                        continue
+                    seen.add(dependent)
+                    next_frontier.add(dependent)
+                    nodes.append(dependent)
+                    edges.append({
+                        "from": source,
+                        "to": dependent,
+                        "type": "import/dependency",
+                        "confidence": "heuristic",
+                        "depth": depth,
+                        "citation": f"[cite:{dependent}:1-1]",
+                    })
+                    if len(seen) >= visit_limit:
+                        return {"root": normalized, "nodes": nodes[:visit_limit], "edges": edges, "confidence": "heuristic", "visit_limit": visit_limit}
+            frontier = next_frontier
+            if not frontier:
+                break
+        return {"root": normalized, "nodes": nodes, "edges": edges, "confidence": "heuristic", "visit_limit": visit_limit}
+
     def change_impact(self, changed: list[str], max_depth: int = 3) -> dict[str, list[str]]:
         """Transitive dependents (depth-limited). See change_impact_detailed."""
         rev = self.dependents()
@@ -328,10 +362,12 @@ class RepoIndex:
             if score == 0:
                 continue  # relevance-gated: no match, no context padding
             chunk = text[: max(0, budget_chars - used)]
+            end_line = max(1, len(chunk.splitlines()))
             used += len(chunk)
             packed.append({"file": rel, "score": score, "chars": len(chunk),
                            "symbols": [s.name for s in self.files[rel].symbols],
-                           "text_truncated": len(text) > len(chunk)})
+                           "text_truncated": len(text) > len(chunk),
+                           "citation": f"[cite:{rel}:1-{end_line}]"})
         return packed
 
     def summary(self) -> dict:

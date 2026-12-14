@@ -140,6 +140,28 @@ def test_chat_coding_request_creates_engineering_task(tmp_path, monkeypatch):
     assert status_response.json()["task_id"] == payload["task_id"]
 
 
+def test_engineering_stop_and_blast_radius_endpoints(tmp_path, monkeypatch):
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "core.py").write_text("def core():\n    return 1\n", encoding="utf-8")
+    client = build_test_client(tmp_path, monkeypatch)
+
+    blast = client.get("/api/engineering/repo/blast-radius", params={"file": "pkg/core.py"})
+    assert blast.status_code == 200
+    assert blast.json()["root"] == "pkg/core.py"
+
+    stopped = client.post("/api/engineering/stop", json={"reason": "test maintenance"})
+    assert stopped.status_code == 200
+    assert stopped.json()["stopped"] is True
+
+    status = client.get("/api/engineering/stop")
+    assert status.status_code == 200
+    assert status.json()["stopped"] is True
+
+    resumed = client.post("/api/engineering/resume")
+    assert resumed.status_code == 200
+    assert resumed.json()["stopped"] is False
+
+
 def test_goals_and_routines_endpoints_persist_records(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
 

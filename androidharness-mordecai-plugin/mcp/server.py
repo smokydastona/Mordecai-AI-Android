@@ -713,6 +713,38 @@ def tool_repo_test_discovery(args: dict) -> dict:
     return _envelope("mordecai_repo_test_discovery", "verified", f"Discovered {len(tests)} test module(s)", {"tests": sorted(tests)})
 
 
+def tool_repo_blast_radius(args: dict) -> dict:
+    file = str(args.get("file") or "").strip()
+    if not file:
+        return _envelope("mordecai_repo_blast_radius", "error", "file is required", {})
+    query = urllib.parse.urlencode({
+        "file": file,
+        "max_depth": int(args.get("max_depth", 3)),
+        "visit_limit": int(args.get("visit_limit", 100)),
+    })
+    return _backend_json_tool("mordecai_repo_blast_radius", args, "GET",
+                              f"/api/engineering/repo/blast-radius?{query}")
+
+
+def tool_engineering_stop_status(args: dict) -> dict:
+    return _backend_json_tool("mordecai_engineering_stop_status", args, "GET", "/api/engineering/stop")
+
+
+def tool_engineering_stop(args: dict) -> dict:
+    if args.get("confirmed") is not True:
+        return _envelope("mordecai_engineering_stop", "approval_required",
+                         "confirmed=true is required to stop engineering execution", {})
+    body = {"reason": str(args.get("reason") or "operator stop")}
+    return _backend_json_tool("mordecai_engineering_stop", args, "POST", "/api/engineering/stop", body)
+
+
+def tool_engineering_resume(args: dict) -> dict:
+    if args.get("confirmed") is not True:
+        return _envelope("mordecai_engineering_resume", "approval_required",
+                         "confirmed=true is required to clear the engineering stop", {})
+    return _backend_json_tool("mordecai_engineering_resume", args, "POST", "/api/engineering/resume", {})
+
+
 def tool_get_diff(args: dict) -> dict:
     repo = _default_repo_dir(args.get("repo_dir"))
     if repo is None:
@@ -842,6 +874,10 @@ TOOLS = {
     "mordecai_repo_search": (tool_repo_search, "Search the located Mordecai checkout with bounded regex matches."),
     "mordecai_repo_symbol_lookup": (tool_repo_symbol_lookup, "Lookup a bounded repository symbol/text match."),
     "mordecai_repo_test_discovery": (tool_repo_test_discovery, "Discover test_*.py modules in the located checkout."),
+    "mordecai_repo_blast_radius": (tool_repo_blast_radius, "Retrieve a best-effort reverse-dependency blast radius with citations and heuristic confidence."),
+    "mordecai_engineering_stop_status": (tool_engineering_stop_status, "Retrieve the global engineering execution stop-switch status."),
+    "mordecai_engineering_stop": (tool_engineering_stop, "Activate the global engineering stop switch only when confirmed=true."),
+    "mordecai_engineering_resume": (tool_engineering_resume, "Clear the global engineering stop switch only when confirmed=true."),
     "mordecai_get_diff": (tool_get_diff, "Retrieve the local git working-tree diff."),
     "mordecai_get_file_changes": (tool_get_diff, "Retrieve working-tree file changes and diff output."),
     "mordecai_review_patch": (tool_review_patch, "Retrieve a diff for human review; no patch is applied."),
@@ -969,6 +1005,19 @@ TOOL_DEFINITIONS["mordecai_repo_symbol_lookup"] = _object_schema({
     "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
     "limit": {"type": "integer", "minimum": 1, "maximum": 100},
 }, ["symbol"])
+TOOL_DEFINITIONS["mordecai_repo_blast_radius"] = _object_schema({
+    "file": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "max_depth": {"type": "integer", "minimum": 1, "maximum": 20},
+    "visit_limit": {"type": "integer", "minimum": 1, "maximum": 1000},
+}, ["file"])
+TOOL_DEFINITIONS["mordecai_engineering_stop_status"] = _object_schema({})
+TOOL_DEFINITIONS["mordecai_engineering_stop"] = _object_schema({
+    "confirmed": {"type": "boolean"},
+    "reason": {"type": "string", "minLength": 1, "maxLength": 1000},
+}, ["confirmed"])
+TOOL_DEFINITIONS["mordecai_engineering_resume"] = _object_schema({
+    "confirmed": {"type": "boolean"},
+}, ["confirmed"])
 TOOL_DEFINITIONS["mordecai_repo_test_discovery"] = _object_schema({
     "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
 })

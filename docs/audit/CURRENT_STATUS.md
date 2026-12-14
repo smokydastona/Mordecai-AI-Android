@@ -12,7 +12,7 @@ This document is the current evidence source for implementation status. Older au
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Full Python pytest suite | VERIFIED | 281 passed, 1 deprecation warning |
+| Full Python pytest suite | VERIFIED | 285 passed, 1 deprecation warning |
 | MCP stdio suite | VERIFIED | 16 tests passed |
 | Documentation sync | VERIFIED | `scripts/check_docs_sync.py` passed |
 | Python package build | VERIFIED | sdist and wheel generated |

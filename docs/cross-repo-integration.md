@@ -91,6 +91,26 @@ mirrored in Mordecai `local_models.py` (`ManagedModelAsset.sha256`,
   hardware drivers; not relevant to an Android assistant core.
 - `temp-contest` — unclear/ephemeral; skip.
 
+## Additional repository integration audit (2026-12-13)
+
+### repo2graph — MIT, direct engineering reuse
+- **Reusable:** reverse-dependency blast-radius closure, edge confidence labels, cited source blocks, hard context caps and explicit known-failure boundaries.
+- **Integrated:** `RepoIndex.blast_radius()` returns bounded, cited heuristic edges; `select_context()` now returns `[cite:path:start-end]` provenance; API and MCP blast-radius tools expose the same live repository index.
+- **Excluded:** dense-model retrieval, external RAG upload paths and benchmark claims not reproduced by Mordecai.
+
+### proofbench — MIT, direct pattern reuse
+- **Reusable:** server-computed evidence gates, stop-switch semantics, git shield concepts, and separating observed facts from unknowns.
+- **Integrated:** global engineering stop switch with persistent state, task/loop fail-close checks, bounded sandbox/process control and cited repository context. The existing workflow commit gate requires executed evidence and separate verifier roles.
+- **Excluded:** copying proofbench's standalone MCP/skill runtime; running test commands without Mordecai authorization; staging unreviewed network, git or tracker mutations.
+
+### OpenBot — PolyForm Noncommercial, design reference only
+- **Reusable as concepts:** per-agent workspaces, pause/resume/cancel queues, crash-safe event history, explicit team delegation and bounded browser/remote transport boundaries.
+- **Excluded:** source incorporation and commercial use; unrestricted provider execution outside Mordecai policy; Electron, credential, remote-desktop or host-access payloads.
+
+### ZilongAI Assistant — closed source, no implementation reuse
+- **Reusable:** checksum verification and opt-in provider takeover as integrity/policy concepts.
+- **Excluded:** closed-source binaries, paid card activation, credential/provider takeover implementation and proprietary knowledge-base/runtime code.
+
 ## Action items folded into roadmap
 1. Adopt Kenpi evidence-gate language in Mordecai provider/voice docs.
 2. Add host-health (memory/storage/thermal/network) to diagnostics.

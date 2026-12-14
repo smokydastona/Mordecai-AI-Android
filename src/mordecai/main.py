@@ -640,6 +640,15 @@ def create_app() -> FastAPI:
             item.pop("text", None)  # summaries only; full text via CLI --full-text
         return {"task": task, "context": packed, "ranked_files": ranked}
 
+    @app.get("/api/engineering/repo/blast-radius")
+    async def engineering_repo_blast_radius(
+        file: str = Query(..., min_length=1, max_length=4096),
+        max_depth: int = Query(default=3, ge=1, le=20),
+        visit_limit: int = Query(default=100, ge=1, le=1000),
+    ) -> dict[str, object]:
+        idx = runtime.engineering.repo_index
+        return idx.blast_radius(file, max_depth=max_depth, visit_limit=visit_limit)
+
     @app.get("/api/engineering/repo/impact")
     async def engineering_repo_impact(file: str = Query(min_length=1)) -> dict[str, object]:
         from pathlib import Path as _Path
@@ -749,6 +758,19 @@ def create_app() -> FastAPI:
                 "default_route_prefer_local": chosen,
                 "fallback_order": router.fallback_order(RoutingRequirements(prefer_local=True)),
                 "rule": "paid providers are excluded unless allow_paid=True is set explicitly"}
+
+    @app.get("/api/engineering/stop")
+    async def engineering_stop_status() -> dict[str, object]:
+        return runtime.engineering.engineering_stop_status()
+
+    @app.post("/api/engineering/stop")
+    async def engineering_stop(request: dict[str, object]) -> dict[str, object]:
+        reason = str(request.get("reason") or "operator stop")
+        return runtime.engineering.engineering_stop(reason)
+
+    @app.post("/api/engineering/resume")
+    async def engineering_resume() -> dict[str, object]:
+        return runtime.engineering.engineering_resume()
 
     @app.get("/api/engineering/checkpoints/corruptions")
     async def engineering_checkpoint_corruptions() -> dict[str, object]:

@@ -110,11 +110,13 @@ class CodingAgentLoop:
                  audit_path: Path | None = None,
                  snapshots_dir: Path | None = None,
                  allowed_tools: tuple[str, ...] | None = None,
-                 permissions: TaskPermissions | None = None) -> None:
+                 permissions: TaskPermissions | None = None,
+                 stop_check: Callable[[], bool] | None = None) -> None:
         self.workspace = Path(workspace).resolve()
         if not self.workspace.is_dir():
             raise AgentLoopError(f"workspace is not a directory: {self.workspace}")
         self.allow_file_writes = allow_file_writes
+        self.stop_check = stop_check
         self.permissions = permissions or TaskPermissions(
             allow_file_writes=allow_file_writes,
         )
@@ -147,6 +149,8 @@ class CodingAgentLoop:
         """Execute one tool call; returns (ok, payload). Never raises for
         model-caused problems -- the model gets the classified failure."""
         try:
+            if self.stop_check and self.stop_check():
+                raise AgentLoopError("engineering execution stopped by operator")
             if not isinstance(args, dict):
                 raise AgentLoopError("tool arguments must be an object")
             if self.allowed_tools is not None and name not in self.allowed_tools:
@@ -317,6 +321,9 @@ class CodingAgentLoop:
         tool_log: list[dict] = []
         last_content = ""
         for step in range(1, max_steps + 1):
+            if self.stop_check and self.stop_check():
+                return AgentResult(content="engineering execution stopped by operator", finished=False,
+                                   steps=step - 1, tool_log=tool_log, messages=transcript)
             result = chat_completion_tools(
                 profile, transcript, CODING_TOOLS, transport=transport,
                 api_key=api_key, timeout_s=timeout_s, max_retries=max_retries,

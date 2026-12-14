@@ -32,6 +32,7 @@ from mordecai.engineering.routing import ProviderProfile, ProviderExecutionError
 from mordecai.engineering.sandbox import ExecutionPolicy, SandboxRunner, SandboxDenied
 from mordecai.engineering.task_manager import TaskRegistry
 from mordecai.engineering.permissions import GlobalPermissions, TaskPermissions, effective_permissions
+from mordecai.engineering.stop_switch import EngineeringStopSwitch
 from mordecai.engineering.verification import discover_project_verification
 from mordecai.engineering.snapshot_store import SnapshotStore, SnapshotError
 from mordecai.engineering.workflow import (
@@ -65,6 +66,7 @@ class EngineeringService:
     allow_file_writes: bool = False
     allow_commands: bool = False
     allow_paid_models: bool = False
+    stop_switch: EngineeringStopSwitch | None = None
 
     def __post_init__(self) -> None:
         self.workspace = Path(self.workspace).resolve()
@@ -111,6 +113,8 @@ class EngineeringService:
         return task_id
 
     async def run_task(self, task_id: TaskId, *, allow_paid: bool = False) -> Dict[str, Any]:
+        if self.stop_switch and self.stop_switch.is_stopped():
+            return {"status": "blocked", "task_id": task_id, "error": "engineering execution stopped by operator"}
         task = self.workflow.get_task(task_id)
         if task is None:
             raise WorkflowError(f"Task {task_id} not found")
@@ -193,6 +197,7 @@ class EngineeringService:
                 snapshots_dir=Path(self.policy.workspace) / ".mordecai" / "engineering-snapshots" / task_id,
                 allowed_tools=role_toolsets.get(step.role),
                 permissions=effective_permissions_for_task,
+                stop_check=self.stop_switch.is_stopped if self.stop_switch else None,
             )
             try:
                 result = loop.run(
@@ -328,6 +333,21 @@ class EngineeringService:
                 rolled_back.append(modification["path"])
         return {"task_id": task_id, "rolled_back": rolled_back}
 
+    def engineering_stop_status(self) -> Dict[str, Any]:
+        if not self.stop_switch:
+            return {"stopped": False}
+        return self.stop_switch.status()
+
+    def engineering_stop(self, reason: str = "operator stop") -> Dict[str, Any]:
+        if not self.stop_switch:
+            return {"stopped": True, "reason": "stop switch unavailable"}
+        return self.stop_switch.activate(reason)
+
+    def engineering_resume(self) -> Dict[str, Any]:
+        if not self.stop_switch:
+            return {"stopped": False}
+        return self.stop_switch.clear()
+
     def cancel_task(self, task_id: TaskId) -> Dict[str, Any]:
         task = self.workflow.get_task(task_id)
         if task is None:
@@ -420,4 +440,5 @@ def build_engineering_service(workspace: Path, state_dir: Path, policy: Executio
         allow_file_writes=allow_file_writes,
         allow_commands=allow_commands,
         allow_paid_models=allow_paid_models,
+        stop_switch=EngineeringStopSwitch(state_dir),
     )

@@ -9,7 +9,7 @@
   "evidence": {
     "python_pytest": {
       "status": "VERIFIED",
-      "count": 281,
+      "count": 285,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv/Scripts/python.exe -m pytest -q"
     },
@@ -49,6 +49,8 @@
     "snapshot_integrity",
     "loopback_remote_worker",
     "dashboard_coding_task_summary",
+    "repo_blast_radius",
+    "engineering_stop_switch",
     "read_only_samsung_reference_catalog"
   ],
   "remaining_release_gates": [

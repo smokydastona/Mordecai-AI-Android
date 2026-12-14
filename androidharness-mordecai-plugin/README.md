@@ -23,6 +23,10 @@ dependencies to install) with nine tools:
 | `mordecai_samsung_firmware_reference` | Read-only exact SM-X520/SM-G990B firmware catalog lookup; no exploit or mutation |
 | `mordecai_device` | `getprop`, `/proc/meminfo`, `pm` presence of `ai.mordecai.shell`/`com.termux`, debug APK + `aapt2` badging |
 | `mordecai_repair_plan` | Re-runs decisive checks; emits evidence-cited recommendations and an explicit *insufficient-evidence* list |
+| `mordecai_repo_blast_radius` | Read-only reverse-dependency impact closure with heuristic confidence and `[cite:path:start-end]` edge provenance |
+| `mordecai_engineering_stop_status` | Read-only global engineering stop-switch status |
+| `mordecai_engineering_stop` | Mutating operator-confirmed global engineering stop; requires `confirmed=true` |
+| `mordecai_engineering_resume` | Mutating operator-confirmed stop-switch clear; requires `confirmed=true` |
 
 Plus the `mordecai-diagnostics` skill (`skills/mordecai-diagnostics/SKILL.md`)
 teaching the agent the diagnostic flow and the reporting vocabulary
