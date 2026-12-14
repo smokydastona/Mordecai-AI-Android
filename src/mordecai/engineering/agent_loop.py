@@ -31,6 +31,7 @@ from typing import Callable
 
 from mordecai.engineering.repo_intel import RepoIndex, build_index
 from mordecai.engineering.snapshot_store import SnapshotStore, SnapshotError
+from mordecai.engineering.permissions import TaskPermissions
 from mordecai.engineering.routing import ProviderProfile, chat_completion_tools
 from mordecai.engineering.sandbox import (
     ExecutionPolicy, SandboxDenied, SandboxRunner, redact,
@@ -108,11 +109,17 @@ class CodingAgentLoop:
                  index: RepoIndex | None = None,
                  audit_path: Path | None = None,
                  snapshots_dir: Path | None = None,
-                 allowed_tools: tuple[str, ...] | None = None) -> None:
+                 allowed_tools: tuple[str, ...] | None = None,
+                 permissions: TaskPermissions | None = None) -> None:
         self.workspace = Path(workspace).resolve()
         if not self.workspace.is_dir():
             raise AgentLoopError(f"workspace is not a directory: {self.workspace}")
         self.allow_file_writes = allow_file_writes
+        self.permissions = permissions or TaskPermissions(
+            allow_file_writes=allow_file_writes,
+        )
+        if not self.permissions.allow_file_writes:
+            self.allow_file_writes = False
         self.policy = sandbox_policy or ExecutionPolicy(workspace=self.workspace)
         self.runner = SandboxRunner(self.policy, audit_path=audit_path)
         self.index = index
@@ -169,6 +176,8 @@ class CodingAgentLoop:
             return False, {"error": f"{type(exc).__name__}: {exc}"}
 
     def _tool_read_file(self, args: dict) -> dict:
+        if not self.permissions.allow_file_reads:
+            raise AgentLoopError("read_file is disabled (allow_file_reads=False)")
         target = self._confine(str(args.get("path") or ""))
         if not target.is_file():
             raise AgentLoopError(f"not a file: {args.get('path')!r}")
@@ -186,7 +195,7 @@ class CodingAgentLoop:
         return {"pattern": pattern, "hits": hits}
 
     def _tool_write_file(self, args: dict) -> dict:
-        if not self.allow_file_writes:
+        if not self.allow_file_writes or not self.permissions.allow_file_writes:
             raise AgentLoopError(
                 "write_file is disabled for this loop (allow_file_writes=False)")
         content = args.get("content")
@@ -272,6 +281,8 @@ class CodingAgentLoop:
         return {"diff": "".join(diffs), "changed_files": len(self._write_snapshots)}
 
     def _tool_rollback_file(self, args: dict) -> dict:
+        if not self.permissions.allow_file_writes:
+            raise AgentLoopError("rollback_file is disabled (allow_file_writes=False)")
         rel = str(args.get("path") or "").strip()
         if not rel:
             raise AgentLoopError("path is required")
@@ -284,6 +295,8 @@ class CodingAgentLoop:
         return {"path": rel, "rolled_back": True}
 
     def _tool_run_command(self, args: dict) -> dict:
+        if not self.permissions.allow_commands:
+            raise AgentLoopError("run_command is disabled (allow_commands=False)")
         argv = args.get("argv")
         if not isinstance(argv, list) or not argv or not all(isinstance(a, str) for a in argv):
             raise AgentLoopError("argv must be a non-empty list of strings")

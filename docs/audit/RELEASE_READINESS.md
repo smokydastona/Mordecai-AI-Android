@@ -32,6 +32,12 @@
 - Python compileall: VERIFIED.
 - Full pytest: VERIFIED, `246 passed`.
 - AndroidHarness unittest: VERIFIED, `15 passed`.
+- Python full pytest suite: VERIFIED, `278 passed`.
+- MCP unittest suite: VERIFIED, `16 passed`.
+- Task permissions and effective global/task authorization: VERIFIED by focused negative and persistence tests.
+- Unified-diff patch engine: VERIFIED by valid-hunk, stale-context, line-count, traversal, creation/deletion and transactional tests.
+- Project-aware verification discovery: VERIFIED for Python plus detection coverage for Gradle, JavaScript, Rust, Go and CMake.
+- Optional engineering bearer authentication: VERIFIED in source and API tests; remote worker identity remains separate and unimplemented.
 - Python sdist/wheel build: VERIFIED.
 - Chat/session isolation: VERIFIED by store/API tests.
 - Real verification gate: VERIFIED for pytest pass/fail behavior.
@@ -47,7 +53,7 @@
 ## Implemented and Executed
 
 - Python bytecode compilation: VERIFIED
-- Full Python pytest suite: VERIFIED, `240 passed`
+- Full Python pytest suite: VERIFIED, `278 passed`
 - AndroidHarness unittest discovery: VERIFIED, `13 passed`
 - Package build tooling: INSTALLED; package build rerun pending final output
 - Documentation sync: VERIFIED
@@ -57,12 +63,12 @@
 - Chat session isolation: PARTIAL/NOT_IMPLEMENTED
 - Durable task rollback: NOT_IMPLEMENTED
 - Executed task verification: PARTIAL
-- MCP coding-task tools: NOT_IMPLEMENTED
+- MCP coding-task tools: PARTIAL; schemas and backend task routes exist, while authenticated production transport and remote workers remain incomplete
 - MCP redirect/oversized-response security: NOT_IMPLEMENTED
 - Remote worker pairing: NOT_IMPLEMENTED
 - Android physical API matrix: BLOCKED by missing SDK/device
 - Green CI: BLOCKED on newest commit until failed job log is resolved and rerun
-- Android APK build: BLOCKED by stale local JDK and missing Android SDK root
+- Android APK build: BLOCKED by missing Android SDK location in the local environment
 
 ## Release Gates
 

@@ -48,6 +48,7 @@ teaching the agent the diagnostic flow and the reporting vocabulary
 |---------|---------|---------|
 | `MORDECAI_BASE_URL` | `http://127.0.0.1:8000` | Backend base URL |
 | `MORDECAI_REPO_DIR` | auto-detect (cwd, `cwd/mordecai`, harness workspace) | Mordecai checkout for repo/device checks |
+| `MORDECAI_ENGINEERING_API_TOKEN` | unset | Optional bearer token sent to mutating engineering/chat backend routes |
 
 The `base_url` argument is not accepted. Configure `MORDECAI_BASE_URL` as loopback HTTP or add an exact host to `MORDECAI_PAIRED_HTTPS_HOSTS` for paired HTTPS. Coding, repository, provider, diff, and verification tools call Mordecai through the authenticated backend contract; remote-worker tools remain blocked until pairing exists.
 

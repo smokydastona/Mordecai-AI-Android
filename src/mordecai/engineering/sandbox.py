@@ -86,7 +86,8 @@ class ExecutionPolicy:
     workspace: Path
     allowed_commands: frozenset[str] = frozenset({
         "git", "python3", "python", "pytest", "ruff", "rg", "ripgrep",
-        "ls", "cat", "ls", "echo", "pwd", "true",
+        "ls", "cat", "ls", "echo", "pwd", "true", "npm", "npx", "cargo", "go",
+        "cmake", "ctest", "gradlew", "gradlew.bat", "mvn", "gradle",
     })
     timeout_seconds: float = 60.0
     max_stdout_chars: int = 60_000

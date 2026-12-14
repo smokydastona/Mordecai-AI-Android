@@ -24,6 +24,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from mordecai.engineering.permissions import TaskPermissions
+
 ROLES = {"architect", "repository_analyst", "developer", "debugger", "test_engineer",
          "security_reviewer", "performance_engineer", "android_engineer",
          "linux_engineer", "documentation_engineer", "verifier", "operator"}
@@ -117,6 +119,7 @@ class CodingTask:
     started_at: float | None = None
     deadline_at: float | None = None
     paused_at: float | None = None
+    permissions: TaskPermissions = field(default_factory=TaskPermissions)
 
     # -- plan construction ----------------------------------------------
     def add_step(self, step_id: str, title: str, role: str,
@@ -211,6 +214,17 @@ class CodingTask:
             "keep_alive": self.keep_alive, "agent_session_id": self.agent_session_id,
             "started_at": self.started_at, "deadline_at": self.deadline_at,
             "paused_at": self.paused_at,
+            "permissions": {
+                "allow_file_reads": self.permissions.allow_file_reads,
+                "allow_file_writes": self.permissions.allow_file_writes,
+                "allow_commands": self.permissions.allow_commands,
+                "allow_network": self.permissions.allow_network,
+                "allow_git_write": self.permissions.allow_git_write,
+                "allow_package_install": self.permissions.allow_package_install,
+                "allow_deployment": self.permissions.allow_deployment,
+                "allow_paid_models": self.permissions.allow_paid_models,
+                "require_destructive_approval": self.permissions.require_destructive_approval,
+            },
             "audit": self.audit,
             "steps": [{"step_id": s.step_id, "title": s.title, "role": s.role,
                        "status": s.status, "verified_by": s.verified_by,
@@ -223,6 +237,18 @@ class CodingTask:
     def from_dict(cls, data: dict) -> "CodingTask":
         if not isinstance(data, dict) or "task_id" not in data or "goal" not in data:
             raise WorkflowError("task payload missing task_id/goal")
+        permissions_data = data.get("permissions") or {}
+        permissions = TaskPermissions(
+            allow_file_reads=bool(permissions_data.get("allow_file_reads", True)),
+            allow_file_writes=bool(permissions_data.get("allow_file_writes", False)),
+            allow_commands=bool(permissions_data.get("allow_commands", False)),
+            allow_network=bool(permissions_data.get("allow_network", False)),
+            allow_git_write=bool(permissions_data.get("allow_git_write", False)),
+            allow_package_install=bool(permissions_data.get("allow_package_install", False)),
+            allow_deployment=bool(permissions_data.get("allow_deployment", False)),
+            allow_paid_models=bool(permissions_data.get("allow_paid_models", False)),
+            require_destructive_approval=bool(permissions_data.get("require_destructive_approval", True)),
+        )
         task = cls(task_id=str(data["task_id"]), goal=str(data["goal"]),
                    repair_mode=bool(data.get("repair_mode", False)),
                    status=str(data.get("status") or "active"),
@@ -237,7 +263,8 @@ class CodingTask:
                    agent_session_id=str(data.get("agent_session_id") or ""),
                    started_at=float(data["started_at"]) if data.get("started_at") is not None else None,
                    deadline_at=float(data["deadline_at"]) if data.get("deadline_at") is not None else None,
-                   paused_at=float(data["paused_at"]) if data.get("paused_at") is not None else None)
+                   paused_at=float(data["paused_at"]) if data.get("paused_at") is not None else None,
+                   permissions=permissions)
         for sd in data.get("steps") or []:
             step = Step(step_id=str(sd["step_id"]), title=str(sd.get("title") or ""),
                         role=str(sd.get("role") or "developer"),

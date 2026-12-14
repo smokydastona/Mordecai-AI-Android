@@ -310,7 +310,12 @@ def test_agent_loop_reads_writes_and_runs(tmp_path):
         {"choices": [{"message": {"content": "done: read, wrote, ran"}}]},
     ]
     send, state = _scripted_transport(script)
-    loop = CodingAgentLoop(tmp_path, allow_file_writes=True)
+    from mordecai.engineering.permissions import TaskPermissions
+    loop = CodingAgentLoop(
+        tmp_path,
+        allow_file_writes=True,
+        permissions=TaskPermissions(allow_file_writes=True, allow_commands=True),
+    )
     result = loop.run(
         ocp(base_url="http://127.0.0.1:9/v1", model="m"),
         [{"role": "user", "content": "inspect, write, run"}],

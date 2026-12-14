@@ -78,6 +78,8 @@ class MordecaiRuntime:
             profile=coding_profile,
             api_key=coding_api_key,
             allow_file_writes=settings.enable_coding_writes,
+            allow_commands=settings.enable_coding_commands,
+            allow_paid_models=settings.enable_coding_paid_models,
         )
         self.orchestrator = AgentOrchestrator(self)
 

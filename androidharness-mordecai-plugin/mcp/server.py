@@ -129,6 +129,9 @@ def _http(method: str, url: str, body: dict | None = None, timeout: float = HTTP
     """Return (status_code|None, parsed_json|text|None, error_str|None, latency_ms)."""
     data = None
     headers = {"Accept": "application/json"}
+    engineering_token = os.environ.get("MORDECAI_ENGINEERING_API_TOKEN", "").strip()
+    if engineering_token:
+        headers["Authorization"] = f"Bearer {engineering_token}"
     if body is not None:
         data = json.dumps(body).encode()
         headers["Content-Type"] = "application/json"
@@ -591,7 +594,14 @@ def tool_engineering_create_task(args: dict) -> dict:
             "branch_name": str(args.get("branch_name") or "").strip() or None,
             "max_duration_seconds": max(30, min(int(args.get("max_duration_seconds", 300)), 18000)),
             "keep_alive": bool(args.get("keep_alive", False)),
-            "agent_session_id": str(args.get("agent_session_id") or "").strip() or None}
+            "agent_session_id": str(args.get("agent_session_id") or "").strip() or None,
+            "allow_file_writes": bool(args.get("allow_file_writes", False)),
+            "allow_commands": bool(args.get("allow_commands", False)),
+            "allow_network": bool(args.get("allow_network", False)),
+            "allow_git_write": bool(args.get("allow_git_write", False)),
+            "allow_package_install": bool(args.get("allow_package_install", False)),
+            "allow_deployment": bool(args.get("allow_deployment", False)),
+            "allow_paid_models": bool(args.get("allow_paid_models", False))}
     return _backend_json_tool("mordecai_engineering_create_task", args, "POST", "/api/engineering/tasks", body)
 
 
@@ -602,7 +612,7 @@ def tool_engineering_task_action(action: str, args: dict) -> dict:
     if action in {"run", "pause", "resume", "cancel", "verify"}:
         path = f"/api/engineering/tasks/{task_id}/{action}"
         method = "POST"
-        body = None
+        body = {"allow_paid": bool(args.get("allow_paid", False))} if action == "run" else None
     elif action == "status":
         path = f"/api/engineering/tasks/{task_id}"
         method = "GET"
@@ -917,6 +927,13 @@ TOOL_DEFINITIONS["mordecai_engineering_create_task"] = _object_schema({
     "max_duration_seconds": {"type": "integer", "minimum": 30, "maximum": 18000},
     "keep_alive": {"type": "boolean"},
     "agent_session_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "allow_file_writes": {"type": "boolean"},
+    "allow_commands": {"type": "boolean"},
+    "allow_network": {"type": "boolean"},
+    "allow_git_write": {"type": "boolean"},
+    "allow_package_install": {"type": "boolean"},
+    "allow_deployment": {"type": "boolean"},
+    "allow_paid_models": {"type": "boolean"},
 }, ["goal"])
 
 _task_action_names = (
@@ -926,9 +943,10 @@ _task_action_names = (
     "mordecai_engineering_verify_task", "mordecai_get_verification_evidence",
 )
 for _name in _task_action_names:
-    TOOL_DEFINITIONS[_name] = _object_schema({
-        "task_id": {"type": "string", "minLength": 1, "maxLength": 128},
-    }, ["task_id"])
+    properties = {"task_id": {"type": "string", "minLength": 1, "maxLength": 128}}
+    if _name == "mordecai_engineering_run_task":
+        properties["allow_paid"] = {"type": "boolean"}
+    TOOL_DEFINITIONS[_name] = _object_schema(properties, ["task_id"])
 
 TOOL_DEFINITIONS["mordecai_repo_context"] = _object_schema({
     "task": {"type": "string", "minLength": 1, "maxLength": 12000},
@@ -1009,6 +1027,17 @@ def _validate_tool_arguments(name: str, arguments: dict) -> str | None:
             return f"Argument {key} must be an integer"
         if expected == "array" and not isinstance(value, list):
             return f"Argument {key} must be an array"
+        if expected == "array":
+            if len(value) > spec.get("maxItems", 10_000):
+                return f"Argument {key} exceeds maxItems"
+            item_spec = spec.get("items")
+            if item_spec:
+                for item in value:
+                    item_type = item_spec.get("type")
+                    if item_type == "string" and not isinstance(item, str):
+                        return f"Argument {key} must contain only strings"
+                    if item_type == "string" and len(item) > item_spec.get("maxLength", 1_000_000):
+                        return f"Argument {key} contains a string exceeding maxLength"
         if isinstance(value, str):
             if len(value) > spec.get("maxLength", 1_000_000):
                 return f"Argument {key} exceeds maxLength"

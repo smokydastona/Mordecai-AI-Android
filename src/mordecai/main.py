@@ -1,4 +1,5 @@
 import asyncio
+import hmac
 from collections import defaultdict
 from time import perf_counter
 from dataclasses import asdict
@@ -44,6 +45,20 @@ def create_app() -> FastAPI:
     app.state.perception_service = perception_service
     app.state.planner_service = planner_service
     app.state.voice_sessions = voice_sessions
+
+    @app.middleware("http")
+    async def enforce_engineering_bearer(request: Request, call_next):
+        configured_token = settings.engineering_api_token
+        is_engineering_mutation = (
+            request.method in {"POST", "PUT", "PATCH", "DELETE"}
+            and (request.url.path.startswith("/api/engineering/") or request.url.path == "/api/chat")
+        )
+        if configured_token and is_engineering_mutation:
+            authorization = request.headers.get("Authorization", "")
+            supplied = authorization[7:] if authorization.startswith("Bearer ") else ""
+            if not hmac.compare_digest(supplied, configured_token):
+                raise HTTPException(status_code=401, detail="Engineering API bearer token required")
+        return await call_next(request)
 
     @app.middleware("http")
     async def record_request_latency(request: Request, call_next):
@@ -744,10 +759,21 @@ def create_app() -> FastAPI:
         max_duration_seconds = int(request.get("max_duration_seconds", 300))
         keep_alive = bool(request.get("keep_alive", False))
         agent_session_id = str(request.get("agent_session_id") or "").strip() or None
+        from mordecai.engineering.permissions import TaskPermissions
+        requested_permissions = TaskPermissions(
+            allow_file_writes=bool(request.get("allow_file_writes", False)),
+            allow_commands=bool(request.get("allow_commands", False)),
+            allow_network=bool(request.get("allow_network", False)),
+            allow_git_write=bool(request.get("allow_git_write", False)),
+            allow_package_install=bool(request.get("allow_package_install", False)),
+            allow_deployment=bool(request.get("allow_deployment", False)),
+            allow_paid_models=bool(request.get("allow_paid_models", False)),
+        )
         task_id = runtime.engineering.create_task(goal, repair_mode=repair_mode,
             idempotency_key=idempotency_key, title=title, branch_name=branch_name,
             max_duration_seconds=max_duration_seconds, keep_alive=keep_alive,
-            agent_session_id=agent_session_id)
+            agent_session_id=agent_session_id,
+            permissions=requested_permissions)
         return {"task_id": task_id, "task": runtime.engineering.get_task(task_id).summary()}
 
     @app.post("/api/engineering/tasks/{task_id}/fork")
@@ -760,9 +786,10 @@ def create_app() -> FastAPI:
             raise_mapped_exception(exc)
 
     @app.post("/api/engineering/tasks/{task_id}/run")
-    async def engineering_task_run(task_id: str) -> dict[str, object]:
+    async def engineering_task_run(task_id: str, request: dict[str, object] | None = None) -> dict[str, object]:
         try:
-            return await runtime.engineering.run_task(task_id)
+            allow_paid = bool((request or {}).get("allow_paid", False))
+            return await runtime.engineering.run_task(task_id, allow_paid=allow_paid)
         except Exception as exc:
             raise_mapped_exception(exc)
 
