@@ -1,7 +1,7 @@
 # Mordecai Nuclear Implementation Roadmap
 
-**Baseline:** `b19f85d969d2d6de8ce62f1eed02e2dac5a2d18f`  
-**Branch:** `transformation/nuclear-standalone-audit`  
+**Baseline:** `b19f85d969d2d6de8ce62f1eed02e2dac5a2d18f`
+**Branch:** `transformation/nuclear-standalone-audit`
 **Verdict:** NOT RELEASE READY
 
 ## Dependency Order

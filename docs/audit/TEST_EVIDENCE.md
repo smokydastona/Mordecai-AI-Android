@@ -1,6 +1,6 @@
 # Mordecai Test Evidence
 
-**Evidence date:** 2026-12-14  
+**Evidence date:** 2026-12-14
 **Starting commit:** `b19f85d969d2d6de8ce62f1eed02e2dac5a2d18f`
 
 ## Executed Evidence
