@@ -2,8 +2,8 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "afc32878fbaea36e52daeeac82982a47af5653b7",
-    "as_of": "2026-12-13",
+    "head": "18c7807c119c27bdbf7783f9f858d028aebba054",
+    "as_of": "2026-12-14",
     "release_decision": "NOT_RELEASE_READY"
   },
   "evidence": {
@@ -27,16 +27,16 @@
       "artifacts": ["sdist", "wheel"]
     },
     "github_ci": {
-      "status": "FAILURE",
-      "run_id": 49242627770,
-      "detail": "Documentation Sync Gate failed because the remediation commit did not update README/live audit docs.",
-      "head": "afc32878fbaea36e52daeeac82982a47af5653b7"
+      "status": "SUCCESS",
+      "run_id": 49307009711,
+      "detail": "Docs, Android build, Ubuntu/Windows test matrix and rolling release publication passed.",
+      "head": "18c7807c119c27bdbf7783f9f858d028aebba054"
     },
     "android_debug_smoke": {
-      "status": "FAILURE",
-      "run_id": 49242627620,
-      "detail": "Shell stopped before bundle upload at a redirected diagnostic command; workflow now preserves all outputs.",
-      "head": "afc32878fbaea36e52daeeac82982a47af5653b7"
+      "status": "SUCCESS",
+      "run_id": 49307009424,
+      "detail": "Debug bundle and preserved diagnostics artifacts passed.",
+      "head": "18c7807c119c27bdbf7783f9f858d028aebba054"
     },
     "local_android_sdk": "BLOCKED",
     "physical_android_devices": "BLOCKED",
