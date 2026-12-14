@@ -6,6 +6,7 @@ import os
 import subprocess
 import threading
 import urllib.request
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
@@ -121,6 +122,50 @@ class PluginRuntime:
             if isinstance(server_name, str) and server_name and isinstance(config, dict):
                 safe_mcp[server_name] = config
         return PluginManifest(name, version, description, root, instructions, skills, safe_mcp)
+
+    def install_archive(self, archive: Path, approved: bool = False) -> dict[str, object]:
+        if not approved:
+            return {"status": "approval_required", "detail": "Explicit plugin archive approval is required"}
+        archive = archive.resolve()
+        if not archive.is_file():
+            return {"status": "blocked", "detail": "Plugin archive is missing"}
+        destination_parent = self.roots[0] if self.roots else Path.cwd()
+        destination_parent = destination_parent.resolve()
+        destination_parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with zipfile.ZipFile(archive) as bundle:
+                infos = bundle.infolist()
+                if not infos:
+                    return {"status": "blocked", "detail": "Plugin archive is empty"}
+                root_names = {Path(info.filename.replace("\\", "/")).parts[0] for info in infos if info.filename}
+                if len(root_names) != 1:
+                    return {"status": "blocked", "detail": "Plugin archive must contain one top-level directory"}
+                root_name = next(iter(root_names))
+                if root_name in {"", ".", ".."}:
+                    return {"status": "blocked", "detail": "Unsafe plugin archive root"}
+                for info in infos:
+                    relative = Path(info.filename.replace("\\", "/"))
+                    if relative.is_absolute() or ".." in relative.parts:
+                        return {"status": "blocked", "detail": "Plugin archive contains path traversal"}
+                    candidate = (destination_parent / relative).resolve()
+                    if candidate != destination_parent and destination_parent not in candidate.parents:
+                        return {"status": "blocked", "detail": "Plugin archive escapes installation root"}
+                destination = destination_parent / root_name
+                if destination.exists():
+                    return {"status": "blocked", "detail": "Plugin destination already exists"}
+                destination.mkdir(parents=True, exist_ok=False)
+                bundle.extractall(destination_parent)
+        except (zipfile.BadZipFile, OSError, RuntimeError) as exc:
+            return {"status": "blocked", "detail": f"Plugin archive rejected: {exc}"}
+        manifest = destination / "plugin.json"
+        if not manifest.is_file():
+            return {"status": "blocked", "detail": "Plugin archive does not contain plugin.json"}
+        parsed = self._parse(manifest)
+        if parsed is None:
+            return {"status": "blocked", "detail": "Plugin manifest is invalid"}
+        if self.trust is not None:
+            self.trust.approve(destination)
+        return {"status": "installed_pending_activation", "name": parsed.name, "root": str(destination)}
 
     def resolve_mcp_command(self, manifest: PluginManifest, server_name: str) -> tuple[list[str], Path] | None:
         if self.trust is not None and not self.trust.is_approved(manifest.root):

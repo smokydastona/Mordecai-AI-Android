@@ -885,6 +885,16 @@ def tool_skills_catalog(args: dict) -> dict:
     return _backend_json_tool("mordecai_skills_catalog", args, "GET", "/api/skills")
 
 
+def tool_plugin_archive_install(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_plugin_archive_install", "approval_required", "Plugin archive installation requires authorized=true", {})
+    archive_path = str(args.get("archive_path") or "").strip()
+    if not archive_path:
+        return _envelope("mordecai_plugin_archive_install", "error", "archive_path is required", {})
+    body = {"authorized": True, "archive_path": archive_path}
+    return _backend_json_tool("mordecai_plugin_archive_install", args, "POST", "/api/plugins/install/archive", body)
+
+
 def tool_plugin_runtime(args: dict) -> dict:
     del args
     return _backend_json_tool("mordecai_plugin_runtime", args, "GET", "/api/plugins/runtime")
@@ -1065,6 +1075,7 @@ TOOLS = {
     "mordecai_model_resource_fit": (tool_model_resource_fit, "Retrieve local-model resource metadata for fit assessment."),
     "mordecai_skills_catalog": (tool_skills_catalog, "Retrieve discovered enabled skills from bundled, user and project roots."),
     "mordecai_plugin_runtime": (tool_plugin_runtime, "Retrieve hash-pinned local plugin discovery and approval state."),
+    "mordecai_plugin_archive_install": (tool_plugin_archive_install, "Install a workspace-contained ZIP plugin archive only with explicit authorization."),
     "mordecai_measured_models": (tool_measured_models, "Probe configured provider model endpoints; never report registration as inference."),
     "mordecai_remote_workers": (tool_remote_workers, "Discover loopback/LAN Mordecai workers without pairing or executing tasks."),
     "mordecai_remote_pair": (tool_remote_pair, "Pair a loopback or pinned HTTPS Mordecai worker only with explicit authorization."),
@@ -1234,6 +1245,10 @@ TOOL_DEFINITIONS["mordecai_model_resource_fit"] = _object_schema({
 }, ["model"])
 TOOL_DEFINITIONS["mordecai_skills_catalog"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_plugin_runtime"] = _object_schema({})
+TOOL_DEFINITIONS["mordecai_plugin_archive_install"] = _object_schema({
+    "authorized": {"type": "boolean"},
+    "archive_path": {"type": "string", "minLength": 1, "maxLength": 4096},
+}, ["authorized", "archive_path"])
 TOOL_DEFINITIONS["mordecai_measured_models"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_remote_workers"] = _object_schema({
     "broadcast_port": {"type": "integer", "minimum": 1024, "maximum": 65535},

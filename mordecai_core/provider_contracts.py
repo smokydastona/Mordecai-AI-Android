@@ -87,11 +87,13 @@ class OpenAICompatibleProvider:
             resolved = self.key_resolver.next_key(self.name)
             if resolved:
                 api_key = resolved
+        headers = dict(self.settings.provider_custom_headers.get("openai-compatible", {}))
+        headers["Authorization"] = f"Bearer {api_key}"
         try:
             response = await self.proxy.post_json(
                 f"{self.settings.openai_base_url.rstrip('/')}/chat/completions",
                 payload,
-                headers={"Authorization": f"Bearer {api_key}"},
+                headers=headers,
             )
         except Exception:
             if self.key_resolver is not None and api_key:

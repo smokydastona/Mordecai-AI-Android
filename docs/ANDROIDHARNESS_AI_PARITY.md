@@ -20,6 +20,8 @@ Audit source: `https://github.com/Sanuu7/AndroidHarness`
 - Measured provider model-catalog discovery over configured Ollama/OpenAI endpoints.
 - MCP tools for skill discovery, local plugin runtime trust and measured model catalogs.
 - Secret-safe provider and custom-header metadata.
+- Approval-gated ZIP plugin archive installation with traversal and workspace confinement.
+- Android credential storage AES-GCM behavior covered by JVM tests; production secrets remain Android Keystore-backed.
 - Compose Providers and Plugins views consume provider, skill and plugin runtime snapshots.
 
 ## Existing Mordecai parity

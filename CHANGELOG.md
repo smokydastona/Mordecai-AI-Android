@@ -4,6 +4,8 @@
 
 ### Added
 
+- **AndroidHarness Plugin Archive and Provider Completion** (2026-12-14): Added approval-gated traversal-safe ZIP plugin installation, workspace-confined archive APIs, MCP archive install tooling, credential-status APIs, Android credential-store test injection and production Android Keystore behavior, custom provider header support, and secret-safe Authorization precedence. Provider and plugin software paths are now end-to-end executable; native runtime binaries, production signing secrets and physical acceptance remain external evidence gates.
+
 - **AndroidHarness AI Execution Continuation** (2026-12-14): Added live OpenAI-compatible key rotation with failed-key cooldown, secret-safe key-pool snapshots, measured Ollama/OpenAI model-catalog discovery, MCP skill/plugin/model tools and strict `{plugin:root}` stdio path resolution. Provider inference remains explicit and evidence-gated.
 
 - **AndroidHarness AI Plugin/Provider/Skill Parity** (2026-12-14): Audited AndroidHarness at HEAD `2fa9aa7f876a581df579b766f745e834241c54e9` under MIT terms. Added bounded skill discovery with bundled/user/project precedence, provider key pools with secret-safe snapshots and failed-key cooldown, hash-pinned local plugin trust, stdio/HTTP MCP connection primitives, provider/skill/plugin API snapshots and Compose Providers/Plugins rendering. Hidden plugin install/update, FULL_ACCESS, paid fallback and exploit/bypass behavior remain excluded.

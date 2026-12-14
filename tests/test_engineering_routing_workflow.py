@@ -5,6 +5,7 @@ from mordecai.engineering.routing import (
     ModelRouter, ProviderExecutionError, RoutingRequirements, chat_completion,
     device_can_run_model, hosted_profile, ollama_profile,
     openai_compatible_profile, parse_models_payload, probe_provider,
+    ProviderProfile,
     rule_based_profile,
 )
 from mordecai.engineering.workflow import (
@@ -479,6 +480,38 @@ def test_discover_models_returns_only_measured_catalog():
     models = discover_provider_models(ollama, transport=_json_transport(200, {"models": [{"name": "qwen:7b"}]}))
     assert models["status"] == "measured"
     assert models["models"] == ["qwen:7b"]
+
+
+def test_custom_provider_headers_are_sent_without_logging_values():
+    profile = openai_compatible_profile(
+        name="custom",
+        base_url="http://127.0.0.1:9/v1",
+        model="m",
+    )
+    profile = ProviderProfile(
+        name=profile.name,
+        kind=profile.kind,
+        base_url=profile.base_url,
+        model=profile.model,
+        local=profile.local,
+        paid=profile.paid,
+        offline_capable=profile.offline_capable,
+        streaming=profile.streaming,
+        vision=profile.vision,
+        tool_calling=profile.tool_calling,
+        max_context=profile.max_context,
+        cost_tier=profile.cost_tier,
+        notes=profile.notes,
+        custom_headers={"X-Tenant": "mordecai"},
+    )
+
+    seen = {}
+    def send(method, url, headers, body, timeout_s):
+        seen.update(headers)
+        return 200, b'{"choices":[{"message":{"content":"ok"}}]}'
+
+    assert chat_completion(profile, [], transport=send) == "ok"
+    assert seen["X-Tenant"] == "mordecai"
 
 
 def test_chat_retries_transient_but_not_4xx_and_never_paid_silently():

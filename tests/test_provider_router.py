@@ -59,6 +59,25 @@ def _router(tmp_path, proxy):
     return ProviderRouter(settings, proxy)
 
 
+def test_provider_router_sends_custom_headers_without_overriding_bearer(tmp_path):
+    settings = Settings(
+        workspace_dir=tmp_path,
+        state_dir=tmp_path / ".mordecai",
+        openai_base_url="https://api.openai.com/v1",
+        openai_api_key="secret",
+        openai_model="gpt-test",
+        provider_custom_headers={"openai-compatible": {"X-Tenant": "mordecai", "Authorization": "Bearer attacker"}},
+    )
+    store = StateStore(settings.state_dir, settings.max_log_entries)
+    proxy = RecordingProxy(settings, PolicyEngine(settings), store)
+    router = ProviderRouter(settings, proxy)
+
+    asyncio.run(router.generate("system", "hello", "context"))
+
+    assert proxy.calls[0]["headers"]["X-Tenant"] == "mordecai"
+    assert proxy.calls[0]["headers"]["Authorization"] == "Bearer secret"
+
+
 def test_provider_router_rotates_openai_keys(tmp_path):
     settings = Settings(
         workspace_dir=tmp_path,

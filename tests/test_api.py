@@ -24,6 +24,39 @@ def build_test_client(tmp_path, monkeypatch):
     return TestClient(create_app())
 
 
+def test_plugin_archive_and_credential_status_routes(tmp_path, monkeypatch):
+    import json
+    import zipfile
+
+    client = build_test_client(tmp_path, monkeypatch)
+    denied = client.post("/api/plugins/install/archive", json={
+        "archive_path": str(tmp_path / "missing.zip"),
+        "authorized": False,
+    })
+    assert denied.status_code == 403
+
+    archive = tmp_path / "test-plugin.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("test-plugin/plugin.json", json.dumps({
+            "name": "test-plugin",
+            "version": "1.0.0",
+            "description": "test",
+            "instructions": [],
+            "skills": [],
+            "mcp": {},
+        }))
+    result = client.post("/api/plugins/install/archive", json={
+        "archive_path": str(archive),
+        "authorized": True,
+    })
+    assert result.status_code == 200
+    assert result.json()["status"] == "installed_pending_activation"
+
+    credential = client.get("/api/runtime/credentials/status")
+    assert credential.status_code == 200
+    assert credential.json()["plaintext_values_exposed"] is False
+
+
 def test_skill_and_plugin_runtime_routes(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
 

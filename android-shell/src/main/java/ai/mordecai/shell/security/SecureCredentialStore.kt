@@ -8,7 +8,10 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-class SecureCredentialStore(context: Context) {
+class SecureCredentialStore(
+    context: Context,
+    private val testKeyProvider: (() -> SecretKey)? = null,
+) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun getSecret(key: String): String? {
@@ -54,6 +57,7 @@ class SecureCredentialStore(context: Context) {
     }
 
     private fun getOrCreateKey(): SecretKey {
+        testKeyProvider?.let { return it() }
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         val existing = keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry
         if (existing != null) return existing.secretKey

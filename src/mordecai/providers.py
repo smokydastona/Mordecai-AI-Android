@@ -130,7 +130,9 @@ class ProviderRouter:
         healthy = not missing and allowlisted
         status = "ready" if healthy else "degraded"
         if healthy:
-            measured = probe_provider(openai_compatible_profile(base_url=self.settings.openai_base_url or "", model=self.settings.openai_model or ""))
+            openai_profile = openai_compatible_profile(base_url=self.settings.openai_base_url or "", model=self.settings.openai_model or "")
+            openai_profile = openai_profile.__class__(**{**openai_profile.to_dict(), "custom_headers": dict(self.settings.provider_custom_headers.get("openai-compatible", {})), "proxy_url": self.settings.provider_proxy_urls.get("openai-compatible", "")})
+            measured = probe_provider(openai_profile)
             healthy = measured.status == "healthy"
             status = "ready" if healthy else "degraded"
         else:
@@ -156,7 +158,9 @@ class ProviderRouter:
             )
         )
 
-        ollama = probe_provider(ollama_profile(base_url=self.settings.ollama_base_url, model=self.settings.ollama_model or ""))
+        ollama_profile_value = ollama_profile(base_url=self.settings.ollama_base_url, model=self.settings.ollama_model or "")
+        ollama_profile_value = ollama_profile_value.__class__(**{**ollama_profile_value.to_dict(), "custom_headers": dict(self.settings.provider_custom_headers.get("ollama", {})), "proxy_url": self.settings.provider_proxy_urls.get("ollama", "")})
+        ollama = probe_provider(ollama_profile_value)
         records.append(ProviderHealthRecord(
             provider="ollama",
             healthy=ollama.status == "healthy",

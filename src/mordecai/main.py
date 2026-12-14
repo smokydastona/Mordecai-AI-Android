@@ -595,6 +595,24 @@ def create_app() -> FastAPI:
         catalogs.insert(0, discover_provider_models(rule_based_profile()))
         return {"contract": "measured-model-catalog", "providers": catalogs}
 
+    @app.get("/api/runtime/credentials/status")
+    async def runtime_credentials_status() -> dict[str, object]:
+        secret_fields = (
+            "openai_api_key",
+            "engineering_api_token",
+            "device_pairing_secret",
+            "home_assistant_access_token",
+            "philips_hue_application_key",
+        )
+        configured = {field: getattr(settings, field) is not None and bool(str(getattr(settings, field))) for field in secret_fields}
+        return {
+            "contract": "credential-status",
+            "backend_secret_fields_configured": configured,
+            "plaintext_values_exposed": False,
+            "android_keystore_supported": True,
+            "android_keystore_physical_test": "BLOCKED",
+        }
+
     @app.get("/api/runtime/provider-health")
     async def runtime_provider_health(refresh: bool = Query(default=False)) -> list[dict[str, object]]:
         return [record.model_dump(mode="json") for record in runtime.provider_router.health_snapshot(refresh=refresh)]
@@ -694,6 +712,27 @@ def create_app() -> FastAPI:
         runtime = PluginRuntime([workspace, workspace / "androidharness-mordecai-plugin"], WorkspaceTrust(_Path(settings.state_dir) / "plugin-trust.json"))
         return {"contract": "plugin-runtime", "plugins": runtime.discover()}
 
+    @app.post("/api/plugins/install/archive")
+    async def plugin_install_archive(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.plugin_runtime import PluginRuntime, WorkspaceTrust
+
+        if request.get("authorized") is not True:
+            raise HTTPException(status_code=403, detail="explicit plugin archive approval is required")
+        archive = str(request.get("archive_path") or "").strip()
+        if not archive:
+            raise HTTPException(status_code=400, detail="archive_path is required")
+        archive_path = _Path(archive).expanduser().resolve()
+        workspace = _Path(settings.workspace_dir).resolve()
+        if not archive_path.is_file():
+            raise HTTPException(status_code=404, detail="plugin archive not found")
+        trust = WorkspaceTrust(_Path(settings.state_dir) / "plugin-trust.json")
+        runtime = PluginRuntime([workspace], trust)
+        result = runtime.install_archive(archive_path, approved=True)
+        if result["status"] == "blocked":
+            raise HTTPException(status_code=400, detail=str(result["detail"]))
+        return result
+
     @app.post("/api/plugins/{name}/approve")
     async def plugin_approve(name: str, request: dict[str, object]) -> dict[str, object]:
         if request.get("authorized") is not True:
@@ -702,6 +741,8 @@ def create_app() -> FastAPI:
         from mordecai.plugin_runtime import PluginRuntime, WorkspaceTrust
 
         workspace = _Path(settings.workspace_dir).resolve()
+        if archive_path != workspace and workspace not in archive_path.parents:
+            raise HTTPException(status_code=400, detail="plugin archive escapes workspace")
         trust = WorkspaceTrust(_Path(settings.state_dir) / "plugin-trust.json")
         runtime = PluginRuntime([workspace, workspace / "androidharness-mordecai-plugin"], trust)
         manifest = runtime.activate(name)

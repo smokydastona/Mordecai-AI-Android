@@ -40,6 +40,8 @@ class ProviderProfile:
     max_context: int = 8192
     cost_tier: int = 0  # 0 free/local, 1 hosted-metered
     notes: str = ""
+    custom_headers: dict[str, str] = field(default_factory=dict)
+    proxy_url: str = ""
 
     def to_dict(self) -> dict:
         return dict(self.__dict__)
@@ -460,7 +462,7 @@ def _send_chat(profile: ProviderProfile, messages: list[dict], *,
         payload["tools"] = tools
         payload["tool_choice"] = "auto"
     body = json.dumps(payload).encode("utf-8")
-    headers = {"Content-Type": "application/json"}
+    headers = {"Content-Type": "application/json", **profile.custom_headers}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"  # sent, never logged/returned
     send = transport or _urllib_transport
