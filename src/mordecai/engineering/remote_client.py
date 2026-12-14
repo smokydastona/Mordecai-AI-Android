@@ -93,7 +93,7 @@ class RemoteClient:
         host_url: str,
         pairing_secret: str,
         *,
-        approve_on_host: Callable[[], bool] = lambda: True,
+        approve_on_host: Callable[[], bool] = lambda: False,
     ) -> RemoteHost:
         """
         Pair with a remote host.
@@ -104,6 +104,8 @@ class RemoteClient:
         3. Receive JWT token with scoped permissions
         4. Store RemoteHost
         """
+        if not approve_on_host():
+            raise RuntimeError("Pairing rejected: host approval is required")
         payload = {"secret": pairing_secret, "client_id": str(uuid.uuid4())}
         response = self._post(host_url.rstrip("/") + "/pair", payload)
         if response.get("status") != "approved":
@@ -234,6 +236,17 @@ class RemoteClient:
         if auth_token:
             headers["Authorization"] = f"Bearer {auth_token}"
 
+        from urllib.parse import urlsplit
+        parsed = urlsplit(url)
+        if parsed.username or parsed.password:
+            raise RuntimeError("Remote URL must not contain credentials")
+        if parsed.scheme == "http":
+            host = (parsed.hostname or "").lower()
+            if host not in {"127.0.0.1", "localhost", "::1"}:
+                raise RuntimeError("Plain HTTP remote hosts are restricted to loopback")
+        elif parsed.scheme != "https":
+            raise RuntimeError("Remote URL must use loopback HTTP or HTTPS")
+
         if params:
             from urllib.parse import urlencode
             url = f"{url}?{urlencode(params)}"
@@ -242,15 +255,25 @@ class RemoteClient:
         req = urllib_request.Request(url, data=req_data, headers=headers, method=method)
 
         try:
-            with urllib_request.urlopen(req, context=self.ssl_context, timeout=30) as resp:
-                return json.loads(resp.read().decode())
+            class _NoRedirect(urllib_request.HTTPRedirectHandler):
+                def redirect_request(self, req, fp, code, msg, headers, newurl):
+                    return None
+            opener = urllib_request.build_opener(
+                urllib_request.HTTPSHandler(context=self.ssl_context),
+                _NoRedirect(),
+            )
+            with opener.open(req, timeout=30) as resp:
+                raw = resp.read(1_048_577)
+                if len(raw) > 1_048_576:
+                    raise RuntimeError("Remote response exceeds 1048576 bytes")
+                return json.loads(raw.decode("utf-8", "replace"))
         except Exception as exc:
             raise RuntimeError(f"HTTP {method} {url} failed: {exc}") from exc
 
     def _get(self, url: str, *, auth_token: str, params: Optional[Dict] = None) -> Dict[str, Any]:
         return self._request("GET", url, auth_token=auth_token, params=params)
 
-    def _post(self, url: str, data: Dict, *, auth_token: str) -> Dict[str, Any]:
+    def _post(self, url: str, data: Dict, *, auth_token: Optional[str] = None) -> Dict[str, Any]:
         return self._request("POST", url, data=data, auth_token=auth_token)
 
 

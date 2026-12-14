@@ -31,6 +31,7 @@ import subprocess  # noqa: S404 - argv execution is the point; shell=False alway
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
 _SECRET_RX = re.compile(
     r"(?i)(api[_-]?key|secret|token|password|passwd|authorization|bearer)\s*[:=]\s*['\"]?[^\s'\"]+"
@@ -38,7 +39,9 @@ _SECRET_RX = re.compile(
 # LD_LIBRARY_PATH is load-bearing on Android/Termux-style prefixes (the
 # interpreter itself fails to link without it); secrets-bearing vars are
 # never passed through.
-ENV_PASSTHROUGH = {"PATH", "HOME", "LANG", "LC_ALL", "TERM", "TMPDIR", "PYTHONPATH",
+ENV_PASSTHROUGH = {"PATH", "HOME", "LANG", "LC_ALL", "TERM", "TMPDIR", "TEMP", "TMP",
+                   "PYTHONPATH", "PYTHONIOENCODING", "SYSTEMROOT", "WINDIR", "PATHEXT",
+                   "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "PROGRAMDATA", "ALLUSERSPROFILE",
                    "TERMUX_PREFIX", "PREFIX", "LD_LIBRARY_PATH"}
 
 
@@ -49,6 +52,33 @@ def redact(text: str) -> str:
 
 class SandboxDenied(RuntimeError):
     pass
+
+
+@dataclass(frozen=True)
+class ExecutionCapabilities:
+    filesystem_isolation: bool
+    network_isolation: bool
+    process_isolation: bool
+    resource_limits: bool
+    process_tree_termination: bool
+    platform: str
+
+
+@dataclass(frozen=True)
+class ExecutionRequest:
+    argv: tuple[str, ...]
+    workspace: Path
+    cwd: Path
+    timeout_seconds: float
+    network_allowed: bool
+    max_memory_bytes: int | None = None
+    max_cpu_seconds: int | None = None
+
+
+class ExecutionBackend(Protocol):
+    def capabilities(self) -> ExecutionCapabilities: ...
+
+    def run(self, request: ExecutionRequest): ...
 
 
 @dataclass(frozen=True)
@@ -130,6 +160,18 @@ class SandboxRunner:
     def __init__(self, policy: ExecutionPolicy, audit_path: Path | None = None) -> None:
         self.policy = policy
         self.audit_path = audit_path
+
+    def capabilities(self) -> ExecutionCapabilities:
+        platform = "windows" if os.name == "nt" else "android-termux" if os.environ.get("TERMUX_VERSION") or os.environ.get("TERMUX_PREFIX") else "linux"
+        bwrap = shutil.which("bwrap") is not None
+        return ExecutionCapabilities(
+            filesystem_isolation=bwrap,
+            network_isolation=bwrap,
+            process_isolation=bwrap,
+            resource_limits=resource is not None or os.name == "nt",
+            process_tree_termination=True,
+            platform=platform,
+        )
 
     # -- validation -------------------------------------------------------
     def _audit(self, record: dict) -> None:
@@ -213,7 +255,10 @@ class SandboxRunner:
                 namespaced = True
                 limits_applied.append("bwrap-namespace")
             else:
-                limits_applied.append("bwrap-requested-unavailable")
+                self._audit({"event": "denied", "argv": self._audit_argv(argv),
+                             "reasons": ["required namespace isolation unavailable: bubblewrap not found"],
+                             "at": started, "network": network})
+                raise SandboxDenied("required namespace isolation unavailable: bubblewrap not found")
         if self.policy.cpu_seconds:
             limits_applied.append("RLIMIT_CPU(requested-in-child)")
         if self.policy.memory_bytes:

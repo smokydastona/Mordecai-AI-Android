@@ -114,6 +114,9 @@ class CodingTask:
     max_duration_seconds: int = 300
     keep_alive: bool = False
     agent_session_id: str = ""
+    started_at: float | None = None
+    deadline_at: float | None = None
+    paused_at: float | None = None
 
     # -- plan construction ----------------------------------------------
     def add_step(self, step_id: str, title: str, role: str,
@@ -206,6 +209,8 @@ class CodingTask:
             "title": self.title, "branch_name": self.branch_name,
             "progress": self.progress, "max_duration_seconds": self.max_duration_seconds,
             "keep_alive": self.keep_alive, "agent_session_id": self.agent_session_id,
+            "started_at": self.started_at, "deadline_at": self.deadline_at,
+            "paused_at": self.paused_at,
             "audit": self.audit,
             "steps": [{"step_id": s.step_id, "title": s.title, "role": s.role,
                        "status": s.status, "verified_by": s.verified_by,
@@ -229,7 +234,10 @@ class CodingTask:
                    progress=max(0, min(100, int(data.get("progress") or 0))),
                    max_duration_seconds=max(30, int(data.get("max_duration_seconds") or 300)),
                    keep_alive=bool(data.get("keep_alive", False)),
-                   agent_session_id=str(data.get("agent_session_id") or ""))
+                   agent_session_id=str(data.get("agent_session_id") or ""),
+                   started_at=float(data["started_at"]) if data.get("started_at") is not None else None,
+                   deadline_at=float(data["deadline_at"]) if data.get("deadline_at") is not None else None,
+                   paused_at=float(data["paused_at"]) if data.get("paused_at") is not None else None)
         for sd in data.get("steps") or []:
             step = Step(step_id=str(sd["step_id"]), title=str(sd.get("title") or ""),
                         role=str(sd.get("role") or "developer"),

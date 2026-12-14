@@ -95,6 +95,16 @@ def test_chat_session_ids_keep_separate_history(tmp_path, monkeypatch):
     assert second.json()["memory_count"] == 2
 
 
+def test_android_toolchain_environment_and_project_routes(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+    environment = client.get("/api/android/toolchain/environment")
+    project = client.get("/api/android/toolchain/project")
+    assert environment.status_code == 200
+    assert "platform" in environment.json()
+    assert project.status_code == 200
+    assert isinstance(project.json().get("is_android_project"), bool)
+
+
 def test_chat_coding_request_creates_engineering_task(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
 

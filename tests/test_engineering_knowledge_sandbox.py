@@ -42,6 +42,18 @@ def test_hash_vector_cosine_self_is_one():
     assert abs(cosine(v, v) - 1.0) < 1e-9
 
 
+def test_windows_system_environment_is_preserved(monkeypatch, tmp_path):
+    monkeypatch.setenv("SYSTEMROOT", "C:\\Windows")
+    monkeypatch.setenv("TEMP", "C:\\Temp")
+    monkeypatch.setenv("API_SECRET", "do-not-pass")
+    policy = ExecutionPolicy(workspace=tmp_path, network_allowed=False,
+                             use_namespace_isolation=False)
+    env = SandboxRunner(policy).build_env()
+    assert env["SYSTEMROOT"] == "C:\\Windows"
+    assert env["TEMP"] == "C:\\Temp"
+    assert "API_SECRET" not in env
+
+
 def test_sandbox_allows_allowlisted_and_redacts(tmp_path):
     (tmp_path / "hello.txt").write_text("hi\n", encoding="utf-8")
     runner = SandboxRunner(ExecutionPolicy(workspace=tmp_path))
@@ -61,6 +73,16 @@ def test_sandbox_denies_non_allowlisted_and_escape(tmp_path):
         runner.run(["python3", "-c", "print(1)"], network=True)
     with pytest.raises(SandboxDenied):
         runner.run(["sh", "-c", "echo hi; rm x"])
+
+
+def test_required_namespace_isolation_denies_missing_bwrap(tmp_path, monkeypatch):
+    import mordecai.engineering.sandbox as sandbox_mod
+
+    monkeypatch.setattr(sandbox_mod.shutil, "which", lambda _name: None)
+    policy = ExecutionPolicy(workspace=tmp_path, use_namespace_isolation=True)
+    runner = SandboxRunner(policy)
+    with pytest.raises(SandboxDenied, match="bubblewrap not found"):
+        runner.run([PY, "-c", "print('isolated')"])
 
 
 def test_sandbox_timeout_and_audit(tmp_path):

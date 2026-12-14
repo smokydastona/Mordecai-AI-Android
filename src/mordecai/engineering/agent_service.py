@@ -31,6 +31,7 @@ from mordecai.engineering.repo_intel import RepoIndex, build_index
 from mordecai.engineering.routing import ProviderProfile, ProviderExecutionError, rule_based_profile
 from mordecai.engineering.sandbox import ExecutionPolicy, SandboxRunner, SandboxDenied
 from mordecai.engineering.task_manager import TaskRegistry
+from mordecai.engineering.snapshot_store import SnapshotStore, SnapshotError
 from mordecai.engineering.workflow import (
     CodingTask, Evidence, Step, WorkflowError, generate_task_branch_name,
 )
@@ -110,20 +111,28 @@ class EngineeringService:
 
         task.status = "running"
         task.set_progress(5, "task started")
-        started_at = time.monotonic()
+        now = time.time()
+        if task.started_at is None:
+            task.started_at = now
+        if task.deadline_at is None:
+            task.deadline_at = task.started_at + task.max_duration_seconds
         self.workflow.update_task(task_id, task)
-        loop = CodingAgentLoop(
-            self.workspace,
-            allow_file_writes=self.allow_file_writes,
-            sandbox_policy=self.policy,
-            index=self.repo_index,
-            audit_path=Path(self.policy.workspace) / ".mordecai" / "engineering-audit.jsonl",
-            snapshots_dir=Path(self.policy.workspace) / ".mordecai" / "engineering-snapshots" / task_id,
-        )
-
+        role_toolsets = {
+            "architect": ("read_file", "search_files", "get_diff"),
+            "repository_analyst": ("read_file", "search_files", "get_diff"),
+            "developer": ("read_file", "search_files", "write_file", "run_command", "get_diff", "rollback_file"),
+            "debugger": ("read_file", "search_files", "run_command", "get_diff"),
+            "test_engineer": ("read_file", "search_files", "run_command", "get_diff"),
+            "security_reviewer": ("read_file", "search_files", "run_command", "get_diff"),
+            "performance_engineer": ("read_file", "search_files", "run_command", "get_diff"),
+            "android_engineer": ("read_file", "search_files", "run_command", "get_diff"),
+            "linux_engineer": ("read_file", "search_files", "run_command", "get_diff"),
+            "documentation_engineer": ("read_file", "search_files", "write_file", "get_diff"),
+            "verifier": ("read_file", "search_files", "run_command", "get_diff"),
+            "operator": ("read_file", "search_files", "get_diff"),
+        }
         while True:
-            elapsed = time.monotonic() - started_at
-            if elapsed > task.max_duration_seconds:
+            if time.time() > float(task.deadline_at or 0):
                 task.status = "blocked"
                 task.set_progress(task.progress, "task duration limit reached")
                 self.workflow.record_error(task_id, f"task exceeded max_duration_seconds={task.max_duration_seconds}")
@@ -161,6 +170,15 @@ class EngineeringService:
             task.set_progress(min(90, 10 + int(70 * (step_index + 1) / max(1, len(task.steps)))),
                               f"started {step.step_id}")
             self.workflow.update_task(task_id, task)
+            loop = CodingAgentLoop(
+                self.workspace,
+                allow_file_writes=self.allow_file_writes,
+                sandbox_policy=self.policy,
+                index=self.repo_index,
+                audit_path=Path(self.policy.workspace) / ".mordecai" / "engineering-audit.jsonl",
+                snapshots_dir=Path(self.policy.workspace) / ".mordecai" / "engineering-snapshots" / task_id,
+                allowed_tools=role_toolsets.get(step.role),
+            )
             try:
                 result = loop.run(
                     self.profile,
@@ -222,6 +240,7 @@ class EngineeringService:
             if step.status == "in_progress":
                 step.status = "pending"
         task.status = "paused"
+        task.paused_at = time.time()
         self.workflow.update_task(task_id, task)
         self.workflow.record_event(task_id, result="paused")
         return {"status": "paused", "task_id": task_id}
@@ -233,6 +252,7 @@ class EngineeringService:
         if task.status not in {"paused", "failed", "blocked"}:
             raise WorkflowError(f"Task {task_id} cannot resume from {task.status}")
         task.resume()
+        task.paused_at = None
         self.workflow.update_task(task_id, task)
         self.workflow.record_event(task_id, result="resumed")
         return await self.run_task(task_id)
@@ -254,21 +274,17 @@ class EngineeringService:
         task = self.workflow.get_task(task_id)
         if task is None:
             raise WorkflowError(f"Task {task_id} not found")
-        snapshots = self._snapshot_dir(task_id)
+        store = SnapshotStore(self.workspace, self._snapshot_dir(task_id))
         modifications: list[dict] = []
-        if not snapshots.is_dir():
-            return modifications
-        for path in sorted(snapshots.glob("*.json")):
-            try:
-                record = json.loads(path.read_text(encoding="utf-8"))
-                modifications.append({
-                    "path": str(record["path"]),
-                    "existed": bool(record.get("existed")),
-                    "sha256": str(record.get("sha256") or ""),
-                    "snapshot": path.name,
-                })
-            except (OSError, json.JSONDecodeError, KeyError, TypeError):
-                modifications.append({"snapshot": path.name, "error": "corrupt snapshot record"})
+        for item in store.inspect(task_id):
+            original = item.get("original") or {}
+            applied = item.get("applied") or {}
+            modifications.append({
+                "path": str(item["relative_path"]),
+                "existed": bool(original.get("existed_before")),
+                "original_sha256": str(original.get("original_sha256") or ""),
+                "latest_written_sha256": str(applied.get("latest_written_sha256") or ""),
+            })
         return modifications
 
     def rollback_file(self, task_id: TaskId, file: str) -> Dict[str, Any]:
@@ -278,27 +294,11 @@ class EngineeringService:
         rel = file.replace("\\", "/").strip().lstrip("./")
         if not rel:
             raise WorkflowError("rollback file is required")
-        target = (self.workspace / rel).resolve()
-        if target != self.workspace and self.workspace not in target.parents:
-            raise WorkflowError("rollback path escapes workspace")
-        snapshots = self._snapshot_dir(task_id)
-        key = hashlib.sha256(rel.encode("utf-8")).hexdigest()
-        snapshot = snapshots / f"{key}.json"
-        if not snapshot.is_file():
-            raise WorkflowError(f"No durable snapshot for {rel}")
+        store = SnapshotStore(self.workspace, self._snapshot_dir(task_id))
         try:
-            record = json.loads(snapshot.read_text(encoding="utf-8"))
-            existed = bool(record.get("existed"))
-            if existed:
-                original = base64.b64decode(str(record["original_b64"] or "")).decode("utf-8")
-                tmp = target.with_name(target.name + ".mordecai-rollback.tmp")
-                tmp.write_text(original, encoding="utf-8", newline="")
-                tmp.replace(target)
-            elif target.is_file() or target.is_symlink():
-                target.unlink()
-        except (OSError, json.JSONDecodeError, KeyError, TypeError, UnicodeDecodeError) as exc:
-            raise WorkflowError(f"Cannot restore snapshot for {rel}: {exc}")
-        snapshot.unlink(missing_ok=True)
+            store.rollback_file(task_id, rel)
+        except SnapshotError as exc:
+            raise WorkflowError(str(exc))
         self.workflow.record_event(task_id, step_id="rollback", tool="durable-snapshot", result=f"rolled back {rel}", finished=True)
         return {"task_id": task_id, "file": rel, "rolled_back": True}
 

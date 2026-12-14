@@ -715,6 +715,37 @@ def tool_get_diff(args: dict) -> dict:
     return _envelope("mordecai_get_diff", "verified", "Working-tree diff retrieved", {"stat": git, "diff": text[:1_000_000]})
 
 
+def tool_android_environment(args: dict) -> dict:
+    return _backend_json_tool("mordecai_android_environment", args, "GET", "/api/android/toolchain/environment")
+
+
+def tool_android_project(args: dict) -> dict:
+    return _backend_json_tool("mordecai_android_project_detect", args, "GET", "/api/android/toolchain/project")
+
+
+def tool_android_gradle(args: dict, task: str, tool_name: str) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope(tool_name, "approval_required", "Android Gradle execution requires authorized=true", {})
+    body = {"task": task, "timeout_seconds": max(30, min(int(args.get("timeout_seconds", 600)), 3600))}
+    return _backend_json_tool(tool_name, args, "POST", "/api/android/toolchain/gradle", body)
+
+
+def tool_android_gradle_build(args: dict) -> dict:
+    return tool_android_gradle(args, ":android-shell:assembleDebug", "mordecai_android_gradle_build")
+
+
+def tool_android_gradle_test(args: dict) -> dict:
+    return tool_android_gradle(args, ":android-shell:testDebugUnitTest", "mordecai_android_gradle_test")
+
+
+def tool_android_apk_inspect(args: dict) -> dict:
+    apk_path = str(args.get("apk_path") or "").strip()
+    if not apk_path:
+        return _envelope("mordecai_android_apk_inspect", "error", "apk_path is required", {})
+    body = {"apk_path": apk_path}
+    return _backend_json_tool("mordecai_android_apk_inspect", args, "POST", "/api/android/toolchain/apk-inspect", body)
+
+
 def tool_provider_list(args: dict) -> dict:
     return _backend_json_tool("mordecai_provider_list", args, "GET", "/api/engineering/routing/providers")
 
@@ -795,6 +826,11 @@ TOOLS = {
     "mordecai_review_patch": (tool_review_patch, "Retrieve a diff for human review; no patch is applied."),
     "mordecai_rollback_file": (tool_rollback_file, "Rollback one durable task snapshot through the authorized backend route."),
     "mordecai_get_verification_evidence": (tool_get_verification_evidence, "Retrieve task verification event evidence."),
+    "mordecai_android_environment": (tool_android_environment, "Inspect JDK, Android SDK, Gradle wrapper and local tool availability through the backend."),
+    "mordecai_android_project_detect": (tool_android_project, "Detect Android Gradle project metadata through the backend."),
+    "mordecai_android_gradle_build": (tool_android_gradle_build, "Execute an authorized Android shell debug Gradle build and return actual command evidence."),
+    "mordecai_android_gradle_test": (tool_android_gradle_test, "Execute an authorized Android shell unit test task and return actual command evidence."),
+    "mordecai_android_apk_inspect": (tool_android_apk_inspect, "Inspect an APK using available aapt2 and return actual command evidence."),
     "mordecai_provider_list": (tool_provider_list, "Retrieve the live provider inventory and routing profiles."),
     "mordecai_provider_health": (tool_provider_health, "Retrieve provider health snapshots; registration is not inference proof."),
     "mordecai_provider_capabilities": (tool_provider_capabilities, "Retrieve backend capability metadata."),
@@ -808,28 +844,170 @@ TOOLS = {
     "mordecai_remote_revoke": (lambda args: tool_remote_unimplemented("mordecai_remote_revoke", args), "Remote worker revocation is not yet implemented."),
 }
 
+TASK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+
+
+def _object_schema(properties: dict, required: list[str] | None = None) -> dict:
+    return {"type": "object", "properties": properties,
+            "required": required or [], "additionalProperties": False}
+
+
+TOOL_DEFINITIONS: dict[str, dict] = {}
+
+_empty = _object_schema({})
+_diagnostic = _object_schema({
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+})
+
+for _name in ("mordecai_health", "mordecai_config", "mordecai_providers",
+              "mordecai_api_surface", "mordecai_logs", "mordecai_provider_list",
+              "mordecai_provider_health", "mordecai_provider_capabilities",
+              "mordecai_repo_summary", "mordecai_remote_workers"):
+    TOOL_DEFINITIONS[_name] = _object_schema({})
+
+TOOL_DEFINITIONS["mordecai_android_environment"] = _object_schema({})
+TOOL_DEFINITIONS["mordecai_android_project_detect"] = _object_schema({})
+TOOL_DEFINITIONS["mordecai_android_gradle_build"] = _object_schema({
+    "authorized": {"type": "boolean"},
+    "timeout_seconds": {"type": "integer", "minimum": 30, "maximum": 3600},
+})
+TOOL_DEFINITIONS["mordecai_android_gradle_test"] = _object_schema({
+    "authorized": {"type": "boolean"},
+    "timeout_seconds": {"type": "integer", "minimum": 30, "maximum": 3600},
+})
+TOOL_DEFINITIONS["mordecai_android_apk_inspect"] = _object_schema({
+    "apk_path": {"type": "string", "minLength": 1, "maxLength": 4096},
+}, ["apk_path"])
+TOOL_DEFINITIONS["mordecai_policy"] = _object_schema({
+    "probe": {"type": "boolean"},
+    "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+})
+TOOL_DEFINITIONS["mordecai_repo_tests"] = _object_schema({
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "run_docs_tests": {"type": "boolean"},
+})
+TOOL_DEFINITIONS["mordecai_device"] = _object_schema({
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+})
+TOOL_DEFINITIONS["mordecai_repair_plan"] = _object_schema({
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+})
+TOOL_DEFINITIONS["mordecai_engineering_create_task"] = _object_schema({
+    "goal": {"type": "string", "minLength": 1, "maxLength": 12000},
+    "repair_mode": {"type": "boolean"},
+    "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 128},
+    "title": {"type": "string", "maxLength": 80},
+    "branch_name": {"type": "string", "minLength": 3, "maxLength": 80},
+    "max_duration_seconds": {"type": "integer", "minimum": 30, "maximum": 18000},
+    "keep_alive": {"type": "boolean"},
+    "agent_session_id": {"type": "string", "minLength": 1, "maxLength": 128},
+}, ["goal"])
+
+_task_action_names = (
+    "mordecai_engineering_run_task", "mordecai_engineering_task_status",
+    "mordecai_engineering_task_events", "mordecai_engineering_pause_task",
+    "mordecai_engineering_resume_task", "mordecai_engineering_cancel_task",
+    "mordecai_engineering_verify_task", "mordecai_get_verification_evidence",
+)
+for _name in _task_action_names:
+    TOOL_DEFINITIONS[_name] = _object_schema({
+        "task_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    }, ["task_id"])
+
+TOOL_DEFINITIONS["mordecai_repo_context"] = _object_schema({
+    "task": {"type": "string", "minLength": 1, "maxLength": 12000},
+    "budget": {"type": "integer", "minimum": 500, "maximum": 60000},
+    "seed": {"type": "array", "items": {"type": "string", "maxLength": 4096}, "maxItems": 100},
+}, ["task"])
+TOOL_DEFINITIONS["mordecai_repo_impact"] = _object_schema({
+    "file": {"type": "string", "minLength": 1, "maxLength": 4096},
+}, ["file"])
+for _name in ("mordecai_repo_search",):
+    TOOL_DEFINITIONS[_name] = _object_schema({
+        "pattern": {"type": "string", "minLength": 1, "maxLength": 4000},
+        "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+    }, ["pattern"])
+TOOL_DEFINITIONS["mordecai_repo_symbol_lookup"] = _object_schema({
+    "symbol": {"type": "string", "minLength": 1, "maxLength": 4000},
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+}, ["symbol"])
+TOOL_DEFINITIONS["mordecai_repo_test_discovery"] = _object_schema({
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+})
+for _name in ("mordecai_get_diff", "mordecai_get_file_changes", "mordecai_review_patch"):
+    TOOL_DEFINITIONS[_name] = _object_schema({
+        "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+    })
+TOOL_DEFINITIONS["mordecai_rollback_file"] = _object_schema({
+    "task_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "file": {"type": "string", "minLength": 1, "maxLength": 4096},
+}, ["task_id", "file"])
+TOOL_DEFINITIONS["mordecai_provider_execution_probe"] = _object_schema({
+    "authorized": {"type": "boolean"},
+    "allow_paid": {"type": "boolean"},
+    "message": {"type": "string", "minLength": 1, "maxLength": 4000},
+})
+TOOL_DEFINITIONS["mordecai_model_resource_fit"] = _object_schema({
+    "model": {"type": "string", "minLength": 1, "maxLength": 4000},
+}, ["model"])
+for _name in ("mordecai_remote_pair", "mordecai_remote_status",
+              "mordecai_remote_submit_task", "mordecai_remote_cancel_task",
+              "mordecai_remote_revoke"):
+    TOOL_DEFINITIONS[_name] = _object_schema({
+        "worker_id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "task_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    })
+
+for _name in TOOLS:
+    TOOL_DEFINITIONS.setdefault(_name, _empty)
+
 TOOLS_LIST = [
-    {
-        "name": name,
-        "description": desc,
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096, "description": "Path to Mordecai checkout (default env MORDECAI_REPO_DIR or auto-detect)"},
-                "probe": {"type": "boolean", "description": "mordecai_policy only: execute live loopback SSRF probe via /api/fetch"},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Max entries to return (1-100)"},
-                "run_docs_tests": {"type": "boolean", "description": "mordecai_repo_tests only: also execute tests/test_docs_sync.py"},
-                "title": {"type": "string", "minLength": 1, "maxLength": 80},
-                "branch_name": {"type": "string", "minLength": 3, "maxLength": 80},
-                "max_duration_seconds": {"type": "integer", "minimum": 30, "maximum": 18000},
-                "keep_alive": {"type": "boolean"},
-                "agent_session_id": {"type": "string", "minLength": 1, "maxLength": 128},
-            },
-            "additionalProperties": False,
-        },
-    }
+    {"name": name, "description": desc, "inputSchema": TOOL_DEFINITIONS[name]}
     for name, (_fn, desc) in TOOLS.items()
 ]
+
+
+def _validate_tool_arguments(name: str, arguments: dict) -> str | None:
+    definition = TOOL_DEFINITIONS.get(name)
+    if definition is None:
+        return f"No schema registered for tool {name}"
+    if not isinstance(arguments, dict):
+        return "arguments must be a JSON object"
+    allowed = set(definition.get("properties", {}))
+    unknown = sorted(set(arguments) - allowed)
+    if unknown:
+        return f"Unknown arguments: {', '.join(unknown)}"
+    for required in definition.get("required", []):
+        if required not in arguments:
+            return f"Missing required argument: {required}"
+    for key, value in arguments.items():
+        spec = definition["properties"][key]
+        expected = spec["type"]
+        if expected == "string" and not isinstance(value, str):
+            return f"Argument {key} must be a string"
+        if expected == "boolean" and not isinstance(value, bool):
+            return f"Argument {key} must be a boolean"
+        if expected == "integer" and (not isinstance(value, int) or isinstance(value, bool)):
+            return f"Argument {key} must be an integer"
+        if expected == "array" and not isinstance(value, list):
+            return f"Argument {key} must be an array"
+        if isinstance(value, str):
+            if len(value) > spec.get("maxLength", 1_000_000):
+                return f"Argument {key} exceeds maxLength"
+            if len(value) < spec.get("minLength", 0):
+                return f"Argument {key} is shorter than minLength"
+        if expected == "integer":
+            if value < spec.get("minimum", -2_147_483_648):
+                return f"Argument {key} is below minimum"
+            if value > spec.get("maximum", 2_147_483_648):
+                return f"Argument {key} is above maximum"
+    task_id = arguments.get("task_id")
+    if task_id is not None and not TASK_ID_RE.fullmatch(str(task_id)):
+        return "task_id contains unsupported characters"
+    return None
 
 
 # --------------------------------------------------------------------------
@@ -863,6 +1041,13 @@ def _handle(msg: dict) -> dict | None:
         entry = TOOLS.get(name)
         if entry is None:
             return error(-32602, f"Unknown tool: {name}")
+        validation_error = _validate_tool_arguments(name, arguments)
+        if validation_error:
+            envelope = _envelope(name, "error", validation_error, {})
+            return result({
+                "content": [{"type": "text", "text": json.dumps(envelope, indent=2, default=str)}],
+                "isError": True,
+            })
         fn, _desc = entry
         try:
             envelope = fn(arguments if isinstance(arguments, dict) else {})

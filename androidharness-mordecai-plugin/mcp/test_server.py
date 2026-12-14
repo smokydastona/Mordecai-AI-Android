@@ -183,8 +183,24 @@ class DiagnosticsServerTest(unittest.TestCase):
                          "mordecai_engineering_create_task", "mordecai_engineering_run_task",
                          "mordecai_engineering_task_status", "mordecai_repo_summary",
                          "mordecai_repo_search", "mordecai_get_diff",
-                         "mordecai_provider_execution_probe", "mordecai_remote_workers"]:
+                         "mordecai_provider_execution_probe", "mordecai_remote_workers",
+                         "mordecai_android_environment", "mordecai_android_project_detect",
+                         "mordecai_android_gradle_build", "mordecai_android_gradle_test",
+                         "mordecai_android_apk_inspect"]:
             self.assertIn(expected, names)
+
+    def test_mcp_dispatch_rejects_malformed_arguments(self):
+        missing_goal = self.client.tool("mordecai_engineering_create_task", {})
+        assert missing_goal["status"] == "error"
+
+        unknown = self.client.tool("mordecai_engineering_create_task", {
+            "goal": "Fix the parser", "unexpected": True,
+        })
+        assert unknown["status"] == "error"
+        assert "Unknown arguments" in unknown["summary"]
+
+        wrong_type = self.client.tool("mordecai_engineering_task_status", {"task_id": 123})
+        assert wrong_type["status"] == "error"
 
     def test_sensitive_and_remote_tools_fail_closed_until_authorized(self):
         probe = self.client.tool("mordecai_provider_execution_probe", {})
@@ -195,6 +211,12 @@ class DiagnosticsServerTest(unittest.TestCase):
 
         remote = self.client.tool("mordecai_remote_workers", {})
         assert remote["status"] == "blocked"
+
+        android_build = self.client.tool("mordecai_android_gradle_build", {})
+        assert android_build["status"] == "approval_required"
+
+        apk_missing = self.client.tool("mordecai_android_apk_inspect", {})
+        assert apk_missing["status"] == "error"
 
     def test_health_verified_against_stub(self):
         env = self.client.tool("mordecai_health")

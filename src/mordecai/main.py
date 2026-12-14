@@ -1,6 +1,7 @@
 import asyncio
 from collections import defaultdict
 from time import perf_counter
+from dataclasses import asdict
 from uuid import uuid4
 
 import uvicorn
@@ -638,6 +639,46 @@ def create_app() -> FastAPI:
         cache = _Path(settings.state_dir) / "repo-index.json"
         idx, _stats = build_index(root, cache_path=cache)
         return {"file": rel, "impact": idx.change_impact([rel]), "tests": idx.tests_for(rel)}
+
+    @app.get("/api/android/toolchain/environment")
+    async def android_toolchain_environment() -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.engineering.android_tools import detect_android_environment
+
+        return asdict(detect_android_environment(_Path(settings.workspace_dir)))
+
+    @app.get("/api/android/toolchain/project")
+    async def android_toolchain_project() -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.engineering.android_tools import detect_android_project
+
+        return asdict(detect_android_project(_Path(settings.workspace_dir)))
+
+    @app.post("/api/android/toolchain/gradle")
+    async def android_toolchain_gradle(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+        import re
+        from mordecai.engineering.android_tools import gradle_task
+
+        task = str(request.get("task") or "").strip()
+        if not re.fullmatch(r"[:A-Za-z0-9_.-]+", task):
+            raise HTTPException(status_code=400, detail="invalid Gradle task")
+        timeout = int(request.get("timeout_seconds", 600))
+        if timeout < 30 or timeout > 3600:
+            raise HTTPException(status_code=400, detail="timeout_seconds must be between 30 and 3600")
+        result = gradle_task(_Path(settings.workspace_dir), task, timeout=float(timeout))
+        return asdict(result)
+
+    @app.post("/api/android/toolchain/apk-inspect")
+    async def android_toolchain_apk_inspect(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.engineering.android_tools import inspect_apk
+
+        apk_path = str(request.get("apk_path") or "").strip()
+        if not apk_path:
+            raise HTTPException(status_code=400, detail="apk_path is required")
+        result = inspect_apk(_Path(settings.workspace_dir), apk_path)
+        return asdict(result)
 
     @app.get("/api/engineering/sandbox/status")
     async def engineering_sandbox_status() -> dict[str, object]:

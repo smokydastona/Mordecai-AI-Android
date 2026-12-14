@@ -2,6 +2,18 @@
 
 ## Verdict: NOT RELEASE READY
 
+## Master Remediation Status
+
+- T0-01 Sandbox isolation: PARTIAL. Fail-closed missing-bwrap and Windows env fixes implemented; container/Job Object/process-tree profiles remain.
+- T0-02 Worker auth: PARTIAL. HMAC token/nonce/revoke primitives implemented; listener/TLS/task protocol remains blocked.
+- T0-03 Snapshot integrity: PARTIAL. Immutable snapshot store and external drift checks implemented; legacy loop integration cleanup remains.
+- T0-04 MCP contracts: COMPLETED for registered tools with individual schemas and dispatch validation.
+- T0-05 Windows CI: PARTIAL. Exact test passes locally and Windows env passthrough added; GitHub rerun remains required.
+- T1-01 Specialist permissions: PARTIAL. Role toolsets enforced; independent verifier identities remain.
+- T1-02 Android execution: PARTIAL. Discovery/profile/APK module implemented; real build/device smoke blocked by environment.
+- T1-03 Remote workers: BLOCKED. No listener, pairing server or task endpoints.
+- T1-04/05 Task lifecycle: PARTIAL. Durable deadline/corruption health and snapshot tests implemented.
+
 ## Final Implementation Commit
 
 - Implementation SHA: `9c589ca`
@@ -19,7 +31,9 @@
 - Durable snapshots and restart rollback: VERIFIED by loop/service tests.
 - MCP transport security: VERIFIED against external URL, redirect, and oversized response tests.
 - Android APK assembly: BLOCKED because no Android SDK root exists in the local environment.
-- GitHub CI for prior commit: FAILED; a final rerun is required after this change set.
+- GitHub CI for prior commit: FAILED on the Windows verification test; local Windows environment fix and exact test pass are implemented, but a final rerun is required.
+- Android JDK: verified JDK 21.0.13.10002.
+- Android SDK: unavailable locally; Gradle assembly is blocked by missing SDK location.
 - Physical devices and remote worker pairing: BLOCKED by unavailable infrastructure.
 
 ## Implemented and Executed

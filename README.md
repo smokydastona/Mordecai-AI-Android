@@ -102,7 +102,9 @@ Continue-style context-provider composition over repository symbols/dependencies
 explicit provider tool/stream/vision capability declarations instead of URL-based assumptions,
 deterministic task branches, titles, progress, overall duration limits, keep-alive metadata,
 and agent-session IDs,
-session-keyed conversation history, restart-safe task snapshots, real
+session-keyed conversation history, fail-closed namespace requirements,
+immutable task snapshots, per-tool MCP validation, worker auth primitives, and
+real Android toolchain discovery/Gradle/APK operations with explicit environment evidence, restart-safe task snapshots, real
 pytest/compile verification evidence, and a hardened AndroidHarness MCP
 transport. Remote-worker pairing and physical-device acceptance remain
 explicitly blocked until their infrastructure is available. Read-only APIs are exposed under `/api/engineering/*`
