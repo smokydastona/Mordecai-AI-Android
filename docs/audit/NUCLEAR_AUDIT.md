@@ -3,7 +3,8 @@
 ## Baseline
 
 - Branch: `main`
-- HEAD: `c07c2187c21ef2f1f93aed164f64819eb1e9821e`
+- Audit start HEAD: `c07c2187c21ef2f1f93aed164f64819eb1e9821e`
+- Implementation commit: `9c589ca`
 - Python: `3.12.10`
 - Java: `21.0.13.1`
 - Gradle wrapper: `8.9`
