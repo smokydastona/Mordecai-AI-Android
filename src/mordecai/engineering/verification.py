@@ -140,6 +140,37 @@ def run_benchmark(name: str, tasks: list[dict]) -> BenchmarkRun:
     return BenchmarkRun(name=name, total=len(tasks), passed=passed, records=records)
 
 
+def grade_security_detection(case: dict, answer: dict) -> dict:
+    """Grade a supplied security finding against a trusted case, offline.
+
+    A clean case has ``found=False``. Vulnerable cases specify a bug class,
+    module, and function; accepted alternative classes can be listed in
+    ``bug_class_also``. This grades claims, not whether evidence is true.
+    """
+    if not isinstance(case.get("found"), bool) or not isinstance(answer.get("found"), bool):
+        raise ValueError("case and answer must contain a boolean found field")
+    if not case["found"]:
+        correct = not answer["found"]
+        return {"strict": correct, "lenient": correct, "located": correct,
+                "false_positive": answer["found"]}
+
+    for key in ("bug_class", "module", "function"):
+        if not isinstance(case.get(key), str) or not case[key].strip():
+            raise ValueError(f"vulnerable case requires a non-empty {key}")
+    alternatives = case.get("bug_class_also", [])
+    if not isinstance(alternatives, list) or any(
+        not isinstance(value, str) or not value.strip() for value in alternatives
+    ):
+        raise ValueError("bug_class_also must be a list of non-empty strings")
+    found = answer["found"]
+    matching_class = found and answer.get("bug_class") in [case["bug_class"], *alternatives]
+    matching_module = found and answer.get("module") == case["module"]
+    located = matching_module and answer.get("function") == case["function"]
+    return {"strict": bool(matching_class and located),
+            "lenient": bool(matching_class and matching_module),
+            "located": bool(located), "false_positive": False}
+
+
 def syntax_check_python(source: str) -> VerificationRecord:
     try:
         compile(source, "<mordecai-syntax-check>", "exec")
