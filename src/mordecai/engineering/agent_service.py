@@ -41,6 +41,7 @@ from mordecai.engineering.workflow import (
     transition_task,
     CodingTask, Evidence, Step, WorkflowError, generate_task_branch_name,
 )
+from mordecai.engineering.tool_registry import specialist_tools
 
 TaskId = str
 
@@ -161,20 +162,6 @@ class EngineeringService:
         if task.deadline_at is None:
             task.deadline_at = task.started_at + task.max_duration_seconds
         self.workflow.update_task(task_id, task)
-        role_toolsets = {
-            "architect": ("read_file", "search_files", "get_diff"),
-            "repository_analyst": ("read_file", "search_files", "get_diff"),
-            "developer": ("read_file", "search_files", "write_file", "run_command", "get_diff", "rollback_file"),
-            "debugger": ("read_file", "search_files", "run_command", "get_diff"),
-            "test_engineer": ("read_file", "search_files", "run_command", "get_diff"),
-            "security_reviewer": ("read_file", "search_files", "run_command", "get_diff"),
-            "performance_engineer": ("read_file", "search_files", "run_command", "get_diff"),
-            "android_engineer": ("read_file", "search_files", "run_command", "get_diff"),
-            "linux_engineer": ("read_file", "search_files", "run_command", "get_diff"),
-            "documentation_engineer": ("read_file", "search_files", "write_file", "get_diff"),
-            "verifier": ("read_file", "search_files", "run_command", "get_diff"),
-            "operator": ("read_file", "search_files", "get_diff"),
-        }
         while True:
             if time.time() > float(task.deadline_at or 0):
                 transition_task(self.workflow, task, TaskState.BLOCKED, "operator", "task duration limit reached")
@@ -213,6 +200,7 @@ class EngineeringService:
             step_index = task.steps.index(step)
             task.set_progress(min(90, 10 + int(70 * (step_index + 1) / max(1, len(task.steps)))),
                               f"started {step.step_id}")
+            role_tools = specialist_tools(step.role)
             self.workflow.update_task(task_id, task)
             effective_permissions_for_task = task.permissions
             selected_profile = self.specialist_profiles.get(step.role, self.profile)
@@ -220,7 +208,7 @@ class EngineeringService:
                 step.role,
                 provider=selected_profile.name,
                 model=selected_profile.model or selected_profile.name,
-                tool_permissions=tuple(role_toolsets.get(step.role, ()) or ()),
+                tool_permissions=role_tools,
             )
             loop = CodingAgentLoop(
                 self.workspace,
@@ -229,7 +217,7 @@ class EngineeringService:
                 index=self.repo_index,
                 audit_path=Path(self.policy.workspace) / ".mordecai" / "engineering-audit.jsonl",
                 snapshots_dir=Path(self.policy.workspace) / ".mordecai" / "engineering-snapshots" / task_id,
-                allowed_tools=role_toolsets.get(step.role),
+                allowed_tools=role_tools,
                 permissions=effective_permissions_for_task,
                 stop_check=self.stop_switch.is_stopped if self.stop_switch else None,
             )

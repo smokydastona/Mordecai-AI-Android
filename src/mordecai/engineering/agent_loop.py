@@ -32,6 +32,7 @@ from typing import Callable
 from mordecai.engineering.repo_intel import RepoIndex, build_index
 from mordecai.engineering.snapshot_store import SnapshotStore, SnapshotError
 from mordecai.engineering.permissions import TaskPermissions
+from mordecai.engineering.tool_registry import authorize_tool
 from mordecai.engineering.routing import ProviderProfile, chat_completion_tools
 from mordecai.engineering.sandbox import (
     ExecutionPolicy, SandboxDenied, SandboxRunner, redact,
@@ -180,6 +181,7 @@ class CodingAgentLoop:
                 raise AgentLoopError("tool arguments must be an object")
             if self.allowed_tools is not None and name not in self.allowed_tools:
                 raise AgentLoopError(f"tool {name!r} is not allowed for this specialist role")
+            authorize_tool(name, self.permissions)
             if name == "read_file":
                 payload = self._tool_read_file(args)
             elif name == "search_files":
@@ -204,6 +206,8 @@ class CodingAgentLoop:
                 raise AgentLoopError(f"unknown tool {name!r}")
             return True, payload
         except AgentLoopError as exc:
+            return False, {"error": str(exc)}
+        except PermissionError as exc:
             return False, {"error": str(exc)}
         except SandboxDenied as exc:
             return False, {"error": f"sandbox-denied: {exc}"}

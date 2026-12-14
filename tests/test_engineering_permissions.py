@@ -78,3 +78,32 @@ def test_coding_loop_supports_list_create_delete_and_find_symbol(tmp_path):
     found_ok, found = loop.execute_tool("find_symbol", {"name": "find_me"})
     assert found_ok is True
     assert any(symbol["name"] == "find_me" for symbol in found["symbols"])
+
+
+def test_default_registry_contains_new_loop_tools_and_specialist_sets():
+    from mordecai.engineering.tool_registry import (
+        authorize_tool,
+        default_tool_registry,
+        specialist_tools,
+    )
+    from mordecai.engineering.permissions import TaskPermissions
+
+    registry = default_tool_registry()
+    for tool_id in ("list_files", "create_file", "delete_file", "find_symbol"):
+        assert registry.get(tool_id) is not None
+    assert "write_file" not in specialist_tools("verifier")
+    assert "create_file" not in specialist_tools("verifier")
+
+    try:
+        authorize_tool("list_files", TaskPermissions(allow_file_reads=False))
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("read-disabled permissions allowed list_files")
+
+    try:
+        authorize_tool("create_file", TaskPermissions(allow_file_writes=False))
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("write-disabled permissions allowed create_file")

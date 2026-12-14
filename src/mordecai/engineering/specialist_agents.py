@@ -30,6 +30,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from mordecai.engineering.tool_registry import WRITE_TOOL_IDS
 
 from mordecai.engineering.workflow import Evidence, CodingTask, ROLES, REPAIR_CYCLE, EVIDENCE_KINDS
 
@@ -62,8 +63,12 @@ def build_specialist_identity(role: str, provider: str = "rule-based",
                               model: str = "deterministic", tool_permissions: tuple[str, ...] = ()) -> SpecialistIdentity:
     if role not in SPECIALISTS:
         raise ValueError(f"unknown specialist role: {role}")
-    if role == "verifier" and "write_file" in tool_permissions:
-        raise ValueError("independent verifier cannot receive write_file permission")
+    if role == "verifier":
+        unauthorized_writes = sorted(WRITE_TOOL_IDS.intersection(tool_permissions))
+        if unauthorized_writes:
+            raise ValueError(
+                f"independent verifier cannot receive write tools: {unauthorized_writes}"
+            )
     return SpecialistIdentity(
         identity_id=f"specialist:{role}:{provider}:{model}".replace(" ", "-"),
         role=role,

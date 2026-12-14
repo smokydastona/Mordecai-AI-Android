@@ -65,6 +65,89 @@ class ToolRegistry:
     def __contains__(self, tool_id: str) -> bool:
         return tool_id in self._tools
 
+    def provider_tools(self) -> list[dict]:
+        tools: list[dict] = []
+        for descriptor in self._tools.values():
+            tools.append({
+                "type": "function",
+                "function": {
+                    "name": descriptor.tool_id,
+                    "description": descriptor.description,
+                    "parameters": descriptor.input_schema,
+                },
+            })
+        return tools
+
+
+READ_TOOL_IDS = frozenset({
+    "repository_tree", "list_files", "read_file", "read_multiple_files",
+    "search_files", "find_symbol", "find_references", "get_file_metadata",
+    "get_diff", "git_status", "git_diff", "git_log", "git_branch",
+    "detect_project_type", "inspect_dependencies", "inspect_build_failure",
+    "inspect_test_failure", "get_execution_capabilities", "get_task_status",
+})
+
+WRITE_TOOL_IDS = frozenset({
+    "create_directory", "create_file", "write_file", "edit_file",
+    "apply_patch", "delete_file", "rollback_file", "git_checkout",
+    "git_create_branch", "git_commit",
+})
+
+
+def authorize_tool(tool_id: str, permissions: Any) -> None:
+    if tool_id in READ_TOOL_IDS and not getattr(permissions, "allow_file_reads", False):
+        raise PermissionError("File reading is not authorized (allow_file_reads=False)")
+    if tool_id in WRITE_TOOL_IDS and not getattr(permissions, "allow_file_writes", False):
+        raise PermissionError("File modification is not authorized (allow_file_writes=False)")
+    if tool_id == "run_command" and not getattr(permissions, "allow_commands", False):
+        raise PermissionError("Command execution is not authorized (allow_commands=False)")
+
+
+SPECIALIST_TOOLSETS: dict[str, tuple[str, ...]] = {
+    "architect": ("repository_tree", "list_files", "read_file", "search_files",
+                  "find_symbol", "find_references", "get_diff", "get_execution_capabilities"),
+    "repository_analyst": ("repository_tree", "list_files", "read_file", "search_files",
+                           "find_symbol", "find_references", "detect_project_type",
+                           "inspect_dependencies", "get_diff"),
+    "developer": ("repository_tree", "list_files", "read_file", "read_multiple_files",
+                  "search_files", "find_symbol", "find_references", "create_file",
+                  "write_file", "edit_file", "apply_patch", "delete_file",
+                  "get_diff", "rollback_file", "run_command", "run_tests",
+                  "run_linter", "run_type_checker", "run_build"),
+    "debugger": ("repository_tree", "list_files", "read_file", "search_files",
+                 "find_symbol", "find_references", "run_command", "run_tests",
+                 "inspect_build_failure", "inspect_test_failure", "analyze_crash", "get_diff"),
+    "test_engineer": ("repository_tree", "list_files", "read_file", "search_files",
+                      "find_symbol", "run_command", "run_tests", "run_linter",
+                      "run_type_checker", "run_build", "inspect_test_failure", "get_diff"),
+    "security_reviewer": ("repository_tree", "list_files", "read_file", "search_files",
+                          "find_symbol", "find_references", "inspect_dependencies",
+                          "get_diff", "run_linter"),
+    "performance_engineer": ("repository_tree", "list_files", "read_file", "search_files",
+                             "run_command", "run_tests", "run_build", "get_diff"),
+    "android_engineer": ("repository_tree", "list_files", "read_file", "search_files",
+                         "find_symbol", "run_command", "run_tests", "run_build",
+                         "inspect_build_failure", "get_diff"),
+    "linux_engineer": ("repository_tree", "list_files", "read_file", "search_files",
+                       "find_symbol", "run_command", "run_tests", "run_build",
+                       "inspect_build_failure", "get_diff"),
+    "documentation_engineer": ("repository_tree", "list_files", "read_file", "search_files",
+                               "create_file", "write_file", "edit_file", "get_diff"),
+    "verifier": ("repository_tree", "list_files", "read_file", "read_multiple_files",
+                 "search_files", "find_symbol", "find_references", "run_command",
+                 "run_tests", "run_linter", "run_type_checker", "run_build",
+                 "inspect_build_failure", "inspect_test_failure", "get_diff",
+                 "get_execution_capabilities", "get_task_status"),
+    "operator": ("get_diff", "get_task_status", "cancel_task", "rollback_file"),
+}
+
+
+def specialist_tools(role: str) -> tuple[str, ...]:
+    try:
+        return SPECIALIST_TOOLSETS[role]
+    except KeyError as exc:
+        raise KeyError(f"unknown specialist role {role!r}") from exc
+
 
 # --------------------------------------------------------------------------- #
 # Build the registry with all required D2 tools.
@@ -451,6 +534,48 @@ def default_tool_registry() -> ToolRegistry:
         cancellation_supported=False,
         requires_operator_approval=True,
     ))
+
+    for tool_id, scope, risk, timeout, approval in (
+        ("repository_tree", "READ", "low", 30, False),
+        ("read_multiple_files", "READ", "low", 30, False),
+        ("find_symbol", "READ", "low", 30, False),
+        ("find_references", "READ", "low", 30, False),
+        ("get_file_metadata", "READ", "low", 30, False),
+        ("create_directory", "WRITE", "medium", 30, False),
+        ("create_file", "WRITE", "medium", 30, False),
+        ("edit_file", "WRITE", "medium", 60, False),
+        ("get_diff", "READ", "low", 30, False),
+        ("rollback_file", "WRITE", "high", 60, True),
+        ("git_status", "READ", "low", 30, False),
+        ("git_diff", "READ", "low", 30, False),
+        ("git_log", "READ", "low", 30, False),
+        ("git_branch", "READ", "low", 30, False),
+        ("git_checkout", "WRITE", "high", 60, True),
+        ("git_create_branch", "WRITE", "medium", 60, True),
+        ("git_commit", "WRITE", "high", 60, True),
+        ("detect_project_type", "READ", "low", 30, False),
+        ("inspect_build_failure", "READ", "low", 30, False),
+        ("inspect_test_failure", "READ", "low", 30, False),
+        ("analyze_crash", "READ", "low", 30, False),
+        ("get_execution_capabilities", "READ", "low", 30, False),
+        ("get_task_status", "READ", "low", 30, False),
+        ("cancel_task", "DESTRUCTIVE", "high", 30, True),
+    ):
+        if tool_id not in registry:
+            registry.register(ToolDescriptor(
+                tool_id=tool_id,
+                name=tool_id.replace("_", " ").title(),
+                description=f"Mordecai coding-engine tool: {tool_id}",
+                input_schema={"type": "object", "properties": {}},
+                output_schema={"type": "object", "properties": {}},
+                permission_scope=scope,
+                risk_level=risk,
+                timeout_seconds=timeout,
+                max_output_bytes=20_000,
+                audit_required=True,
+                cancellation_supported=True,
+                requires_operator_approval=approval,
+            ))
 
     return registry
 

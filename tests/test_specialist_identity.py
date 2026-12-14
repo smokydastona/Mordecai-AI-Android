@@ -13,7 +13,7 @@ def test_specialist_identity_is_role_and_provider_specific():
 
 
 def test_verifier_cannot_receive_write_permission():
-    with pytest.raises(ValueError, match="cannot receive write_file"):
+    with pytest.raises(ValueError, match="cannot receive write tools"):
         build_specialist_identity("verifier", "ollama", "qwen", ("read_file", "write_file"))
 
 
