@@ -9,7 +9,10 @@ conflated (a clean collection run is not a passing suite).
 from __future__ import annotations
 
 import re
+import sys
 import time
+from pathlib import Path
+from typing import Protocol
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -169,6 +172,38 @@ def grade_security_detection(case: dict, answer: dict) -> dict:
     return {"strict": bool(matching_class and located),
             "lenient": bool(matching_class and matching_module),
             "located": bool(located), "false_positive": False}
+
+
+class VerificationAdapter(Protocol):
+    def detect(self, workspace: Path) -> bool: ...
+    def discover_commands(self, workspace: Path) -> list[list[str]]: ...
+
+
+def discover_project_verification(workspace: Path) -> list[tuple[str, list[str]]]:
+    """Discover actual verification commands from project manifests."""
+    workspace = workspace.resolve()
+    commands: list[tuple[str, list[str]]] = []
+    if (workspace / "pyproject.toml").is_file() or (workspace / "pytest.ini").is_file() or (workspace / "tests").is_dir():
+        syntax_dirs = [name for name in ("src", "mordecai_core", "providers", "net_proxy", "self_mod", "voice", "tests")
+                       if (workspace / name).is_dir()]
+        if syntax_dirs:
+            commands.append(("python-syntax", [sys.executable, "-m", "compileall", "-q", *syntax_dirs]))
+        if (workspace / "tests").is_dir():
+            commands.append(("python-pytest", [sys.executable, "-m", "pytest", "-q", "tests"]))
+    if (workspace / "settings.gradle").is_file() or (workspace / "settings.gradle.kts").is_file() or (workspace / "build.gradle").is_file() or (workspace / "build.gradle.kts").is_file():
+        wrapper = workspace / ("gradlew.bat" if Path.cwd().anchor else "gradlew")
+        if not wrapper.is_file():
+            wrapper = workspace / "gradlew"
+        commands.append(("gradle-test", [str(wrapper), "test"]))
+    if (workspace / "package.json").is_file():
+        commands.append(("javascript-test", ["npm", "test", "--", "--runInBand"]))
+    if (workspace / "Cargo.toml").is_file():
+        commands.append(("rust-test", ["cargo", "test"]))
+    if (workspace / "go.mod").is_file():
+        commands.append(("go-test", ["go", "test", "./..."]))
+    if (workspace / "CMakeLists.txt").is_file():
+        commands.append(("cmake-build", ["cmake", "--build", "build"]))
+    return commands
 
 
 def syntax_check_python(source: str) -> VerificationRecord:

@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     allow_git_push: bool = False
     auto_apply_improvements: bool = False
     enable_coding_writes: bool = False
+    enable_coding_commands: bool = False
+    enable_coding_paid_models: bool = False
+    engineering_api_token: str | None = None
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str | None = None
     home_automation_mode: str = "both"

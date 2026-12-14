@@ -67,6 +67,14 @@ with self._lock:
 
 **Impact**: Simpler configuration, no edge case failures during initialization.
 
+## Engineering Authorization and Patch Integrity
+
+- `TaskPermissions` is persisted with every engineering task and checkpoint; effective permissions are the intersection of global limits and task grants.
+- `write_file`, `run_command`, and `rollback_file` enforce the effective loop permissions immediately before execution.
+- `MORDECAI_ENGINEERING_API_TOKEN` can require bearer authentication for engineering mutations and chat mutation routes; loopback-only binding is not treated as authentication.
+- The patch engine validates every hunk's old/new line counts and exact context lines, rejects path traversal and symlinks, and prepares all file changes before atomic replacement or deletion.
+- Project verification discovers commands from actual project manifests and reports syntax, test execution, or build evidence separately; collection-only results are never treated as passing tests.
+
 ## High-Priority Issues Fixed
 
 ### 5. Untested Candidate Promotion Gap

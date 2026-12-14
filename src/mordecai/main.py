@@ -1,6 +1,8 @@
 import asyncio
+import hmac
 from collections import defaultdict
 from time import perf_counter
+from dataclasses import asdict
 from uuid import uuid4
 
 import uvicorn
@@ -43,6 +45,20 @@ def create_app() -> FastAPI:
     app.state.perception_service = perception_service
     app.state.planner_service = planner_service
     app.state.voice_sessions = voice_sessions
+
+    @app.middleware("http")
+    async def enforce_engineering_bearer(request: Request, call_next):
+        configured_token = settings.engineering_api_token
+        is_engineering_mutation = (
+            request.method in {"POST", "PUT", "PATCH", "DELETE"}
+            and (request.url.path.startswith("/api/engineering/") or request.url.path == "/api/chat")
+        )
+        if configured_token and is_engineering_mutation:
+            authorization = request.headers.get("Authorization", "")
+            supplied = authorization[7:] if authorization.startswith("Bearer ") else ""
+            if not hmac.compare_digest(supplied, configured_token):
+                raise HTTPException(status_code=401, detail="Engineering API bearer token required")
+        return await call_next(request)
 
     @app.middleware("http")
     async def record_request_latency(request: Request, call_next):
@@ -639,6 +655,55 @@ def create_app() -> FastAPI:
         idx, _stats = build_index(root, cache_path=cache)
         return {"file": rel, "impact": idx.change_impact([rel]), "tests": idx.tests_for(rel)}
 
+    @app.get("/api/android/samsung/firmware-reference")
+    async def android_samsung_firmware_reference(
+        model: str | None = Query(default=None, max_length=32),
+        incremental_build: str | None = Query(default=None, max_length=64),
+    ) -> dict[str, object]:
+        from mordecai.unlock_intel.samsung_firmware import parse_samsung_fingerprint
+
+        return parse_samsung_fingerprint(model=model, incremental_build=incremental_build)
+
+    @app.get("/api/android/toolchain/environment")
+    async def android_toolchain_environment() -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.engineering.android_tools import detect_android_environment
+
+        return asdict(detect_android_environment(_Path(settings.workspace_dir)))
+
+    @app.get("/api/android/toolchain/project")
+    async def android_toolchain_project() -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.engineering.android_tools import detect_android_project
+
+        return asdict(detect_android_project(_Path(settings.workspace_dir)))
+
+    @app.post("/api/android/toolchain/gradle")
+    async def android_toolchain_gradle(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+        import re
+        from mordecai.engineering.android_tools import gradle_task
+
+        task = str(request.get("task") or "").strip()
+        if not re.fullmatch(r"[:A-Za-z0-9_.-]+", task):
+            raise HTTPException(status_code=400, detail="invalid Gradle task")
+        timeout = int(request.get("timeout_seconds", 600))
+        if timeout < 30 or timeout > 3600:
+            raise HTTPException(status_code=400, detail="timeout_seconds must be between 30 and 3600")
+        result = gradle_task(_Path(settings.workspace_dir), task, timeout=float(timeout))
+        return asdict(result)
+
+    @app.post("/api/android/toolchain/apk-inspect")
+    async def android_toolchain_apk_inspect(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.engineering.android_tools import inspect_apk
+
+        apk_path = str(request.get("apk_path") or "").strip()
+        if not apk_path:
+            raise HTTPException(status_code=400, detail="apk_path is required")
+        result = inspect_apk(_Path(settings.workspace_dir), apk_path)
+        return asdict(result)
+
     @app.get("/api/engineering/sandbox/status")
     async def engineering_sandbox_status() -> dict[str, object]:
         from mordecai.engineering.sandbox import isolation_status
@@ -682,6 +747,10 @@ def create_app() -> FastAPI:
         except Exception as exc:
             raise_mapped_exception(exc)
 
+    @app.get("/api/engineering/tasks")
+    async def engineering_task_list(status: str | None = Query(default=None)) -> dict[str, object]:
+        return {"tasks": runtime.engineering.list_tasks(status=status)}
+
     @app.post("/api/engineering/tasks")
     async def engineering_task_create(request: dict[str, object]) -> dict[str, object]:
         goal = str(request.get("goal") or "").strip()
@@ -694,10 +763,21 @@ def create_app() -> FastAPI:
         max_duration_seconds = int(request.get("max_duration_seconds", 300))
         keep_alive = bool(request.get("keep_alive", False))
         agent_session_id = str(request.get("agent_session_id") or "").strip() or None
+        from mordecai.engineering.permissions import TaskPermissions
+        requested_permissions = TaskPermissions(
+            allow_file_writes=bool(request.get("allow_file_writes", False)),
+            allow_commands=bool(request.get("allow_commands", False)),
+            allow_network=bool(request.get("allow_network", False)),
+            allow_git_write=bool(request.get("allow_git_write", False)),
+            allow_package_install=bool(request.get("allow_package_install", False)),
+            allow_deployment=bool(request.get("allow_deployment", False)),
+            allow_paid_models=bool(request.get("allow_paid_models", False)),
+        )
         task_id = runtime.engineering.create_task(goal, repair_mode=repair_mode,
             idempotency_key=idempotency_key, title=title, branch_name=branch_name,
             max_duration_seconds=max_duration_seconds, keep_alive=keep_alive,
-            agent_session_id=agent_session_id)
+            agent_session_id=agent_session_id,
+            permissions=requested_permissions)
         return {"task_id": task_id, "task": runtime.engineering.get_task(task_id).summary()}
 
     @app.post("/api/engineering/tasks/{task_id}/fork")
@@ -710,9 +790,10 @@ def create_app() -> FastAPI:
             raise_mapped_exception(exc)
 
     @app.post("/api/engineering/tasks/{task_id}/run")
-    async def engineering_task_run(task_id: str) -> dict[str, object]:
+    async def engineering_task_run(task_id: str, request: dict[str, object] | None = None) -> dict[str, object]:
         try:
-            return await runtime.engineering.run_task(task_id)
+            allow_paid = bool((request or {}).get("allow_paid", False))
+            return await runtime.engineering.run_task(task_id, allow_paid=allow_paid)
         except Exception as exc:
             raise_mapped_exception(exc)
 

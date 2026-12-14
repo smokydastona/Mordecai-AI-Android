@@ -1,5 +1,10 @@
 # Mode B: Rooted Device Automation and Recovery Integration
 
+> **Scope note (read first):** Mordecai may maintain exact Samsung build reference
+> records and report root/bootloader/Verified-Boot evidence, but it does not download,
+> stage, execute or reconstruct kernel exploit payloads. Exploit repositories listed
+> below are research context only and require separate authorization and recovery.
+>
 > **Scope note (read first):** This document describes the **Galaxy S10e
 > (`beyond0lte`) reference device only**. Its recovery-tree paths,
 > partition lists, and firmware steps are **not universal**. Universal

@@ -244,6 +244,18 @@ def test_runtime_components_register_home_automation_tools_when_configured(tmp_p
     assert "home.activate_scene" in tool_names
 
 
+def test_runtime_cache_reset_rebuilds_one_canonical_composition():
+    from mordecai_core.runtime import get_runtime_components, reset_runtime_components_cache
+
+    first = get_runtime_components()
+    reset_runtime_components_cache()
+    second = get_runtime_components()
+
+    assert first is not second
+    assert first.runtime is not second.runtime
+    assert first.store is not second.store
+
+
 def test_runtime_components_execute_tools_and_discover_capabilities():
     components = get_runtime_components()
 

@@ -198,6 +198,30 @@ def test_corrupt_checkpoint_is_reported_at_registry_startup(tmp_path):
     assert (tmp_path / "bad-task.checkpoint.json.corrupt").exists()
 
 
+def test_task_absolute_deadline_survives_restart(tmp_path):
+    task = CodingTask(task_id="deadline-task", goal="bounded work", started_at=100.0,
+                      deadline_at=400.0, max_duration_seconds=300)
+    path = tmp_path / "deadline.json"
+    task.save(path)
+    loaded = CodingTask.load(path)
+    assert loaded.started_at == 100.0
+    assert loaded.deadline_at == 400.0
+
+
+def test_corruption_health_survives_registry_restart(tmp_path):
+    from mordecai.engineering.task_manager import TaskRegistry
+
+    (tmp_path / "bad.checkpoint.json").write_text("{bad", encoding="utf-8")
+    first = TaskRegistry(checkpoint_dir=tmp_path)
+    assert len(first.corruption_records()) == 1
+
+    restarted = TaskRegistry(checkpoint_dir=tmp_path)
+    records = restarted.corruption_records()
+    assert len(records) == 1
+    assert records[0]["task_id"] == "bad"
+    assert records[0]["recovery_status"] == "quarantined"
+
+
 def test_task_persistence_roundtrip_survives_restart(tmp_path):
     task = _task()
     task.attach_evidence("repair-reproduce", Evidence("reproduction", "crash reproduced"), role="debugger")
@@ -286,7 +310,12 @@ def test_agent_loop_reads_writes_and_runs(tmp_path):
         {"choices": [{"message": {"content": "done: read, wrote, ran"}}]},
     ]
     send, state = _scripted_transport(script)
-    loop = CodingAgentLoop(tmp_path, allow_file_writes=True)
+    from mordecai.engineering.permissions import TaskPermissions
+    loop = CodingAgentLoop(
+        tmp_path,
+        allow_file_writes=True,
+        permissions=TaskPermissions(allow_file_writes=True, allow_commands=True),
+    )
     result = loop.run(
         ocp(base_url="http://127.0.0.1:9/v1", model="m"),
         [{"role": "user", "content": "inspect, write, run"}],
@@ -366,6 +395,20 @@ def test_engineering_service_rolls_back_durable_task_snapshot(tmp_path):
     result = restarted.rollback_file(task_id, "text.txt")
     assert result["rolled_back"] is True
     assert (tmp_path / "text.txt").read_text(encoding="utf-8") == "before"
+
+
+def test_agent_loop_enforces_specialist_allowed_tools(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+
+    verifier = CodingAgentLoop(tmp_path, allowed_tools=("read_file", "search_files", "run_command", "get_diff"))
+    ok, payload = verifier.execute_tool("write_file", {"path": "x.txt", "content": "no"})
+    assert ok is False
+    assert "not allowed for this specialist role" in payload["error"]
+
+    developer = CodingAgentLoop(tmp_path, allow_file_writes=True,
+                                allowed_tools=("read_file", "write_file", "run_command", "get_diff"))
+    ok, payload = developer.execute_tool("write_file", {"path": "x.txt", "content": "yes"})
+    assert ok is True
 
 
 def test_agent_loop_durable_snapshot_and_binary_rejection(tmp_path):

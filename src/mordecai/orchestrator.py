@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from mordecai.avatar import classify_avatar_emotion
 from mordecai.models import ChatResponse
+from mordecai.engineering.permissions import TaskPermissions
 
 if TYPE_CHECKING:
     from mordecai.agent import MordecaiRuntime
@@ -62,6 +63,11 @@ class AgentOrchestrator:
                 "system_diagnostics", "task_continuation",
             }
             if response_mode in coding_modes:
+                requested_permissions = TaskPermissions(
+                    allow_file_writes=allow_writes,
+                    allow_commands=allow_commands,
+                    allow_paid_models=allow_paid,
+                )
                 if allow_writes and not runtime.settings.enable_coding_writes:
                     reply = "Coding task denied: file writes require MORDECAI_ENABLE_CODING_WRITES=true."
                     provider_name = "policy-engine"
@@ -69,12 +75,19 @@ class AgentOrchestrator:
                     status = "blocked"
                     evidence = [{"check_name": "write_permission", "status": "FAILED", "details": {"reason": "explicit write permission not enabled"}}]
                     task_id = None
-                elif allow_commands:
-                    reply = "Coding task denied: interactive command authorization is not yet exposed by this chat route."
+                elif allow_paid and not runtime.settings.enable_coding_paid_models:
+                    reply = "Coding task denied: paid models require MORDECAI_ENABLE_CODING_PAID_MODELS=true."
+                    provider_name = "policy-engine"
+                    actions = ["coding-paid-model-denied"]
+                    status = "blocked"
+                    evidence = [{"check_name": "paid_model_permission", "status": "FAILED", "details": {"reason": "global paid-model permission not enabled"}}]
+                    task_id = None
+                elif allow_commands and not runtime.settings.enable_coding_commands:
+                    reply = "Coding task denied: commands require MORDECAI_ENABLE_CODING_COMMANDS=true."
                     provider_name = "policy-engine"
                     actions = ["coding-command-denied"]
                     status = "blocked"
-                    evidence = [{"check_name": "command_permission", "status": "FAILED", "details": {"reason": "allow_commands is not permitted"}}]
+                    evidence = [{"check_name": "command_permission", "status": "FAILED", "details": {"reason": "global command permission not enabled"}}]
                     task_id = None
                 else:
                     goal = message[len("/engineering "):].strip() if lowered.startswith("/engineering ") else message
@@ -83,6 +96,7 @@ class AgentOrchestrator:
                         goal,
                         repair_mode=repair_mode,
                         idempotency_key=request_id,
+                        permissions=requested_permissions,
                     )
                     result = await runtime.engineering.run_task(task_id, allow_paid=allow_paid)
                     status = str(result.get("status", "failed"))

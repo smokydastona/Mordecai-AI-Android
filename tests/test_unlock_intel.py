@@ -110,6 +110,31 @@ def test_capability_profile_lookup() -> None:
     assert profile_for_codename(None) is None
 
 
+def test_exact_samsung_firmware_reference_is_read_only() -> None:
+    from mordecai.unlock_intel.samsung_firmware import (
+        firmware_reference_for,
+        parse_samsung_fingerprint,
+    )
+
+    tab = firmware_reference_for("SM-X520", "X520XXSBCZI2")
+    assert tab is not None
+    assert tab.android_version == "16"
+    assert tab.bootloader_locked is True
+
+    parsed = parse_samsung_fingerprint("SM-G990B", incremental_build="G990BXXSLIZH2")
+    assert parsed["status"] == "matched_exact_build"
+    assert parsed["exploit_payload_integration"] is False
+    assert parsed["modifying_operation_allowed"] is False
+
+
+def test_unknown_samsung_firmware_is_not_inferred() -> None:
+    from mordecai.unlock_intel.samsung_firmware import parse_samsung_fingerprint
+
+    parsed = parse_samsung_fingerprint("SM-G991B", incremental_build="UNKNOWNBUILD")
+    assert parsed["status"] == "unknown_or_not_cataloged"
+    assert parsed["reference"] is None
+
+
 def test_report_disclaimer_present() -> None:
     report = UnlockResearcher().assess(DeviceProfile())
     assert "Research only" in report.disclaimer

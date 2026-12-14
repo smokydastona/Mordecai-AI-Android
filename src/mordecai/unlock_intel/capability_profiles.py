@@ -51,8 +51,34 @@ GALAXY_S10E_PROFILE = DeviceCapabilityProfile(
     ),
 )
 
+GALAXY_TAB_S10_FE_PROFILE = DeviceCapabilityProfile(
+    codename="gts10fewifi",
+    manufacturer="Samsung",
+    models=["SM-X520"],
+    soc="Exynos 1580",
+    official_unlock_supported=None,
+    recovery_path="Stock recovery/Download Mode; no bootloader mutation performed by Mordecai",
+    known_partitions=["boot", "init_boot", "vendor_boot", "vbmeta", "super"],
+    system_as_root=True,
+    notes="Exact-build reference only. Bootloader and exploit state require on-device verification.",
+)
+
+GALAXY_S21_FE_PROFILE = DeviceCapabilityProfile(
+    codename="r9q",
+    manufacturer="Samsung",
+    models=["SM-G990B"],
+    soc="Qualcomm Snapdragon 888",
+    official_unlock_supported=None,
+    recovery_path="Stock recovery/Download Mode; no bootloader mutation performed by Mordecai",
+    known_partitions=["boot", "init_boot", "vendor_boot", "vbmeta", "super"],
+    system_as_root=True,
+    notes="Exact-build reference only. Root exploit state is transient and must not be inferred from model/codename.",
+)
+
 CAPABILITY_PROFILES: dict[str, DeviceCapabilityProfile] = {
     GALAXY_S10E_PROFILE.codename: GALAXY_S10E_PROFILE,
+    GALAXY_TAB_S10_FE_PROFILE.codename: GALAXY_TAB_S10_FE_PROFILE,
+    GALAXY_S21_FE_PROFILE.codename: GALAXY_S21_FE_PROFILE,
 }
 
 

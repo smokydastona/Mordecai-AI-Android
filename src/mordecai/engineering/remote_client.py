@@ -56,9 +56,14 @@ class RemoteClient:
         local_cert: Optional[Path] = None,
         local_key: Optional[Path] = None,
         ca_cert: Optional[Path] = None,
+        state_dir: Optional[Path] = None,
     ) -> None:
         self.hosts: Dict[str, RemoteHost] = {}
         self.tasks: Dict[str, RemoteTask] = {}
+        self.state_dir = Path(state_dir).resolve() if state_dir else None
+        if self.state_dir:
+            self.state_dir.mkdir(parents=True, exist_ok=True)
+            self._load_state()
         self.ssl_context = self._build_ssl_context(local_cert, local_key, ca_cert)
 
     @staticmethod
@@ -93,7 +98,7 @@ class RemoteClient:
         host_url: str,
         pairing_secret: str,
         *,
-        approve_on_host: Callable[[], bool] = lambda: True,
+        approve_on_host: Callable[[], bool] = lambda: False,
     ) -> RemoteHost:
         """
         Pair with a remote host.
@@ -104,6 +109,8 @@ class RemoteClient:
         3. Receive JWT token with scoped permissions
         4. Store RemoteHost
         """
+        if not approve_on_host():
+            raise RuntimeError("Pairing rejected: host approval is required")
         payload = {"secret": pairing_secret, "client_id": str(uuid.uuid4())}
         response = self._post(host_url.rstrip("/") + "/pair", payload)
         if response.get("status") != "approved":
@@ -115,6 +122,7 @@ class RemoteClient:
             token=response["token"],
         )
         self.hosts[host.host_id] = host
+        self._save_state()
         return host
 
     # ------------------------------------------------------------------ #
@@ -127,9 +135,9 @@ class RemoteClient:
         if not host:
             raise KeyError(f"Host {host_id} not paired")
 
-        task_id = str(uuid.uuid4())
-        payload = {"task_id": task_id, "goal": goal}
+        payload = {"goal": goal}
         response = self._post(f"{host.base_url}/tasks", payload, auth_token=host.token)
+        task_id = str(response.get("task_id") or uuid.uuid4())
         task = RemoteTask(
             task_id=task_id,
             host_id=host_id,
@@ -137,6 +145,7 @@ class RemoteClient:
             status="submitted",
         )
         self.tasks[task_id] = task
+        self._save_state()
         return task
 
     def get_task_status(self, task_id: str) -> RemoteTask:
@@ -233,6 +242,18 @@ class RemoteClient:
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
         if auth_token:
             headers["Authorization"] = f"Bearer {auth_token}"
+            headers["X-Worker-Nonce"] = uuid.uuid4().hex
+
+        from urllib.parse import urlsplit
+        parsed = urlsplit(url)
+        if parsed.username or parsed.password:
+            raise RuntimeError("Remote URL must not contain credentials")
+        if parsed.scheme == "http":
+            host = (parsed.hostname or "").lower()
+            if host not in {"127.0.0.1", "localhost", "::1"}:
+                raise RuntimeError("Plain HTTP remote hosts are restricted to loopback")
+        elif parsed.scheme != "https":
+            raise RuntimeError("Remote URL must use loopback HTTP or HTTPS")
 
         if params:
             from urllib.parse import urlencode
@@ -242,16 +263,87 @@ class RemoteClient:
         req = urllib_request.Request(url, data=req_data, headers=headers, method=method)
 
         try:
-            with urllib_request.urlopen(req, context=self.ssl_context, timeout=30) as resp:
-                return json.loads(resp.read().decode())
+            class _NoRedirect(urllib_request.HTTPRedirectHandler):
+                def redirect_request(self, req, fp, code, msg, headers, newurl):
+                    return None
+            opener = urllib_request.build_opener(
+                urllib_request.HTTPSHandler(context=self.ssl_context),
+                _NoRedirect(),
+            )
+            with opener.open(req, timeout=30) as resp:
+                raw = resp.read(1_048_577)
+                if len(raw) > 1_048_576:
+                    raise RuntimeError("Remote response exceeds 1048576 bytes")
+                return json.loads(raw.decode("utf-8", "replace"))
+        except urllib_request.HTTPError as exc:
+            try:
+                body = exc.read(1_048_577).decode("utf-8", "replace")
+            except Exception:
+                body = ""
+            detail = body[:500] or str(exc)
+            raise RuntimeError(f"HTTP {method} {url} failed: {exc.code} {detail}") from exc
         except Exception as exc:
             raise RuntimeError(f"HTTP {method} {url} failed: {exc}") from exc
 
     def _get(self, url: str, *, auth_token: str, params: Optional[Dict] = None) -> Dict[str, Any]:
         return self._request("GET", url, auth_token=auth_token, params=params)
 
-    def _post(self, url: str, data: Dict, *, auth_token: str) -> Dict[str, Any]:
+    def _post(self, url: str, data: Dict, *, auth_token: Optional[str] = None) -> Dict[str, Any]:
         return self._request("POST", url, data=data, auth_token=auth_token)
+
+    def _load_state(self) -> None:
+        if not self.state_dir:
+            return
+        path = self.state_dir / "remote-client.json"
+        if not path.is_file():
+            return
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return
+        for item in payload.get("hosts", []):
+            host = RemoteHost(
+                host_id=str(item["host_id"]),
+                base_url=str(item["base_url"]),
+                token=str(item["token"]),
+                paired_at=float(item.get("paired_at", time.time())),
+                last_seen=float(item.get("last_seen", 0.0)),
+                capabilities=dict(item.get("capabilities", {})),
+            )
+            self.hosts[host.host_id] = host
+        for item in payload.get("tasks", []):
+            task = RemoteTask(
+                task_id=str(item["task_id"]),
+                host_id=str(item["host_id"]),
+                goal=str(item["goal"]),
+                status=str(item.get("status", "submitted")),
+                progress=float(item.get("progress", 0.0)),
+                events=list(item.get("events", [])),
+                checkpoint=dict(item.get("checkpoint", {})),
+            )
+            self.tasks[task.task_id] = task
+
+    def _save_state(self) -> None:
+        if not self.state_dir:
+            return
+        payload = {
+            "hosts": [
+                {"host_id": h.host_id, "base_url": h.base_url, "token": h.token,
+                 "paired_at": h.paired_at, "last_seen": h.last_seen,
+                 "capabilities": h.capabilities}
+                for h in self.hosts.values()
+            ],
+            "tasks": [
+                {"task_id": t.task_id, "host_id": t.host_id, "goal": t.goal,
+                 "status": t.status, "progress": t.progress,
+                 "events": t.events, "checkpoint": t.checkpoint}
+                for t in self.tasks.values()
+            ],
+        }
+        path = self.state_dir / "remote-client.json"
+        tmp = path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+        tmp.replace(path)
 
 
 if __name__ == "__main__":

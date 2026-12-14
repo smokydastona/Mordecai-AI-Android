@@ -31,6 +31,9 @@ from mordecai.engineering.repo_intel import RepoIndex, build_index
 from mordecai.engineering.routing import ProviderProfile, ProviderExecutionError, rule_based_profile
 from mordecai.engineering.sandbox import ExecutionPolicy, SandboxRunner, SandboxDenied
 from mordecai.engineering.task_manager import TaskRegistry
+from mordecai.engineering.permissions import GlobalPermissions, TaskPermissions, effective_permissions
+from mordecai.engineering.verification import discover_project_verification
+from mordecai.engineering.snapshot_store import SnapshotStore, SnapshotError
 from mordecai.engineering.workflow import (
     CodingTask, Evidence, Step, WorkflowError, generate_task_branch_name,
 )
@@ -60,6 +63,8 @@ class EngineeringService:
     profile: ProviderProfile = field(default_factory=rule_based_profile)
     api_key: str = ""
     allow_file_writes: bool = False
+    allow_commands: bool = False
+    allow_paid_models: bool = False
 
     def __post_init__(self) -> None:
         self.workspace = Path(self.workspace).resolve()
@@ -68,7 +73,8 @@ class EngineeringService:
     def create_task(self, goal: str, *, repair_mode: bool = False, idempotency_key: str | None = None,
                     title: str | None = None, branch_name: str | None = None,
                     max_duration_seconds: int = 300, keep_alive: bool = False,
-                    agent_session_id: str | None = None) -> TaskId:
+                    agent_session_id: str | None = None,
+                    permissions: TaskPermissions | None = None) -> TaskId:
         goal = goal.strip()
         if not goal:
             raise WorkflowError("engineering goal must not be empty")
@@ -81,8 +87,16 @@ class EngineeringService:
         branch = (branch_name or generate_task_branch_name(task_id, goal, repair_mode)).strip()
         if not re.fullmatch(r"[a-z0-9][a-z0-9-/]*-[A-Za-z0-9]{6}", branch):
             raise WorkflowError("branch_name must use lowercase-safe task branch format")
+        requested_permissions = permissions or TaskPermissions()
+        global_permissions = GlobalPermissions(
+            allow_file_writes=self.allow_file_writes,
+            allow_commands=self.allow_commands,
+            allow_paid_models=self.allow_paid_models,
+        )
+        effective = effective_permissions(global_permissions, requested_permissions)
         task = CodingTask(task_id=task_id, goal=goal, repair_mode=repair_mode, steps=[],
                           title=task_title, branch_name=branch,
+                          permissions=effective,
                           max_duration_seconds=max_duration_seconds, keep_alive=keep_alive,
                           agent_session_id=agent_session_id or task_id)
         if repair_mode:
@@ -110,20 +124,28 @@ class EngineeringService:
 
         task.status = "running"
         task.set_progress(5, "task started")
-        started_at = time.monotonic()
+        now = time.time()
+        if task.started_at is None:
+            task.started_at = now
+        if task.deadline_at is None:
+            task.deadline_at = task.started_at + task.max_duration_seconds
         self.workflow.update_task(task_id, task)
-        loop = CodingAgentLoop(
-            self.workspace,
-            allow_file_writes=self.allow_file_writes,
-            sandbox_policy=self.policy,
-            index=self.repo_index,
-            audit_path=Path(self.policy.workspace) / ".mordecai" / "engineering-audit.jsonl",
-            snapshots_dir=Path(self.policy.workspace) / ".mordecai" / "engineering-snapshots" / task_id,
-        )
-
+        role_toolsets = {
+            "architect": ("read_file", "search_files", "get_diff"),
+            "repository_analyst": ("read_file", "search_files", "get_diff"),
+            "developer": ("read_file", "search_files", "write_file", "run_command", "get_diff", "rollback_file"),
+            "debugger": ("read_file", "search_files", "run_command", "get_diff"),
+            "test_engineer": ("read_file", "search_files", "run_command", "get_diff"),
+            "security_reviewer": ("read_file", "search_files", "run_command", "get_diff"),
+            "performance_engineer": ("read_file", "search_files", "run_command", "get_diff"),
+            "android_engineer": ("read_file", "search_files", "run_command", "get_diff"),
+            "linux_engineer": ("read_file", "search_files", "run_command", "get_diff"),
+            "documentation_engineer": ("read_file", "search_files", "write_file", "get_diff"),
+            "verifier": ("read_file", "search_files", "run_command", "get_diff"),
+            "operator": ("read_file", "search_files", "get_diff"),
+        }
         while True:
-            elapsed = time.monotonic() - started_at
-            if elapsed > task.max_duration_seconds:
+            if time.time() > float(task.deadline_at or 0):
                 task.status = "blocked"
                 task.set_progress(task.progress, "task duration limit reached")
                 self.workflow.record_error(task_id, f"task exceeded max_duration_seconds={task.max_duration_seconds}")
@@ -161,6 +183,17 @@ class EngineeringService:
             task.set_progress(min(90, 10 + int(70 * (step_index + 1) / max(1, len(task.steps)))),
                               f"started {step.step_id}")
             self.workflow.update_task(task_id, task)
+            effective_permissions_for_task = task.permissions
+            loop = CodingAgentLoop(
+                self.workspace,
+                allow_file_writes=effective_permissions_for_task.allow_file_writes,
+                sandbox_policy=self.policy,
+                index=self.repo_index,
+                audit_path=Path(self.policy.workspace) / ".mordecai" / "engineering-audit.jsonl",
+                snapshots_dir=Path(self.policy.workspace) / ".mordecai" / "engineering-snapshots" / task_id,
+                allowed_tools=role_toolsets.get(step.role),
+                permissions=effective_permissions_for_task,
+            )
             try:
                 result = loop.run(
                     self.profile,
@@ -169,7 +202,7 @@ class EngineeringService:
                         {"role": "user", "content": f"Task: {task.goal}\nStep: {step.title}"},
                     ],
                     api_key=self.api_key,
-                    allow_paid=allow_paid,
+                    allow_paid=allow_paid and effective_permissions_for_task.allow_paid_models,
                     max_steps=8,
                 )
             except ProviderExecutionError as exc:
@@ -222,6 +255,7 @@ class EngineeringService:
             if step.status == "in_progress":
                 step.status = "pending"
         task.status = "paused"
+        task.paused_at = time.time()
         self.workflow.update_task(task_id, task)
         self.workflow.record_event(task_id, result="paused")
         return {"status": "paused", "task_id": task_id}
@@ -233,6 +267,7 @@ class EngineeringService:
         if task.status not in {"paused", "failed", "blocked"}:
             raise WorkflowError(f"Task {task_id} cannot resume from {task.status}")
         task.resume()
+        task.paused_at = None
         self.workflow.update_task(task_id, task)
         self.workflow.record_event(task_id, result="resumed")
         return await self.run_task(task_id)
@@ -254,21 +289,17 @@ class EngineeringService:
         task = self.workflow.get_task(task_id)
         if task is None:
             raise WorkflowError(f"Task {task_id} not found")
-        snapshots = self._snapshot_dir(task_id)
+        store = SnapshotStore(self.workspace, self._snapshot_dir(task_id))
         modifications: list[dict] = []
-        if not snapshots.is_dir():
-            return modifications
-        for path in sorted(snapshots.glob("*.json")):
-            try:
-                record = json.loads(path.read_text(encoding="utf-8"))
-                modifications.append({
-                    "path": str(record["path"]),
-                    "existed": bool(record.get("existed")),
-                    "sha256": str(record.get("sha256") or ""),
-                    "snapshot": path.name,
-                })
-            except (OSError, json.JSONDecodeError, KeyError, TypeError):
-                modifications.append({"snapshot": path.name, "error": "corrupt snapshot record"})
+        for item in store.inspect(task_id):
+            original = item.get("original") or {}
+            applied = item.get("applied") or {}
+            modifications.append({
+                "path": str(item["relative_path"]),
+                "existed": bool(original.get("existed_before")),
+                "original_sha256": str(original.get("original_sha256") or ""),
+                "latest_written_sha256": str(applied.get("latest_written_sha256") or ""),
+            })
         return modifications
 
     def rollback_file(self, task_id: TaskId, file: str) -> Dict[str, Any]:
@@ -278,27 +309,11 @@ class EngineeringService:
         rel = file.replace("\\", "/").strip().lstrip("./")
         if not rel:
             raise WorkflowError("rollback file is required")
-        target = (self.workspace / rel).resolve()
-        if target != self.workspace and self.workspace not in target.parents:
-            raise WorkflowError("rollback path escapes workspace")
-        snapshots = self._snapshot_dir(task_id)
-        key = hashlib.sha256(rel.encode("utf-8")).hexdigest()
-        snapshot = snapshots / f"{key}.json"
-        if not snapshot.is_file():
-            raise WorkflowError(f"No durable snapshot for {rel}")
+        store = SnapshotStore(self.workspace, self._snapshot_dir(task_id))
         try:
-            record = json.loads(snapshot.read_text(encoding="utf-8"))
-            existed = bool(record.get("existed"))
-            if existed:
-                original = base64.b64decode(str(record["original_b64"] or "")).decode("utf-8")
-                tmp = target.with_name(target.name + ".mordecai-rollback.tmp")
-                tmp.write_text(original, encoding="utf-8", newline="")
-                tmp.replace(target)
-            elif target.is_file() or target.is_symlink():
-                target.unlink()
-        except (OSError, json.JSONDecodeError, KeyError, TypeError, UnicodeDecodeError) as exc:
-            raise WorkflowError(f"Cannot restore snapshot for {rel}: {exc}")
-        snapshot.unlink(missing_ok=True)
+            store.rollback_file(task_id, rel)
+        except SnapshotError as exc:
+            raise WorkflowError(str(exc))
         self.workflow.record_event(task_id, step_id="rollback", tool="durable-snapshot", result=f"rolled back {rel}", finished=True)
         return {"task_id": task_id, "file": rel, "rolled_back": True}
 
@@ -326,6 +341,12 @@ class EngineeringService:
             raise WorkflowError(f"Task {task_id} not found")
         return task
 
+    def list_tasks(self, status: str | None = None) -> List[dict]:
+        if hasattr(self.workflow, "list_tasks"):
+            task_ids = self.workflow.list_tasks(status=status)
+            return [self.workflow.get_task(task_id).summary() for task_id in task_ids if self.workflow.get_task(task_id) is not None]
+        return []
+
     def get_task_events(self, task_id: TaskId) -> List[dict]:
         if self.workflow.get_task(task_id) is None:
             raise WorkflowError(f"Task {task_id} not found")
@@ -337,57 +358,54 @@ class EngineeringService:
             raise WorkflowError(f"Task {task_id} not found")
         task.status = "verifying"
         self.workflow.update_task(task_id, task)
-        try:
-            compile_result = self.sandbox.run([sys.executable, "-m", "compileall", "-q", "."])
-        except (SandboxDenied, OSError) as exc:
+        verification_commands = discover_project_verification(self.workspace)
+        if not verification_commands:
             task.status = "blocked"
-            self.workflow.record_error(task_id, f"verification blocked: {exc}")
+            self.workflow.record_error(task_id, "verification blocked: no supported project verification adapter detected")
             return False
 
-        compile_passed = compile_result.exit_code == 0 and not compile_result.timed_out
-        compile_detail = (
-            f"compileall exit={compile_result.exit_code} timed_out={compile_result.timed_out} "
-            f"stdout={compile_result.stdout[:400]!r} stderr={compile_result.stderr[:400]!r}"
-        )
-        if task.steps:
-            verifier_step = next((s for s in reversed(task.steps) if s.role == "verifier"), task.steps[-1])
-            task.attach_evidence(verifier_step.step_id, Evidence(
-                kind="static_analysis",
-                summary="Python compileall syntax verification",
-                detail=compile_detail,
-            ), "verifier")
+        all_passed = True
+        for name, argv in verification_commands:
+            try:
+                result = self.sandbox.run(argv)
+            except (SandboxDenied, OSError) as exc:
+                task.status = "blocked"
+                self.workflow.record_error(task_id, f"verification blocked for {name}: {exc}")
+                all_passed = False
+                break
 
-        try:
-            test_result = self.sandbox.run([sys.executable, "-m", "pytest", "-q", "tests"])
-        except (SandboxDenied, OSError) as exc:
-            task.status = "blocked"
-            self.workflow.record_error(task_id, f"test verification blocked: {exc}")
-            return False
+            passed = result.exit_code == 0 and not result.timed_out
+            all_passed = all_passed and passed
+            detail = (
+                f"{name} exit={result.exit_code} timed_out={result.timed_out} "
+                f"stdout={result.stdout[:1000]!r} stderr={result.stderr[:400]!r}"
+            )
+            if task.steps:
+                verifier_step = next((s for s in reversed(task.steps) if s.role == "verifier"), task.steps[-1])
+                kind = "test_execution" if "test" in name else "build"
+                task.attach_evidence(verifier_step.step_id, Evidence(
+                    kind=kind,
+                    summary=f"Project verification: {name}",
+                    detail=detail,
+                ), "verifier")
+            self.workflow.record_event(
+                task_id,
+                step_id="verification",
+                tool=" ".join(argv),
+                result=detail,
+                finished=passed,
+                error=None if passed else detail,
+            )
 
-        test_passed = compile_passed and test_result.exit_code == 0 and not test_result.timed_out
-        test_detail = (
-            f"pytest exit={test_result.exit_code} timed_out={test_result.timed_out} "
-            f"stdout={test_result.stdout[:1000]!r} stderr={test_result.stderr[:400]!r}"
-        )
-        if task.steps:
-            verifier_step = next((s for s in reversed(task.steps) if s.role == "verifier"), task.steps[-1])
-            task.attach_evidence(verifier_step.step_id, Evidence(
-                kind="test_execution",
-                summary="Python pytest behavioral verification",
-                detail=test_detail,
-            ), "verifier")
-
-        self.workflow.record_event(task_id, step_id="verification", tool=f"{sys.executable} -m compileall", result=compile_detail,
-                                   finished=compile_passed, error=None if compile_passed else compile_detail)
-        self.workflow.record_event(task_id, step_id="verification", tool=f"{sys.executable} -m pytest -q tests", result=test_detail,
-                                   finished=test_passed, error=None if test_passed else test_detail)
         self.workflow.update_task(task_id, task)
-        return test_passed
+        return all_passed
 
 
 def build_engineering_service(workspace: Path, state_dir: Path, policy: ExecutionPolicy,
                               profile: ProviderProfile | None = None,
-                              api_key: str = "", allow_file_writes: bool = False) -> EngineeringService:
+                              api_key: str = "", allow_file_writes: bool = False,
+                              allow_commands: bool = False,
+                              allow_paid_models: bool = False) -> EngineeringService:
     workspace = workspace.resolve()
     index, _ = build_index(workspace)
     registry = TaskRegistry(checkpoint_dir=state_dir / "engineering-checkpoints")
@@ -400,4 +418,6 @@ def build_engineering_service(workspace: Path, state_dir: Path, policy: Executio
         profile=profile or rule_based_profile(),
         api_key=api_key,
         allow_file_writes=allow_file_writes,
+        allow_commands=allow_commands,
+        allow_paid_models=allow_paid_models,
     )

@@ -30,6 +30,8 @@ from pathlib import Path
 from typing import Callable
 
 from mordecai.engineering.repo_intel import RepoIndex, build_index
+from mordecai.engineering.snapshot_store import SnapshotStore, SnapshotError
+from mordecai.engineering.permissions import TaskPermissions
 from mordecai.engineering.routing import ProviderProfile, chat_completion_tools
 from mordecai.engineering.sandbox import (
     ExecutionPolicy, SandboxDenied, SandboxRunner, redact,
@@ -106,17 +108,27 @@ class CodingAgentLoop:
                  sandbox_policy: ExecutionPolicy | None = None,
                  index: RepoIndex | None = None,
                  audit_path: Path | None = None,
-                 snapshots_dir: Path | None = None) -> None:
+                 snapshots_dir: Path | None = None,
+                 allowed_tools: tuple[str, ...] | None = None,
+                 permissions: TaskPermissions | None = None) -> None:
         self.workspace = Path(workspace).resolve()
         if not self.workspace.is_dir():
             raise AgentLoopError(f"workspace is not a directory: {self.workspace}")
         self.allow_file_writes = allow_file_writes
+        self.permissions = permissions or TaskPermissions(
+            allow_file_writes=allow_file_writes,
+        )
+        if not self.permissions.allow_file_writes:
+            self.allow_file_writes = False
         self.policy = sandbox_policy or ExecutionPolicy(workspace=self.workspace)
         self.runner = SandboxRunner(self.policy, audit_path=audit_path)
         self.index = index
         self._write_snapshots: dict[Path, str | None] = {}
         self.snapshots_dir = (snapshots_dir or (self.workspace / ".mordecai" / "agent-snapshots" / "loop")).resolve()
         self.snapshots_dir.mkdir(parents=True, exist_ok=True)
+        self.snapshot_store = SnapshotStore(self.workspace, self.snapshots_dir)
+        self._snapshot_task_id = self.snapshots_dir.name if self.snapshots_dir.name != "loop" else "loop"
+        self.allowed_tools = set(allowed_tools) if allowed_tools is not None else None
         self._load_snapshots()
         if self.index is None:
             self.index, _ = build_index(self.workspace)
@@ -137,6 +149,8 @@ class CodingAgentLoop:
         try:
             if not isinstance(args, dict):
                 raise AgentLoopError("tool arguments must be an object")
+            if self.allowed_tools is not None and name not in self.allowed_tools:
+                raise AgentLoopError(f"tool {name!r} is not allowed for this specialist role")
             if name == "read_file":
                 payload = self._tool_read_file(args)
             elif name == "search_files":
@@ -162,6 +176,8 @@ class CodingAgentLoop:
             return False, {"error": f"{type(exc).__name__}: {exc}"}
 
     def _tool_read_file(self, args: dict) -> dict:
+        if not self.permissions.allow_file_reads:
+            raise AgentLoopError("read_file is disabled (allow_file_reads=False)")
         target = self._confine(str(args.get("path") or ""))
         if not target.is_file():
             raise AgentLoopError(f"not a file: {args.get('path')!r}")
@@ -179,7 +195,7 @@ class CodingAgentLoop:
         return {"pattern": pattern, "hits": hits}
 
     def _tool_write_file(self, args: dict) -> dict:
-        if not self.allow_file_writes:
+        if not self.allow_file_writes or not self.permissions.allow_file_writes:
             raise AgentLoopError(
                 "write_file is disabled for this loop (allow_file_writes=False)")
         content = args.get("content")
@@ -205,12 +221,20 @@ class CodingAgentLoop:
             raise AgentLoopError("refusing unsupported binary content")
         self._write_snapshots.setdefault(target, original)
         self._persist_snapshot(target, original, original_sha256)
+        try:
+            self.snapshot_store.capture_before_write(self._snapshot_task_id, target)
+        except SnapshotError as exc:
+            raise AgentLoopError(str(exc))
         target.parent.mkdir(parents=True, exist_ok=True)
         # Re-check after mkdir: a symlinked parent may redirect out.
         self._confine(str(args.get("path") or ""))
         tmp = target.with_name(target.name + ".mordecai-write.tmp")
         tmp.write_text(content, encoding="utf-8", newline="")
         tmp.replace(target)
+        try:
+            self.snapshot_store.record_successful_write(self._snapshot_task_id, target)
+        except SnapshotError as exc:
+            raise AgentLoopError(str(exc))
         return {"path": str(args.get("path")), "bytes_written": len(content.encode("utf-8")),
                 "snapshot_dir": str(self.snapshots_dir)}
 
@@ -257,30 +281,22 @@ class CodingAgentLoop:
         return {"diff": "".join(diffs), "changed_files": len(self._write_snapshots)}
 
     def _tool_rollback_file(self, args: dict) -> dict:
+        if not self.permissions.allow_file_writes:
+            raise AgentLoopError("rollback_file is disabled (allow_file_writes=False)")
         rel = str(args.get("path") or "").strip()
         if not rel:
             raise AgentLoopError("path is required")
         target = self._confine(rel)
-        if target not in self._write_snapshots:
-            raise AgentLoopError(f"no agent write snapshot for {rel!r}")
-        original = self._write_snapshots.pop(target)
-        if original is None:
-            if target.is_file() or target.is_symlink():
-                target.unlink()
-        else:
-            if target.is_symlink():
-                raise AgentLoopError("refusing symlink target during rollback")
-            tmp = target.with_name(target.name + ".mordecai-rollback.tmp")
-            tmp.write_text(original, encoding="utf-8", newline="")
-            tmp.replace(target)
         try:
-            rel_key = hashlib.sha256(rel.encode("utf-8")).hexdigest()
-            (self.snapshots_dir / f"{rel_key}.json").unlink(missing_ok=True)
-        except OSError:
-            pass
+            self.snapshot_store.rollback_file(self._snapshot_task_id, target)
+        except SnapshotError as exc:
+            raise AgentLoopError(str(exc))
+        self._write_snapshots.pop(target, None)
         return {"path": rel, "rolled_back": True}
 
     def _tool_run_command(self, args: dict) -> dict:
+        if not self.permissions.allow_commands:
+            raise AgentLoopError("run_command is disabled (allow_commands=False)")
         argv = args.get("argv")
         if not isinstance(argv, list) or not argv or not all(isinstance(a, str) for a in argv):
             raise AgentLoopError("argv must be a non-empty list of strings")

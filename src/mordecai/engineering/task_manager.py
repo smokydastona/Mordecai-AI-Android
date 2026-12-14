@@ -65,10 +65,13 @@ class TaskRegistry:
     events: Dict[TaskId, List[TaskEvent]] = field(default_factory=dict)
     checkpoint_dir: Path = Path(".")
     corruptions: Dict[str, dict] = field(default_factory=dict)
+    corruption_health_path: Path = field(default=Path("."), init=False)
 
     def __post_init__(self) -> None:
         self.checkpoint_dir = Path(self.checkpoint_dir)
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        self.corruption_health_path = self.checkpoint_dir / "corruption-health.jsonl"
+        self.load_corruption_health()
         self.load_all()
 
     def add(self, task: CodingTask) -> None:
@@ -207,13 +210,42 @@ class TaskRegistry:
                 path.replace(quarantine)
             except OSError:
                 quarantine_name = str(path)
-            self.corruptions[task_id] = {
+            record = {
                 "task_id": task_id,
                 "checkpoint_path": str(path),
                 "quarantined_path": quarantine_name,
                 "reason": f"{type(exc).__name__}: {exc}",
+                "detected_at": time.time(),
+                "recovery_status": "quarantined",
             }
+            self.corruptions[task_id] = record
+            self._persist_corruption_record(record)
             return None
+
+    def load_corruption_health(self) -> None:
+        if not self.corruption_health_path.is_file():
+            return
+        try:
+            for line in self.corruption_health_path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                record = json.loads(line)
+                task_id = str(record.get("task_id") or "")
+                if task_id:
+                    self.corruptions[task_id] = record
+        except (OSError, json.JSONDecodeError, TypeError):
+            pass
+
+    def _persist_corruption_record(self, record: dict) -> None:
+        self.corruption_health_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.corruption_health_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, sort_keys=True) + "\n")
+            handle.flush()
+            try:
+                import os
+                os.fsync(handle.fileno())
+            except (OSError, AttributeError):
+                pass
 
     def corruption_records(self) -> list[dict]:
         return [dict(record) for record in sorted(self.corruptions.values(), key=lambda item: item["task_id"])]

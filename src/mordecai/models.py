@@ -14,6 +14,10 @@ class ChatTurnOptions(BaseModel, frozen=True):
     allow_writes: bool = False
     allow_commands: bool = False
     allow_paid: bool = False
+    allow_network: bool = False
+    allow_git_write: bool = False
+    allow_package_install: bool = False
+    allow_deployment: bool = False
 
 
 class ChatRequest(ChatTurnOptions):

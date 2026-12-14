@@ -1,5 +1,15 @@
 # Mordecai Remediation Roadmap
 
+## Master Implementation Status
+
+- T0-01/T0-03/T0-04 implementation started and partially verified.
+- T0-02 worker auth primitives implemented; real worker transport remains blocked.
+- T0-05 exact Windows test and environment fix implemented; GitHub rerun required.
+- T1-01 role tool permissions implemented; independent execution identities remain.
+- T1-02 Android discovery/module implemented; build/device acceptance remains blocked.
+- T1-03 remote worker listener remains blocked.
+- T1-04/05 task deadlines/corruption health implemented with tests.
+
 ## Phase 0 — Security and Verification Blockers
 
 1. M0-01 Chat contract and session isolation

@@ -47,41 +47,130 @@ class PatchEngine:
         self.policy = policy
 
     def apply_patch(self, patch_text: str, *, dry_run: bool = False) -> List[PatchResult]:
-        """
-        Apply a unified diff to the workspace.
+        """Parse, validate and atomically apply one or more unified-diff sections."""
+        if not isinstance(patch_text, str) or not patch_text.strip():
+            raise ValueError("patch_text must be a non-empty unified diff")
 
-        Args:
-            patch_text: Raw unified diff content.
-            dry_run: If True, validate but don't write changes.
+        sections = self._parse_sections(patch_text)
+        if not sections:
+            raise ValueError("patch contains no file sections")
 
-        Returns:
-            List of PatchResult – one per affected file.
-        """
-        results = []
-        current_file = None
-        hunks: List[PatchHunk] = []
+        plans: list[tuple[Path, bytes | None, bytes | None, list[str]]] = []
+        results: list[PatchResult] = []
+        for old_header, new_header, hunks in sections:
+            rel_path = self._target_path(old_header, new_header)
+            candidate = (self.policy.workspace / rel_path).resolve(strict=False)
+            workspace = self.policy.workspace.resolve()
+            if workspace not in candidate.parents and candidate != workspace:
+                results.append(PatchResult(False, candidate, 0, len(hunks), ["path escapes workspace"]))
+                continue
+            if candidate.is_symlink():
+                results.append(PatchResult(False, candidate, 0, len(hunks), ["refusing symlink target"]))
+                continue
 
-        for line in patch_text.splitlines(keepends=True):
-            if line.startswith("--- "):
-                if current_file:
-                    # Apply previous file
-                    results.append(self._apply_file(current_file, hunks, dry_run))
-                current_file = line[4:].strip()
-                if current_file.startswith("a/"):
-                    current_file = current_file[2:]
-                hunks = []
-            elif line.startswith("+++ "):
-                # new file path – ignore if same as old
-                pass
-            elif line.startswith("@@ "):
-                hunks.append(self._parse_hunk(line))
+            deletion = new_header.strip() == "/dev/null"
+            creation = old_header.strip() == "/dev/null"
+            if candidate.exists() and not candidate.is_file():
+                results.append(PatchResult(False, candidate, 0, len(hunks), ["path is not a regular file"]))
+                continue
+
+            original_bytes = candidate.read_bytes() if candidate.exists() else None
+            if original_bytes is not None and b"\x00" in original_bytes:
+                results.append(PatchResult(False, candidate, 0, len(hunks), ["binary patch target rejected"]))
+                continue
+
+            validation_errors: list[str] = []
+            try:
+                original_text = original_bytes.decode("utf-8") if original_bytes is not None else ""
+            except UnicodeDecodeError:
+                validation_errors.append("target is not UTF-8 text")
+                original_text = ""
+
+            if validation_errors:
+                results.append(PatchResult(False, candidate, 0, len(hunks), validation_errors))
+                continue
+
+            if creation and candidate.exists():
+                validation_errors.append("new file already exists")
+            if deletion and not candidate.exists():
+                validation_errors.append("deleted file does not exist")
+            if not creation and not deletion and original_bytes is None:
+                validation_errors.append(f"file does not exist: {rel_path}")
+
+            working = original_text.splitlines(keepends=True) if original_bytes is not None else []
+            applied_count = 0
+            offset = 0
+            for index, hunk in enumerate(hunks, start=1):
+                valid, error = self._validate_hunk(hunk)
+                if not valid:
+                    validation_errors.append(f"Hunk {index}: {error}")
+                    continue
+                start = hunk.old_start - 1 + offset
+                if hunk.old_len == 0:
+                    start = hunk.old_start + offset
+                raw_old_lines, raw_new_lines = self._hunk_lines(hunk)
+                newline = "\r\n" if "\r\n" in original_text else "\n"
+                old_lines = [line + newline for line in raw_old_lines]
+                new_lines = [line + newline for line in raw_new_lines]
+                end = start + len(old_lines)
+                if start < 0 or end > len(working):
+                    validation_errors.append(f"Hunk {index}: hunk range out of bounds")
+                    continue
+                if working[start:end] != old_lines:
+                    validation_errors.append(f"Hunk {index}: context mismatch")
+                    continue
+                working[start:end] = new_lines
+                offset += len(new_lines) - len(old_lines)
+                applied_count += 1
+
+            if validation_errors:
+                results.append(PatchResult(False, candidate, applied_count, len(hunks), validation_errors))
+                continue
+
+            if deletion:
+                resulting_bytes = None
             else:
-                if current_file:
-                    hunks.append(PatchHunk(0, 0, 0, 0, [line]))  # context line placeholder
+                resulting_text = "".join(working)
+                resulting_bytes = resulting_text.encode("utf-8")
+            plans.append((candidate, original_bytes, resulting_bytes, hunks and [] or []))
+            results.append(PatchResult(True, candidate, applied_count, 0, []))
 
-        if current_file:
-            results.append(self._apply_file(current_file, hunks, dry_run))
+        if len(results) != len(sections) or any(not result.applied for result in results):
+            return results
+        if dry_run:
+            return results
 
+        replaced: list[tuple[Path, bytes | None]] = []
+        staged: list[tuple[Path, bytes | None, Path | None]] = []
+        try:
+            for candidate, original_bytes, resulting_bytes, _ in plans:
+                tmp: Path | None = None
+                if resulting_bytes is not None:
+                    candidate.parent.mkdir(parents=True, exist_ok=True)
+                    tmp = candidate.with_name(candidate.name + ".mordecai.patch.tmp")
+                    tmp.write_bytes(resulting_bytes)
+                    staged.append((candidate, original_bytes, tmp))
+                else:
+                    staged.append((candidate, original_bytes, None))
+            for candidate, original_bytes, tmp in staged:
+                if tmp is not None:
+                    tmp.replace(candidate)
+                elif candidate.exists():
+                    candidate.unlink()
+                replaced.append((candidate, original_bytes))
+        except OSError as exc:
+            for candidate, original_bytes in reversed(replaced):
+                try:
+                    if original_bytes is None:
+                        candidate.unlink(missing_ok=True)
+                    else:
+                        candidate.write_bytes(original_bytes)
+                except OSError:
+                    pass
+            for _, _, tmp in staged:
+                if tmp is not None:
+                    tmp.unlink(missing_ok=True)
+            raise ValueError(f"atomic patch application failed: {exc}")
         return results
 
     def preview_patch(self, patch_text: str) -> str:
@@ -122,59 +211,182 @@ class PatchEngine:
             lines=[],
         )
 
-    def _apply_file(self, rel_path: str, hunks: List[PatchHunk], dry_run: bool) -> PatchResult:
-        file_path = self.sandbox.workspace / rel_path
-        if not file_path.exists():
-            return PatchResult(
-                applied=False,
-                file_path=file_path,
-                hunks_applied=0,
-                hunks_failed=len(hunks),
-                errors=[f"File {rel_path} does not exist"],
-            )
+    def _parse_sections(self, patch_text: str) -> list[tuple[str, str, list[PatchHunk]]]:
+        sections: list[tuple[str, str, list[PatchHunk]]] = []
+        old_header: str | None = None
+        new_header: str | None = None
+        hunks: list[PatchHunk] = []
+        current: PatchHunk | None = None
+        for raw_line in patch_text.splitlines(keepends=True):
+            if raw_line.startswith("--- "):
+                if old_header is not None and new_header is not None:
+                    if current is not None:
+                        hunks.append(current)
+                        current = None
+                    sections.append((old_header, new_header, hunks))
+                old_header = raw_line[4:].strip().split("\t", 1)[0]
+                new_header = None
+                hunks = []
+            elif raw_line.startswith("+++ "):
+                if old_header is None:
+                    raise ValueError("patch file header has +++ before ---")
+                new_header = raw_line[4:].strip().split("\t", 1)[0]
+            elif raw_line.startswith("@@ "):
+                if old_header is None or new_header is None:
+                    raise ValueError("patch hunk found outside a file section")
+                if current is not None:
+                    hunks.append(current)
+                current = self._parse_hunk(raw_line)
+            elif current is not None:
+                if raw_line.startswith((" ", "-", "+", "\\")):
+                    current.lines.append(raw_line)
+        if old_header is not None:
+            if new_header is None:
+                raise ValueError("patch file section missing +++ header")
+            if current is not None:
+                hunks.append(current)
+            sections.append((old_header, new_header, hunks))
+        return sections
 
-        # Read original content
-        original = file_path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
-        applied_count = 0
-        errors = []
+    @staticmethod
+    def _target_path(old_header: str, new_header: str) -> str:
+        target = new_header if new_header != "/dev/null" else old_header
+        target = target.strip()
+        if target.startswith("a/"):
+            target = target[2:].strip()
+        if target.startswith("b/"):
+            target = target[2:].strip()
+        if not target or target == "/dev/null":
+            raise ValueError("patch has no target file path")
+        if re.match(r"^[A-Za-z]:[\\/]", target) or target.startswith("/"):
+            raise ValueError("absolute patch paths are rejected")
+        if ".." in Path(target).parts:
+            raise ValueError("patch path traversal is rejected")
+        return target
 
-        # Apply hunks sequentially
-        for i, hunk in enumerate(hunks):
-            if not hunk.lines:
-                continue
-            success, err = self._apply_hunk(file_path, original, hunk, dry_run)
-            if success:
-                applied_count += 1
-            else:
-                errors.append(f"Hunk {i+1}: {err}")
-
-        if errors and not dry_run:
-            # Revert any partial changes by re‑reading original (simplified)
-            pass
-
-        return PatchResult(
-            applied=len(errors) == 0,
-            file_path=file_path,
-            hunks_applied=applied_count,
-            hunks_failed=len(errors),
-            errors=errors,
-        )
-
-    def _apply_hunk(self, file_path: Path, lines: List[str], hunk: PatchHunk, dry_run: bool) -> Tuple[bool, str]:
-        """Apply a single hunk; return (success, error_message)."""
-        start = hunk.old_start - 1  # 0‑based
-        end = start + hunk.old_len
-
-        # Verify context lines match
-        if start < 0 or end > len(lines):
-            return False, "Hunk range out of bounds"
-
-        # Check context lines (lines that start with ' ' in hunk.lines)
-        # For simplicity we just check the first and last context lines.
-        # A full implementation would iterate through hunk.lines and compare.
-        # Here we assume the caller passed a correctly parsed hunk with context.
-        # This is a stub – real code must match context exactly.
+    @staticmethod
+    def _validate_hunk(hunk: PatchHunk) -> tuple[bool, str]:
+        old_lines, new_lines = PatchEngine._hunk_lines(hunk)
+        if len(old_lines) != hunk.old_len:
+            return False, f"old line count mismatch: declared {hunk.old_len}, found {len(old_lines)}"
+        if len(new_lines) != hunk.new_len:
+            return False, f"new line count mismatch: declared {hunk.new_len}, found {len(new_lines)}"
         return True, ""
+
+    @staticmethod
+    def _hunk_lines(hunk: PatchHunk) -> tuple[list[str], list[str]]:
+        old_lines: list[str] = []
+        new_lines: list[str] = []
+        for raw in hunk.lines:
+            if raw.startswith("\\"):
+                continue
+            prefix = raw[:1]
+            text = (raw[1:] if len(raw) > 1 else "").rstrip("\r\n")
+            if prefix in (" ", "-"):
+                old_lines.append(text)
+            if prefix in (" ", "+"):
+                new_lines.append(text)
+        return old_lines, new_lines
+
+    def _apply_file(self, rel_path: str, hunks: List[PatchHunk], dry_run: bool) -> PatchResult:
+        candidate = (self.policy.workspace / rel_path).resolve()
+        workspace = self.policy.workspace.resolve()
+        if workspace not in candidate.parents and candidate != workspace:
+            return PatchResult(False, candidate, 0, len(hunks), ["path escapes workspace"])
+
+        if not candidate.exists():
+            if any(hunk.lines for hunk in hunks) and all(
+                line.startswith("+") or line.startswith("\\") or line.startswith(" ")
+                for hunk in hunks for line in hunk.lines
+            ):
+                original: list[str] = []
+            else:
+                return PatchResult(False, candidate, 0, len(hunks), [f"File {rel_path} does not exist"])
+        else:
+            if candidate.is_symlink():
+                return PatchResult(False, candidate, 0, len(hunks), ["refusing symlink target"])
+            if not candidate.is_file():
+                return PatchResult(False, candidate, 0, len(hunks), ["path is not a regular file"])
+            raw = candidate.read_text(encoding="utf-8")
+            newline = "\r\n" if "\r\n" in raw else "\n"
+            original = raw.splitlines(keepends=True)
+
+        working = list(original)
+        offset = 0
+        applied_count = 0
+        errors: list[str] = []
+
+        for i, hunk in enumerate(hunks, start=1):
+            success, err = self._apply_hunk(candidate, working, hunk, offset)
+            if not success:
+                errors.append(f"Hunk {i}: {err}")
+                continue
+            replacement, consumed = self._hunk_replacement(hunk)
+            start = hunk.old_start - 1 + offset
+            end = start + consumed
+            if start < 0 or start > len(working) or end < start or end > len(working):
+                errors.append(f"Hunk {i}: hunk range out of bounds")
+                continue
+            working[start:end] = replacement
+            offset += len(replacement) - consumed
+            applied_count += 1
+
+        if errors:
+            return PatchResult(False, candidate, applied_count, len(errors), errors)
+
+        if not dry_run:
+            candidate.parent.mkdir(parents=True, exist_ok=True)
+            result_text = "".join(working)
+            tmp = candidate.with_name(candidate.name + ".mordecai.patch.tmp")
+            tmp.write_text(result_text, encoding="utf-8", newline="")
+            tmp.replace(candidate)
+
+        return PatchResult(True, candidate, applied_count, 0, [])
+
+    def _apply_hunk(self, file_path: Path, lines: List[str], hunk: PatchHunk, offset: int) -> Tuple[bool, str]:
+        start = hunk.old_start - 1 + offset
+        cursor = start
+        old_parts: list[str] = []
+
+        for raw in hunk.lines:
+            if raw.startswith("\\ No newline at end of file"):
+                continue
+            prefix = raw[:1]
+            text = raw[1:]
+            if prefix == " ":
+                if cursor >= len(lines) or lines[cursor].rstrip("\r\n") != text.rstrip("\r\n"):
+                    return False, f"context mismatch at line {cursor + 1}"
+                cursor += 1
+                old_parts.append(text)
+            elif prefix == "-":
+                if cursor >= len(lines) or lines[cursor].rstrip("\r\n") != text.rstrip("\r\n"):
+                    return False, f"removed line mismatch at line {cursor + 1}"
+                cursor += 1
+                old_parts.append(text)
+
+        if start < 0:
+            return False, "hunk starts before line 1"
+        if cursor > len(lines):
+            return False, "hunk range out of bounds"
+        return True, ""
+
+    @staticmethod
+    def _hunk_replacement(hunk: PatchHunk) -> tuple[list[str], int]:
+        replacement: list[str] = []
+        consumed = 0
+        for raw in hunk.lines:
+            if raw.startswith("\\ No newline at end of file"):
+                continue
+            prefix = raw[:1]
+            text = raw[1:] or ""
+            if prefix == " ":
+                replacement.append(text)
+                consumed += 1
+            elif prefix == "-":
+                consumed += 1
+            elif prefix == "+":
+                replacement.append(text)
+        return replacement, consumed
 
 
 if __name__ == "__main__":

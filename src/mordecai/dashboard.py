@@ -222,6 +222,10 @@ def render_dashboard() -> str:
         <pre id="policy"></pre>
       </div>
       <div class="card">
+        <h2>Coding Tasks</h2>
+        <pre id="coding-tasks"></pre>
+      </div>
+      <div class="card">
         <h2>Policy Audit</h2>
         <pre id="policy-audits"></pre>
       </div>
@@ -652,7 +656,7 @@ def render_dashboard() -> str:
     }
 
     async function load() {
-      const [status, policy, policyAudits, memory, gitState, candidates, goals, routines, events, proxyLogs, providerHealth, latency, localModels, voiceCatalog, trace, timelines, capabilities, avatar, perceptionLatest, perceptionHistory, voiceSessions, androidDiagnostics, planHistory] = await Promise.all([
+      const [status, policy, policyAudits, memory, gitState, candidates, goals, routines, events, proxyLogs, providerHealth, latency, localModels, voiceCatalog, trace, timelines, capabilities, avatar, perceptionLatest, perceptionHistory, voiceSessions, androidDiagnostics, planHistory, codingTasks] = await Promise.all([
         fetch('/api/status').then(r => r.json()),
         fetch('/api/policy').then(r => r.json()),
         fetch('/api/policy/audits?allowed=false&limit=20').then(r => r.json()),
@@ -676,6 +680,7 @@ def render_dashboard() -> str:
         fetch('/api/voice/sessions').then(r => r.json()),
         fetch('/api/android/diagnostics?limit=10').then(r => r.json()),
         fetch('/api/agent/plans').then(r => r.json()),
+        fetch('/api/engineering/tasks').then(r => r.json()).catch(() => ({ tasks: [] })),
       ]);
       latestCapabilities = capabilities;
 
@@ -693,6 +698,7 @@ def render_dashboard() -> str:
       document.getElementById('avatar-meta').textContent = `${avatar.style} | emotion=${avatar.current_emotion} | immutable assets=${avatar.immutable_assets}`;
       document.getElementById('policy').textContent = JSON.stringify(policy, null, 2);
       document.getElementById('policy-audits').textContent = JSON.stringify(policyAudits, null, 2);
+      document.getElementById('coding-tasks').textContent = JSON.stringify(codingTasks.tasks || [], null, 2);
       document.getElementById('memory').textContent = JSON.stringify(memory.slice(-20), null, 2);
       document.getElementById('git').textContent = JSON.stringify(gitState, null, 2);
       document.getElementById('candidates').textContent = JSON.stringify(candidates, null, 2);

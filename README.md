@@ -23,7 +23,7 @@ The backend hardening pass (`5690385`) fixed StateStore truncation of keyed reco
 
 ## What is implemented
 
-- Offline security detection grading in the engineering verification source compares supplied findings with trusted labels and locations; it does not run scans or verify evidence. See `docs/advanced-engineering.md` for engineering service limitations.
+- Centralized engineering task permissions intersect global settings with per-task grants and persist them in checkpoints; file writes, commands and paid providers remain opt-in and direct tool calls enforce the same limits. The unified-diff patch engine validates context and line counts, rejects workspace escapes and symlinks, supports creation/deletion, and prevents partial multi-file application. Project-aware verification discovers Python, Gradle, JavaScript, Rust, Go and CMake commands. Sandbox execution now streams bounded output and terminates Unix process groups or Windows process trees on timeout. Runtime caches reset together, the dashboard exposes persisted coding-task summaries, and loopback remote workers support HMAC bearer scopes, nonce replay protection, revoke, task status/checkpoints and persistent client state. Two-device TLS acceptance and physical Android-device acceptance remain separately gated until infrastructure and SDK evidence are available.
 - Chat uses an `AgentOrchestrator`, a shared `ConversationSessionManager`, and a `ModelGateway` exposing the provider catalog's `ModelCapability` records. Existing chat and policy contracts remain in place; independent text sessions and a chat-to-coding-agent connection are not implemented.
 - FastAPI dashboard and API surface for chat, status, policy, memory, git state, outbound fetches, web search, GitHub search, runtime events, proxy logs, and self-improvement candidates
 - Structured long-term memory for preferences, projects, tasks, facts, contacts, and episodic context, with explicit save/search endpoints and retrieval-backed chat context construction
@@ -102,9 +102,13 @@ Continue-style context-provider composition over repository symbols/dependencies
 explicit provider tool/stream/vision capability declarations instead of URL-based assumptions,
 deterministic task branches, titles, progress, overall duration limits, keep-alive metadata,
 and agent-session IDs,
-session-keyed conversation history, restart-safe task snapshots, real
+session-keyed conversation history, fail-closed namespace requirements,
+immutable task snapshots, per-tool MCP validation, worker auth primitives, and
+real Android toolchain discovery/Gradle/APK operations with explicit environment evidence, restart-safe task snapshots, real
 pytest/compile verification evidence, and a hardened AndroidHarness MCP
-transport. Remote-worker pairing and physical-device acceptance remain
+transport. Samsung exact-build references are read-only: model/build catalog matches,
+root/bootloader fields remain separate, and no exploit payload or partition mutation
+is executed. Remote-worker pairing and physical-device acceptance remain
 explicitly blocked until their infrastructure is available. Read-only APIs are exposed under `/api/engineering/*`
 and a CLI via `python -m mordecai.engineering` (packaging shape — including
 the quoted `mordecai.engineering` package-data key for `resources.json` — is

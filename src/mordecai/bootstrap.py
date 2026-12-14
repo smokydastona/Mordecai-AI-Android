@@ -34,3 +34,9 @@ def build_runtime() -> tuple[MordecaiRuntime, SafeHttpClient, GitService, SelfIm
     )
     android = AndroidController(settings, policy, store=store)
     return runtime, proxy, git_service, improvement_manager, android, policy, store
+
+
+def reset_runtime_caches() -> None:
+    """Clear settings and backend composition caches together."""
+    get_settings.cache_clear()
+    build_runtime.cache_clear()

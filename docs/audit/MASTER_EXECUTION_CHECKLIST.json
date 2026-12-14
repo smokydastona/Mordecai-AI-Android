@@ -1,0 +1,19 @@
+[
+ {"id":"T0-001","status":"PARTIAL"},
+ {"id":"T0-002","status":"PARTIAL"},
+ {"id":"T0-003","status":"PARTIAL"},
+ {"id":"T0-004","status":"COMPLETED"},
+ {"id":"T0-005","status":"PARTIAL"},
+ {"id":"T1-005","status":"PARTIAL"},
+ {"id":"T1-004","status":"PARTIAL"},
+ {"id":"T1-001","status":"PARTIAL"},
+ {"id":"T1-002","status":"PARTIAL"},
+ {"id":"T1-003","status":"BLOCKED"},
+ {"id":"T2-001","status":"PARTIAL"},
+ {"id":"T2-002","status":"PARTIAL"},
+ {"id":"T3-001","status":"PARTIAL"},
+ {"id":"T3-002","status":"NOT_IMPLEMENTED"},
+ {"id":"T3-003","status":"PARTIAL"},
+ {"id":"T3-004","status":"COMPLETED"},
+ {"id":"T4-001","status":"PARTIAL"}
+]

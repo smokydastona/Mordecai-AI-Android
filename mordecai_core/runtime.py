@@ -206,3 +206,11 @@ def get_runtime_components() -> RuntimeComponents:
         tool_registry=tool_registry,
         provider_catalog=runtime.provider_router.catalog,
     )
+
+
+def reset_runtime_components_cache() -> None:
+    """Reset the complete canonical composition and backend caches."""
+    from mordecai.bootstrap import reset_runtime_caches
+
+    get_runtime_components.cache_clear()
+    reset_runtime_caches()

@@ -28,9 +28,11 @@ except ImportError:  # pragma: no cover - exercised on Windows
     resource = None  # type: ignore[assignment]
 import shutil
 import subprocess  # noqa: S404 - argv execution is the point; shell=False always
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
 _SECRET_RX = re.compile(
     r"(?i)(api[_-]?key|secret|token|password|passwd|authorization|bearer)\s*[:=]\s*['\"]?[^\s'\"]+"
@@ -38,7 +40,9 @@ _SECRET_RX = re.compile(
 # LD_LIBRARY_PATH is load-bearing on Android/Termux-style prefixes (the
 # interpreter itself fails to link without it); secrets-bearing vars are
 # never passed through.
-ENV_PASSTHROUGH = {"PATH", "HOME", "LANG", "LC_ALL", "TERM", "TMPDIR", "PYTHONPATH",
+ENV_PASSTHROUGH = {"PATH", "HOME", "LANG", "LC_ALL", "TERM", "TMPDIR", "TEMP", "TMP",
+                   "PYTHONPATH", "PYTHONIOENCODING", "SYSTEMROOT", "WINDIR", "PATHEXT",
+                   "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "PROGRAMDATA", "ALLUSERSPROFILE",
                    "TERMUX_PREFIX", "PREFIX", "LD_LIBRARY_PATH"}
 
 
@@ -52,11 +56,39 @@ class SandboxDenied(RuntimeError):
 
 
 @dataclass(frozen=True)
+class ExecutionCapabilities:
+    filesystem_isolation: bool
+    network_isolation: bool
+    process_isolation: bool
+    resource_limits: bool
+    process_tree_termination: bool
+    platform: str
+
+
+@dataclass(frozen=True)
+class ExecutionRequest:
+    argv: tuple[str, ...]
+    workspace: Path
+    cwd: Path
+    timeout_seconds: float
+    network_allowed: bool
+    max_memory_bytes: int | None = None
+    max_cpu_seconds: int | None = None
+
+
+class ExecutionBackend(Protocol):
+    def capabilities(self) -> ExecutionCapabilities: ...
+
+    def run(self, request: ExecutionRequest): ...
+
+
+@dataclass(frozen=True)
 class ExecutionPolicy:
     workspace: Path
     allowed_commands: frozenset[str] = frozenset({
         "git", "python3", "python", "pytest", "ruff", "rg", "ripgrep",
-        "ls", "cat", "ls", "echo", "pwd", "true",
+        "ls", "cat", "ls", "echo", "pwd", "true", "npm", "npx", "cargo", "go",
+        "cmake", "ctest", "gradlew", "gradlew.bat", "mvn", "gradle",
     })
     timeout_seconds: float = 60.0
     max_stdout_chars: int = 60_000
@@ -130,6 +162,18 @@ class SandboxRunner:
     def __init__(self, policy: ExecutionPolicy, audit_path: Path | None = None) -> None:
         self.policy = policy
         self.audit_path = audit_path
+
+    def capabilities(self) -> ExecutionCapabilities:
+        platform = "windows" if os.name == "nt" else "android-termux" if os.environ.get("TERMUX_VERSION") or os.environ.get("TERMUX_PREFIX") else "linux"
+        bwrap = shutil.which("bwrap") is not None
+        return ExecutionCapabilities(
+            filesystem_isolation=bwrap,
+            network_isolation=bwrap,
+            process_isolation=bwrap,
+            resource_limits=resource is not None or os.name == "nt",
+            process_tree_termination=True,
+            platform=platform,
+        )
 
     # -- validation -------------------------------------------------------
     def _audit(self, record: dict) -> None:
@@ -213,13 +257,17 @@ class SandboxRunner:
                 namespaced = True
                 limits_applied.append("bwrap-namespace")
             else:
-                limits_applied.append("bwrap-requested-unavailable")
+                self._audit({"event": "denied", "argv": self._audit_argv(argv),
+                             "reasons": ["required namespace isolation unavailable: bubblewrap not found"],
+                             "at": started, "network": network})
+                raise SandboxDenied("required namespace isolation unavailable: bubblewrap not found")
         if self.policy.cpu_seconds:
             limits_applied.append("RLIMIT_CPU(requested-in-child)")
         if self.policy.memory_bytes:
             limits_applied.append("RLIMIT_AS(requested-in-child)")
 
         def _limits() -> None:  # runs in child
+            limit_errors: list[str] = []
             try:
                 if self.policy.cpu_seconds:
                     resource.setrlimit(resource.RLIMIT_CPU,
@@ -227,26 +275,72 @@ class SandboxRunner:
                 if self.policy.memory_bytes:
                     resource.setrlimit(resource.RLIMIT_AS,
                                        (self.policy.memory_bytes, self.policy.memory_bytes))
-            except (ValueError, OSError):
-                pass
+            except (ValueError, OSError) as exc:
+                limit_errors.append(type(exc).__name__)
+            # The child cannot mutate the parent result record; failures are
+            # represented in the parent audit record below.
 
-        # preexec_fn is unsupported on Windows (and resource may be absent):
-        # only wire rlimits where the platform genuinely supports them.
         use_preexec = resource is not None and hasattr(resource, "RLIMIT_CPU")
         timed_out = False
         exit_code: int | None = None
-        out = err = ""
-        try:
-            proc = subprocess.run(
-                exec_argv, cwd=str(workdir), env=self.build_env(), shell=False,  # noqa: S603 - allowlisted argv
-                capture_output=True, text=True, timeout=self.policy.timeout_seconds,
-                preexec_fn=_limits if use_preexec else None, check=False)
-            exit_code, out, err = proc.returncode, proc.stdout, proc.stderr
-        except subprocess.TimeoutExpired as exc:
-            timed_out = True
-            out = exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-            err = exc.stderr.decode() if isinstance(exc.stderr, bytes) else (exc.stderr or "")
         truncated = False
+        stdout_chunks: list[str] = []
+        stderr_chunks: list[str] = []
+
+        def drain(stream, chunks: list[str], limit: int) -> None:
+            nonlocal truncated
+            byte_count = 0
+            for chunk in iter(lambda: stream.read(4096), b""):
+                if not chunk:
+                    break
+                byte_count += len(chunk)
+                if byte_count <= limit:
+                    chunks.append(chunk.decode("utf-8", errors="replace"))
+                elif byte_count - len(chunk) < limit:
+                    remaining = max(0, limit - (byte_count - len(chunk)))
+                    chunks.append(chunk[:remaining].decode("utf-8", errors="replace"))
+                truncated = True
+            stream.close()
+
+        try:
+            popen_kwargs: dict[str, object] = {
+                "cwd": str(workdir), "env": self.build_env(), "shell": False,
+                "stdout": subprocess.PIPE, "stderr": subprocess.PIPE,
+                "preexec_fn": _limits if use_preexec else None,
+            }
+            if os.name == "posix":
+                popen_kwargs["start_new_session"] = True
+            elif os.name == "nt":
+                popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            proc = subprocess.Popen(exec_argv, **popen_kwargs)  # noqa: S603
+            stdout_thread = threading.Thread(
+                target=drain, args=(proc.stdout, stdout_chunks, self.policy.max_stdout_chars), daemon=True)
+            stderr_thread = threading.Thread(
+                target=drain, args=(proc.stderr, stderr_chunks, self.policy.max_stderr_chars), daemon=True)
+            stdout_thread.start()
+            stderr_thread.start()
+            try:
+                exit_code = proc.wait(timeout=self.policy.timeout_seconds)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                if os.name == "posix":
+                    os.killpg(proc.pid, 15)
+                    try:
+                        proc.wait(timeout=1)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(proc.pid, 9)
+                else:
+                    subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   timeout=5, check=False)
+                exit_code = proc.wait(timeout=5)
+            stdout_thread.join(timeout=2)
+            stderr_thread.join(timeout=2)
+        except (OSError, subprocess.SubprocessError) as exc:
+            exit_code = None
+            stderr_chunks.append(f"sandbox process start failed: {type(exc).__name__}: {exc}")
+        out = "".join(stdout_chunks)
+        err = "".join(stderr_chunks)
         if len(out) > self.policy.max_stdout_chars:
             out, truncated = out[: self.policy.max_stdout_chars], True
         if len(err) > self.policy.max_stderr_chars:
