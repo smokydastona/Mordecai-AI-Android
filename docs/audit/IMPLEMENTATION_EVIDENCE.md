@@ -21,6 +21,7 @@
 - Exact firmware reference module and API tests pass.
 - SM-X520 / X520XXSBCZI2 and SM-G990B / G990BXXSLIZH2 catalog entries are read-only.
 - MCP firmware lookup test passes.
+- Linked Galaxy/Samsung repositories audited for license and reuse boundary; exploit, flashing, CSC mutation and gain-patch operations excluded.
 - No exploit payload, offset, flashing or bootloader mutation code was added.
 - Android root status now distinguishes uid 0, su/Magisk indicators and unknown state.
 

@@ -41,7 +41,7 @@
 - GitHub CI for prior commit: FAILED on the Windows verification test; local Windows environment fix and exact test pass are implemented, but a final rerun is required.
 - Android JDK: verified JDK 21.0.13.10002.
 - Android SDK: unavailable locally; Gradle assembly and Kotlin compilation are blocked by missing SDK location.
-- Samsung/Galaxy integration: exact-build catalog and root-status evidence implemented read-only; exploit execution remains blocked/not implemented.
+- Samsung/Galaxy integration: exact-build catalog, reference-only licenses, root/Knox/bootloader separation and read-only optimizer/OTG/mic diagnostics implemented. CSC mutation, flashing, exploit execution and gain patches remain blocked/not implemented.
 - Physical devices and remote worker pairing: BLOCKED by unavailable infrastructure.
 
 ## Implemented and Executed
