@@ -55,7 +55,21 @@ class DeviceProfile(BaseModel):
     device_codename: DeviceField = Field(default_factory=DeviceField)
     hardware_platform: DeviceField = Field(default_factory=DeviceField)
     soc: DeviceField = Field(default_factory=DeviceField)
+    architecture: DeviceField = Field(default_factory=DeviceField)
+    hardware_revision: DeviceField = Field(default_factory=DeviceField)
+    api_level: DeviceField = Field(default_factory=DeviceField)
     android_version: DeviceField = Field(default_factory=DeviceField)
+    build_id: DeviceField = Field(default_factory=DeviceField)
+    kernel_version: DeviceField = Field(default_factory=DeviceField)
+    bootloader_version: DeviceField = Field(default_factory=DeviceField)
+    usb_debugging: DeviceField = Field(default_factory=DeviceField)
+    encryption_state: DeviceField = Field(default_factory=DeviceField)
+    ab_partitions: DeviceField = Field(default_factory=DeviceField)
+    dynamic_partitions: DeviceField = Field(default_factory=DeviceField)
+    recovery_available: DeviceField = Field(default_factory=DeviceField)
+    regional_variant: DeviceField = Field(default_factory=DeviceField)
+    available_storage: DeviceField = Field(default_factory=DeviceField)
+    battery_condition: DeviceField = Field(default_factory=DeviceField)
     build_fingerprint: DeviceField = Field(default_factory=DeviceField)
     security_patch_level: DeviceField = Field(default_factory=DeviceField)
     bootloader_state: DeviceField = Field(default_factory=DeviceField)
@@ -78,7 +92,21 @@ class DeviceProfile(BaseModel):
             "device_codename": self.device_codename.value,
             "hardware_platform": self.hardware_platform.value,
             "soc": self.soc.value,
+            "architecture": self.architecture.value,
+            "hardware_revision": self.hardware_revision.value,
+            "api_level": self.api_level.value,
             "android_version": self.android_version.value,
+            "build_id": self.build_id.value,
+            "kernel_version": self.kernel_version.value,
+            "bootloader_version": self.bootloader_version.value,
+            "usb_debugging": self.usb_debugging.value,
+            "encryption_state": self.encryption_state.value,
+            "ab_partitions": self.ab_partitions.value,
+            "dynamic_partitions": self.dynamic_partitions.value,
+            "recovery_available": self.recovery_available.value,
+            "regional_variant": self.regional_variant.value,
+            "available_storage": self.available_storage.value,
+            "battery_condition": self.battery_condition.value,
             "build_fingerprint": self.build_fingerprint.value,
             "security_patch_level": self.security_patch_level.value,
             "bootloader_state": self.bootloader_state.value,

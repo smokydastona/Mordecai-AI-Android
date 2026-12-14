@@ -1040,6 +1040,75 @@ def create_app() -> FastAPI:
         idx, _stats = build_index(root, cache_path=cache)
         return {"file": rel, "impact": idx.change_impact([rel]), "tests": idx.tests_for(rel)}
 
+    @app.get("/api/android/root/assessment")
+    async def android_root_assessment() -> dict[str, object]:
+        """Run a non-destructive complete assessment and return grouped methods."""
+        from mordecai.unlock_intel.device_profile import collect_device_profile
+        from mordecai.unlock_intel.root_engine import RootDiscoveryEngine
+
+        report = RootDiscoveryEngine().assess(collect_device_profile())
+        return report.model_dump(mode="json")
+
+    @app.post("/api/android/root/consent")
+    async def android_root_consent(request: dict[str, object]) -> dict[str, object]:
+        """Record an individual, expiring root-operation consent only."""
+        from datetime import UTC, datetime, timedelta
+        from mordecai.unlock_intel.root_engine import RootConsentManager
+
+        operation_id = str(request.get("operation_id") or "").strip()
+        option_id = str(request.get("option_id") or "").strip()
+        device_fingerprint = str(request.get("device_fingerprint") or "").strip()
+        if not operation_id or not option_id or not device_fingerprint:
+            raise HTTPException(status_code=400, detail="operation_id, option_id and device_fingerprint are required")
+
+        irreversible = request.get("irreversible") is True
+        expires_at = datetime.now(UTC) + timedelta(minutes=10)
+        consent = RootConsentManager().request(
+            operation_id=operation_id,
+            option_id=option_id,
+            device_fingerprint=device_fingerprint,
+            confirmed=request.get("confirmed") is True,
+            irreversible=irreversible,
+            second_confirmation=request.get("second_confirmation") is True,
+            expires_at=expires_at,
+        )
+        if consent is None:
+            raise HTTPException(status_code=400, detail="explicit consent denied or expired")
+        return {"consent": consent, "mutation_performed": False}
+
+    @app.post("/api/android/root/operation")
+    async def android_root_operation(request: dict[str, object]) -> dict[str, object]:
+        """Fail closed until a verified local mutation backend is enabled."""
+        operation_id = str(request.get("operation_id") or "").strip()
+        device_fingerprint = str(request.get("device_fingerprint") or "").strip()
+        method_id = str(request.get("method_id") or "").strip()
+        if not operation_id or not device_fingerprint or not method_id:
+            raise HTTPException(status_code=400, detail="operation_id, device_fingerprint and method_id are required")
+        authorization = request.get("authorization")
+        if not isinstance(authorization, dict):
+            authorization = None
+
+        from mordecai.unlock_intel.root_engine import RootOperationCoordinator
+
+        result = RootOperationCoordinator().execute(
+            operation_id,
+            device_fingerprint,
+            method_id,
+            authorization,
+        )
+        return result.model_dump(mode="json")
+
+    @app.post("/api/android/root/recovery/classify")
+    async def android_root_recovery(request: dict[str, object]) -> dict[str, object]:
+        from mordecai.unlock_intel.root_engine import RootRecoveryEngine
+
+        failure = str(request.get("failure") or "").strip()
+        if not failure:
+            raise HTTPException(status_code=400, detail="failure is required")
+        recovery_available = request.get("recovery_available") is True
+        classification = RootRecoveryEngine().classify(failure, recovery_available)
+        return {"classification": classification.value, "recovery_available": recovery_available}
+
     @app.get("/api/android/root/options")
     async def android_root_options() -> dict[str, object]:
         """Inventory root-access routes without executing any privilege operation."""

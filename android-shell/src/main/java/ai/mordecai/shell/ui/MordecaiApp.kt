@@ -78,11 +78,12 @@ fun MordecaiApp(viewModel: AppViewModel) {
     val prefs = remember { context.getSharedPreferences("mordecai-shell-prefs", android.content.Context.MODE_PRIVATE) }
     var onboardingComplete by remember { mutableStateOf(prefs.getBoolean("welcome_completed", false)) }
     if (!onboardingComplete) {
-        OnboardingScreen(onComplete = { mode ->
+        OnboardingScreen(onComplete = { mode, runAssessment ->
             prefs.edit()
                 .putBoolean("welcome_completed", true)
                 .putString("installation_mode", mode)
                 .apply()
+            if (runAssessment) viewModel.runRootAssessment()
             onboardingComplete = true
         })
         return
@@ -172,8 +173,9 @@ fun MordecaiApp(viewModel: AppViewModel) {
 }
 
 @Composable
-private fun OnboardingScreen(onComplete: (String) -> Unit) {
+private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
     var selectedMode by rememberSaveable { mutableStateOf("standard") }
+    var runRootAssessment by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -205,7 +207,16 @@ private fun OnboardingScreen(onComplete: (String) -> Unit) {
                 Text("Runtime status: BLOCKED until a compatible packaged backend is available")
             }
         }
-        Button(onClick = { onComplete(selectedMode) }, modifier = Modifier.fillMaxWidth()) { Text("Continue") }
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = runRootAssessment, onCheckedChange = { runRootAssessment = it })
+                    Text("Run an optional root and device assessment")
+                }
+                Text("Non-destructive only. Mordecai will report evidence, uncertainty and recovery needs; it will not unlock, flash or install anything.")
+            }
+        }
+        Button(onClick = { onComplete(selectedMode, runRootAssessment) }, modifier = Modifier.fillMaxWidth()) { Text("Continue") }
     }
 }
 
@@ -430,6 +441,16 @@ private fun DevicesScreen(ui: AppUiState, viewModel: AppViewModel) {
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { StatusCard("Root access inventory", if (ui.rootOptions.optBoolean("already_rooted")) "Already rooted" else "No verified root", ui.rootOptions.optString("disclaimer", "Inventory not loaded")) }
+        item {
+            val complete = ui.rootAssessment.optBoolean("complete")
+            val modules = ui.rootAssessment.optJSONArray("modules")?.length() ?: 0
+            val unresolved = ui.rootAssessment.optJSONArray("unresolved_questions")?.length() ?: 0
+            StatusCard(
+                "Root assessment",
+                if (complete) "Complete" else "Incomplete / $modules modules",
+                "$unresolved unresolved items. No mutation performed.",
+            )
+        }
         ui.rootOptions.optJSONArray("options")?.let { options ->
             for (index in 0 until options.length()) {
                 val option = options.optJSONObject(index) ?: continue

@@ -32,7 +32,14 @@ _PROPERTY_MAP: dict[str, str] = {
     "ro.soc.manufacturer": "soc",
     "ro.soc.model": "soc",
     "ro.build.version.release": "android_version",
+    "ro.build.version.sdk": "api_level",
+    "ro.build.id": "build_id",
     "ro.build.fingerprint": "build_fingerprint",
+    "ro.boot.bootloader": "bootloader_version",
+    "ro.boot.hardware.revision": "hardware_revision",
+    "ro.product.cpu.abi": "architecture",
+    "ro.boot.dynamic_partitions": "dynamic_partitions",
+    "ro.product.first_api_level": "api_level",
     "ro.build.version.security_patch": "security_patch_level",
     "ro.boot.verifiedbootstate": "verified_boot_state",
     "ro.boot.vbmeta.avb_version": "avb_info",
@@ -209,6 +216,35 @@ class DeviceProfiler:
                 confidence=Confidence.REPORTED,
             )
 
+        kernel = _run_command(["uname", "-r"])
+        if kernel:
+            fields["kernel_version"] = DeviceField(
+                value=kernel,
+                source="uname:-r",
+                confidence=Confidence.REPORTED,
+            )
+        usb_debugging = _get_setting("global", "adb_enabled")
+        if usb_debugging is not None:
+            fields["usb_debugging"] = DeviceField(
+                value=usb_debugging,
+                source="settings:get:global.adb_enabled",
+                confidence=Confidence.VERIFIED,
+            )
+        ab_slots = _getprop("ro.boot.slot_suffix")
+        if ab_slots is not None:
+            fields["ab_partitions"] = DeviceField(
+                value="supported",
+                source="getprop:ro.boot.slot_suffix",
+                confidence=Confidence.VERIFIED,
+            )
+        encryption = _getprop("ro.crypto.state")
+        if encryption is not None:
+            fields["encryption_state"] = DeviceField(
+                value=encryption,
+                source="getprop:ro.crypto.state",
+                confidence=Confidence.VERIFIED,
+            )
+
         root_field = _root_status()
         fields["root_status"] = root_field
         fields["magisk_status"] = _magisk_status(root_field)
@@ -227,7 +263,17 @@ class DeviceProfiler:
             device_codename=fields.get("device_codename", DeviceField()),
             hardware_platform=fields.get("hardware_platform", DeviceField()),
             soc=fields.get("soc", DeviceField()),
+            architecture=fields.get("architecture", DeviceField()),
+            hardware_revision=fields.get("hardware_revision", DeviceField()),
+            api_level=fields.get("api_level", DeviceField()),
             android_version=fields.get("android_version", DeviceField()),
+            build_id=fields.get("build_id", DeviceField()),
+            kernel_version=fields.get("kernel_version", DeviceField()),
+            bootloader_version=fields.get("bootloader_version", DeviceField()),
+            usb_debugging=fields.get("usb_debugging", DeviceField()),
+            encryption_state=fields.get("encryption_state", DeviceField()),
+            ab_partitions=fields.get("ab_partitions", DeviceField()),
+            dynamic_partitions=fields.get("dynamic_partitions", DeviceField()),
             build_fingerprint=fields.get("build_fingerprint", DeviceField()),
             security_patch_level=fields.get("security_patch_level", DeviceField()),
             bootloader_state=fields.get("bootloader_state", DeviceField()),

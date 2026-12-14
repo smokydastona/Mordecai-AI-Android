@@ -20,6 +20,8 @@ This document defines the target baseline for the S10e device that hosts Mordeca
 ## ROM And Root Notes
 
 - Mordecai must remain fully usable in Mode A without root.
+- The optional root assessment is non-destructive and reports module coverage, evidence, compatibility, unresolved questions and recovery needs before any user choice.
+- Individual consent expires and irreversible operations require a second explicit confirmation. The current operation coordinator is fail-closed and does not execute unlock, flash or exploit operations.
 - Before any privileged workflow, Mordecai inventories existing UID-0/root binaries, Magisk/KernelSU, Shizuku/wireless ADB, the exact-model official OEM unlock route, vendor recovery/fastboot options and corroborated public research.
 - The inventory is research-only. Exploit payload download, staging, reconstruction or execution is prohibited, and flashing, bootloader unlocking or partition/data mutation requires a separate explicit user-approved destructive-operation flow.
 - Every cataloged route is presented through an acknowledgment dialog with irreversible risks and mutation status. Cancellation or missing confirmation stops before any privileged action.

@@ -36,6 +36,7 @@ data class AppUiState(
     val toolchainProject: JSONObject = JSONObject(),
     val adbDevices: JSONObject = JSONObject(),
     val rootOptions: JSONObject = JSONObject(),
+    val rootAssessment: JSONObject = JSONObject(),
     val agentPlans: JSONArray = JSONArray(),
     val voiceSessions: JSONArray = JSONArray(),
     val timelines: JSONArray = JSONArray(),
@@ -100,6 +101,7 @@ class AppViewModel(
             load("Android project", { repository.androidToolchainProject() }) { _state.value = _state.value.copy(toolchainProject = it) }
             load("ADB devices", { repository.adbDevices() }) { _state.value = _state.value.copy(adbDevices = it) }
             load("Root access options", { repository.rootOptions() }) { _state.value = _state.value.copy(rootOptions = it) }
+            load("Root assessment", { repository.rootAssessment() }) { _state.value = _state.value.copy(rootAssessment = it) }
             load("Agent plans", { repository.agentPlans() }) { _state.value = _state.value.copy(agentPlans = it) }
             load("Voice sessions", { repository.voiceSessions() }) { _state.value = _state.value.copy(voiceSessions = it) }
             load("Timelines", { repository.runtimeTimelines() }) { _state.value = _state.value.copy(timelines = it) }
@@ -160,6 +162,17 @@ class AppViewModel(
                 refresh()
             } catch (error: Exception) {
                 _state.value = _state.value.copy(error = "Routing update failed: ${error.message ?: "unknown failure"}")
+            }
+        }
+    }
+
+    fun runRootAssessment() {
+        viewModelScope.launch {
+            try {
+                val report = repository.rootAssessment()
+                _state.value = _state.value.copy(error = null, rootAssessment = report)
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(error = "Root assessment blocked: ${error.message ?: "unknown failure"}")
             }
         }
     }

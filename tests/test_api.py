@@ -110,6 +110,51 @@ def test_samsung_firmware_reference_route_is_read_only(tmp_path, monkeypatch):
     assert unknown.json()["status"] == "unknown_or_not_cataloged"
 
 
+def test_root_assessment_consent_operation_and_recovery_routes(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    assessment = client.get("/api/android/root/assessment")
+    assert assessment.status_code == 200
+    report = assessment.json()
+    assert "modules" in report
+    assert "recovery_plan" in report
+    assert report["disclaimer"]
+
+    missing = client.post("/api/android/root/consent", json={
+        "operation_id": "unlock-1",
+        "option_id": "official-oem-unlock",
+        "device_fingerprint": "test-device",
+        "confirmed": False,
+    })
+    assert missing.status_code == 400
+
+    destructive = client.post("/api/android/root/consent", json={
+        "operation_id": "flash-1",
+        "option_id": "flash-boot",
+        "device_fingerprint": "test-device",
+        "confirmed": True,
+        "irreversible": True,
+        "second_confirmation": False,
+    })
+    assert destructive.status_code == 400
+
+    operation = client.post("/api/android/root/operation", json={
+        "operation_id": "flash-1",
+        "device_fingerprint": "test-device",
+        "method_id": "flash-boot",
+        "authorization": {"confirmed": True},
+    })
+    assert operation.status_code == 200
+    assert operation.json()["execution_state"] == "BLOCKED"
+
+    recovery = client.post("/api/android/root/recovery/classify", json={
+        "failure": "bootloop",
+        "recovery_available": True,
+    })
+    assert recovery.status_code == 200
+    assert recovery.json()["classification"] == "RECOVERABLE"
+
+
 def test_root_access_inventory_requires_explicit_confirmation(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
 

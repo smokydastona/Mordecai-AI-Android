@@ -4,6 +4,8 @@
 
 ### Added
 
+- **Root Acquisition and Recovery Engine** (2026-12-14): Added evidence-backed device fingerprint expansion, independent read-only discovery modules, complete assessment grouping, expiring individual consent and second-confirmation contracts, fail-closed operation coordination, hash-chained audit logging, recovery failure classification and Android onboarding/Devices integration. Standard Mode remains fully usable without root. Exploit payloads and destructive mutation remain prohibited; no universal rooting support is claimed.
+
 - **Root-Access Intelligence and Explicit Confirmation Gate** (2026-12-14): Added a cataloged root-access inventory for existing root, Magisk/KernelSU, Shizuku/wireless ADB, official OEM unlock, vendor recovery/fastboot and public-research-only routes. Added read-only inventory and confirmation API contracts plus a Devices-screen risk dialog. Baseline Mode A remains usable without root; no exploit payload is downloaded, staged or executed and no mutation is performed by the confirmation workflow.
 
 - **Termux Capability and Upstream Source Audit** (2026-12-14): Shallow-cloned and inventoried all ten requested upstream repositories, recorded exact source HEADs, licenses, file counts and source maps, and added a fail-closed implementation boundary. Added Android battery/network/sensor/audio/vibration/clipboard/TTS/notification capabilities, architecture-aware package discovery, terminal hardline protection and managed package catalog APIs. Added maintained Sora/Termux terminal components and explicit approval/redaction. Full native package installation, desktop/Linux, real local inference and physical/remote acceptance remain BLOCKED.
