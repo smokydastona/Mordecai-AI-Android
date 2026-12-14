@@ -289,6 +289,23 @@ class DeviceProfiler:
                 confidence=Confidence.REPORTED,
             )
 
+        installed = _run_command(["pm", "list", "packages", "-e"])
+        if installed:
+            lines = [line.strip() for line in installed.splitlines() if line.strip().startswith("package:")][:100]
+            fields["installed_components"] = DeviceField(
+                value=", ".join(lines[:100]),
+                source="pm:list-packages:-e",
+                confidence=Confidence.REPORTED,
+            )
+
+        kernel_config = _run_command(["sh", "-c", "test -r /proc/config.gz && echo available || test -r /boot/config-$(uname -r) && echo available || echo unavailable"])
+        if kernel_config:
+            fields["kernel_config_available"] = DeviceField(
+                value=kernel_config.lower().strip(),
+                source="filesystem:/proc/config.gz-or-/boot/config",
+                confidence=Confidence.REPORTED,
+            )
+
         battery = _run_command(["dumpsys", "battery"])
         if battery:
             level = next((line.strip() for line in battery.splitlines() if line.strip().startswith("level:")), None)
@@ -332,6 +349,8 @@ class DeviceProfiler:
             recovery_available=fields.get("recovery_available", DeviceField()),
             available_storage=fields.get("available_storage", DeviceField()),
             battery_condition=fields.get("battery_condition", DeviceField()),
+            installed_components=fields.get("installed_components", DeviceField()),
+            kernel_config_available=fields.get("kernel_config_available", DeviceField()),
             encryption_state=fields.get("encryption_state", DeviceField()),
             ab_partitions=fields.get("ab_partitions", DeviceField()),
             dynamic_partitions=fields.get("dynamic_partitions", DeviceField()),

@@ -35,7 +35,7 @@ The following remain available without root:
 
 ## Evidence and Claims
 
-A CVE match is not exploitability. An OEM unlock setting is not proof that unlocking will succeed. Root detection does not prove bootloader state. Exact model, regional variant, build fingerprint, kernel and security patch evidence are required before compatibility claims.
+A CVE match is not exploitability. Evidence confidence distinguishes confirmed affected, likely affected, potentially affected, not affected and unknown only from available corroborated evidence. An OEM unlock setting is not proof that unlocking will succeed. Root detection does not prove bootloader state. Exact model, regional variant, build fingerprint, kernel and security patch evidence are required before compatibility claims.
 
 ## Physical Validation
 

@@ -87,12 +87,31 @@ class RootDiscoveryEngine:
             mutation_allowed=False,
         )
 
+        shizuku_option = RootAccessOption(
+            id="shizuku-wireless-adb",
+            title="Shizuku / Wireless ADB",
+            category="privileged_api",
+            status="cataloged_user_authorized",
+            description="Use explicit Android privileged-shell authorization without permanent root.",
+            requirements=["Operator approval", "Shizuku or ADB authorization", "No destructive mutation"],
+            mutation_allowed=False,
+        )
+        recovery_option = RootAccessOption(
+            id="recovery-compatibility",
+            title="Recovery and firmware compatibility",
+            category="recovery",
+            status="investigate",
+            description="Verify exact recovery, stock firmware and external-host requirements before any consequential action.",
+            requirements=["Exact build", "Stock firmware provenance", "Recovery availability"],
+            risks=["Boot failure", "Data loss", "Anti-rollback"],
+            mutation_allowed=False,
+        )
         return RootAssessmentReport(
             device=device,
             complete=complete,
             modules=modules,
             recommended=[no_root_mutations],
-            alternatives=[],
+            alternatives=[shizuku_option, recovery_option],
             possible_unverified=[],
             incompatible=[],
             unavailable=[],

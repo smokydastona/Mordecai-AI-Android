@@ -196,6 +196,8 @@ def test_device_profile_supports_security_recovery_and_regional_fields() -> None
         adb_authorization=_known("authorized", "adb:test"),
         available_storage=_known("4096 MB", "df:test"),
         battery_condition=_known("charging 75%", "dumpsys:battery"),
+        installed_components=_known("package:com.example.app", "pm:list-packages:-e"),
+        kernel_config_available=_known("available", "filesystem:/proc/config.gz"),
     )
     summary = profile.summary()
     assert summary["regional_variant"] == "SIM-free"

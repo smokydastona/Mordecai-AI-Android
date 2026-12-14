@@ -90,6 +90,22 @@ def test_mutating_operation_never_executes_without_verification() -> None:
     assert second.execution_state == "DUPLICATE_BLOCKED"
 
 
+def test_root_assessment_groups_recovery_and_standard_mode() -> None:
+    profile = DeviceProfile(
+        model=known("SM-G970F"),
+        device_codename=known("beyond0lte"),
+        build_fingerprint=known("samsung/beyond0lte/beyond0:10/TEST:user/release-keys"),
+        bootloader_state=known("locked", "getprop:test"),
+        oem_unlock_setting=known("1", "settings:test"),
+        root_status=known("not_detected", "su_path_scan"),
+    )
+    report = RootDiscoveryEngine().assess(profile)
+
+    assert [option.id for option in report.recommended] == ["no-root-standard-mode"]
+    assert any(option.category == "privileged_api" for option in report.alternatives)
+    assert any("recovery" in question.lower() or "firmware" in question.lower() for question in report.unresolved_questions)
+
+
 def test_audit_log_integrity_is_hash_chained() -> None:
     audit = RootAuditLogger()
     audit.append("consent_requested", {"operation_id": "unlock-1"})

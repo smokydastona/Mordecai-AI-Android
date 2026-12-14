@@ -83,6 +83,7 @@ from mordecai.unlock_intel.vulnerability import (
     PublicAdvisoryLookup,
     VulnerabilityIntelligenceEngine,
     VulnerabilityReport,
+    EvidenceConfidence,
 )
 from mordecai.unlock_intel.samsung_firmware import (
     PrivilegedSurfaceReference,
@@ -139,6 +140,7 @@ __all__ = [
     "PublicAdvisoryLookup",
     "VulnerabilityIntelligenceEngine",
     "VulnerabilityReport",
+    "EvidenceConfidence",
     "collect_device_profile",
     "DeviceProfiler",
     "UnlockResearcher",

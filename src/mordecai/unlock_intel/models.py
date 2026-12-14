@@ -82,6 +82,8 @@ class DeviceProfile(BaseModel):
     root_status: DeviceField = Field(default_factory=DeviceField)
     magisk_status: DeviceField = Field(default_factory=DeviceField)
     partition_info: DeviceField = Field(default_factory=DeviceField)
+    installed_components: DeviceField = Field(default_factory=DeviceField)
+    kernel_config_available: DeviceField = Field(default_factory=DeviceField)
     collected_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     def summary(self) -> dict[str, str | None]:
@@ -121,6 +123,8 @@ class DeviceProfile(BaseModel):
             "root_status": self.root_status.value,
             "magisk_status": self.magisk_status.value,
             "partition_info": self.partition_info.value,
+            "installed_components": self.installed_components.value,
+            "kernel_config_available": self.kernel_config_available.value,
         }
 
 
