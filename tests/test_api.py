@@ -24,6 +24,33 @@ def build_test_client(tmp_path, monkeypatch):
     return TestClient(create_app())
 
 
+def test_skill_and_plugin_runtime_routes(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    skills = client.get("/api/skills")
+    assert skills.status_code == 200
+    assert skills.json()["contract"] == "skill-catalog"
+
+    diagnostics = client.get("/api/skills/mordecai-diagnostics")
+    assert diagnostics.status_code in {200, 404}
+
+    plugins = client.get("/api/plugins/runtime")
+    assert plugins.status_code == 200
+    assert plugins.json()["contract"] == "plugin-runtime"
+
+    denied = client.post("/api/plugins/test-plugin/approve", json={"authorized": False})
+    assert denied.status_code in {403, 404}
+
+
+def test_provider_parity_snapshot_is_secret_safe(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+    response = client.get("/api/runtime/provider-parity")
+    assert response.status_code == 200
+    payload = response.text
+    assert "provider_keys" not in payload
+    assert "custom_header_providers" in payload
+
+
 def test_health_endpoint(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
 

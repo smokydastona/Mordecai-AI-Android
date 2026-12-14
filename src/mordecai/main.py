@@ -632,6 +632,68 @@ def create_app() -> FastAPI:
     async def runtime_provider_registry() -> dict[str, object]:
         return provider_registry_snapshot(components)
 
+    @app.get("/api/runtime/provider-parity")
+    async def runtime_provider_parity() -> dict[str, object]:
+        return runtime.provider_router.provider_parity_snapshot()
+
+    @app.get("/api/skills")
+    async def skills_catalog() -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.skills import SkillRegistry
+
+        workspace = _Path(settings.workspace_dir).resolve()
+        registry = SkillRegistry(
+            bundled=workspace / "androidharness-mordecai-plugin" / "skills",
+            user=_Path(settings.state_dir) / "skills",
+            project=workspace / ".mordecai" / "skills",
+        )
+        return {"contract": "skill-catalog", "skills": registry.snapshot()}
+
+    @app.get("/api/skills/{name}")
+    async def skill_detail(name: str) -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.skills import SkillRegistry
+
+        workspace = _Path(settings.workspace_dir).resolve()
+        registry = SkillRegistry(
+            bundled=workspace / "androidharness-mordecai-plugin" / "skills",
+            user=_Path(settings.state_dir) / "skills",
+            project=workspace / ".mordecai" / "skills",
+        )
+        skill = registry.get(name)
+        if skill is None:
+            raise HTTPException(status_code=404, detail="skill unavailable or disabled")
+        return {"name": skill.name, "description": skill.description, "source": skill.source, "body": skill.body}
+
+    @app.get("/api/plugins/runtime")
+    async def plugins_runtime() -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.plugin_runtime import PluginRuntime, WorkspaceTrust
+
+        workspace = _Path(settings.workspace_dir).resolve()
+        runtime = PluginRuntime([workspace, workspace / "androidharness-mordecai-plugin"], WorkspaceTrust(_Path(settings.state_dir) / "plugin-trust.json"))
+        return {"contract": "plugin-runtime", "plugins": runtime.discover()}
+
+    @app.post("/api/plugins/{name}/approve")
+    async def plugin_approve(name: str, request: dict[str, object]) -> dict[str, object]:
+        if request.get("authorized") is not True:
+            raise HTTPException(status_code=403, detail="explicit plugin approval is required")
+        from pathlib import Path as _Path
+        from mordecai.plugin_runtime import PluginRuntime, WorkspaceTrust
+
+        workspace = _Path(settings.workspace_dir).resolve()
+        trust = WorkspaceTrust(_Path(settings.state_dir) / "plugin-trust.json")
+        runtime = PluginRuntime([workspace, workspace / "androidharness-mordecai-plugin"], trust)
+        manifest = runtime.activate(name)
+        if manifest is not None:
+            return {"approved": True, "name": manifest.name, "active": True}
+        candidates = runtime.discover()
+        for item in candidates:
+            if item["name"] == name:
+                if trust.approve(_Path(str(item["root"]))):
+                    return {"approved": True, "name": name, "active": True}
+        raise HTTPException(status_code=404, detail="plugin not found")
+
     @app.get("/api/runtime/tool-manifest")
     async def runtime_tool_manifest() -> dict[str, object]:
         return tool_manifest_snapshot(components)

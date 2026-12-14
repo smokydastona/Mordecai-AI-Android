@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     openai_base_url: str | None = None
     openai_api_key: str | None = Field(default=None, repr=False)
     openai_model: str | None = None
+    provider_keys: dict[str, list[str]] = Field(default_factory=dict, repr=False)
+    provider_fallback_order: list[str] = Field(default_factory=list)
+    provider_proxy_urls: dict[str, str] = Field(default_factory=dict)
+    provider_custom_headers: dict[str, dict[str, str]] = Field(default_factory=dict, repr=False)
     wake_words: list[str] = Field(default_factory=lambda: ["Mordecai", "Mori", "Cai"])
     allowed_android_packages: list[str] = Field(default_factory=lambda: ["com.termux"])
     max_requests_per_minute: int = 30

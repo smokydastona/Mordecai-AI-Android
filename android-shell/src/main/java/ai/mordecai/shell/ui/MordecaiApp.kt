@@ -421,6 +421,18 @@ private fun GitScreen(ui: AppUiState, viewModel: AppViewModel) {
 private fun ProvidersScreen(ui: AppUiState) {
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { StatusCard("Configured default", ui.providerRegistry.optString("configured_default_provider", "Unknown"), ui.providerRegistry.optString("preferred_provider", "No preferred provider") ) }
+        item {
+            val fallback = ui.providerParity.optJSONArray("fallback_order")
+            val fallbackNames = buildList {
+                if (fallback != null) for (index in 0 until fallback.length()) add(fallback.optString(index))
+            }.joinToString()
+            val keyPools = ui.providerParity.optJSONObject("key_pools")
+            StatusCard(
+                "Provider parity",
+                if (ui.providerParity.optBoolean("paid_provider_opt_in")) "Paid opt-in enabled" else "Paid opt-in disabled",
+                "Fallback: ${fallbackNames.ifBlank { "none" }}; key pools: ${keyPools?.length() ?: 0}",
+            )
+        }
         val health = ui.providerHealth
         if (health.length() == 0) item { EmptyState("No provider health records", "Provider registration is not inference proof.") }
         items(count = health.length()) { index -> itemProviderRecord(health.optJSONObject(index) ?: JSONObject()) }
@@ -721,6 +733,14 @@ private fun PluginsScreen(ui: AppUiState) {
         val mcp = plugin.optJSONObject("mcp")
         if (mcp == null || mcp.length() == 0) EmptyState("No MCP registration", "The plugin manifest does not expose an MCP server.")
         else Text(mcp.toString(2), style = MaterialTheme.typography.bodySmall)
+        val runtime = ui.pluginRuntime
+        val plugins = runtime.optJSONArray("plugins") ?: JSONArray()
+        StatusCard("Plugin runtime", "${plugins.length()} discovered", "Hash-pinned approval required; no silent install/update")
+        if (plugins.length() == 0) EmptyState("No local plugins discovered", "Only explicit local plugin roots are scanned.")
+        else Text(plugins.toString(2), style = MaterialTheme.typography.bodySmall)
+        val skills = ui.skills.optJSONArray("skills") ?: JSONArray()
+        StatusCard("Skills", "${skills.length()} discovered", "Bundled, user and project precedence")
+        if (skills.length() > 0) Text(skills.toString(2), style = MaterialTheme.typography.bodySmall)
         val errors = plugin.optJSONArray("errors") ?: JSONArray()
         if (errors.length() > 0) {
             Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) { for (index in 0 until errors.length()) Text(errors.optString(index)) } }

@@ -10,6 +10,9 @@ interface ShellRepository {
     suspend fun chat(message: String): JSONObject
     suspend fun providerRegistry(): JSONObject
     suspend fun providerHealth(): JSONArray
+    suspend fun providerParity(): JSONObject
+    suspend fun skillsCatalog(): JSONObject
+    suspend fun pluginRuntime(): JSONObject
     suspend fun localModels(): JSONObject
     suspend fun localModelInstall(assetIds: List<String>, bundleId: String? = null, acknowledge: Boolean = false): JSONObject
     suspend fun localModelActivate(profileName: String): JSONObject
@@ -50,6 +53,9 @@ class HttpShellRepository(
         client.postJsonSnapshot("/api/chat", JSONObject().put("message", message))
     override suspend fun providerRegistry(): JSONObject = client.getJson("/api/runtime/provider-registry")
     override suspend fun providerHealth(): JSONArray = client.getJsonArray("/api/runtime/provider-health")
+    override suspend fun providerParity(): JSONObject = client.getJson("/api/runtime/provider-parity")
+    override suspend fun skillsCatalog(): JSONObject = client.getJson("/api/skills")
+    override suspend fun pluginRuntime(): JSONObject = client.getJson("/api/plugins/runtime")
     override suspend fun localModels(): JSONObject = client.getJson("/api/local-models")
     override suspend fun localModelInstall(assetIds: List<String>, bundleId: String?, acknowledge: Boolean): JSONObject {
         val payload = JSONObject().put("asset_ids", org.json.JSONArray(assetIds)).put("acknowledge_operator_approval", acknowledge)

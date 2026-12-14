@@ -25,6 +25,9 @@ data class AppUiState(
     val status: JSONObject = JSONObject(),
     val providerRegistry: JSONObject = JSONObject(),
     val providerHealth: JSONArray = JSONArray(),
+    val providerParity: JSONObject = JSONObject(),
+    val skills: JSONObject = JSONObject(),
+    val pluginRuntime: JSONObject = JSONObject(),
     val localModels: JSONObject = JSONObject(),
     val events: JSONArray = JSONArray(),
     val engineeringTasks: JSONObject = JSONObject(),
@@ -92,6 +95,9 @@ class AppViewModel(
             load("Status", { repository.status() }) { _state.value = _state.value.copy(status = it) }
             load("Provider registry", { repository.providerRegistry() }) { _state.value = _state.value.copy(providerRegistry = it) }
             load("Provider health", { repository.providerHealth() }) { _state.value = _state.value.copy(providerHealth = it) }
+            load("Provider parity", { repository.providerParity() }) { _state.value = _state.value.copy(providerParity = it) }
+            load("Skills", { repository.skillsCatalog() }) { _state.value = _state.value.copy(skills = it) }
+            load("Plugin runtime", { repository.pluginRuntime() }) { _state.value = _state.value.copy(pluginRuntime = it) }
             load("Local models", { repository.localModels() }) { _state.value = _state.value.copy(localModels = it) }
             load("Events", { repository.events() }) { _state.value = _state.value.copy(events = it) }
             load("Engineering tasks", { repository.engineeringTasks() }) { _state.value = _state.value.copy(engineeringTasks = it) }

@@ -13,6 +13,7 @@ from mordecai_core.events import EventBus
 from mordecai_core.provider_contracts import OpenAICompatibleProvider, ProviderCatalog, ProviderRequest, ProviderRequirements, RuleBasedProvider
 from mordecai.proxy import SafeHttpClient
 from mordecai.engineering.routing import ollama_profile, openai_compatible_profile, probe_provider
+from mordecai.provider_pool import ProviderKeyPool
 
 
 @dataclass
@@ -35,6 +36,8 @@ class ProviderRouter:
         self._recent_decisions: list[dict[str, Any]] = []
         self._health_cache: list[ProviderHealthRecord] = []
         self._health_cache_at: datetime | None = None
+        self.key_pool = ProviderKeyPool(settings.provider_keys)
+        self.fallback_order = list(settings.provider_fallback_order)
 
     async def generate(self, system_prompt: str, message: str, context: str) -> ProviderReply:
         request = ProviderRequest(system_prompt=system_prompt, message=message, context=context)
@@ -75,6 +78,15 @@ class ProviderRouter:
 
     def capabilities(self) -> dict[str, dict[str, object]]:
         return self.catalog.capabilities_matrix()
+
+    def provider_parity_snapshot(self) -> dict[str, Any]:
+        return {
+            "key_pools": self.key_pool.snapshot(),
+            "fallback_order": list(self.fallback_order),
+            "custom_header_providers": sorted(self.settings.provider_custom_headers.keys()),
+            "proxy_provider_count": len(self.settings.provider_proxy_urls),
+            "paid_provider_opt_in": self.settings.enable_coding_paid_models,
+        }
 
     def recent_decisions(self) -> list[dict[str, Any]]:
         return list(self._recent_decisions[-20:])
