@@ -1,13 +1,22 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field, HttpUrl
 
 
-class ChatRequest(BaseModel):
+class ChatTurnOptions(BaseModel, frozen=True):
+    mode: Literal["chat", "plan", "code", "auto"] = "auto"
+    session_id: str | None = None
+    request_id: str | None = None
+    allow_writes: bool = False
+    allow_commands: bool = False
+    allow_paid: bool = False
+
+
+class ChatRequest(ChatTurnOptions):
     message: str = Field(min_length=1)
 
 
@@ -16,11 +25,16 @@ class ChatResponse(BaseModel):
     provider: str
     actions: list[str] = Field(default_factory=list)
     memory_count: int
+    mode: str = "conversation"
+    status: str = "completed"
+    task_id: str | None = None
+    evidence: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class ConversationEntry(BaseModel):
     role: str
     content: str
+    session_id: str = "default"
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 

@@ -96,8 +96,12 @@ and fallback reporting — never silent-paid), coding tasks checkpoint to
 disk and resume after interruption without re-running completed steps,
 and repository intelligence covers C/C++/C#/Swift/SQL/Go/Rust/TS in
 addition to Python/Kotlin/Java. It also adds focus-aware repository ranking,
-in-loop file snapshots with unified-diff and rollback tools, and persisted
-task forking without bypassing workspace, sandbox, approval, or evidence gates. Read-only APIs are exposed under `/api/engineering/*`
+in-loop file snapshots with unified-diff and rollback tools, persisted
+task forking without bypassing workspace, sandbox, approval, or evidence gates,
+session-keyed conversation history, restart-safe task snapshots, real
+pytest/compile verification evidence, and a hardened AndroidHarness MCP
+transport. Remote-worker pairing and physical-device acceptance remain
+explicitly blocked until their infrastructure is available. Read-only APIs are exposed under `/api/engineering/*`
 and a CLI via `python -m mordecai.engineering` (packaging shape — including
 the quoted `mordecai.engineering` package-data key for `resources.json` — is
 regression-tested; the subsystem also imports cleanly on Windows where

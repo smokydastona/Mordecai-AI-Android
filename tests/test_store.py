@@ -95,6 +95,16 @@ def test_state_store_does_not_truncate_keyed_memory_records(tmp_path):
     assert len(memories) == 10, "keyed memory records must not be truncated"
 
 
+def test_conversation_history_is_isolated_by_session(tmp_path):
+    store = StateStore(tmp_path / ".mordecai", 20)
+    store.append_conversation(ConversationEntry(role="user", content="alpha", session_id="session-a"))
+    store.append_conversation(ConversationEntry(role="assistant", content="one", session_id="session-a"))
+    store.append_conversation(ConversationEntry(role="user", content="beta", session_id="session-b"))
+
+    assert [entry.content for entry in store.read_conversation("session-a")] == ["alpha", "one"]
+    assert [entry.content for entry in store.read_conversation("session-b")] == ["beta"]
+
+
 def test_state_store_truncates_append_logs(tmp_path):
     """Append-only logs (conversation) should still respect the cap."""
     store = StateStore(tmp_path / ".mordecai", 3)

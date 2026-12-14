@@ -33,6 +33,8 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
+import ipaddress
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -40,6 +42,7 @@ SERVER_NAME = "mordecai-diagnostics"
 SERVER_VERSION = "0.1.0"
 PROTOCOL_VERSION = "2024-11-05"
 HTTP_TIMEOUT = 5.0
+MAX_HTTP_RESPONSE_BYTES = 1_048_576
 SECRET_KEY_RE = re.compile(r"(api[_-]?key|secret|token|password|credential)", re.I)
 CI_COMPILE_DIRS = ["src", "mordecai_core", "providers", "self_mod", "net_proxy", "voice", "tests"]
 
@@ -53,7 +56,30 @@ def _now() -> str:
 
 
 def _base_url(args: dict) -> str:
-    return (args.get("base_url") or os.environ.get("MORDECAI_BASE_URL") or "http://127.0.0.1:8000").rstrip("/")
+    del args
+    raw = (os.environ.get("MORDECAI_BASE_URL") or "http://127.0.0.1:8000").strip().rstrip("/")
+    try:
+        parsed = urllib.parse.urlsplit(raw)
+    except ValueError as exc:
+        raise ValueError(f"invalid MORDECAI_BASE_URL: {exc}")
+    if parsed.username or parsed.password:
+        raise ValueError("MORDECAI_BASE_URL must not contain embedded credentials")
+    if parsed.scheme == "http":
+        try:
+            address = ipaddress.ip_address(parsed.hostname or "")
+            if not address.is_loopback:
+                raise ValueError("plain HTTP is restricted to loopback hosts")
+        except ValueError:
+            raise ValueError("plain HTTP is restricted to loopback hosts")
+    elif parsed.scheme == "https":
+        paired = {host.strip().lower() for host in os.environ.get("MORDECAI_PAIRED_HTTPS_HOSTS", "").split(",") if host.strip()}
+        if (parsed.hostname or "").lower() not in paired:
+            raise ValueError("HTTPS host is not explicitly paired")
+    else:
+        raise ValueError("MORDECAI_BASE_URL must use http for loopback or explicitly paired https")
+    if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+        raise ValueError("MORDECAI_BASE_URL must not include a path, query, or fragment")
+    return raw
 
 
 def _is_mordecai_checkout(cand: Path) -> bool:
@@ -94,6 +120,11 @@ def _redact(value):
     return value
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def _http(method: str, url: str, body: dict | None = None, timeout: float = HTTP_TIMEOUT):
     """Return (status_code|None, parsed_json|text|None, error_str|None, latency_ms)."""
     data = None
@@ -104,8 +135,13 @@ def _http(method: str, url: str, body: dict | None = None, timeout: float = HTTP
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     started = time.perf_counter()
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw = resp.read().decode("utf-8", "replace")
+        opener = urllib.request.build_opener(_NoRedirect())
+        with opener.open(req, timeout=timeout) as resp:
+            raw_bytes = resp.read(MAX_HTTP_RESPONSE_BYTES + 1)
+            if len(raw_bytes) > MAX_HTTP_RESPONSE_BYTES:
+                latency = (time.perf_counter() - started) * 1000
+                return resp.status, None, f"response exceeds {MAX_HTTP_RESPONSE_BYTES} bytes", latency
+            raw = raw_bytes.decode("utf-8", "replace")
             latency = (time.perf_counter() - started) * 1000
             try:
                 return resp.status, json.loads(raw), None, latency
@@ -113,7 +149,9 @@ def _http(method: str, url: str, body: dict | None = None, timeout: float = HTTP
                 return resp.status, raw, None, latency
     except urllib.error.HTTPError as exc:
         latency = (time.perf_counter() - started) * 1000
-        raw = exc.read().decode("utf-8", "replace") if exc.fp else ""
+        raw = exc.read(MAX_HTTP_RESPONSE_BYTES + 1).decode("utf-8", "replace") if exc.fp else ""
+        if len(raw.encode("utf-8")) > MAX_HTTP_RESPONSE_BYTES:
+            return exc.code, None, f"response exceeds {MAX_HTTP_RESPONSE_BYTES} bytes", latency
         try:
             parsed = json.loads(raw)
         except (json.JSONDecodeError, ValueError):
@@ -527,6 +565,202 @@ def tool_repair_plan(args: dict) -> dict:
     )
 
 
+def _backend_json_tool(tool_name: str, args: dict, method: str, path: str, body: dict | None = None) -> dict:
+    try:
+        base = _base_url(args)
+    except ValueError as exc:
+        return _envelope(tool_name, "blocked", str(exc), {"transport": "not approved"}, [str(exc)])
+    code, payload, err, latency = _http(method, f"{base}{path}", body)
+    evidence = {"http_status": code, "latency_ms": latency, "payload": _redact(payload)}
+    if err:
+        return _envelope(tool_name, "blocked", f"Backend unreachable: {err}", evidence, [err])
+    if code is None:
+        return _envelope(tool_name, "blocked", "Backend returned no HTTP status", evidence)
+    if code >= 400:
+        return _envelope(tool_name, "error", f"Backend returned HTTP {code}", evidence)
+    return _envelope(tool_name, "verified", "Backend operation completed", evidence)
+
+
+def tool_engineering_create_task(args: dict) -> dict:
+    goal = str(args.get("goal") or "").strip()
+    if not goal:
+        return _envelope("mordecai_engineering_create_task", "error", "goal is required", {})
+    body = {"goal": goal, "repair_mode": bool(args.get("repair_mode", False)),
+            "idempotency_key": str(args.get("idempotency_key") or "") or None}
+    return _backend_json_tool("mordecai_engineering_create_task", args, "POST", "/api/engineering/tasks", body)
+
+
+def tool_engineering_task_action(action: str, args: dict) -> dict:
+    task_id = str(args.get("task_id") or "").strip()
+    if not task_id:
+        return _envelope(f"mordecai_engineering_{action}", "error", "task_id is required", {})
+    if action in {"run", "pause", "resume", "cancel", "verify"}:
+        path = f"/api/engineering/tasks/{task_id}/{action}"
+        method = "POST"
+        body = None
+    elif action == "status":
+        path = f"/api/engineering/tasks/{task_id}"
+        method = "GET"
+        body = None
+    elif action == "events":
+        path = f"/api/engineering/tasks/{task_id}/events"
+        method = "GET"
+        body = None
+    else:
+        return _envelope(f"mordecai_engineering_{action}", "error", "unsupported action", {})
+    return _backend_json_tool(f"mordecai_engineering_{action}", args, method, path, body)
+
+
+def tool_repo_summary(args: dict) -> dict:
+    return _backend_json_tool("mordecai_repo_summary", args, "GET", "/api/engineering/repo/summary")
+
+
+def tool_repo_context(args: dict) -> dict:
+    task = str(args.get("task") or "").strip()
+    if not task:
+        return _envelope("mordecai_repo_context", "error", "task is required", {})
+    budget = max(500, min(int(args.get("budget", 12000)), 60000))
+    seed = args.get("seed") or []
+    query = urllib.parse.urlencode({"task": task, "budget": budget, "seed": seed}, doseq=True)
+    return _backend_json_tool("mordecai_repo_context", args, "GET", f"/api/engineering/repo/context?{query}")
+
+
+def tool_repo_impact(args: dict) -> dict:
+    file = str(args.get("file") or "").strip()
+    if not file:
+        return _envelope("mordecai_repo_impact", "error", "file is required", {})
+    query = urllib.parse.urlencode({"file": file})
+    return _backend_json_tool("mordecai_repo_impact", args, "GET", f"/api/engineering/repo/impact?{query}")
+
+
+def tool_repo_search(args: dict) -> dict:
+    pattern = str(args.get("pattern") or "").strip()
+    if not pattern:
+        return _envelope("mordecai_repo_search", "error", "pattern is required", {})
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_repo_search", "blocked", "Mordecai checkout not found", {"repo_dir": args.get("repo_dir")})
+    hits: list[dict] = []
+    try:
+        rx = re.compile(pattern)
+    except re.error as exc:
+        return _envelope("mordecai_repo_search", "error", f"Invalid regex: {exc}", {})
+    skip = {".git", ".venv", "node_modules", "build", ".gradle", "dist"}
+    for path in repo.rglob("*"):
+        if not path.is_file() or any(part in skip for part in path.parts):
+            continue
+        try:
+            if path.stat().st_size > 512_000:
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for line_no, line in enumerate(text.splitlines(), 1):
+            if rx.search(line):
+                hits.append({"file": path.relative_to(repo).as_posix(), "line": line_no, "text": line[:500]})
+                if len(hits) >= max(1, min(int(args.get("limit", 50)), 100)):
+                    break
+        if len(hits) >= max(1, min(int(args.get("limit", 50)), 100)):
+            break
+    return _envelope("mordecai_repo_search", "verified", f"Found {len(hits)} match(es)", {"hits": hits})
+
+
+def tool_repo_symbol_lookup(args: dict) -> dict:
+    needle = str(args.get("symbol") or "").strip()
+    if not needle:
+        return _envelope("mordecai_repo_symbol_lookup", "error", "symbol is required", {})
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_repo_symbol_lookup", "blocked", "Mordecai checkout not found", {})
+    matches: list[dict] = []
+    for path in repo.rglob("*"):
+        if not path.is_file() or any(part in {".git", ".venv", "node_modules", "build"} for part in path.parts):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for line_no, line in enumerate(text.splitlines(), 1):
+            if re.search(r"\b" + re.escape(needle) + r"\b", line):
+                matches.append({"file": path.relative_to(repo).as_posix(), "line": line_no, "text": line[:500]})
+                if len(matches) >= max(1, min(int(args.get("limit", 50)), 100)):
+                    break
+        if len(matches) >= max(1, min(int(args.get("limit", 50)), 100)):
+            break
+    return _envelope("mordecai_repo_symbol_lookup", "verified", f"Found {len(matches)} symbol match(es)", {"matches": matches})
+
+
+def tool_repo_test_discovery(args: dict) -> dict:
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_repo_test_discovery", "blocked", "Mordecai checkout not found", {})
+    tests = [path.relative_to(repo).as_posix() for path in repo.rglob("test_*.py") if ".venv" not in path.parts]
+    return _envelope("mordecai_repo_test_discovery", "verified", f"Discovered {len(tests)} test module(s)", {"tests": sorted(tests)})
+
+
+def tool_get_diff(args: dict) -> dict:
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_get_diff", "blocked", "Mordecai checkout not found", {})
+    git = _run(["git", "diff", "--stat"], cwd=repo, timeout=30)
+    diff = _run(["git", "diff", "--no-ext-diff", "--"], cwd=repo, timeout=60)
+    if diff.get("exit_code") != 0:
+        return _envelope("mordecai_get_diff", "error", "git diff failed", {"git": diff})
+    text = diff.get("stdout_tail") or ""
+    return _envelope("mordecai_get_diff", "verified", "Working-tree diff retrieved", {"stat": git, "diff": text[:1_000_000]})
+
+
+def tool_provider_list(args: dict) -> dict:
+    return _backend_json_tool("mordecai_provider_list", args, "GET", "/api/engineering/routing/providers")
+
+
+def tool_provider_health(args: dict) -> dict:
+    return _backend_json_tool("mordecai_provider_health", args, "GET", "/api/runtime/provider-health")
+
+
+def tool_provider_capabilities(args: dict) -> dict:
+    return _backend_json_tool("mordecai_provider_capabilities", args, "GET", "/api/runtime/capabilities")
+
+
+def tool_provider_execution_probe(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_provider_execution_probe", "approval_required", "Real provider inference requires authorized=true", {})
+    body = {"message": str(args.get("message") or "Reply with exactly: probe-ok"), "mode": "chat",
+            "allow_writes": False, "allow_commands": False, "allow_paid": bool(args.get("allow_paid", False))}
+    return _backend_json_tool("mordecai_provider_execution_probe", args, "POST", "/api/chat", body)
+
+
+def tool_model_resource_fit(args: dict) -> dict:
+    model = str(args.get("model") or "").strip()
+    if not model:
+        return _envelope("mordecai_model_resource_fit", "error", "model is required", {})
+    return _backend_json_tool("mordecai_model_resource_fit", args, "GET", "/api/local-models")
+
+
+def tool_remote_unimplemented(tool_name: str, args: dict) -> dict:
+    return _envelope(tool_name, "blocked", "Remote worker pairing/execution is not implemented", {"requested": args})
+
+
+def tool_get_verification_evidence(args: dict) -> dict:
+    task_id = str(args.get("task_id") or "").strip()
+    if not task_id:
+        return _envelope("mordecai_get_verification_evidence", "error", "task_id is required", {})
+    return _backend_json_tool("mordecai_get_verification_evidence", args, "GET", f"/api/engineering/tasks/{task_id}/events")
+
+
+def tool_review_patch(args: dict) -> dict:
+    return tool_get_diff(args)
+
+
+def tool_rollback_file(args: dict) -> dict:
+    task_id = str(args.get("task_id") or "").strip()
+    file = str(args.get("file") or args.get("path") or "").strip()
+    if not task_id or not file:
+        return _envelope("mordecai_rollback_file", "error", "task_id and file are required", {})
+    body = {"file": file}
+    return _backend_json_tool("mordecai_rollback_file", args, "POST", f"/api/engineering/tasks/{task_id}/rollback-file", body)
+
+
 TOOLS = {
     "mordecai_health": (tool_health, "GET /health on the Mordecai backend. Verified ONLY if HTTP 200 with status=ok; unreachable => blocked."),
     "mordecai_config": (tool_config, "GET /api/status + /api/runtime/capabilities (secret-looking keys redacted). Reports runtime config exactly as served."),
@@ -537,6 +771,36 @@ TOOLS = {
     "mordecai_repo_tests": (tool_repo_tests, "Local repo: git HEAD/branch/dirty, compileall (CI dirs), pytest --collect-only, optional test_docs_sync run. Missing deps => explicit evidence, not a pass."),
     "mordecai_device": (tool_device, "This device: getprop values, /proc/meminfo head, pm presence for ai.mordecai.shell & com.termux, debug APK search + aapt2 badging when an APK exists."),
     "mordecai_repair_plan": (tool_repair_plan, "Runs the decisive checks itself and emits evidence-cited repair recommendations. Unmeasured areas are listed as insufficient evidence — never guessed."),
+    "mordecai_engineering_create_task": (tool_engineering_create_task, "Create a persistent Mordecai engineering task through the authenticated backend API."),
+    "mordecai_engineering_run_task": (lambda args: tool_engineering_task_action("run", args), "Run a persistent engineering task through the backend."),
+    "mordecai_engineering_task_status": (lambda args: tool_engineering_task_action("status", args), "Retrieve persisted engineering task status."),
+    "mordecai_engineering_task_events": (lambda args: tool_engineering_task_action("events", args), "Retrieve persisted engineering task events."),
+    "mordecai_engineering_pause_task": (lambda args: tool_engineering_task_action("pause", args), "Pause a persisted engineering task."),
+    "mordecai_engineering_resume_task": (lambda args: tool_engineering_task_action("resume", args), "Resume a persisted engineering task."),
+    "mordecai_engineering_cancel_task": (lambda args: tool_engineering_task_action("cancel", args), "Cancel a persisted engineering task."),
+    "mordecai_engineering_verify_task": (lambda args: tool_engineering_task_action("verify", args), "Execute the backend verification gate for a task."),
+    "mordecai_repo_summary": (tool_repo_summary, "Retrieve repository index summary from Mordecai."),
+    "mordecai_repo_context": (tool_repo_context, "Retrieve budgeted repository context for a task."),
+    "mordecai_repo_impact": (tool_repo_impact, "Retrieve transitive change impact and mapped tests for a file."),
+    "mordecai_repo_search": (tool_repo_search, "Search the located Mordecai checkout with bounded regex matches."),
+    "mordecai_repo_symbol_lookup": (tool_repo_symbol_lookup, "Lookup a bounded repository symbol/text match."),
+    "mordecai_repo_test_discovery": (tool_repo_test_discovery, "Discover test_*.py modules in the located checkout."),
+    "mordecai_get_diff": (tool_get_diff, "Retrieve the local git working-tree diff."),
+    "mordecai_get_file_changes": (tool_get_diff, "Retrieve working-tree file changes and diff output."),
+    "mordecai_review_patch": (tool_review_patch, "Retrieve a diff for human review; no patch is applied."),
+    "mordecai_rollback_file": (tool_rollback_file, "Rollback one durable task snapshot through the authorized backend route."),
+    "mordecai_get_verification_evidence": (tool_get_verification_evidence, "Retrieve task verification event evidence."),
+    "mordecai_provider_list": (tool_provider_list, "Retrieve the live provider inventory and routing profiles."),
+    "mordecai_provider_health": (tool_provider_health, "Retrieve provider health snapshots; registration is not inference proof."),
+    "mordecai_provider_capabilities": (tool_provider_capabilities, "Retrieve backend capability metadata."),
+    "mordecai_provider_execution_probe": (tool_provider_execution_probe, "Execute a real provider probe only with authorized=true."),
+    "mordecai_model_resource_fit": (tool_model_resource_fit, "Retrieve local-model resource metadata for fit assessment."),
+    "mordecai_remote_workers": (lambda args: tool_remote_unimplemented("mordecai_remote_workers", args), "Remote worker controls are not yet implemented."),
+    "mordecai_remote_pair": (lambda args: tool_remote_unimplemented("mordecai_remote_pair", args), "Remote worker pairing is not yet implemented."),
+    "mordecai_remote_status": (lambda args: tool_remote_unimplemented("mordecai_remote_status", args), "Remote worker status is not yet implemented."),
+    "mordecai_remote_submit_task": (lambda args: tool_remote_unimplemented("mordecai_remote_submit_task", args), "Remote task submission is not yet implemented."),
+    "mordecai_remote_cancel_task": (lambda args: tool_remote_unimplemented("mordecai_remote_cancel_task", args), "Remote task cancellation is not yet implemented."),
+    "mordecai_remote_revoke": (lambda args: tool_remote_unimplemented("mordecai_remote_revoke", args), "Remote worker revocation is not yet implemented."),
 }
 
 TOOLS_LIST = [
@@ -546,12 +810,12 @@ TOOLS_LIST = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "base_url": {"type": "string", "description": "Mordecai backend base URL (default env MORDECAI_BASE_URL or http://127.0.0.1:8000)"},
-                "repo_dir": {"type": "string", "description": "Path to Mordecai checkout (default env MORDECAI_REPO_DIR or auto-detect)"},
+                "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096, "description": "Path to Mordecai checkout (default env MORDECAI_REPO_DIR or auto-detect)"},
                 "probe": {"type": "boolean", "description": "mordecai_policy only: execute live loopback SSRF probe via /api/fetch"},
-                "limit": {"type": "integer", "description": "Max entries to return"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Max entries to return (1-100)"},
                 "run_docs_tests": {"type": "boolean", "description": "mordecai_repo_tests only: also execute tests/test_docs_sync.py"},
             },
+            "additionalProperties": False,
         },
     }
     for name, (_fn, desc) in TOOLS.items()

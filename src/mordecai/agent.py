@@ -19,6 +19,9 @@ from mordecai.self_improvement import SelfImprovementManager
 from mordecai.store import StateStore
 from mordecai.voice import VoiceProfile, build_voice_profile
 from mordecai.watchdog import Watchdog
+from mordecai.engineering.agent_service import build_engineering_service
+from mordecai.engineering.routing import ollama_profile, openai_compatible_profile, rule_based_profile
+from mordecai.engineering.sandbox import ExecutionPolicy
 
 
 class MordecaiRuntime:
@@ -46,10 +49,48 @@ class MordecaiRuntime:
         self.system_prompt = self._load_system_prompt()
         self.sessions = ConversationSessionManager(store)
         self.model_gateway = ModelGateway(provider_router)
+        if settings.default_provider.lower() == "ollama":
+            coding_profile = ollama_profile(settings.ollama_base_url, settings.ollama_model or "")
+            coding_api_key = ""
+        elif settings.openai_base_url and settings.openai_model:
+            coding_profile = openai_compatible_profile(
+                name="openai-compatible",
+                base_url=settings.openai_base_url,
+                model=settings.openai_model,
+                local=str(settings.openai_base_url).startswith(("http://127.", "http://localhost")),
+                paid=False,
+            )
+            coding_api_key = settings.openai_api_key or ""
+        else:
+            coding_profile = rule_based_profile()
+            coding_api_key = ""
+        engineering_policy = ExecutionPolicy(
+            workspace=settings.workspace_dir,
+            network_allowed=False,
+            use_namespace_isolation=False,
+        )
+        self.engineering = build_engineering_service(
+            workspace=settings.workspace_dir,
+            state_dir=settings.state_dir,
+            policy=engineering_policy,
+            profile=coding_profile,
+            api_key=coding_api_key,
+            allow_file_writes=settings.enable_coding_writes,
+        )
         self.orchestrator = AgentOrchestrator(self)
 
-    async def chat(self, message: str) -> ChatResponse:
-        return await self.orchestrator.chat(message)
+    async def chat(self, message: str, *, mode: str = "auto", session_id: str | None = None,
+                   request_id: str | None = None, allow_writes: bool = False,
+                   allow_commands: bool = False, allow_paid: bool = False) -> ChatResponse:
+        return await self.orchestrator.chat(
+            message,
+            mode=mode,
+            session_id=session_id,
+            request_id=request_id,
+            allow_writes=allow_writes,
+            allow_commands=allow_commands,
+            allow_paid=allow_paid,
+        )
 
     def status(self) -> StatusSnapshot:
         git_status = self.git_service.status()

@@ -1,0 +1,21 @@
+# Mordecai Coding-Agent Architecture
+
+## Canonical Runtime
+
+`MordecaiRuntime` owns settings, state, conversation sessions, provider routing, engineering services, policy, and the agent orchestrator. FastAPI routes consume the runtime/container established by `bootstrap.py` and `mordecai_core/runtime.py` instead of constructing unrelated services inside endpoints.
+
+## Chat Contract
+
+`ChatRequest` inherits the typed `ChatTurnOptions` model: mode, session ID, request ID, write/command authorization, and paid-provider authorization. `MordecaiRuntime.chat()` and `AgentOrchestrator.chat()` propagate these options; conversation entries persist a session ID and history is filtered by that ID.
+
+## Engineering Lifecycle
+
+Engineering tasks use `CodingTask`, `TaskRegistry`, `EngineeringService`, `CodingAgentLoop`, `SandboxRunner`, `RepoIndex`, and evidence/verification models. Tasks persist steps, evidence, events, and durable file snapshots. Verification executes compileall and pytest through the active interpreter and only passes task verification when pytest executes successfully.
+
+## Execution Boundary
+
+File writes are workspace-confined and require operator configuration. Commands run argv-only through `SandboxRunner`, and namespace isolation status is honest about unavailable backends. Binary file writes are refused.
+
+## AndroidHarness
+
+AndroidHarness communicates with Mordecai through a strict loopback or explicitly paired HTTPS MCP transport. It exposes diagnostics, task control, repository discovery, diff review, provider metadata/probes, and rollback routes. Remote worker tools fail closed until pairing infrastructure exists.

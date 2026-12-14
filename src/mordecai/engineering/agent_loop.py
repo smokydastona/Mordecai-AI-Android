@@ -19,7 +19,9 @@ Tools (OpenAI function format; Ollama accepts the same shapes):
 """
 from __future__ import annotations
 
+import base64
 import difflib
+import hashlib
 import json
 import re
 import time
@@ -103,7 +105,8 @@ class CodingAgentLoop:
                  allow_file_writes: bool = False,
                  sandbox_policy: ExecutionPolicy | None = None,
                  index: RepoIndex | None = None,
-                 audit_path: Path | None = None) -> None:
+                 audit_path: Path | None = None,
+                 snapshots_dir: Path | None = None) -> None:
         self.workspace = Path(workspace).resolve()
         if not self.workspace.is_dir():
             raise AgentLoopError(f"workspace is not a directory: {self.workspace}")
@@ -112,6 +115,9 @@ class CodingAgentLoop:
         self.runner = SandboxRunner(self.policy, audit_path=audit_path)
         self.index = index
         self._write_snapshots: dict[Path, str | None] = {}
+        self.snapshots_dir = (snapshots_dir or (self.workspace / ".mordecai" / "agent-snapshots" / "loop")).resolve()
+        self.snapshots_dir.mkdir(parents=True, exist_ok=True)
+        self._load_snapshots()
         if self.index is None:
             self.index, _ = build_index(self.workspace)
 
@@ -186,13 +192,55 @@ class CodingAgentLoop:
             raise AgentLoopError("refusing symlink target")
         if target.exists() and not target.is_file():
             raise AgentLoopError("target is not a regular file")
-        original = target.read_text(encoding="utf-8", errors="ignore") if target.is_file() else None
+        if target.is_file():
+            original_bytes = target.read_bytes()
+            if b"\x00" in original_bytes:
+                raise AgentLoopError("refusing binary file modification")
+            original = original_bytes.decode("utf-8")
+            original_sha256 = hashlib.sha256(original_bytes).hexdigest()
+        else:
+            original = None
+            original_sha256 = None
+        if "\x00" in content:
+            raise AgentLoopError("refusing unsupported binary content")
         self._write_snapshots.setdefault(target, original)
+        self._persist_snapshot(target, original, original_sha256)
         target.parent.mkdir(parents=True, exist_ok=True)
         # Re-check after mkdir: a symlinked parent may redirect out.
         self._confine(str(args.get("path") or ""))
-        target.write_text(content, encoding="utf-8")
-        return {"path": str(args.get("path")), "bytes_written": len(content.encode("utf-8"))}
+        tmp = target.with_name(target.name + ".mordecai-write.tmp")
+        tmp.write_text(content, encoding="utf-8", newline="")
+        tmp.replace(target)
+        return {"path": str(args.get("path")), "bytes_written": len(content.encode("utf-8")),
+                "snapshot_dir": str(self.snapshots_dir)}
+
+    def _load_snapshots(self) -> None:
+        for path in sorted(self.snapshots_dir.glob("*.json")):
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+                rel = str(record["path"])
+                target = self._confine(rel)
+                original = None
+                if record.get("existed"):
+                    original = base64.b64decode(str(record["original_b64"] or "")).decode("utf-8")
+                self._write_snapshots[target] = original
+            except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError, AgentLoopError):
+                continue
+
+    def _persist_snapshot(self, target: Path, original: str | None, original_sha256: str | None) -> None:
+        rel = target.relative_to(self.workspace).as_posix()
+        key = hashlib.sha256(rel.encode("utf-8")).hexdigest()
+        record = {
+            "version": 1,
+            "path": rel,
+            "existed": original is not None,
+            "sha256": original_sha256,
+            "original_b64": base64.b64encode(original.encode("utf-8")).decode("ascii") if original is not None else None,
+        }
+        path = self.snapshots_dir / f"{key}.json"
+        tmp = path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(record, sort_keys=True), encoding="utf-8")
+        tmp.replace(path)
 
     def _tool_get_diff(self, args: dict) -> dict:
         requested = str(args.get("path") or "").strip()
@@ -222,7 +270,14 @@ class CodingAgentLoop:
         else:
             if target.is_symlink():
                 raise AgentLoopError("refusing symlink target during rollback")
-            target.write_text(original, encoding="utf-8")
+            tmp = target.with_name(target.name + ".mordecai-rollback.tmp")
+            tmp.write_text(original, encoding="utf-8", newline="")
+            tmp.replace(target)
+        try:
+            rel_key = hashlib.sha256(rel.encode("utf-8")).hexdigest()
+            (self.snapshots_dir / f"{rel_key}.json").unlink(missing_ok=True)
+        except OSError:
+            pass
         return {"path": rel, "rolled_back": True}
 
     def _tool_run_command(self, args: dict) -> dict:

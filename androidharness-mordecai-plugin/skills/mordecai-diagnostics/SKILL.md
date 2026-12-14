@@ -1,6 +1,6 @@
 ---
 name: mordecai-diagnostics
-description: Diagnose the Mordecai AI runtime (backend health, runtime config, provider routing, live API surface, policy decisions, logs/latency, repo test state, Android device/APK state) using the mordecai-diagnostics MCP tools, and turn only executed evidence into repair recommendations. Use whenever asked to check whether Mordecai is up, why a feature fails, what providers/models exist, whether policy/SSRF is enforcing, or what to fix next. Read-only; never mutates Mordecai.
+description: Operate and diagnose the Mordecai AI runtime (health, config, provider routing, live API surface, policy, logs, repo/test state, Android device/APK state, engineering tasks, diffs, verification, and provider probes) using the mordecai-diagnostics MCP tools. Use whenever asked to check Mordecai or manage a coding task. All mutations require Mordecai backend authorization; remote-worker tools fail closed until pairing exists.
 ---
 
 # Mordecai Diagnostics (AndroidHarness plugin)
@@ -49,7 +49,7 @@ plus `evidence` (verbatim data), `summary`, and `issues`.
 
 Configuration: `MORDECAI_BASE_URL` (default `http://127.0.0.1:8000`),
 `MORDECAI_REPO_DIR` (auto-detected: env → cwd → cwd/mordecai → known
-harness workspace). Tool arguments `base_url`/`repo_dir` override env.
+harness workspace). `base_url` is not accepted as a tool argument. `MORDECAI_PAIRED_HTTPS_HOSTS` may explicitly allow exact HTTPS hosts. `repo_dir` remains an optional local repository control.
 
 ## Standard diagnostic flow
 

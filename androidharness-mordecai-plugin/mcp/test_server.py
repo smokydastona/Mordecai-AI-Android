@@ -10,6 +10,7 @@ Run: python3 -m unittest test_server -v   (from this directory)
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import socket
 import subprocess
@@ -21,6 +22,10 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 SERVER = Path(__file__).with_name("server.py")
+_SPEC = importlib.util.spec_from_file_location("mordecai_mcp_server", SERVER)
+assert _SPEC and _SPEC.loader
+SERVER_MODULE = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(SERVER_MODULE)
 
 
 class StubHandler(BaseHTTPRequestHandler):
@@ -36,6 +41,20 @@ class StubHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if urlparse(self.path).path == "/redirect":
+            self.send_response(302)
+            self.send_header("Location", "/health")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if urlparse(self.path).path == "/oversized":
+            body = b"x" * (SERVER_MODULE.MAX_HTTP_RESPONSE_BYTES + 1)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         routes = {
             "/health": (200, {"status": "ok", "name": "Mordecai", "environment": "test"}),
             "/api/status": (200, {"app_name": "Mordecai", "mode": "test", "api_key": "SUPERSECRET"}),
@@ -128,15 +147,54 @@ class DiagnosticsServerTest(unittest.TestCase):
     def tearDown(self):
         self.client.close()
 
+    def test_transport_rejects_external_urls_redirects_and_oversized_responses(self):
+        import os
+        old_url = os.environ.get("MORDECAI_BASE_URL")
+        try:
+            os.environ["MORDECAI_BASE_URL"] = "http://example.com:8000"
+            with self.assertRaises(ValueError):
+                SERVER_MODULE._base_url({})
+
+            os.environ["MORDECAI_BASE_URL"] = self.base
+            code, _payload, error, _latency = SERVER_MODULE._http("GET", self.base + "/redirect")
+            assert code == 302
+            assert error is None
+
+            code, _payload, error, _latency = SERVER_MODULE._http("GET", self.base + "/oversized")
+            assert code == 200
+            assert "exceeds" in (error or "")
+        finally:
+            if old_url is None:
+                os.environ.pop("MORDECAI_BASE_URL", None)
+            else:
+                os.environ["MORDECAI_BASE_URL"] = old_url
+
     def test_initialize_and_tools_list(self):
         resp = self.client.call("initialize")
         self.assertEqual(resp["result"]["serverInfo"]["name"], "mordecai-diagnostics")
         tools = self.client.call("tools/list")["result"]["tools"]
         names = {t["name"] for t in tools}
+        for tool in tools:
+            assert "base_url" not in tool["inputSchema"].get("properties", {})
+            assert tool["inputSchema"].get("additionalProperties") is False
         for expected in ["mordecai_health", "mordecai_config", "mordecai_providers",
                          "mordecai_api_surface", "mordecai_policy", "mordecai_logs",
-                         "mordecai_repo_tests", "mordecai_device", "mordecai_repair_plan"]:
+                         "mordecai_repo_tests", "mordecai_device", "mordecai_repair_plan",
+                         "mordecai_engineering_create_task", "mordecai_engineering_run_task",
+                         "mordecai_engineering_task_status", "mordecai_repo_summary",
+                         "mordecai_repo_search", "mordecai_get_diff",
+                         "mordecai_provider_execution_probe", "mordecai_remote_workers"]:
             self.assertIn(expected, names)
+
+    def test_sensitive_and_remote_tools_fail_closed_until_authorized(self):
+        probe = self.client.tool("mordecai_provider_execution_probe", {})
+        assert probe["status"] == "approval_required"
+
+        rollback = self.client.tool("mordecai_rollback_file", {"task_id": "task-1", "file": "src/a.py"})
+        assert rollback["status"] == "error" or rollback["status"] == "blocked"
+
+        remote = self.client.tool("mordecai_remote_workers", {})
+        assert remote["status"] == "blocked"
 
     def test_health_verified_against_stub(self):
         env = self.client.tool("mordecai_health")

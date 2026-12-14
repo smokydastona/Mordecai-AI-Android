@@ -10,8 +10,23 @@ class ConversationSessionManager:
     def __init__(self, store: StateStore) -> None:
         self.store = store
 
-    def append(self, role: str, content: str) -> None:
-        self.store.append_conversation(ConversationEntry(role=role, content=content))
+    def append(self, role: str, content: str, session_id: str | None = None) -> None:
+        key = self.normalize_session_id(session_id)
+        self.store.append_conversation(ConversationEntry(role=role, content=content, session_id=key))
 
-    def history(self) -> list[ConversationEntry]:
-        return self.store.read_conversation()
+    def history(self, session_id: str | None = None) -> list[ConversationEntry]:
+        key = self.normalize_session_id(session_id)
+        return self.store.read_conversation(session_id=key)
+
+    @staticmethod
+    def normalize_session_id(session_id: str | None) -> str:
+        if session_id is None:
+            return "default"
+        normalized = session_id.strip()
+        if not normalized:
+            return "default"
+        if len(normalized) > 128:
+            raise ValueError("session_id must be at most 128 characters")
+        if any(char in normalized for char in "/\\\x00\n\r"):
+            raise ValueError("session_id contains unsupported characters")
+        return normalized

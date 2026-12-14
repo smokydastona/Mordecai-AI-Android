@@ -15,6 +15,10 @@ repository inspection.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+import json
+import sys
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -38,6 +42,7 @@ class TaskWorkflow(Protocol):
     def mark_failed(self, task_id: TaskId) -> None: ...
     def mark_cancelled(self, task_id: TaskId) -> None: ...
     def record_error(self, task_id: TaskId, error: str) -> None: ...
+    def record_event(self, task_id: TaskId, **kwargs: Any) -> Any: ...
     def get_task_events(self, task_id: TaskId) -> List[dict]: ...
 
 
@@ -75,7 +80,7 @@ class EngineeringService:
             self._idempotency[idempotency_key] = task_id
         return task_id
 
-    async def run_task(self, task_id: TaskId) -> Dict[str, Any]:
+    async def run_task(self, task_id: TaskId, *, allow_paid: bool = False) -> Dict[str, Any]:
         task = self.workflow.get_task(task_id)
         if task is None:
             raise WorkflowError(f"Task {task_id} not found")
@@ -95,6 +100,7 @@ class EngineeringService:
             sandbox_policy=self.policy,
             index=self.repo_index,
             audit_path=Path(self.policy.workspace) / ".mordecai" / "engineering-audit.jsonl",
+            snapshots_dir=Path(self.policy.workspace) / ".mordecai" / "engineering-snapshots" / task_id,
         )
 
         while True:
@@ -132,7 +138,7 @@ class EngineeringService:
                         {"role": "user", "content": f"Task: {task.goal}\nStep: {step.title}"},
                     ],
                     api_key=self.api_key,
-                    allow_paid=self.profile.paid and False,
+                    allow_paid=allow_paid,
                     max_steps=8,
                 )
             except ProviderExecutionError as exc:
@@ -210,6 +216,72 @@ class EngineeringService:
         self.workflow.record_event(fork_id, result="forked task created")
         return fork_id
 
+    def _snapshot_dir(self, task_id: TaskId) -> Path:
+        return (self.workspace / ".mordecai" / "engineering-snapshots" / task_id).resolve()
+
+    def get_task_modifications(self, task_id: TaskId) -> List[dict]:
+        task = self.workflow.get_task(task_id)
+        if task is None:
+            raise WorkflowError(f"Task {task_id} not found")
+        snapshots = self._snapshot_dir(task_id)
+        modifications: list[dict] = []
+        if not snapshots.is_dir():
+            return modifications
+        for path in sorted(snapshots.glob("*.json")):
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+                modifications.append({
+                    "path": str(record["path"]),
+                    "existed": bool(record.get("existed")),
+                    "sha256": str(record.get("sha256") or ""),
+                    "snapshot": path.name,
+                })
+            except (OSError, json.JSONDecodeError, KeyError, TypeError):
+                modifications.append({"snapshot": path.name, "error": "corrupt snapshot record"})
+        return modifications
+
+    def rollback_file(self, task_id: TaskId, file: str) -> Dict[str, Any]:
+        task = self.workflow.get_task(task_id)
+        if task is None:
+            raise WorkflowError(f"Task {task_id} not found")
+        rel = file.replace("\\", "/").strip().lstrip("./")
+        if not rel:
+            raise WorkflowError("rollback file is required")
+        target = (self.workspace / rel).resolve()
+        if target != self.workspace and self.workspace not in target.parents:
+            raise WorkflowError("rollback path escapes workspace")
+        snapshots = self._snapshot_dir(task_id)
+        key = hashlib.sha256(rel.encode("utf-8")).hexdigest()
+        snapshot = snapshots / f"{key}.json"
+        if not snapshot.is_file():
+            raise WorkflowError(f"No durable snapshot for {rel}")
+        try:
+            record = json.loads(snapshot.read_text(encoding="utf-8"))
+            existed = bool(record.get("existed"))
+            if existed:
+                original = base64.b64decode(str(record["original_b64"] or "")).decode("utf-8")
+                tmp = target.with_name(target.name + ".mordecai-rollback.tmp")
+                tmp.write_text(original, encoding="utf-8", newline="")
+                tmp.replace(target)
+            elif target.is_file() or target.is_symlink():
+                target.unlink()
+        except (OSError, json.JSONDecodeError, KeyError, TypeError, UnicodeDecodeError) as exc:
+            raise WorkflowError(f"Cannot restore snapshot for {rel}: {exc}")
+        snapshot.unlink(missing_ok=True)
+        self.workflow.record_event(task_id, step_id="rollback", tool="durable-snapshot", result=f"rolled back {rel}", finished=True)
+        return {"task_id": task_id, "file": rel, "rolled_back": True}
+
+    def rollback_task(self, task_id: TaskId) -> Dict[str, Any]:
+        modifications = self.get_task_modifications(task_id)
+        rolled_back: list[str] = []
+        for modification in modifications:
+            if "path" not in modification:
+                continue
+            result = self.rollback_file(task_id, modification["path"])
+            if result.get("rolled_back"):
+                rolled_back.append(modification["path"])
+        return {"task_id": task_id, "rolled_back": rolled_back}
+
     def cancel_task(self, task_id: TaskId) -> Dict[str, Any]:
         task = self.workflow.get_task(task_id)
         if task is None:
@@ -235,24 +307,51 @@ class EngineeringService:
         task.status = "verifying"
         self.workflow.update_task(task_id, task)
         try:
-            result = self.sandbox.run(["python", "-m", "compileall", "-q", "."])
+            compile_result = self.sandbox.run([sys.executable, "-m", "compileall", "-q", "."])
         except (SandboxDenied, OSError) as exc:
             task.status = "blocked"
             self.workflow.record_error(task_id, f"verification blocked: {exc}")
             return False
-        passed = result.exit_code == 0 and not result.timed_out
-        detail = f"compileall exit={result.exit_code} timed_out={result.timed_out} stdout={result.stdout[:400]!r}"
-        evidence = Evidence(kind="static_analysis" if passed else "manual_observation",
-                            summary="Python compileall verification",
-                            detail=detail)
+
+        compile_passed = compile_result.exit_code == 0 and not compile_result.timed_out
+        compile_detail = (
+            f"compileall exit={compile_result.exit_code} timed_out={compile_result.timed_out} "
+            f"stdout={compile_result.stdout[:400]!r} stderr={compile_result.stderr[:400]!r}"
+        )
         if task.steps:
             verifier_step = next((s for s in reversed(task.steps) if s.role == "verifier"), task.steps[-1])
-            if evidence not in verifier_step.evidence:
-                task.attach_evidence(verifier_step.step_id, evidence, "verifier")
-        self.workflow.record_event(task_id, step_id="verification", tool="python -m compileall", result=detail,
-                                   finished=passed, error=None if passed else detail)
+            task.attach_evidence(verifier_step.step_id, Evidence(
+                kind="static_analysis",
+                summary="Python compileall syntax verification",
+                detail=compile_detail,
+            ), "verifier")
+
+        try:
+            test_result = self.sandbox.run([sys.executable, "-m", "pytest", "-q", "tests"])
+        except (SandboxDenied, OSError) as exc:
+            task.status = "blocked"
+            self.workflow.record_error(task_id, f"test verification blocked: {exc}")
+            return False
+
+        test_passed = compile_passed and test_result.exit_code == 0 and not test_result.timed_out
+        test_detail = (
+            f"pytest exit={test_result.exit_code} timed_out={test_result.timed_out} "
+            f"stdout={test_result.stdout[:1000]!r} stderr={test_result.stderr[:400]!r}"
+        )
+        if task.steps:
+            verifier_step = next((s for s in reversed(task.steps) if s.role == "verifier"), task.steps[-1])
+            task.attach_evidence(verifier_step.step_id, Evidence(
+                kind="test_execution",
+                summary="Python pytest behavioral verification",
+                detail=test_detail,
+            ), "verifier")
+
+        self.workflow.record_event(task_id, step_id="verification", tool=f"{sys.executable} -m compileall", result=compile_detail,
+                                   finished=compile_passed, error=None if compile_passed else compile_detail)
+        self.workflow.record_event(task_id, step_id="verification", tool=f"{sys.executable} -m pytest -q tests", result=test_detail,
+                                   finished=test_passed, error=None if test_passed else test_detail)
         self.workflow.update_task(task_id, task)
-        return passed
+        return test_passed
 
 
 def build_engineering_service(workspace: Path, state_dir: Path, policy: ExecutionPolicy,

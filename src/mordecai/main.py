@@ -401,6 +401,7 @@ def create_app() -> FastAPI:
                 request_id=request.request_id,
                 allow_writes=request.allow_writes,
                 allow_commands=request.allow_commands,
+                allow_paid=request.allow_paid,
             )
         except Exception as exc:  # pragma: no cover - surfaced for API clients
             raise_mapped_exception(exc)
@@ -671,6 +672,15 @@ def create_app() -> FastAPI:
                 "fallback_order": router.fallback_order(RoutingRequirements(prefer_local=True)),
                 "rule": "paid providers are excluded unless allow_paid=True is set explicitly"}
 
+    @app.get("/api/engineering/checkpoints/corruptions")
+    async def engineering_checkpoint_corruptions() -> dict[str, object]:
+        try:
+            registry = runtime.engineering.workflow
+            records = registry.corruption_records() if hasattr(registry, "corruption_records") else []
+            return {"corruptions": records}
+        except Exception as exc:
+            raise_mapped_exception(exc)
+
     @app.post("/api/engineering/tasks")
     async def engineering_task_create(request: dict[str, object]) -> dict[str, object]:
         goal = str(request.get("goal") or "").strip()
@@ -724,6 +734,30 @@ def create_app() -> FastAPI:
     async def engineering_task_resume(task_id: str) -> dict[str, object]:
         try:
             return await runtime.engineering.resume_task(task_id)
+        except Exception as exc:
+            raise_mapped_exception(exc)
+
+    @app.get("/api/engineering/tasks/{task_id}/modifications")
+    async def engineering_task_modifications(task_id: str) -> dict[str, object]:
+        try:
+            return {"task_id": task_id, "modifications": runtime.engineering.get_task_modifications(task_id)}
+        except Exception as exc:
+            raise_mapped_exception(exc)
+
+    @app.post("/api/engineering/tasks/{task_id}/rollback-file")
+    async def engineering_task_rollback_file(task_id: str, request: dict[str, object]) -> dict[str, object]:
+        file = str(request.get("file") or request.get("path") or "").strip()
+        if not file:
+            raise HTTPException(status_code=400, detail="file is required")
+        try:
+            return runtime.engineering.rollback_file(task_id, file)
+        except Exception as exc:
+            raise_mapped_exception(exc)
+
+    @app.post("/api/engineering/tasks/{task_id}/rollback")
+    async def engineering_task_rollback(task_id: str) -> dict[str, object]:
+        try:
+            return runtime.engineering.rollback_task(task_id)
         except Exception as exc:
             raise_mapped_exception(exc)
 

@@ -1,0 +1,110 @@
+[
+  {
+    "id":"NUC-001","severity":"CRITICAL","status":"CONFIRMED","affected_files":["src/mordecai/models.py","src/mordecai/main.py","src/mordecai/agent.py","src/mordecai/orchestrator.py","mordecai_core/runtime.py"],
+    "immediate_cause":"ChatRequest exposes session_id, but AgentOrchestrator ignores it and shared conversation history is reused.",
+    "underlying_cause":"ConversationSessionManager and StateStore persistence have no session-keyed transcript contract.",
+    "architectural_cause":"Session identity exists at the wire model level but not in runtime composition or storage.",
+    "process_cause":"The existing tests do not assert isolation by session_id.",
+    "reproduction":"POST /api/chat twice with different session_id values and observe the shared history count.",
+    "required_correction":"Implement session-keyed transcripts or explicitly reject session_id, expose typed ChatTurnOptions, and propagate all options.",
+    "dependencies":["StateStore","ConversationSessionManager","ChatRequest","MordecaiRuntime.chat","AgentOrchestrator.chat"],
+    "validation":"Separate-history, reload, invalid-ID, and chat integration tests.",
+    "definition_of_done":"Distinct session IDs never share transcript records and default-session behavior is documented."
+  },
+  {
+    "id":"NUC-002","severity":"CRITICAL","status":"CONFIRMED","affected_files":["androidharness-mordecai-plugin/mcp/server.py","androidharness-mordecai-plugin/mcp/test_server.py","androidharness-mordecai-plugin/plugin.json"],
+    "immediate_cause":"MCP accepts arbitrary base_url values and follows HTTP redirects with unbounded response reads.",
+    "underlying_cause":"No URL allowlist, redirect policy, transport credential contract, or response byte cap.",
+    "architectural_cause":"A diagnostic transport primitive became a generic outbound HTTP client.",
+    "process_cause":"Tests use only a stub on loopback and do not exercise redirects or oversized bodies.",
+    "reproduction":"Set MORDECAI_BASE_URL to an external URL or start a redirect/oversized-response test server.",
+    "required_correction":"Restrict loopback and explicitly paired HTTPS hosts, disable cross-origin redirects or revalidate each hop, strip credentials, and stream with a hard byte limit.",
+    "dependencies":["Plugin MCP schemas","Transport configuration","Backend authentication"],
+    "validation":"Scheme/host/credential, redirect, timeout, malformed payload, and oversized response tests.",
+    "definition_of_done":"Only approved targets are contacted and every response or redirect is bounded and audited."
+  },
+  {
+    "id":"NUC-003","severity":"HIGH","status":"CONFIRMED","affected_files":["src/mordecai/engineering/agent_service.py","src/mordecai/engineering/workflow.py","src/mordecai/engineering/verification.py"],
+    "immediate_cause":"EngineeringService verification executes only compileall and then marks the task completed.",
+    "underlying_cause":"compileall is not behavioral test execution.",
+    "architectural_cause":"Verification evidence does not require task-specific executed tests or independent role evidence.",
+    "process_cause":"The implementation and tests do not assert behavioral failure blocking completion.",
+    "reproduction":"Create a syntactically valid but behaviorally failing task and observe compile-only verification.",
+    "required_correction":"Declare and execute validation commands, require real exit evidence, and preserve independent verification stages.",
+    "dependencies":["CodingTask","Evidence","SandboxRunner","TaskRegistry","test discovery"],
+    "validation":"Behavioral-failure, test-failure, timeout, compile-failure, and pass tests.",
+    "definition_of_done":"Completed tasks require executed evidence appropriate to the task; compile-only syntax evidence is not success."
+  },
+  {
+    "id":"NUC-004","severity":"HIGH","status":"CONFIRMED","affected_files":["src/mordecai/engineering/agent_loop.py","src/mordecai/engineering/task_manager.py","src/mordecai/engineering/patch_engine.py"],
+    "immediate_cause":"AgentLoop stores original file text in an instance dictionary only.",
+    "underlying_cause":"Task checkpoint persistence contains no modification snapshots or patch history.",
+    "architectural_cause":"Transactions are in-memory loop conveniences instead of task-owned durable state.",
+    "process_cause":"Restart rollback tests are absent.",
+    "reproduction":"Write a file, restart the process, and call rollback.",
+    "required_correction":"Persist original bytes, SHA-256, patch history, atomic writes, and task-level rollback state.",
+    "dependencies":["TaskRegistry","workspace policy","patch engine","crash recovery"],
+    "validation":"Restart rollback, repeated edit, binary rejection, interrupted write, and external modification tests.",
+    "definition_of_done":"Exact pre-task state can be restored after process restart."
+  },
+  {
+    "id":"NUC-005","severity":"HIGH","status":"CONFIRMED","affected_files":["src/mordecai/engineering/task_manager.py","src/mordecai/engineering/agent_service.py"],
+    "immediate_cause":"Corrupt checkpoints are renamed .corrupt and load_all() receives no structured result.",
+    "underlying_cause":"Corruption handling has no health or operator-visible record model.",
+    "architectural_cause":"Task recovery hides defects inside registry startup.",
+    "process_cause":"Corruption tests only cover direct load behavior.",
+    "reproduction":"Write malformed JSON into a checkpoint and restart TaskRegistry.",
+    "required_correction":"Persist corruption records, expose startup warnings, and return structured task-health state.",
+    "dependencies":["TaskRepository","StateStore","task API"],
+    "validation":"Malformed JSON, wrong version, mismatched ID, unreadable file, restart recovery.",
+    "definition_of_done":"Every quarantined checkpoint is discoverable and the affected task is not silently replaced."
+  },
+  {
+    "id":"NUC-006","severity":"HIGH","status":"CONFIRMED","affected_files":["src/mordecai/engineering/sandbox.py","src/mordecai/agent.py"],
+    "immediate_cause":"Sandbox status detects namespace tools that the runner may not execute.",
+    "underlying_cause":"Detection and execution have separate backend lists.",
+    "architectural_cause":"The system cannot honestly distinguish argv allowlisting from namespace isolation.",
+    "process_cause":"Backend matrix tests do not cover Windows/Linux/Termux parity.",
+    "reproduction":"Host an nsjail executable while run_task uses its hard-coded bwrap path.",
+    "required_correction":"Create an execution-backend interface with one authoritative detected backend and fail closed for namespace-required profiles.",
+    "dependencies":["PolicyEngine","SandboxRunner","bwrap/proot/nsjail support"],
+    "validation":"Windows, Linux, Termux, unavailable-backend, network, and resource-limit tests.",
+    "definition_of_done":"Every isolation status claim corresponds to an actual wrapped execution backend."
+  },
+  {
+    "id":"NUC-007","severity":"MEDIUM","status":"CONFIRMED","affected_files":["src/mordecai/engineering/agent_service.py","src/mordecai/engineering/task_manager.py"],
+    "immediate_cause":"TaskWorkflow protocol omits record_event despite concrete service calls.",
+    "underlying_cause":"The protocol was not kept in sync with TaskRegistry.",
+    "architectural_cause":"Dependency inversion is declared but incomplete.",
+    "process_cause":"No structural workflow fake exercises the protocol.",
+    "reproduction":"Create a workflow implementing the protocol but omitting record_event and run a task.",
+    "required_correction":"Complete the protocol and add structural typing/runtime tests.",
+    "dependencies":["EngineeringService","TaskRegistry"],
+    "validation":"Fake workflow lifecycle and event tests.",
+    "definition_of_done":"Any declared TaskWorkflow implementation is sufficient for EngineeringService lifecycle."
+  },
+  {
+    "id":"NUC-008","severity":"MEDIUM","status":"CONFIRMED","affected_files":["androidharness-mordecai-plugin/mcp/server.py","androidharness-mordecai-plugin/mcp/test_server.py","androidharness-mordecai-plugin/plugin.json"],
+    "immediate_cause":"Integer limits are unbounded and only nine diagnostics tools exist.",
+    "underlying_cause":"MCP schemas have no shared limit policy and coding-task tools are not implemented.",
+    "architectural_cause":"Plugin remained a diagnostics transport rather than a development-control interface.",
+    "process_cause":"Tool enumeration tests assert names but not strict schemas for all requested operations.",
+    "reproduction":"Pass negative or enormous limits or call the missing engineering tools.",
+    "required_correction":"Add strict bounded schemas and implement all required coding/repository/provider/remote tool categories.",
+    "dependencies":["Backend API","MCP protocol","Plugin host requirements"],
+    "validation":"Tool enumeration, all schemas, malformed inputs, backend failures, task lifecycle.",
+    "definition_of_done":"Advertised tools enumerate, validate, execute, and return evidence-backed statuses."
+  },
+  {
+    "id":"NUC-009","severity":"MEDIUM","status":"CONFIRMED","affected_files":["src/mordecai/main.py","src/mordecai/bootstrap.py","mordecai_core/runtime.py"],
+    "immediate_cause":"Runtime caches may be independently invalidated.",
+    "underlying_cause":"build_runtime and get_runtime_components cache composition separately.",
+    "architectural_cause":"Canonical composition exists but cache lifecycle is not centralized.",
+    "process_cause":"Cache-reset tests do not reset both containers.",
+    "reproduction":"Clear build_runtime only and observe get_runtime_components holding old runtime dependencies.",
+    "required_correction":"Centralize lifecycle/cache reset or provide one composition factory.",
+    "dependencies":["FastAPI lifespan","StateStore","MordecaiRuntime"],
+    "validation":"Reload, cache clear, dependency identity, and shutdown tests.",
+    "definition_of_done":"All endpoints resolve to one canonical runtime and state-store instance."
+  }
+]

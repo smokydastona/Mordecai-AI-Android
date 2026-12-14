@@ -97,6 +97,23 @@ def test_verification_needs_executed_evidence():
         task.verify("s1", verifier_role="verifier", evidence_summary="ok")
 
 
+def test_verify_task_requires_real_passing_pytest(tmp_path):
+    from mordecai.engineering.agent_service import build_engineering_service
+
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_ok.py").write_text("def test_ok():\n    assert 1 == 1\n", encoding="utf-8")
+    from mordecai.engineering.sandbox import ExecutionPolicy
+
+    policy = ExecutionPolicy(workspace=tmp_path, network_allowed=False,
+                             use_namespace_isolation=False)
+    service = build_engineering_service(tmp_path, tmp_path / "state", policy)
+    task_id = service.create_task("verify passing behavior")
+    assert service.verify_task(task_id) is True
+
+    (tmp_path / "tests" / "test_fail.py").write_text("def test_fail():\n    assert False\n", encoding="utf-8")
+    assert service.verify_task(task_id) is False
+
+
 def test_full_repair_cycle_reaches_commit_gate():
     task = _task()
     _drive(task, "diff_review")
@@ -107,6 +124,21 @@ def test_full_repair_cycle_reaches_commit_gate():
 def test_commit_gate_blocks_incomplete():
     task = _task()
     assert task.commit_gate()["allowed"] is False
+
+
+def test_corrupt_checkpoint_is_reported_at_registry_startup(tmp_path):
+    from mordecai.engineering.task_manager import TaskRegistry
+
+    checkpoint = tmp_path / "bad-task.checkpoint.json"
+    checkpoint.write_text("{not json", encoding="utf-8")
+    registry = TaskRegistry(checkpoint_dir=tmp_path)
+
+    records = registry.corruption_records()
+    assert len(records) == 1
+    assert records[0]["task_id"] == "bad-task"
+    assert "JSONDecodeError" in records[0]["reason"]
+    assert registry.get_task("bad-task") is None
+    assert (tmp_path / "bad-task.checkpoint.json.corrupt").exists()
 
 
 def test_task_persistence_roundtrip_survives_restart(tmp_path):
@@ -256,6 +288,47 @@ def test_agent_loop_get_diff_and_rollback(tmp_path):
     diff_messages = [m for m in result.messages if m.get("role") == "tool"]
     assert "-before" in diff_messages[1]["content"]
     assert "+after" in diff_messages[1]["content"]
+
+
+def test_engineering_service_rolls_back_durable_task_snapshot(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+    from mordecai.engineering.agent_service import build_engineering_service
+    from mordecai.engineering.sandbox import ExecutionPolicy
+
+    (tmp_path / "text.txt").write_text("before", encoding="utf-8")
+    policy = ExecutionPolicy(workspace=tmp_path, network_allowed=False,
+                             use_namespace_isolation=False)
+    service = build_engineering_service(tmp_path, tmp_path / "state", policy)
+    task_id = service.create_task("change text")
+    snapshot_dir = tmp_path / ".mordecai" / "engineering-snapshots" / task_id
+    loop = CodingAgentLoop(tmp_path, allow_file_writes=True, snapshots_dir=snapshot_dir)
+    ok, _payload = loop.execute_tool("write_file", {"path": "text.txt", "content": "after"})
+    assert ok
+
+    restarted = build_engineering_service(tmp_path, tmp_path / "state", policy)
+    result = restarted.rollback_file(task_id, "text.txt")
+    assert result["rolled_back"] is True
+    assert (tmp_path / "text.txt").read_text(encoding="utf-8") == "before"
+
+
+def test_agent_loop_durable_snapshot_and_binary_rejection(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+
+    snapshot_dir = tmp_path / ".mordecai" / "snapshots" / "task-1"
+    (tmp_path / "text.txt").write_text("before", encoding="utf-8")
+    first = CodingAgentLoop(tmp_path, allow_file_writes=True, snapshots_dir=snapshot_dir)
+    ok, payload = first.execute_tool("write_file", {"path": "text.txt", "content": "after"})
+    assert ok and payload["bytes_written"] == 5
+
+    restarted = CodingAgentLoop(tmp_path, allow_file_writes=True, snapshots_dir=snapshot_dir)
+    ok, payload = restarted.execute_tool("rollback_file", {"path": "text.txt"})
+    assert ok and payload["rolled_back"] is True
+    assert (tmp_path / "text.txt").read_text(encoding="utf-8") == "before"
+
+    (tmp_path / "binary.bin").write_bytes(b"\x00\xff")
+    ok, payload = restarted.execute_tool("write_file", {"path": "binary.bin", "content": "replacement"})
+    assert ok is False
+    assert "binary file" in payload["error"]
 
 
 def test_agent_loop_step_budget_exhaustion_is_honest(tmp_path):

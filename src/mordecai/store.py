@@ -100,9 +100,12 @@ class StateStore:
             payload.append(entry.model_dump(mode="json"))
             self._save(self._conversation_path, payload, truncate=True)
 
-    def read_conversation(self) -> list[ConversationEntry]:
+    def read_conversation(self, session_id: str | None = None) -> list[ConversationEntry]:
         with self._lock:
-            return [ConversationEntry.model_validate(item) for item in self._load(self._conversation_path)]
+            entries = [ConversationEntry.model_validate(item) for item in self._load(self._conversation_path)]
+            if session_id is None:
+                return entries
+            return [entry for entry in entries if entry.session_id == session_id]
 
     def save_memory(self, record: MemoryRecord) -> None:
         with self._lock:

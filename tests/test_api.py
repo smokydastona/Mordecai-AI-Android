@@ -83,6 +83,38 @@ def test_chat_and_status_endpoints(tmp_path, monkeypatch):
     assert "active_routines" in status_response.json()
 
 
+def test_chat_session_ids_keep_separate_history(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    first = client.post("/api/chat", json={"message": "First session turn", "session_id": "session-a"})
+    second = client.post("/api/chat", json={"message": "Second session turn", "session_id": "session-b"})
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.json()["memory_count"] == 2
+    assert second.json()["memory_count"] == 2
+
+
+def test_chat_coding_request_creates_engineering_task(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    response = client.post(
+        "/api/chat",
+        json={"message": "/engineering inspect this repository", "request_id": "coding-chat-1"},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "coding"
+    assert payload["status"] in {"blocked", "failed", "completed"}
+    assert payload["task_id"]
+    assert "engineering-task" in payload["actions"]
+
+    status_response = client.get(f"/api/engineering/tasks/{payload['task_id']}")
+    assert status_response.status_code == 200
+    assert status_response.json()["task_id"] == payload["task_id"]
+
+
 def test_goals_and_routines_endpoints_persist_records(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
 
