@@ -1,0 +1,461 @@
+@file-block
+"""
+ToolRegistry – typed, validated tool registry for the coding‑agent tool
+ecosystem (Part D2).
+
+Each tool declares:
+  * Unique identifier
+  * Input schema
+  * Output schema
+  * Permission scope (READ | ANALYZE | WRITE | EXECUTE | BUILD | DEVICE |
+    NETWORK | GIT_COMMIT | GIT_PUSH | DESTRUCTIVE)
+  * Risk level (low | medium | high | critical)
+  * Timeout (seconds)
+  * Maximum output size (bytes)
+  * Audit requirements (boolean / description)
+  * Cancellation behaviour (supported | unsupported)
+  * Whether explicit operator approval is required
+
+No model‑generated arbitrary Python / shell / executable code may bypass
+the registered execution policy.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
+
+
+PermissionScope = str  # one of READ | ANALYZE | WRITE | EXECUTE | BUILD | DEVICE | NETWORK | GIT_COMMIT | GIT_PUSH | DESTRUCTIVE
+
+
+@dataclass(frozen=True)
+class ToolDescriptor:
+    """Describes a single registered tool."""
+    tool_id: str
+    name: str
+    description: str
+    input_schema: Dict[str, Any]
+    output_schema: Dict[str, Any]
+    permission_scope: PermissionScope
+    risk_level: str  # low | medium | high | critical
+    timeout_seconds: int
+    max_output_bytes: int
+    audit_required: bool
+    cancellation_supported: bool
+    requires_operator_approval: bool
+
+
+@dataclass
+class ToolRegistry:
+    """Registry mapping tool IDs to ToolDescriptor objects."""
+
+    _tools: Dict[str, ToolDescriptor] = field(default_factory=dict)
+
+    def register(self, descriptor: ToolDescriptor) -> None:
+        if descriptor.tool_id in self._tools:
+            raise KeyError(f"Tool {descriptor.tool_id} already registered")
+        self._tools[descriptor.tool_id] = descriptor
+
+    def get(self, tool_id: str) -> ToolDescriptor | None:
+        return self._tools.get(tool_id)
+
+    def all_tools(self) -> List[ToolDescriptor]:
+        return list(self._tools.values())
+
+    def __contains__(self, tool_id: str) -> bool:
+        return tool_id in self._tools
+
+
+# --------------------------------------------------------------------------- #
+# Build the registry with all required D2 tools.
+# --------------------------------------------------------------------------- #
+
+def default_tool_registry() -> ToolRegistry:
+    registry = ToolRegistry()
+
+    # READ‑only tools
+    registry.register(ToolDescriptor(
+        tool_id="read_file",
+        name="Read File",
+        description="Bounded text and source inspection inside the workspace.",
+        input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {"content": {"type": "string"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=30,
+        max_output_bytes=20_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="search_files",
+        name="Search Files",
+        description="Regex and literal repository search.",
+        input_schema={"type": "object", "properties": {"pattern": {"type": "string"}, "literal": {"type": "boolean"}}},
+        output_schema={"type": "object", "properties": {"matches": {"type": "array"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=30,
+        max_output_bytes=10_000,
+        audit_required=True,
+        cancellation_supported=True,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="list_files",
+        name="List Files",
+        description="Workspace tree exploration.",
+        input_schema={"type": "object", "properties": {"path": {"type": "string"}, "recursive": {"type": "boolean"}}},
+        output_schema={"type": "object", "properties": {"entries": {"type": "array"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=30,
+        max_output_bytes=10_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="repository_context",
+        name="Repository Context",
+        description="Relevant source/context retrieval.",
+        input_schema={"type": "object", "properties": {"query": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {"context": {"type": "string"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=60,
+        max_output_bytes=15_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="inspect_dependencies",
+        name="Inspect Dependencies",
+        description="Dependency and version inspection.",
+        input_schema={"type": "object", "properties": {"package": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {"dependencies": {"type": "array"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=30,
+        max_output_bytes=10_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="documentation_search",
+        name="Documentation Search",
+        description="Search project documentation.",
+        input_schema={"type": "object", "properties": {"query": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {"results": {"type": "array"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=30,
+        max_output_bytes=10_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    # WRITE tools
+    registry.register(ToolDescriptor(
+        tool_id="write_file",
+        name="Write File",
+        description="Controlled file creation and updates.",
+        input_schema={"type": "object", "properties": {"path": {"type": "string"}, "content": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {"bytes_written": {"type": "integer"}}},
+        permission_scope="WRITE",
+        risk_level="medium",
+        timeout_seconds=60,
+        max_output_bytes=100_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="apply_patch",
+        name="Apply Patch",
+        description="Context‑checked patch application.",
+        input_schema={"type": "object", "properties": {"patch": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {"applied": {"type": "boolean"}}},
+        permission_scope="WRITE",
+        risk_level="medium",
+        timeout_seconds=60,
+        max_output_bytes=20_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=True,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="patch_preview",
+        name="Patch Preview",
+        description="Preview patch before applying.",
+        input_schema={"type": "object", "properties": {"patch": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {"preview": {"type": "string"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=30,
+        max_output_bytes=20_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="delete_file",
+        name="Delete File",
+        description="Explicitly approved deletion.",
+        input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {"deleted": {"type": "boolean"}}},
+        permission_scope="DESTRUCTIVE",
+        risk_level="high",
+        timeout_seconds=30,
+        max_output_bytes=5_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=True,
+    ))
+
+    # EXECUTE tools
+    registry.register(ToolDescriptor(
+        tool_id="run_command",
+        name="Run Command",
+        description="Sandboxed argv execution.",
+        input_schema={"type": "object", "properties": {"argv": {"type": "array"}, "timeout": {"type": "integer"}}},
+        output_schema={"type": "object", "properties": {"stdout": {"type": "string"}, "stderr": {"type": "string"}, "exit_code": {"type": "integer"}}},
+        permission_scope="EXECUTE",
+        risk_level="high",
+        timeout_seconds=120,
+        max_output_bytes=50_000,
+        audit_required=True,
+        cancellation_supported=True,
+        requires_operator_approval=True,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="run_tests",
+        name="Run Tests",
+        description="Targeted and full test execution.",
+        input_schema={"type": "object", "properties": {"test_paths": {"type": "array"}, "timeout": {"type": "integer"}}},
+        output_schema={"type": "object", "properties": {"passed": {"type": "boolean"}, "failures": {"type": "array"}}},
+        permission_scope="EXECUTE",
+        risk_level="medium",
+        timeout_seconds=300,
+        max_output_bytes=50_000,
+        audit_required=True,
+        cancellation_supported=True,
+        requires_operator_approval=True,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="run_linter",
+        name="Run Linter",
+        description="Static analysis.",
+        input_schema={"type": "object", "properties": {"paths": {"type": "array"}}},
+        output_schema={"type": "object", "properties": {"issues": {"type": "array"}}},
+        permission_scope="ANALYZE",
+        risk_level="low",
+        timeout_seconds=120,
+        max_output_bytes=30_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="run_build",
+        name="Run Build",
+        description="Platform‑specific build.",
+        input_schema={"type": "object", "properties": {"build_system": {"type": "string"}, "target": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {"success": {"type": "boolean"}, "artifacts": {"type": "array"}}},
+        permission_scope="BUILD",
+        risk_level="high",
+        timeout_seconds=600,
+        max_output_bytes=50_000,
+        audit_required=True,
+        cancellation_supported=True,
+        requires_operator_approval=True,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="benchmark",
+        name="Benchmark",
+        description="Measured performance testing.",
+        input_schema={"type": "object", "properties": {"target": {"type": "string"}, "runs": {"type": "integer"}}},
+        output_schema={"type": "object", "properties": {"metrics": {"type": "object"}}},
+        permission_scope="EXECUTE",
+        risk_level="low",
+        timeout_seconds=120,
+        max_output_bytes=20_000,
+        audit_required=True,
+        cancellation_supported=True,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="inspect_errors",
+        name="Inspect Errors",
+        description="Structured failure analysis.",
+        input_schema={"type": "object", "properties": {"error_output": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {"root_cause": {"type": "string"}, "affected_files": {"type": "array"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=30,
+        max_output_bytes=10_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="change_impact",
+        name="Change Impact",
+        description="Affected dependency and test analysis.",
+        input_schema={"type": "object", "properties": {"changed_files": {"type": "array"}}},
+        output_schema={"type": "object", "properties": {"affected_tests": {"type": "array"}, "affected_symbols": {"type": "array"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=60,
+        max_output_bytes=10_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="verify_change",
+        name="Verify Change",
+        description="Independent verification.",
+        input_schema={"type": "object", "properties": {"diff": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {"verified": {"type": "boolean"}, "evidence": {"type": "string"}}},
+        permission_scope="READ",
+        risk_level="medium",
+        timeout_seconds=60,
+        max_output_bytes=20_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="create_checkpoint",
+        name="Create Checkpoint",
+        description="Durable task checkpoint.",
+        input_schema={"type": "object", "properties": {"task_id": {"type": "string"}, "payload": {"type": "object"}}},
+        output_schema={"type": "object", "properties": {"checkpoint_id": {"type": "string"}}},
+        permission_scope="WRITE",
+        risk_level="low",
+        timeout_seconds=30,
+        max_output_bytes=5_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="restore_checkpoint",
+        name="Restore Checkpoint",
+        description="Recover interrupted work.",
+        input_schema={"type": "object", "properties": {"checkpoint_id": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {"restored": {"type": "boolean"}, "task": {"type": "object"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=30,
+        max_output_bytes=10_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    # GIT tools
+    registry.register(ToolDescriptor(
+        tool_id="git_status",
+        name="Git Status",
+        description="Repository state.",
+        input_schema={"type": "object", "properties": {}},
+        output_schema={"type": "object", "properties": {"status": {"type": "string"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=10,
+        max_output_bytes=5_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="git_diff",
+        name="Git Diff",
+        description="Change inspection.",
+        input_schema={"type": "object", "properties": {}},
+        output_schema={"type": "object", "properties": {"diff": {"type": "string"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=10,
+        max_output_bytes=20_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="git_log",
+        name="Git Log",
+        description="Commit history.",
+        input_schema={"type": "object", "properties": {}},
+        output_schema={"type": "object", "properties": {"commits": {"type": "array"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=10,
+        max_output_bytes=20_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="git_branch",
+        name="Git Branch",
+        description="Branch inspection.",
+        input_schema={"type": "object", "properties": {}},
+        output_schema={"type": "object", "properties": {"branches": {"type": "array"}}},
+        permission_scope="READ",
+        risk_level="low",
+        timeout_seconds=10,
+        max_output_bytes=5_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=False,
+    ))
+
+    registry.register(ToolDescriptor(
+        tool_id="git_commit",
+        name="Git Commit",
+        description="Authorized commit.",
+        input_schema={"type": "object", "properties": {"message": {"type": "string"}, "files": {"type": "array"}}},
+        output_schema={"type": "object", "properties": {"commit_hash": {"type": "string"}}},
+        permission_scope="GIT_COMMIT",
+        risk_level="high",
+        timeout_seconds=30,
+        max_output_bytes=5_000,
+        audit_required=True,
+        cancellation_supported=False,
+        requires_operator_approval=True,
+    ))
+
+    return registry
+
+
+if __name__ == "__main__":
+    reg = default_tool_registry()
+    print(f"Registered {len(reg.all_tools())} tools")

@@ -1,0 +1,233 @@
+@file-block
+{
+  "generated": "2026-12-13T00:00:00Z",
+  "repository": "https://github.com/smokydastona/Mordecai-AI-Android",
+  "branch": "main",
+  "head": "96454d732ba456baf707336c013182c47b3b9ab8",
+  "working_tree": {
+    "status": "clean",
+    "untracked": [
+      ".harness/",
+      "debug-bundle/"
+    ],
+    "modified": []
+  },
+  "environment": {
+    "device": "Android 12, API 31, ABI arm64-v8a, app UID 10292",
+    "python": "3.14.10 (Android arm64)",
+    "pip_freeze": [
+      "iniconfig==2.3.1",
+      "packaging==26.4",
+      "pluggy==1.7.0",
+      "Pygments==2.21.0",
+      "pytest==8.4.2"
+    ],
+    "fastapi": "listed in pyproject.toml but NOT installed on this device",
+    "uvicorn": "NOT installed on this device",
+    "httpx": "NOT installed on this device",
+    "pydantic": "NOT installed on this device",
+    "gradle": "wrapper present; distribution download timed out (no network)"
+  },
+  "audit_method": "current HEAD used as authoritative source; historical docs/ADVANCED_CODING_AGENT_AUDIT.md reconciled against HEAD",
+  "inspected_modules": [
+    "src/mordecai/",
+    "src/mordecai/engineering/",
+    "mordecai_core/",
+    "providers/",
+    "android-shell/",
+    "androidharness-mordecai-plugin/",
+    "sandbox/",
+    "scripts/",
+    "tests/",
+    ".github/workflows/",
+    "docs/",
+    "pyproject.toml",
+    "CHANGELOG.md"
+  ],
+  "modules_present": {
+    "src/mordecai": [
+      "__init__.py", "agent.py", "android_control.py", "avatar.py", "bootstrap.py",
+      "config.py", "dashboard.py", "engineering/", "git_tools.py",
+      "home_automation.py", "local_models.py", "main.py", "models.py",
+      "perception.py", "planner.py", "policy.py", "providers.py", "proxy.py",
+      "runtime_contracts.py", "self_improvement.py", "store.py", "unlock_intel/",
+      "voice.py", "voice_sessions.py", "watchdog.py"
+    ],
+    "src/mordecai/engineering": [
+      "__init__.py", "__main__.py", "agent_loop.py", "catalogue.py", "cli.py",
+      "discovery.py", "knowledge.py", "plugin_contract.py", "repo_intel.py",
+      "resources.json", "routing.py", "sandbox.py", "verification.py",
+      "voices.py", "workflow.py"
+    ],
+    "missing_required_engineering_files": [
+      "agent_service.py",
+      "task_manager.py",
+      "specialist_agents.py",
+      "tool_registry.py",
+      "patch_engine.py",
+      "context_engine.py",
+      "remote_client.py"
+    ],
+    "androidharness_mordecai_plugin": [
+      "README.md", "mcp/server.py", "mcp/test_server.py", "plugin.json",
+      "skills/mordecai-diagnostics/SKILL.md"
+    ],
+    "missing_required_plugin_files": [
+      "mcp/schemas.py",
+      "mcp/permissions.py",
+      "mcp/audit.py",
+      "skills/mordecai-engineering/"
+    ],
+    "docs_audit_files": {
+      "missing": [
+        "docs/CODING_AGENT_IMPLEMENTATION_AUDIT.json",
+        "docs/CODING_AGENT_IMPLEMENTATION_AUDIT.md",
+        "docs/CODING_AGENT_ARCHITECTURE.md",
+        "docs/CODING_AGENT_IMPLEMENTATION_STATUS.md",
+        "docs/CODING_AGENT_DEVICE_MATRIX.md",
+        "docs/CODING_AGENT_SECURITY_AUDIT.md",
+        "docs/CODING_AGENT_PROVIDER_MATRIX.md",
+        "docs/CODING_AGENT_BENCHMARKS.md",
+        "docs/ANDROIDHARNESS_ENGINEERING_PLUGIN.md"
+      ],
+      "baseline": "docs/ADVANCED_CODING_AGENT_AUDIT.md"
+    },
+    "tests": {
+      "present": [
+        "tests/test_api.py",
+        "tests/test_architecture_foundations.py",
+        "tests/test_canonical_structure.py",
+        "tests/test_config.py",
+        "tests/test_engineering_catalogue.py",
+        "tests/test_engineering_knowledge_sandbox.py",
+        "tests/test_engineering_repo_intel.py",
+        "tests/test_engineering_routing_workflow.py",
+        "tests/test_engineering_verification.py",
+        "tests/test_engineering_voices.py",
+        "tests/test_mode_b_android_control.py",
+        "tests/test_policy.py",
+        "tests/test_policy_protection.py",
+        "tests/test_provider_router.py",
+        "tests/test_proxy_allowlist.py",
+        "tests/test_runtime_tool_history.py",
+        "tests/test_sandbox_apply.py",
+        "tests/test_self_improvement.py",
+        "tests/test_store.py",
+        "tests/test_tool_contracts.py",
+        "tests/test_unlock_intel.py"
+      ]
+    },
+    "workflows": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/codeql.yml",
+      ".github/workflows/debug-smoke.yml"
+    ]
+  },
+  "working_functionality": {
+    "engineering_subsystem_stdlib": {
+      "status": "VERIFIED",
+      "evidence": "PYTHONPATH=src pytest passes: catalogue 7, knowledge_sandbox 12, repo_intel 9, routing_workflow 20, verification 8 = 56 passed on Android Python 3.14"
+    },
+    "resource_catalogue": {
+      "status": "VERIFIED",
+      "evidence": "len(resources.json[\"resources\"]) == 208"
+    },
+    "repo_intelligence": {
+      "status": "WORKING_WITH_LIMITATIONS",
+      "evidence": "Python ast precise extraction; Kotlin/Java/TS/JS/Go/Rust/C/C++/C#/Swift/SQL/Shell/Ruby heuristic; incremental content-hash index; corrupt-cache recovery; symlink-escape refusal; impact labelled heuristic"
+    },
+    "coding_workflow": {
+      "status": "WORKING_WITH_LIMITATIONS",
+      "evidence": "8-stage repair state machine, separation-of-duties verification, commit gate unit-tested; atomic checkpoint persistence and cancel/resume added; not yet driven by live chat runtime end-to-end"
+    },
+    "provider_routing": {
+      "status": "VERIFIED",
+      "evidence": "Paid exclusion, capability filters, fallback order unit-tested; adapter-level provider profiles exist; live endpoints untestable due to no credentials"
+    },
+    "diagnostic_plugin": {
+      "status": "PARTIAL",
+      "evidence": "9 read-only diagnostic tools present; 13 stdlib self-tests pass on-device; contract test validates 9 advertised tools"
+    },
+    "security_and_policy": {
+      "status": "WORKING_WITH_LIMITATIONS",
+      "evidence": "Policy engine (safe download hosts, forbidden Android actions, sensitive patterns, purchase patterns); sandbox argv allowlist, confinement, redaction, audit, timeouts, rlimits; namespace probe honest (unshare available, bubblewrap not)"
+    },
+    "self_improvement": {
+      "status": "PARTIAL",
+      "evidence": "self_mod/ with apply_change.py, propose_change.py, run_tests.py present; no runtime wired to agent loop yet"
+    }
+  },
+  "missing_functionality": [
+    "src/mordecai/engineering/agent_service.py (EngineeringService per D1 interface)",
+    "src/mordecai/engineering/task_manager.py",
+    "src/mordecai/engineering/specialist_agents.py",
+    "src/mordecai/engineering/tool_registry.py",
+    "src/mordecai/engineering/patch_engine.py",
+    "src/mordecai/engineering/context_engine.py",
+    "src/mordecai/engineering/remote_client.py",
+    "FastAPI route integration that distinguishes ordinary conversation vs engineering tasks",
+    "Asynchronous adapter around the synchronous CodingAgentLoop",
+    "Distributed pairing/transport implementation (remote_host registry, authenticated HTTPS)",
+    "Browser-based PWA coding interface",
+    "AndroidHarness plugin engineering tools (26 tools listed in K2)",
+    "Plugin schemas.py, permissions.py, audit.py",
+    "Plugin mordecai-engineering skill"
+  ],
+  "defects": [],
+  "security_weaknesses": [
+    "No real OS isolation on this device unless unshare/bubblewrap present; sandbox is argv allowlist + confinement only",
+    "FastAPI/pydantic dependency chain cannot install on-device; runtime requires external CI environment",
+    "No provider API keys or local model weights available in this environment"
+  ],
+  "performance_limitations": [
+    "No benchmark data collected yet (no tokens/sec, startup time, indexing time measurements)",
+    "Gradle build blocked by network download timeout",
+    "App UID (not root) limits OS isolation options"
+  ],
+  "duplicate_implementations": [],
+  "unused_or_disconnected_modules": [
+    "CodingAgentLoop exists but is not consumed by the FastAPI chat route",
+    "workflow.py tasks not yet driven end-to-end by live runtime",
+    "provider_routing adapter-level only; live health probes unverified"
+  ],
+  "missing_tests": [
+    "Tests for agent_service.py, task_manager.py, tool_registry.py, patch_engine.py, context_engine.py",
+    "Tests for specialist_agents.py, remote_client.py",
+    "Plugin test_server.py coverage for engineering tools",
+    "Device matrix tests (Android 8-15, arm64/x86_64 Linux, Termux, proot)",
+    "End-to-end integration tests (coding request -> engineering task -> real tool call -> repair -> verify)"
+  ],
+  "device_compatibility_problems": [
+    "pydantic-core has no Android wheels and source build fails at link time on Python 3.14; FastAPI/pydantic-dependent tests cannot collect on-device",
+    "uvicorn missing from on-device pip environment",
+    "Gradle wrapper cannot download distribution due to network timeout"
+  ],
+  "integration_dependencies": [
+    "Optional external tools probed at runtime (ripgrep, ast-grep, tree-sitter, bubblewrap); degrade gracefully when absent",
+    "Standard-library-only engineering subsystem must remain dependency-free",
+    "FastAPI/pydantic-dependent test suites run in CI (Ubuntu/Windows Python 3.12), not on-device"
+  ],
+  "required_changes": [
+    "Create docs/CODING_AGENT_IMPLEMENTATION_AUDIT.json and .md (this audit)",
+    "Create missing engineering modules: agent_service.py, task_manager.py, specialist_agents.py, tool_registry.py, patch_engine.py, context_engine.py, remote_client.py",
+    "Wire EngineeringService into FastAPI chat path with async adapter around CodingAgentLoop",
+    "Implement tool registry with schema/permission/risk declarations for all D2 tools",
+    "Implement provider routing select_provider algorithm with hard/soft requirement filtering and paid-provider exclusion",
+    "Upgrade plugin with schemas.py, permissions.py, audit.py and mordecai-engineering skill",
+    "Create remaining docs: ARCHITECTURE, STATUS, DEVICE_MATRIX, SECURITY_AUDIT, PROVIDER_MATRIX, BENCHMARKS, ANDROIDHARNESS_ENGINEERING_PLUGIN",
+    "Add tests for all new modules; run stdlib suite on-device",
+    "Record blocked items (no provider credentials, no Gradle network, no pydantic on-device)"
+  ],
+  "verification_methods": {
+    "on_device": "PYTHONPATH=src pytest <engineering test files>",
+    "ci": "./gradlew build -x dokkaGenerate on Ubuntu/Windows Python 3.12 for FastAPI/pydantic suites",
+    "debug_bundle": "debug-bundle/python-version.txt, pip-freeze.txt, pytest-junit.xml, pytest-output.txt, gradle-version.txt, tree.txt"
+  },
+  "blocked_checks": [
+    "FastAPI/pydantic-dependent test collection on-device: BLOCKED by missing pydantic-core (no Android wheels; source link failure)",
+    "Gradle/Android APK build: BLOCKED by network timeout downloading Gradle distribution",
+    "Real provider endpoint / local inference: BLOCKED by absence of credentials and model weights",
+    "Physical Android device APK install/launch: BLOCKED by CI-only environment here",
+    "Authenticated remote pairing between two endpoints: BLOCKED by absence of a second device"
+  ]
+}

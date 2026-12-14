@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="21" failures="0" skipped="0" tests="21" time="0.612" timestamp="2026-12-13T16:19:17.434616-08:00" hostname="localhost"><testcase classname="" name="tests.test_api" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_api.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_api.py:6: in &lt;module&gt;
+    import httpx
+E   ModuleNotFoundError: No module named 'httpx'</error></testcase><testcase classname="" name="tests.test_architecture_foundations" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_architecture_foundations.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_architecture_foundations.py:6: in &lt;module&gt;
+    from mordecai.config import Settings
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_canonical_structure" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_canonical_structure.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_canonical_structure.py:3: in &lt;module&gt;
+    from mordecai.config import get_settings
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_config" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_config.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_config.py:1: in &lt;module&gt;
+    from mordecai.config import Settings
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_engineering_catalogue" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_engineering_catalogue.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_engineering_catalogue.py:5: in &lt;module&gt;
+    from mordecai.engineering.catalogue import (
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_engineering_knowledge_sandbox" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_engineering_knowledge_sandbox.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_engineering_knowledge_sandbox.py:8: in &lt;module&gt;
+    from mordecai.engineering.knowledge import KnowledgeStore, hash_vector, cosine
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_engineering_repo_intel" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_engineering_repo_intel.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_engineering_repo_intel.py:4: in &lt;module&gt;
+    from mordecai.engineering.repo_intel import build_index, extract_file
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_engineering_routing_workflow" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_engineering_routing_workflow.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_engineering_routing_workflow.py:4: in &lt;module&gt;
+    from mordecai.engineering.routing import (
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_engineering_verification" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_engineering_verification.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_engineering_verification.py:6: in &lt;module&gt;
+    from mordecai.engineering.catalogue import load_catalogue
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_engineering_voices" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_engineering_voices.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_engineering_voices.py:4: in &lt;module&gt;
+    from mordecai.engineering.catalogue import load_catalogue
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_mode_b_android_control" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_mode_b_android_control.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mode_b_android_control.py:6: in &lt;module&gt;
+    from mordecai.android_control import AndroidController
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_policy" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_policy.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_policy.py:1: in &lt;module&gt;
+    from mordecai.config import Settings
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_policy_protection" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_policy_protection.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_policy_protection.py:3: in &lt;module&gt;
+    from mordecai.config import Settings
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_provider_router" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_provider_router.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_provider_router.py:3: in &lt;module&gt;
+    from mordecai.config import Settings
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_proxy_allowlist" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_proxy_allowlist.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_proxy_allowlist.py:5: in &lt;module&gt;
+    import httpx
+E   ModuleNotFoundError: No module named 'httpx'</error></testcase><testcase classname="" name="tests.test_runtime_tool_history" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_runtime_tool_history.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_runtime_tool_history.py:3: in &lt;module&gt;
+    from mordecai.config import Settings
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_sandbox_apply" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_sandbox_apply.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_sandbox_apply.py:1: in &lt;module&gt;
+    from mordecai.config import Settings
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_self_improvement" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_self_improvement.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_self_improvement.py:3: in &lt;module&gt;
+    from mordecai.config import Settings
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_store" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_store.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_store.py:3: in &lt;module&gt;
+    from mordecai.store import ConversationEntry, StateStore, StateStoreError
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_tool_contracts" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_tool_contracts.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_tool_contracts.py:3: in &lt;module&gt;
+    from mordecai.android_control import AndroidController
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase><testcase classname="" name="tests.test_unlock_intel" time="0.000"><error message="collection failure">ImportError while importing test module '/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-ea44a1f5/tests/test_unlock_intel.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/data/user/0/com.androidharness.app/files/linux/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_unlock_intel.py:8: in &lt;module&gt;
+    from mordecai.unlock_intel.capability_profiles import (
+E   ModuleNotFoundError: No module named 'mordecai'</error></testcase></testsuite></testsuites>

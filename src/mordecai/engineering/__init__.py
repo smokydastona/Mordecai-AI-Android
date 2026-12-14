@@ -1,13 +1,18 @@
-"""Mordecai advanced software-engineering subsystem (stdlib-only).
-
-Deliberately dependency-free: every module here must import and test on
-the Android/Linux harness toolchain (no pydantic/fastapi required), so the
-capabilities work on the phone itself and in CI alike. Optional external
-tools (ripgrep, ast-grep, tree-sitter, bubblewrap, ...) are probed at
-runtime and degrade gracefully when absent -- never required.
+"""
+Engineering subsystem – core services for the coding‑agent.
 """
 
-from __future__ import annotations
+from .agent_service import EngineeringService
+from .task_manager import init_task_manager
+from .specialist_agents import SPECIALISTS, Orchestrator
+from .tool_registry import default_tool_registry, ToolRegistry
+from .context_engine import ContextEngine
 
-__all__ = ["__version__"]
-__version__ = "0.2.0"
+__all__ = [
+    "EngineeringService",
+    "TaskManager",
+    "SPECIALISTS",
+    "Orchestrator",
+    "ToolRegistry",
+    "ContextEngine",
+]
