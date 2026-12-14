@@ -10,6 +10,7 @@
 | Python suite | `.venv/Scripts/python.exe -m pytest -q` | 390 passed, 1 skipped, 1 warning |
 | Focused sandbox/API slice | `pytest tests/test_engineering_knowledge_sandbox.py tests/test_engineering_routing_workflow.py tests/test_api.py` | 111 passed |
 | Task lifecycle slice | `pytest tests/test_engineering_routing_workflow.py tests/test_engineering_permissions.py tests/test_engineering_verification.py tests/test_api.py` | 112 passed |
+| Coding agent tool slice | `pytest tests/test_engineering_permissions.py tests/test_engineering_routing_workflow.py tests/test_patch_engine.py tests/test_snapshot_store.py` | 49 passed |
 | Docs sync | `.venv/Scripts/python.exe scripts/check_docs_sync.py` | PASS |
 | Android unit/APK build | `gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug` | BUILD SUCCESSFUL |
 | Python package build | `python -m build --sdist --wheel` | PASS: wheel and sdist built |

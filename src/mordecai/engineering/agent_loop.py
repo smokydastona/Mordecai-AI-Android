@@ -80,6 +80,31 @@ CODING_TOOLS: list[dict] = [
         "parameters": {"type": "object", "properties": {
             "path": {"type": "string", "description": "Workspace-relative file path"}},
             "required": ["path"]}}},
+    {"type": "function", "function": {
+        "name": "list_files",
+        "description": "List files under an optional workspace-relative directory.",
+        "parameters": {"type": "object", "properties": {
+            "path": {"type": "string", "description": "Optional directory"}},
+            "required": []}}},
+    {"type": "function", "function": {
+        "name": "create_file",
+        "description": "Create a new UTF-8 text file; refuses existing files.",
+        "parameters": {"type": "object", "properties": {
+            "path": {"type": "string"},
+            "content": {"type": "string"}},
+            "required": ["path", "content"]}}},
+    {"type": "function", "function": {
+        "name": "delete_file",
+        "description": "Delete a workspace text file only when writes are enabled.",
+        "parameters": {"type": "object", "properties": {
+            "path": {"type": "string"}},
+            "required": ["path"]}}},
+    {"type": "function", "function": {
+        "name": "find_symbol",
+        "description": "Find indexed symbols by name in the repository.",
+        "parameters": {"type": "object", "properties": {
+            "name": {"type": "string"}},
+            "required": ["name"]}}},
 ]
 
 
@@ -167,6 +192,14 @@ class CodingAgentLoop:
                 payload = self._tool_get_diff(args)
             elif name == "rollback_file":
                 payload = self._tool_rollback_file(args)
+            elif name == "list_files":
+                payload = self._tool_list_files(args)
+            elif name == "create_file":
+                payload = self._tool_create_file(args)
+            elif name == "delete_file":
+                payload = self._tool_delete_file(args)
+            elif name == "find_symbol":
+                payload = self._tool_find_symbol(args)
             else:
                 raise AgentLoopError(f"unknown tool {name!r}")
             return True, payload
@@ -283,6 +316,78 @@ class CodingAgentLoop:
                 before.splitlines(keepends=True), current.splitlines(keepends=True),
                 fromfile=f"a/{rel}", tofile=f"b/{rel}"))
         return {"diff": "".join(diffs), "changed_files": len(self._write_snapshots)}
+
+    def _tool_list_files(self, args: dict) -> dict:
+        rel = str(args.get("path") or "").strip()
+        directory = self._confine(rel) if rel else self.workspace
+        if not directory.is_dir():
+            raise AgentLoopError("directory does not exist")
+        files: list[str] = []
+        for path in sorted(directory.rglob("*"), key=lambda item: str(item)):
+            if len(files) >= 500:
+                break
+            if path.is_symlink():
+                continue
+            if path.is_file():
+                resolved = path.resolve()
+                if resolved == self.workspace or self.workspace not in resolved.parents:
+                    continue
+                files.append(resolved.relative_to(self.workspace).as_posix())
+        return {"path": rel or ".", "files": files, "truncated": len(files) >= 500}
+
+    def _tool_create_file(self, args: dict) -> dict:
+        rel = str(args.get("path") or "").strip()
+        if not rel:
+            raise AgentLoopError("path is required")
+        target = self._confine(rel)
+        if target.exists():
+            raise AgentLoopError("create_file refuses existing files")
+        return self._tool_write_file(args)
+
+    def _tool_delete_file(self, args: dict) -> dict:
+        if not self.allow_file_writes or not self.permissions.allow_file_writes:
+            raise AgentLoopError("delete_file is disabled (allow_file_writes=False)")
+        rel = str(args.get("path") or "").strip()
+        if not rel:
+            raise AgentLoopError("path is required")
+        target = self._confine(rel)
+        if target.is_symlink():
+            raise AgentLoopError("refusing symlink target")
+        if not target.is_file():
+            raise AgentLoopError("target is not a regular file")
+        original_bytes = target.read_bytes()
+        if b"\x00" in original_bytes:
+            raise AgentLoopError("refusing binary file deletion")
+        original = original_bytes.decode("utf-8")
+        original_sha256 = hashlib.sha256(original_bytes).hexdigest()
+        self._write_snapshots.setdefault(target, original)
+        self._persist_snapshot(target, original, original_sha256)
+        try:
+            self.snapshot_store.capture_before_write(self._snapshot_task_id, target)
+        except SnapshotError as exc:
+            raise AgentLoopError(str(exc))
+        target.unlink()
+        return {"path": rel, "deleted": True}
+
+    def _tool_find_symbol(self, args: dict) -> dict:
+        name = str(args.get("name") or "").strip()
+        if not name:
+            raise AgentLoopError("name is required")
+        assert self.index is not None
+        symbols = self.index.symbols_named(name)
+        return {
+            "name": name,
+            "symbols": [
+                {
+                    "name": symbol.name,
+                    "kind": symbol.kind,
+                    "file": symbol.file,
+                    "line": symbol.line,
+                    "signature": symbol.signature,
+                }
+                for symbol in symbols[:100]
+            ],
+        }
 
     def _tool_rollback_file(self, args: dict) -> dict:
         if not self.permissions.allow_file_writes:

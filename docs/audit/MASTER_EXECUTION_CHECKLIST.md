@@ -15,7 +15,7 @@
 | T011 Coding task engine | IMPLEMENTED_SOFTWARE | Canonical state/transitions and legacy recovery now exist; real process-death end-to-end acceptance remains incomplete |
 | T012 Specialists | PARTIAL | Distinct profiles exist; independent execution identities not proven |
 | T013 Verification | PARTIAL | Verification/report implementation exists; independent write-denied reviewer evidence absent |
-| T014 Repository intelligence | IMPLEMENTED_SOFTWARE | Indexing, context, patch and verification exist; parser coverage still incomplete |
+| T014 Repository intelligence | IMPLEMENTED_SOFTWARE | Indexing, context, patch and expanded agent tools exist; parser coverage and live semantic acceptance remain incomplete |
 | T015 Terminal/Android tools | PARTIAL | Sessions/API/UI/ADB code exists; interactive PTY and physical device acceptance incomplete |
 | T016 Remote workers | BLOCKED | Loopback protocol exists; two real machines/TLS/mTLS absent |
 | T017 AndroidHarness | PARTIAL | Manifest/MCP/lifecycle software exists; live plugin-manager acceptance absent |

@@ -47,3 +47,34 @@ def test_coding_loop_denies_write_and_command_without_task_permissions(tmp_path)
     assert "allow_file_writes=False" in str(write["error"])
     assert "allow_commands=False" in str(command["error"])
     assert not (tmp_path / "blocked.txt").exists()
+
+
+def test_coding_loop_supports_list_create_delete_and_find_symbol(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+
+    (tmp_path / "sample.py").write_text("def find_me():\n    return 1\n", encoding="utf-8")
+    loop = CodingAgentLoop(
+        tmp_path,
+        allow_file_writes=True,
+        permissions=TaskPermissions(allow_file_reads=True, allow_file_writes=True),
+    )
+
+    listed_ok, listed = loop.execute_tool("list_files", {})
+    assert listed_ok is True
+    assert "sample.py" in listed["files"]
+
+    created_ok, created = loop.execute_tool(
+        "create_file",
+        {"path": "created.txt", "content": "created"},
+    )
+    assert created_ok is True
+    assert (tmp_path / "created.txt").read_text(encoding="utf-8") == "created"
+
+    deleted_ok, deleted = loop.execute_tool("delete_file", {"path": "created.txt"})
+    assert deleted_ok is True
+    assert deleted["deleted"] is True
+    assert not (tmp_path / "created.txt").exists()
+
+    found_ok, found = loop.execute_tool("find_symbol", {"name": "find_me"})
+    assert found_ok is True
+    assert any(symbol["name"] == "find_me" for symbol in found["symbols"])

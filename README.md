@@ -24,6 +24,8 @@ Execution isolation now exposes a machine-readable `strongly_isolated` capabilit
 
 Coding tasks now use a canonical persisted state lifecycle with validated transitions and legacy status migration. Existing checkpoints and API status values remain readable, while interrupted executable work transitions to replay-safe paused recovery.
 
+The coding-agent loop exposes permission-gated file listing, creation, deletion, symbol lookup, reading, searching, command execution, diff preview and rollback. File changes remain snapshot-backed and workspace-confined.
+
 The Android shell has a live API 35 emulator usability audit and remediation package in `docs/audit/EMULATOR_USABILITY_AUDIT.md`, `docs/audit/UX_REMEDIATION_TRACKER.md`, and `docs/audit/EMULATOR_VALIDATION_REPORT.md`. The current design and onboarding specifications are in `docs/design/MORDECAI_DESIGN_SYSTEM.md` and `docs/design/ONBOARDING_EXPERIENCE.md`. The verified small-screen remediation makes all Compose destinations reachable through a scrollable drawer and provides a centralized dark technical theme; native runtime, inference, signed updater and physical-device acceptance remain separately gated.
 
 Mordecai now includes evidence-backed Termux capability surfaces: a central execution router, app-sandbox terminal sessions, a terminal hardline, architecture-aware package discovery, maintained Sora/Termux terminal components, Android battery/network/sensor/audio/clipboard/vibration/TTS/notification capabilities and operator-visible approval boundaries. Native package installation, a packaged Linux/Python runtime, desktop/X11, real local inference and physical two-device acceptance remain blocked until independently executed evidence exists.
