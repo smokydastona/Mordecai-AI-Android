@@ -2,7 +2,7 @@
 
 **Status:** NOT RELEASE READY
 
-**Canonical baseline:** `b19f85d969d2d6de8ce62f1eed02e2dac5a2d18f`
+**Canonical baseline:** `9f53f0b06d3ffb6c1c6266ac49adf422c5ba480b`
 **Transformation branch:** `transformation/nuclear-standalone-audit`
 **As of:** 2026-12-14
 
@@ -12,7 +12,7 @@ This document is the current evidence source for implementation status. Older au
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Full Python pytest suite | VERIFIED | 305 passed, 1 deprecation warning |
+| Full Python pytest suite | VERIFIED | 317 passed, 1 deprecation warning |
 | MCP stdio suite | VERIFIED | 16 tests passed |
 | Documentation sync | VERIFIED | `scripts/check_docs_sync.py` passed |
 | Python package build | VERIFIED | sdist and wheel generated |
@@ -22,6 +22,7 @@ This document is the current evidence source for implementation status. Older au
 | Local Android SDK and emulator | VERIFIED | Android SDK configured locally; `Mordecai_API35` booted API 35/x86_64 and APK `0.1.0` (`versionCode 1`) installed |
 | Emulator install/launch/lifecycle | VERIFIED | Welcome, settings cog, notification/microphone permission grants, relaunch, adb reverse and Start/Refresh/Stop backend controls exercised |
 | Emulator backend/API smoke | VERIFIED | `/health` reached by Chrome through `adb reverse`; app UI reported backend online; process remained live with no Mordecai crash |
+| Compose API 35 emulator smoke | VERIFIED | Latest APK cold-launched and rendered Home with navigation drawer; Runtime Healthy, rule-based provider and plugin diagnostics were live; `hello.` chat received a real rule-based assistant reply with no Mordecai crash marker |
 | P0 Android updater implementation | PARTIAL | `:android-shell:compileDebugKotlin` and `:android-shell:testDebugUnitTest` pass locally; strict manifest, mismatch, missing-key, history and recovery tests pass. No production Ed25519 public key or signed release assets are configured; physical PackageInstaller acceptance remains BLOCKED. |
 | Managed model/provider slice | PARTIAL | Compose Models and `/api/local-models` catalog/activate/remove/routing contracts are implemented; Android JVM tests pass for malformed catalogs, checksum mismatch, interrupted `.part` state, cancellation, active removal denial and routing. Measured Ollama/OpenAI-compatible probe fields are exposed. No model weights are APK-embedded; real downloads, signed catalog digests and live physical-device inference remain external gates. |
 | Physical attached-device matrix | BLOCKED | No Galaxy/real-hardware install/launch/logcat matrix has been recorded |
@@ -46,6 +47,7 @@ Counts such as 240, 246, 250, 266, 269, 278, 281, 285, 299, and 305 are test sna
 - Immutable specialist identities and typed verification/provider capability contracts.
 - LAN remote-worker discovery, persisted ownership, certificate pinning support, HTTP revoke and exact AndroidHarness MCP remote tools.
 - Samsung exact-build and read-only privileged-surface catalog, including DeX UID-2000, DirtyInit exclusions and A50s recovery exclusions.
+- Compose native app navigation for Home, Chat, Code, Models, Tools, Plugins, History and Settings, backed by existing HTTP engineering/provider/runtime APIs.
 - AndroidHarness plugin lifecycle policy, semver/manifest/server/release freshness, MCP registry/schema/dispatch and Python compatibility validation, plus scheduled/manual lifecycle workflow evidence. Live plugin-manager inspect/install acceptance remains BLOCKED and no installed plugin mutation or approval bypass was performed.
 
 ## Release-Blocking Remainers

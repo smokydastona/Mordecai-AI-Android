@@ -2,7 +2,7 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "b19f85d969d2d6de8ce62f1eed02e2dac5a2d18f",
+    "head": "9f53f0b06d3ffb6c1c6266ac49adf422c5ba480b",
     "as_of": "2026-12-14",
     "transformation_branch": "transformation/nuclear-standalone-audit",
     "release_decision": "NOT_RELEASE_READY"
@@ -17,7 +17,7 @@
     },
     "python_pytest": {
       "status": "VERIFIED",
-      "count": 305,
+      "count": 317,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv/Scripts/python.exe -m pytest -q"
     },
