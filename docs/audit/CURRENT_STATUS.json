@@ -82,7 +82,8 @@
     "specialist_profile_routing"
   ],
   "nuclear_transformation_progress": {
-    "nuclear_002_secure_credentials": "PARTIAL"
+    "nuclear_002_secure_credentials": "PARTIAL",
+    "nuclear_003_android_signed_updater": "PARTIAL"
   },
   "remaining_release_gates": [
     "termux_free_standalone_android_runtime",

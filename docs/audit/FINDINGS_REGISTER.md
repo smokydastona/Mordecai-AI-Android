@@ -44,6 +44,7 @@
 - **Architectural cause:** APK and backend/model/plugin versions are not represented by an atomic compatibility manifest.
 - **Process cause:** Existing CI/release evidence proves build publication, not secure install/update/recovery.
 - **Concrete implementation:** Create signed release manifest, Ed25519 verification, PackageInstaller update flow, APK/package/certificate checks, update history, cancellation and rollback recovery.
+- **Current implementation status:** PARTIAL. The native updater classes, strict parser, stable-GitHub release client, resumable downloader, PackageInstaller receiver, history and recovery implementation now compile, and the local 7-test updater suite passes. No production public key or signed release asset exists in the repository; physical PackageInstaller confirmation and real compatibility acceptance remain BLOCKED.
 - **Dependencies:** Offline signing key policy, public-key embedding, stable/beta manifest workflows, GitHub assets/checksums.
 - **Validation:** Upgrade, downgrade rejection, signature mismatch, corrupted asset, package mismatch, cancellation, process death and data-preservation tests.
 - **Definition of Done:** User-confirmed PackageInstaller update downloads only a verified compatible signed release and preserves application data.

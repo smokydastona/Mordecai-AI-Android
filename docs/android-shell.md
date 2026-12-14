@@ -62,6 +62,8 @@ The Android shell is the native app layer that supervises the portable Termux-ba
 - CI provisions Android SDK packages through `android-actions/setup-android@v4` instead of a manual `sdkmanager --licenses` pipe, which avoids broken-pipe failures under `bash -o pipefail`
 - the repository tracks `gradlew` with the executable bit, and Linux CI still applies `chmod +x ./gradlew` defensively before invoking it
 - the app module depends on `androidx.lifecycle:lifecycle-service` because the foreground supervisor is implemented as a `LifecycleService`
+- `ai.mordecai.shell.update` provides a P0 updater implementation slice for strict `mordecai-release/v1` manifests, stable GitHub release assets, resumable/cancel-aware private-cache downloads, Ed25519 key availability, APK integrity checks, PackageInstaller confirmation, history and recovery state
+- the P0 updater currently passes local Android Kotlin compilation and `:android-shell:testDebugUnitTest`; physical PackageInstaller confirmation, a real signed manifest, production public-key custody and compatibility acceptance remain BLOCKED and no such values are configured by default
 
 ## Limitations
 

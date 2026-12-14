@@ -6,7 +6,7 @@
 |---|---|---|---|
 | P0-01 | CRITICAL | BLOCKED | Secure credentials/shell interpolation remediation not implemented |
 | P0-02 | CRITICAL | BLOCKED | Android CPython/runtime integration decision and acceptance not complete |
-| P0-03 | CRITICAL | BLOCKED | Signed release manifest/updater/PackageInstaller flow not implemented |
+| P0-03 | CRITICAL | PARTIAL | Android updater classes, strict manifest parser, integrity/history/recovery state and PackageInstaller receiver compile; local updater unit suite passes. Production Ed25519 public key, signed release assets and physical PackageInstaller acceptance remain BLOCKED. |
 | P0-04 | CRITICAL | BLOCKED | Remote-worker two-machine acceptance not demonstrated |
 | P1-01 | HIGH | BLOCKED | Persistent runtime jobs/recovery UI not complete |
 | P1-02 | HIGH | BLOCKED | Unified signed updater/backend runtime updater not complete |

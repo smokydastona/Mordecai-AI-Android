@@ -22,6 +22,7 @@ This document is the current evidence source for implementation status. Older au
 | Local Android SDK and emulator | VERIFIED | Android SDK configured locally; `Mordecai_API35` booted API 35/x86_64 and APK `0.1.0` (`versionCode 1`) installed |
 | Emulator install/launch/lifecycle | VERIFIED | Welcome, settings cog, notification/microphone permission grants, relaunch, adb reverse and Start/Refresh/Stop backend controls exercised |
 | Emulator backend/API smoke | VERIFIED | `/health` reached by Chrome through `adb reverse`; app UI reported backend online; process remained live with no Mordecai crash |
+| P0 Android updater implementation | PARTIAL | `:android-shell:compileDebugKotlin` and `:android-shell:testDebugUnitTest` pass locally; strict manifest, mismatch, missing-key, history and recovery tests pass. No production Ed25519 public key or signed release assets are configured; physical PackageInstaller acceptance remains BLOCKED. |
 | Physical attached-device matrix | BLOCKED | No Galaxy/real-hardware install/launch/logcat matrix has been recorded |
 | Remote two-device pairing | PARTIAL/BLOCKED | Loopback auth/task protocol is implemented and tested; two-device TLS evidence is unavailable |
 | Independent specialist identities | PARTIAL | Role tool boundaries exist; independent provider/execution identities are not fully proven |
