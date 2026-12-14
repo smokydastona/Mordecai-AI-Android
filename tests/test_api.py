@@ -110,6 +110,47 @@ def test_samsung_firmware_reference_route_is_read_only(tmp_path, monkeypatch):
     assert unknown.json()["status"] == "unknown_or_not_cataloged"
 
 
+def test_root_platform_preflight_procedure_and_artifact_routes(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    platform = client.get("/api/android/root/platform-tools")
+    assert platform.status_code == 200
+    assert "adb_available" in platform.json()
+
+    procedures = client.get("/api/android/root/procedures")
+    assert procedures.status_code == 200
+    assert procedures.json()["mutation_adapters_enabled"] is False
+
+    unauthorized_acquire = client.post("/api/android/root/artifacts/acquire", json={
+        "source_url": "https://download.android.com/test.zip",
+        "artifact_name": "test.zip",
+        "sha256": "a" * 64,
+        "authorized": False,
+    })
+    assert unauthorized_acquire.status_code == 403
+
+    preflight = client.post("/api/android/root/operation/preflight", json={
+        "operation_id": "op-1",
+        "device_id": "ABC",
+        "device_fingerprint": "model:Pixel 8|codename:shiba|build:TEST",
+        "operation_type": "partition_write",
+        "method_id": "fastboot-flash",
+        "procedure_id": "google-pixel-flashing-v1",
+        "procedure_version": "1",
+        "exact_device_variant": "Google Pixel 8",
+        "expected_firmware": "TEST",
+        "required_artifacts": ["boot.img"],
+        "artifact_hashes": ["a" * 64],
+        "prerequisites": ["unlocked bootloader"],
+        "destructive_operation": True,
+        "partition_targets": ["boot"],
+        "actual_device_fingerprint": "model:Pixel 8|codename:other|build:TEST",
+        "actual_artifact_hashes": ["a" * 64],
+    })
+    assert preflight.status_code == 200
+    assert preflight.json()["ok"] is False
+
+
 def test_root_assessment_consent_operation_and_recovery_routes(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
 

@@ -31,6 +31,8 @@ interface ShellRepository {
     suspend fun adbDevices(): JSONObject
     suspend fun rootOptions(): JSONObject
     suspend fun rootAssessment(): JSONObject
+    suspend fun rootPlatformTools(): JSONObject
+    suspend fun rootProcedures(): JSONObject
     suspend fun confirmRootOption(optionId: String): JSONObject
     suspend fun gradleTask(task: String): JSONObject
     suspend fun agentPlans(): JSONArray
@@ -84,6 +86,8 @@ class HttpShellRepository(
     override suspend fun adbDevices(): JSONObject = client.getJson("/api/android/toolchain/adb/devices")
     override suspend fun rootOptions(): JSONObject = client.getJson("/api/android/root/options")
     override suspend fun rootAssessment(): JSONObject = client.getJson("/api/android/root/assessment")
+    override suspend fun rootPlatformTools(): JSONObject = client.getJson("/api/android/root/platform-tools")
+    override suspend fun rootProcedures(): JSONObject = client.getJson("/api/android/root/procedures")
     override suspend fun confirmRootOption(optionId: String): JSONObject =
         client.postJsonSnapshot("/api/android/root/confirm", JSONObject()
             .put("option_id", optionId)

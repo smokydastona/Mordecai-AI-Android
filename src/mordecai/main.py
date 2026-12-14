@@ -1109,6 +1109,104 @@ def create_app() -> FastAPI:
         classification = RootRecoveryEngine().classify(failure, recovery_available)
         return {"classification": classification.value, "recovery_available": recovery_available}
 
+    @app.get("/api/android/root/platform-tools")
+    async def android_root_platform_tools() -> dict[str, object]:
+        from mordecai.unlock_intel.root_operations import RealPlatformToolsAdapter
+
+        adapter = RealPlatformToolsAdapter()
+        return {
+            "adb_available": bool(adapter.adb_path),
+            "adb_path": adapter.adb_path or None,
+            "fastboot_available": bool(adapter.fastboot_path),
+            "fastboot_path": adapter.fastboot_path or None,
+            "connected_fastboot_serials": adapter.fastboot_devices(),
+        }
+
+    @app.get("/api/android/root/procedures")
+    async def android_root_procedures() -> dict[str, object]:
+        from mordecai.unlock_intel.root_operations import default_device_operation_registry
+
+        registry = default_device_operation_registry()
+        return {
+            "contract": "root-procedure-registry",
+            "procedures": [procedure.model_dump(mode="json") for procedure in registry.all()],
+            "mutation_adapters_enabled": False,
+        }
+
+    @app.post("/api/android/root/artifacts/verify")
+    async def android_root_artifact_verify(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.unlock_intel.root_operations import ArtifactVerificationError, FirmwareArtifactVerifier
+
+        artifact = str(request.get("artifact_path") or "").strip()
+        expected = str(request.get("sha256") or "").strip().lower()
+        if not artifact or len(expected) != 64:
+            raise HTTPException(status_code=400, detail="artifact_path and 64-character sha256 are required")
+        if not all(char in "0123456789abcdef" for char in expected):
+            raise HTTPException(status_code=400, detail="invalid SHA-256")
+        staging = (_Path(settings.state_dir) / "root-artifacts").resolve()
+        candidate = (_Path(artifact) if _Path(artifact).is_absolute() else staging / artifact).resolve()
+        try:
+            actual = FirmwareArtifactVerifier(staging).verify_file(candidate, expected, candidate.name)
+        except ArtifactVerificationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        return {"verified": True, "sha256": actual, "artifact_name": candidate.name}
+
+    @app.post("/api/android/root/artifacts/acquire")
+    async def android_root_artifact_acquire(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.unlock_intel.root_operations import ArtifactVerificationError, FirmwareAcquisitionService
+
+        source_url = str(request.get("source_url") or "").strip()
+        artifact_name = str(request.get("artifact_name") or "").strip()
+        sha256 = str(request.get("sha256") or "").strip().lower()
+        authorized = request.get("authorized") is True
+        if not authorized:
+            raise HTTPException(status_code=403, detail="Artifact acquisition requires local authorized=true confirmation")
+        if not source_url or not artifact_name or len(sha256) != 64:
+            raise HTTPException(status_code=400, detail="source_url, artifact_name and 64-character sha256 are required")
+        official_hosts = (
+            "google.com",
+            "android.com",
+            "source.android.com",
+            "developer.android.com",
+            "download.android.com",
+            "samsung.com",
+            "oneplus.com",
+            "xiaomi.com",
+            "motorola.com",
+        )
+        staging = (_Path(settings.state_dir) / "root-artifacts").resolve()
+        try:
+            result = FirmwareAcquisitionService(staging, official_hosts).acquire(source_url, artifact_name, sha256)
+        except ArtifactVerificationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        return result
+
+    @app.post("/api/android/root/operation/preflight")
+    async def android_root_operation_preflight(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+        from mordecai.unlock_intel.root_operations import (
+            DeviceOperationPreflight,
+            RootOperationContract,
+        )
+
+        try:
+            contract = RootOperationContract.model_validate(request)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"invalid operation contract: {exc}")
+        actual_fingerprint = str(request.get("actual_device_fingerprint") or "")
+        actual_hashes = request.get("actual_artifact_hashes")
+        if not isinstance(actual_hashes, list):
+            actual_hashes = []
+        result = DeviceOperationPreflight().evaluate(
+            contract,
+            actual_fingerprint,
+            None,
+            [str(value) for value in actual_hashes],
+        )
+        return result.model_dump(mode="json")
+
     @app.get("/api/android/root/options")
     async def android_root_options() -> dict[str, object]:
         """Inventory root-access routes without executing any privilege operation."""

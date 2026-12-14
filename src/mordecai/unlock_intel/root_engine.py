@@ -9,6 +9,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from mordecai.unlock_intel.models import DeviceProfile, RootAccessOption
+from mordecai.unlock_intel.root_operations import RootOperationContract
 
 
 class DiscoveryStatus(str, Enum):
@@ -284,10 +285,11 @@ class RootConsentManager:
 
 
 class RootOperationCoordinator:
-    """Coordinate operations only; no mutate/flash/exploit implementation is present."""
+    """Coordinate operations through the existing durable root-operation subsystem."""
 
-    def __init__(self) -> None:
+    def __init__(self, journal: Any | None = None) -> None:
         self._operations: set[str] = set()
+        self.journal = journal
 
     def execute(
         self,
@@ -297,10 +299,31 @@ class RootOperationCoordinator:
         authorization: dict[str, Any] | None,
     ) -> "RootOperationResult":
         if operation_id in self._operations:
+            if self.journal is not None:
+                self.journal.record(operation_id, "CANCELLED", {"reason": "duplicate_operation"})
             return RootOperationResult(operation_id=operation_id, execution_state="DUPLICATE_BLOCKED", verification_state="NOT_RUN", recovery_instructions=["Stop; this operation was already submitted"])
         self._operations.add(operation_id)
+        if self.journal is not None:
+            contract = RootOperationContract(
+                operation_id=operation_id,
+                device_id=device_fingerprint,
+                device_fingerprint=device_fingerprint,
+                operation_type="registered_root_operation",
+                method_id=method_id,
+                procedure_id=method_id,
+                procedure_version="1",
+                exact_device_variant="unknown",
+                expected_firmware="unknown",
+                prerequisites=["verified procedure", "local authorization"],
+                destructive_operation=True,
+            )
+            if not self.journal.begin(contract):
+                return RootOperationResult(operation_id=operation_id, execution_state="DUPLICATE_BLOCKED", verification_state="NOT_RUN", recovery_instructions=["Stop; durable journal already contains this operation"])
+            self.journal.record(operation_id, "WAITING_FOR_USER", {"device_fingerprint": device_fingerprint, "method_id": method_id})
         if authorization is None:
             return RootOperationResult(operation_id=operation_id, execution_state="BLOCKED", verification_state="NOT_RUN", recovery_instructions=["Obtain explicit local confirmation before retry"])
+        if self.journal is not None:
+            self.journal.record(operation_id, "BLOCKED", {"reason": "no_mutating_root_operation_backend"})
         return RootOperationResult(operation_id=operation_id, execution_state="BLOCKED", verification_state="NOT_RUN", recovery_instructions=["No mutating root operation backend is enabled"])
 
 

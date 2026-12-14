@@ -85,6 +85,8 @@ Non-negotiables:
 - Before any privileged-root workflow, Mordecai must inventory cataloged options for the exact device: existing UID-0/root binaries, Magisk or KernelSU presence, Shizuku/wireless ADB, official OEM unlock policy, vendor recovery/fastboot routes and independently corroborated public research.
 - Mordecai must not download, stage, reconstruct, execute or patch exploit payloads. It must not flash firmware, unlock bootloaders, write boot/recovery partitions or erase userdata without a separate external destructive-operation approval flow.
 - A pop-up or equivalent explicit confirmation must show the route, irreversible risks and mutation status before the workflow proceeds. Silent, inferred or preselected acceptance is prohibited.
+- Destructive operation procedures must be registered individually, bound to exact device/procedure/artifact/partition context, journaled, expiring and locally confirmed. AI models, plugins and remote workers may not authorize or execute them.
+- Official unlock and firmware operations may be implemented only for independently verified exact-device procedures. No procedure is supported solely from a compile or simulated test.
 - Root detection never proves bootloader state, and bootloader unlockability must remain exact-model and evidence-based.
 
 ## Impact Radius Checklists

@@ -37,6 +37,8 @@ data class AppUiState(
     val adbDevices: JSONObject = JSONObject(),
     val rootOptions: JSONObject = JSONObject(),
     val rootAssessment: JSONObject = JSONObject(),
+    val rootPlatformTools: JSONObject = JSONObject(),
+    val rootProcedures: JSONObject = JSONObject(),
     val agentPlans: JSONArray = JSONArray(),
     val voiceSessions: JSONArray = JSONArray(),
     val timelines: JSONArray = JSONArray(),
@@ -102,6 +104,8 @@ class AppViewModel(
             load("ADB devices", { repository.adbDevices() }) { _state.value = _state.value.copy(adbDevices = it) }
             load("Root access options", { repository.rootOptions() }) { _state.value = _state.value.copy(rootOptions = it) }
             load("Root assessment", { repository.rootAssessment() }) { _state.value = _state.value.copy(rootAssessment = it) }
+            load("Root platform tools", { repository.rootPlatformTools() }) { _state.value = _state.value.copy(rootPlatformTools = it) }
+            load("Root procedures", { repository.rootProcedures() }) { _state.value = _state.value.copy(rootProcedures = it) }
             load("Agent plans", { repository.agentPlans() }) { _state.value = _state.value.copy(agentPlans = it) }
             load("Voice sessions", { repository.voiceSessions() }) { _state.value = _state.value.copy(voiceSessions = it) }
             load("Timelines", { repository.runtimeTimelines() }) { _state.value = _state.value.copy(timelines = it) }

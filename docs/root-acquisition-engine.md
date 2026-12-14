@@ -9,16 +9,17 @@ Mordecai can investigate root and bootloader options without making root a prere
 - Explicit discovery result states: verified compatible, likely compatible, possible/unverified, incompatible, unavailable, blocked by device, blocked by missing evidence and not investigated.
 - A complete assessment report that preserves unresolved questions and a recovery plan.
 - Individual, expiring root consent records and second confirmation for irreversible operations.
-- A fail-closed operation coordinator that refuses mutation until a verified local mutation backend exists.
+- Typed operation contracts, durable journal state, exact procedure registry, Platform Tools discovery, artifact SHA-256 verification and serial-bound preflight adapters.
+- A fail-closed mutating adapter that refuses mutation until a verified, locally authorized and physically enabled procedure exists.
 - Hash-chained audit records for consent and blocked-operation decisions.
 - Recovery failure classification for bootloops, restore failures, external-host needs and manufacturer service.
 - Optional onboarding assessment and a persistent Devices dashboard view.
 
 ## Fail-Closed Boundaries
 
-Mordecai does not download, stage, reconstruct or execute exploit payloads. It does not unlock bootloaders, flash firmware or partitions, erase userdata or change Verified Boot configuration.
+Mordecai does not download, stage, reconstruct or execute exploit payloads. It does not expose arbitrary shell or partition-write commands.
 
-The operation coordinator currently returns `BLOCKED` for every mutation request. The result is intentional until a verified, documented, exact-device procedure and signed artifact pipeline exist.
+Official firmware acquisition and read-only Platform Tools discovery are implemented. Mutating bootloader, partition and firmware procedures remain disabled until a verified exact-device procedure is registered and locally authorized. The operation coordinator rejects unvalidated mutation requests rather than reporting exit status as success.
 
 ## Standard Mode
 

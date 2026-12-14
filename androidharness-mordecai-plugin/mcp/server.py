@@ -768,6 +768,29 @@ def tool_samsung_firmware_reference(args: dict) -> dict:
     return _backend_json_tool("mordecai_samsung_firmware_reference", args, "GET", path)
 
 
+def tool_root_assessment(args: dict) -> dict:
+    del args
+    return _backend_json_tool("mordecai_root_assessment", args, "GET", "/api/android/root/assessment")
+
+
+def tool_root_platform_tools(args: dict) -> dict:
+    del args
+    return _backend_json_tool("mordecai_root_platform_tools", args, "GET", "/api/android/root/platform-tools")
+
+
+def tool_root_procedures(args: dict) -> dict:
+    del args
+    return _backend_json_tool("mordecai_root_procedures", args, "GET", "/api/android/root/procedures")
+
+
+def tool_root_artifact_verify(args: dict) -> dict:
+    body = {
+        "artifact_path": str(args.get("artifact_path") or "").strip(),
+        "sha256": str(args.get("sha256") or "").strip(),
+    }
+    return _backend_json_tool("mordecai_root_artifact_verify", args, "POST", "/api/android/root/artifacts/verify", body)
+
+
 def tool_android_environment(args: dict) -> dict:
     return _backend_json_tool("mordecai_android_environment", args, "GET", "/api/android/toolchain/environment")
 
@@ -1007,6 +1030,10 @@ TOOLS = {
     "mordecai_rollback_file": (tool_rollback_file, "Rollback one durable task snapshot through the authorized backend route."),
     "mordecai_get_verification_evidence": (tool_get_verification_evidence, "Retrieve task verification event evidence."),
     "mordecai_samsung_firmware_reference": (tool_samsung_firmware_reference, "Perform read-only Samsung model/build reference lookup; no exploit or firmware operation."),
+    "mordecai_root_assessment": (tool_root_assessment, "Perform read-only root and recovery assessment through the backend."),
+    "mordecai_root_platform_tools": (tool_root_platform_tools, "Discover adb/fastboot availability and connected fastboot serials; no mutation."),
+    "mordecai_root_procedures": (tool_root_procedures, "Retrieve the exact root and unlock procedure registry; disabled procedures remain blocked."),
+    "mordecai_root_artifact_verify": (tool_root_artifact_verify, "Verify a staged firmware or boot artifact against an explicit SHA-256; no flashing."),
     "mordecai_android_environment": (tool_android_environment, "Inspect JDK, Android SDK, Gradle wrapper and local tool availability through the backend."),
     "mordecai_android_project_detect": (tool_android_project, "Detect Android Gradle project metadata through the backend."),
     "mordecai_android_gradle_build": (tool_android_gradle_build, "Execute an authorized Android shell debug Gradle build and return actual command evidence."),
@@ -1056,6 +1083,13 @@ TOOL_DEFINITIONS["mordecai_samsung_firmware_reference"] = _object_schema({
     "incremental_build": {"type": "string", "minLength": 1, "maxLength": 64},
     "repository": {"type": "string", "minLength": 1, "maxLength": 128},
 })
+TOOL_DEFINITIONS["mordecai_root_assessment"] = _object_schema({})
+TOOL_DEFINITIONS["mordecai_root_platform_tools"] = _object_schema({})
+TOOL_DEFINITIONS["mordecai_root_procedures"] = _object_schema({})
+TOOL_DEFINITIONS["mordecai_root_artifact_verify"] = _object_schema({
+    "artifact_path": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9A-Fa-f]{64}$"},
+}, ["artifact_path", "sha256"])
 TOOL_DEFINITIONS["mordecai_android_environment"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_android_project_detect"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_android_gradle_build"] = _object_schema({

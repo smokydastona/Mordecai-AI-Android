@@ -477,6 +477,12 @@ private fun DevicesScreen(ui: AppUiState, viewModel: AppViewModel) {
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { StatusCard("Platform Tools", if (ui.rootPlatformTools.optBoolean("fastboot_available")) "Fastboot available" else "Fastboot unavailable", ui.rootPlatformTools.optJSONArray("connected_fastboot_serials")?.toString() ?: "No serial discovered") }
+        item {
+            val enabled = ui.rootProcedures.optBoolean("mutation_adapters_enabled")
+            val count = ui.rootProcedures.optJSONArray("procedures")?.length() ?: 0
+            StatusCard("Root procedures", "$count registered", if (enabled) "Mutation adapter enabled" else "Mutation adapter disabled; physical validation required")
+        }
         item { StatusCard("Root access inventory", if (ui.rootOptions.optBoolean("already_rooted")) "Already rooted" else "No verified root", ui.rootOptions.optString("disclaimer", "Inventory not loaded")) }
         item {
             val complete = ui.rootAssessment.optBoolean("complete")

@@ -35,6 +35,9 @@ Legend: ✅ VERIFIED · ⚠️ PARTIAL · 🚫 BLOCKED · ⬜ NOT RUN / NOT IMPL
 | Cloud provider chat | 🚫 no credentials configured | ⬜ | ⬜ | ⬜ | ⬜ |
 | Voice STT/TTS/wake-word | 🚫 no weights/hardware path (D-009) | ⬜ | ⬜ | ⬜ | ⬜ |
 | Shizuku / Wireless ADB control modes | 🚫 not present here | ⬜ | ⬜ | ⬜ | n/a |
+| Root procedure execution foundation | ✅ compile/test; mutation adapters disabled | ⬜ | ⬜ | ⬜ | n/a |
+| Physical bootloader unlock | 🚫 no authorized test hardware/procedure evidence | ⬜ | ⬜ | ⬜ | n/a |
+| Physical partition/firmware flash | 🚫 no authorized test hardware/artifact evidence | ⬜ | ⬜ | ⬜ | n/a |
 | Root mode | 🚫 not granted here | ⬜ | ⬜ | ⬜ | n/a |
 
 ## Rules for updating this matrix
