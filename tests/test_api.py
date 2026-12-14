@@ -552,6 +552,18 @@ def test_runtime_contract_endpoints_return_provider_and_tool_manifests(tmp_path,
     assert any(tool["tool"] == "filesystem.read" and tool["default_timeout_seconds"] == 10.0 for tool in tool_payload["tools"])
 
 
+def test_plugin_diagnostics_endpoint_reports_read_only_manifest(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    response = client.get("/api/plugins/diagnostics")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["contract"] == "plugin-diagnostics"
+    assert payload["bundle"] in {"mordecai-diagnostics", "unknown"}
+    assert isinstance(payload["mcp"], dict)
+
+
 def test_local_model_install_endpoint_downloads_bundle_assets(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
     settings = get_settings()

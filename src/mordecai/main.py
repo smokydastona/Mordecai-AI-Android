@@ -1,5 +1,6 @@
 import asyncio
 import hmac
+import json
 from collections import defaultdict
 from time import perf_counter
 from dataclasses import asdict
@@ -307,6 +308,42 @@ def create_app() -> FastAPI:
     @app.get("/api/runtime/tool-manifest")
     async def runtime_tool_manifest() -> dict[str, object]:
         return tool_manifest_snapshot(components)
+
+    @app.get("/api/plugins/diagnostics")
+    async def plugin_diagnostics() -> dict[str, object]:
+        from pathlib import Path as _Path
+
+        plugin_path = _Path(settings.workspace_dir).resolve() / "androidharness-mordecai-plugin" / "plugin.json"
+        if not plugin_path.is_file():
+            return {
+                "contract": "plugin-diagnostics",
+                "healthy": False,
+                "bundle": "mordecai-diagnostics",
+                "errors": ["plugin manifest not found"],
+                "mcp": {},
+            }
+        try:
+            manifest = json.loads(plugin_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as exc:
+            return {
+                "contract": "plugin-diagnostics",
+                "healthy": False,
+                "bundle": "mordecai-diagnostics",
+                "errors": [str(exc)],
+                "mcp": {},
+            }
+        mcp = manifest.get("mcp") if isinstance(manifest.get("mcp"), dict) else {}
+        missing = [instruction for instruction in manifest.get("instructions", []) if not (_Path(settings.workspace_dir).resolve() / "androidharness-mordecai-plugin" / instruction).exists()]
+        missing += [skill for skill in manifest.get("skills", []) if not (_Path(settings.workspace_dir).resolve() / "androidharness-mordecai-plugin" / skill).exists()]
+        return {
+            "contract": "plugin-diagnostics",
+            "healthy": not missing,
+            "bundle": manifest.get("name", "unknown"),
+            "version": manifest.get("version", "unknown"),
+            "description": manifest.get("description", ""),
+            "mcp": mcp,
+            "errors": [f"missing plugin path: {path}" for path in missing],
+        }
 
     @app.get("/api/proxy/logs")
     async def proxy_logs(

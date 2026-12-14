@@ -5,7 +5,8 @@ The Android shell is the native app layer that supervises the portable Termux-ba
 ## Scope
 
 - native Android entrypoint for Phase 2
-- WebView shell over the localhost dashboard
+- Material 3 Compose shell over the localhost backend contract
+- Navigation Compose destinations for Home, Chat, Code, Models, Tools, Plugins, History and Settings
 - foreground service for runtime supervision
 - wake-phrase listening through Android speech recognition
 - Termux command bridge for install, start, stop, and update operations
@@ -14,7 +15,8 @@ The Android shell is the native app layer that supervises the portable Termux-ba
 ## Current Implementation
 
 - `android-shell/` is a standalone Android application module built with Kotlin and Gradle
-- `MainActivity` provides install, start, stop, update, and refresh controls, now behind a first-run welcome flow with the shell configuration moved into a dedicated in-app settings screen opened from the settings cog
+- `MainActivity` launches the Compose app and keeps `ShellCoordinator` startup supervision active; install/start/stop/update/runtime controls remain available through the coordinator and Settings compatibility surfaces
+- Compose destinations use real backend APIs: chat, status/provider/local-model catalogs, engineering tasks, repository summary, Gradle/APK/ADB diagnostics, tool manifest, plugin diagnostics and persisted history
 - `SettingsActivity` now provides a permissions/status summary card, permission review actions, shell toggles, backend URL and wake-phrase configuration, and AI routing controls for cloud and local OpenAI-compatible endpoints
 - the shell Kotlin sources now keep wake-phrase callback wiring, partial transcript callbacks, and AI profile preference constants consolidated so the Android module remains CI-compilable after the voice-session and dedicated-settings refactor
 - `MordecaiShellService` polls the localhost backend and can auto-start it through Termux when offline
@@ -51,6 +53,7 @@ The Android shell is the native app layer that supervises the portable Termux-ba
 ## Build And Validation
 
 - local builds no longer require a system Gradle install because the repository ships the Gradle wrapper
+- Compose architecture validation: `:android-shell:testDebugUnitTest` covers primary route validity and state modes; Android instrumentation coverage verifies `MainActivity` launches the Compose app
 - required local tooling is JDK 17 plus Android SDK platform 35, build-tools 35.0.0, and platform-tools
 - build command on Windows: `./gradlew.bat :android-shell:assembleDebug`
 - build command on Unix-like shells: `./gradlew :android-shell:assembleDebug`

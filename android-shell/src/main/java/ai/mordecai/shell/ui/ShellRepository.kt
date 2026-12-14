@@ -1,0 +1,68 @@
+package ai.mordecai.shell.ui
+
+import ai.mordecai.shell.backend.ShellBackendClient
+import org.json.JSONArray
+import org.json.JSONObject
+
+interface ShellRepository {
+    suspend fun health(): JSONObject
+    suspend fun status(): JSONObject
+    suspend fun chat(message: String): JSONObject
+    suspend fun providerRegistry(): JSONObject
+    suspend fun providerHealth(): JSONArray
+    suspend fun localModels(): JSONObject
+    suspend fun events(limit: Int = 50): JSONArray
+    suspend fun engineeringTasks(): JSONObject
+    suspend fun engineeringTaskEvents(taskId: String): JSONObject
+    suspend fun engineeringTaskCreate(goal: String): JSONObject
+    suspend fun engineeringTaskRun(taskId: String): JSONObject
+    suspend fun engineeringTaskAction(taskId: String, action: String): JSONObject
+    suspend fun engineeringTaskVerify(taskId: String): JSONObject
+    suspend fun repoSummary(): JSONObject
+    suspend fun toolManifest(): JSONObject
+    suspend fun pluginDiagnostics(): JSONObject
+    suspend fun androidToolchainEnvironment(): JSONObject
+    suspend fun androidToolchainProject(): JSONObject
+    suspend fun adbDevices(): JSONObject
+    suspend fun gradleTask(task: String): JSONObject
+    suspend fun agentPlans(): JSONArray
+    suspend fun voiceSessions(): JSONArray
+    suspend fun runtimeTimelines(): JSONArray
+    suspend fun gitStatus(): JSONObject
+}
+
+class HttpShellRepository(
+    private val client: ShellBackendClient,
+) : ShellRepository {
+    override suspend fun health(): JSONObject = client.getJson("/health")
+    override suspend fun status(): JSONObject = client.getJson("/api/status")
+    override suspend fun chat(message: String): JSONObject =
+        client.postJsonSnapshot("/api/chat", JSONObject().put("message", message))
+    override suspend fun providerRegistry(): JSONObject = client.getJson("/api/runtime/provider-registry")
+    override suspend fun providerHealth(): JSONArray = client.getJsonArray("/api/runtime/provider-health")
+    override suspend fun localModels(): JSONObject = client.getJson("/api/local-models")
+    override suspend fun events(limit: Int): JSONArray = client.getJsonArray("/api/events?limit=$limit")
+    override suspend fun engineeringTasks(): JSONObject = client.getJson("/api/engineering/tasks")
+    override suspend fun engineeringTaskEvents(taskId: String): JSONObject =
+        client.getJson("/api/engineering/tasks/$taskId/events")
+    override suspend fun engineeringTaskCreate(goal: String): JSONObject =
+        client.postJsonSnapshot("/api/engineering/tasks", JSONObject().put("goal", goal))
+    override suspend fun engineeringTaskRun(taskId: String): JSONObject =
+        client.postJsonSnapshot("/api/engineering/tasks/$taskId/run", JSONObject())
+    override suspend fun engineeringTaskAction(taskId: String, action: String): JSONObject =
+        client.postJsonSnapshot("/api/engineering/tasks/$taskId/$action", JSONObject())
+    override suspend fun engineeringTaskVerify(taskId: String): JSONObject =
+        client.postJsonSnapshot("/api/engineering/tasks/$taskId/verify", JSONObject())
+    override suspend fun repoSummary(): JSONObject = client.getJson("/api/engineering/repo/summary")
+    override suspend fun toolManifest(): JSONObject = client.getJson("/api/runtime/tool-manifest")
+    override suspend fun pluginDiagnostics(): JSONObject = client.getJson("/api/plugins/diagnostics")
+    override suspend fun androidToolchainEnvironment(): JSONObject = client.getJson("/api/android/toolchain/environment")
+    override suspend fun androidToolchainProject(): JSONObject = client.getJson("/api/android/toolchain/project")
+    override suspend fun adbDevices(): JSONObject = client.getJson("/api/android/toolchain/adb/devices")
+    override suspend fun gradleTask(task: String): JSONObject =
+        client.postJsonSnapshot("/api/android/toolchain/gradle", JSONObject().put("task", task).put("timeout_seconds", 600))
+    override suspend fun agentPlans(): JSONArray = client.getJsonArray("/api/agent/plans")
+    override suspend fun voiceSessions(): JSONArray = client.getJsonArray("/api/voice/sessions")
+    override suspend fun runtimeTimelines(): JSONArray = client.getJsonArray("/api/runtime/timelines?limit=100")
+    override suspend fun gitStatus(): JSONObject = client.getJson("/api/git/status")
+}

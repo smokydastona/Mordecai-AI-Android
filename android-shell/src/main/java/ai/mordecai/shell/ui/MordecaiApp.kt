@@ -1,0 +1,451 @@
+package ai.mordecai.shell.ui
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import ai.mordecai.shell.MordecaiShellService
+import ai.mordecai.shell.SettingsActivity
+import ai.mordecai.shell.state.ShellState
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MordecaiApp(viewModel: AppViewModel) {
+    val ui by viewModel.state.collectAsStateWithLifecycle()
+    val shell by viewModel.shellState.collectAsStateWithLifecycle()
+    val navController = rememberNavController()
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                Text(
+                    text = "Mordecai",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(20.dp),
+                )
+                val backStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = backStackEntry?.destination?.route
+                AppDestinations.all.forEach { destination ->
+                    NavigationDrawerItem(
+                        label = { Text(destination.label) },
+                        icon = { Icon(destination.icon, contentDescription = destination.label) },
+                        selected = currentRoute == destination.route,
+                        onClick = {
+                            if (AppDestinations.isValidRoute(destination.route)) {
+                                navController.navigate(destination.route) {
+                                    launchSingleTop = true
+                                    popUpTo(AppDestinations.Home.route) { saveState = true }
+                                    restoreState = true
+                                }
+                            }
+                            scope.launch { drawerState.close() }
+                        },
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+                    )
+                }
+            }
+        },
+    ) {
+        Scaffold(
+            topBar = {
+                val title = AppDestinations.fromRoute(navController.currentBackStackEntryAsState().value?.destination?.route)?.label ?: "Mordecai"
+                TopAppBar(
+                    title = { Text(title) },
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            Icon(AppDestinations.Home.icon, contentDescription = "Open navigation")
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = viewModel::refresh) { Icon(AppDestinations.Settings.icon, contentDescription = "Refresh") }
+                    },
+                )
+            },
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+        ) { padding ->
+            NavHost(
+                navController = navController,
+                startDestination = AppDestinations.Home.route,
+                modifier = Modifier.padding(padding),
+            ) {
+                composable(AppDestinations.Home.route) { HomeScreen(ui, shell, viewModel) }
+                composable(AppDestinations.Chat.route) { ChatScreen(ui, viewModel) }
+                composable(AppDestinations.Code.route) { CodeScreen(ui, viewModel) }
+                composable(AppDestinations.Models.route) { ModelsScreen(ui, viewModel) }
+                composable(AppDestinations.Tools.route) { ToolsScreen(ui) }
+                composable(AppDestinations.Plugins.route) { PluginsScreen(ui) }
+                composable(AppDestinations.History.route) { HistoryScreen(ui) }
+                composable(AppDestinations.Settings.route) { SettingsScreen(shell, viewModel) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(ui: AppUiState, shell: ShellState, viewModel: AppViewModel) {
+    ScreenContent(ui.loading, ui.error, viewModel::refresh) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item { StatusCard("Runtime", if (shell.backendReachable) "Healthy" else "Unavailable", shell.backendStatusText) }
+            item { StatusCard("Active provider", ui.status.optString("provider").ifBlank { shell.backendProvider ?: "Unknown" }, ui.status.optString("app_name").ifBlank { "Mordecai runtime" }) }
+            item { StatusCard("Resources", resourceSummary(ui), ui.repoSummary.optJSONObject("summary")?.optString("project_type") ?: "Repository telemetry") }
+            item { StatusCard("Current task", currentTaskSummary(ui), "Engineering task state") }
+            item { StatusCard("Recent activity", recentActivitySummary(ui), "Persisted runtime events") }
+            ui.updateWarning?.let { item { StatusCard("Update warning", it, "APK update check") } }
+        }
+    }
+}
+
+@Composable
+private fun ChatScreen(ui: AppUiState, viewModel: AppViewModel) {
+    var draft by rememberSaveable { mutableStateOf(ui.chatDraft) }
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        if (ui.error != null && ui.error.startsWith("Chat:")) {
+            ErrorBanner(ui.error)
+        }
+        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (ui.chatMessages.isEmpty()) {
+                item { EmptyState("No conversation yet", "Send a message to the existing Mordecai backend.") }
+            } else {
+                items(ui.chatMessages) { message ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(message.role.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelLarge)
+                            Text(message.text, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                }
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it; viewModel.setChatDraft(it) },
+                modifier = Modifier.weight(1f),
+                label = { Text("Message") },
+                minLines = 1,
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Button(onClick = viewModel::sendChat, enabled = draft.isNotBlank() && !ui.loading) { Text("Send") }
+        }
+    }
+}
+
+@Composable
+private fun CodeScreen(ui: AppUiState, viewModel: AppViewModel) {
+    var taskGoal by rememberSaveable { mutableStateOf("") }
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { StatusCard("Repository", repoSummary(ui), "Repo index and impact context") }
+        item { StatusCard("Android project", ui.toolchainProject.optString("is_android"), "Build module detection") }
+        item { StatusCard("ADB", ui.adbDevices.optString("stdout").ifBlank { "No device response" }, "Connected devices") }
+        item { StatusCard("Git", ui.gitStatus.optString("branch").ifBlank { "Branch unavailable" }, ui.gitStatus.optString("status").ifBlank { "No Git status" }) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { viewModel.runGradleTask(":android-shell:assembleDebug") }) { Text("Build") }
+                    Button(onClick = { viewModel.runGradleTask(":android-shell:testDebugUnitTest") }) { Text("Unit tests") }
+                }
+                OutlinedTextField(value = taskGoal, onValueChange = { taskGoal = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Engineering task goal") })
+                Button(onClick = { viewModel.createEngineeringTask(taskGoal) }, enabled = taskGoal.isNotBlank()) { Text("Create task") }
+            }
+        }
+        val tasks = ui.engineeringTasks.optJSONArray("tasks") ?: JSONArray()
+        if (tasks.length() == 0) {
+            item { EmptyState("No engineering tasks", "Create a task to use the real engineering API.") }
+        } else {
+            items(count = tasks.length()) { index ->
+                val task = tasks.optJSONObject(index) ?: JSONObject()
+                val id = task.optString("task_id").ifBlank { task.optString("id") }
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(task.optString("title").ifBlank { task.optString("goal", "Engineering task") }, style = MaterialTheme.typography.titleSmall)
+                        Text("Status: ${task.optString("status", "unknown")}")
+                        if (id.isNotBlank()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = { viewModel.runEngineeringTask(id) }) { Text("Run") }
+                                TextButton(onClick = { viewModel.verifyEngineeringTask(id) }) { Text("Verify") }
+                                TextButton(onClick = { viewModel.engineeringTaskAction(id, "cancel") }) { Text("Cancel") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (ui.codeActionOutput.isNotBlank()) { item { StatusCard("Last action", ui.codeActionOutput, "Backend execution output") } }
+        ui.error?.takeUnless { it.startsWith("Chat:") }?.let { item { ErrorBanner(it) } }
+    }
+}
+
+@Composable
+private fun ModelsScreen(ui: AppUiState, viewModel: AppViewModel) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { StatusCard("Provider route", ui.providerRegistry.optString("preferred_provider").ifBlank { "Unknown" }, ui.providerRegistry.optString("configured_default_provider").ifBlank { "No configured default" }) }
+        val providers = ui.providerRegistry.optJSONArray("providers") ?: JSONArray()
+        if (providers.length() == 0) item { EmptyState("No registered providers", "Refresh after the backend exposes a provider catalog.") }
+        items(count = providers.length()) { index ->
+            val provider = providers.optJSONObject(index) ?: JSONObject()
+            Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+                Text(provider.optString("name", "Provider"), style = MaterialTheme.typography.titleSmall)
+                Text("Type: ${provider.optString("integration_type", "unknown")}")
+                Text("Preferred: ${provider.optBoolean("preferred")}")
+            } }
+        }
+        val health = ui.providerHealth
+        if (health.length() == 0) item { EmptyState("No provider health records", "The health endpoint returned no persisted records.") }
+        items(count = health.length()) { index ->
+            val record = health.optJSONObject(index) ?: JSONObject()
+            itemProviderRecord(record)
+        }
+        item { StatusCard("Local model catalog", ui.localModels.optJSONArray("profiles")?.length()?.toString() ?: "0 profiles", "Real local model resources") }
+        item { TextButton(onClick = viewModel::refresh) { Text("Refresh catalog") } }
+    }
+}
+
+@Composable
+private fun itemProviderRecord(record: JSONObject) {
+    Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+        Text(record.optString("provider", "Provider"), style = MaterialTheme.typography.titleSmall)
+        Text("Healthy: ${record.optBoolean("healthy")}")
+        record.optString("detail").takeIf { it.isNotBlank() }?.let { Text(it) }
+    } }
+}
+
+@Composable
+private fun ToolsScreen(ui: AppUiState) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val tools = ui.toolManifest.optJSONArray("tools") ?: JSONArray()
+        item { StatusCard("Tool manifest", "${tools.length()} tools", ui.toolManifest.optString("contract", "tool-manifest")) }
+        if (tools.length() == 0) item { EmptyState("No tools registered", "The runtime tool manifest is empty or unavailable.") }
+        items(count = tools.length()) { index ->
+            val tool = tools.optJSONObject(index) ?: JSONObject()
+            Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+                Text(tool.optString("name").ifBlank { tool.optString("tool") }, style = MaterialTheme.typography.titleSmall)
+                Text(tool.optString("description").ifBlank { "Registered runtime tool" })
+            } }
+        }
+    }
+}
+
+@Composable
+private fun PluginsScreen(ui: AppUiState) {
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val plugin = ui.pluginDiagnostics
+        StatusCard("Plugin bundle", plugin.optString("bundle", "unknown"), "Version ${plugin.optString("version", "unknown")}")
+        val healthy = plugin.optBoolean("healthy")
+        StatusCard("Read-only diagnostics", if (healthy) "Healthy" else "Blocked or incomplete", plugin.optString("description").ifBlank { "No plugin metadata returned" })
+        val mcp = plugin.optJSONObject("mcp")
+        if (mcp == null || mcp.length() == 0) EmptyState("No MCP registration", "The plugin manifest does not expose an MCP server.")
+        else Text(mcp.toString(2), style = MaterialTheme.typography.bodySmall)
+        val errors = plugin.optJSONArray("errors") ?: JSONArray()
+        if (errors.length() > 0) {
+            Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) { for (index in 0 until errors.length()) Text(errors.optString(index)) } }
+        }
+    }
+}
+
+@Composable
+private fun HistoryScreen(ui: AppUiState) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val plans = ui.agentPlans
+        val sessions = ui.voiceSessions
+        val timelines = ui.timelines
+        val events = ui.events
+        item { StatusCard("Execution history", "${timelines.length()} timelines", "Persisted runtime execution records") }
+        if (plans.length() == 0 && sessions.length() == 0 && timelines.length() == 0 && events.length() == 0) {
+            item { EmptyState("No persisted history", "Runtime activity will appear here after backend actions occur.") }
+        }
+        items(count = plans.length()) { index ->
+            val plan = plans.optJSONObject(index) ?: JSONObject()
+            Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+                Text("Plan ${plan.optString("plan_id", "unknown")}", style = MaterialTheme.typography.titleSmall)
+                Text(plan.optString("final_response").ifBlank { plan.optString("status", "No response") })
+            } }
+        }
+        items(count = sessions.length()) { index ->
+            val session = sessions.optJSONObject(index) ?: JSONObject()
+            Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+                Text("Voice ${session.optString("session_id", "unknown")}", style = MaterialTheme.typography.titleSmall)
+                Text("Status: ${session.optString("status", "unknown")}")
+            } }
+        }
+        items(count = timelines.length()) { index ->
+            val timeline = timelines.optJSONObject(index) ?: JSONObject()
+            Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+                Text(timeline.optString("status", "Timeline"), style = MaterialTheme.typography.titleSmall)
+                Text(timeline.optString("plan_id").ifBlank { timeline.optString("session_id", "No identifiers") })
+            } }
+        }
+        items(count = events.length()) { index ->
+            val event = events.optJSONObject(index) ?: JSONObject()
+            Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(12.dp)) {
+                Text(event.optString("event_type").ifBlank { event.optString("type", "Runtime event") }, style = MaterialTheme.typography.titleSmall)
+                Text(event.optString("summary").ifBlank { event.toString(2) })
+            } }
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(shell: ShellState, viewModel: AppViewModel) {
+    val context = LocalContext.current
+    var localShell by remember(shell) { mutableStateOf(shell) }
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        StatusCard("Backend", if (shell.backendReachable) "Online" else "Offline", shell.backendStatusText)
+        SettingToggle("Shell service", localShell.shellServiceEnabled) { enabled ->
+            viewModel.coordinator.setServiceEnabled(enabled)
+            localShell = localShell.copy(shellServiceEnabled = enabled)
+        }
+        SettingToggle("Wake phrase", localShell.wakeEnabled) { enabled ->
+            viewModel.coordinator.setWakeEnabled(enabled)
+            localShell = localShell.copy(wakeEnabled = enabled)
+        }
+        SettingToggle("Lock-screen overlay", localShell.overlayEnabled) { enabled ->
+            viewModel.coordinator.setOverlayEnabled(enabled)
+            localShell = localShell.copy(overlayEnabled = enabled)
+        }
+        SettingToggle("Advanced mode", localShell.advancedModeEnabled) { enabled ->
+            viewModel.coordinator.setAdvancedMode(enabled)
+            localShell = localShell.copy(advancedModeEnabled = enabled)
+        }
+        Button(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }) { Text("Open permissions and provider settings") }
+    }
+}
+
+@Composable
+private fun SettingToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) { Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    } }
+}
+
+@Composable
+private fun StatusCard(title: String, value: String, detail: String) {
+    Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(value, style = MaterialTheme.typography.titleMedium)
+        Text(detail, style = MaterialTheme.typography.bodySmall)
+    } }
+}
+
+@Composable
+private fun EmptyState(title: String, detail: String) {
+    Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(16.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(detail, style = MaterialTheme.typography.bodySmall)
+    } }
+}
+
+@Composable
+private fun ErrorBanner(message: String) {
+    Card(modifier = Modifier.fillMaxWidth()) { Text(message, modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error) }
+}
+
+@Composable
+private fun ScreenContent(loading: Boolean, error: String?, onRefresh: () -> Unit, content: @Composable () -> Unit) {
+    if (loading) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+    } else if (error != null) {
+        Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ErrorBanner(error)
+            Button(onClick = onRefresh) { Text("Retry") }
+            content()
+        }
+    } else {
+        content()
+    }
+}
+
+private fun resourceSummary(ui: AppUiState): String {
+    val profiles = ui.localModels.optJSONArray("profiles")?.length() ?: 0
+    val tools = ui.toolManifest.optJSONArray("tools")?.length() ?: 0
+    return "$profiles local model profiles; $tools runtime tools"
+}
+
+private fun currentTaskSummary(ui: AppUiState): String {
+    val tasks = ui.engineeringTasks.optJSONArray("tasks") ?: JSONArray()
+    if (tasks.length() == 0) return "No active engineering task"
+    for (index in 0 until tasks.length()) {
+        val task = tasks.optJSONObject(index) ?: continue
+        val status = task.optString("status", "unknown")
+        if (status !in setOf("completed", "cancelled", "failed")) {
+            return task.optString("title").ifBlank { task.optString("goal", task.optString("task_id", "Task")) }
+        }
+    }
+    return "No active engineering task"
+}
+
+private fun recentActivitySummary(ui: AppUiState): String {
+    if (ui.events.length() == 0) return "No recent persisted events"
+    val event = ui.events.optJSONObject(ui.events.length() - 1) ?: JSONObject()
+    return event.optString("summary").ifBlank { event.optString("event_type").ifBlank { event.toString(2) } }
+}
+
+private fun repoSummary(ui: AppUiState): String {
+    val summary = ui.repoSummary.optJSONObject("summary") ?: JSONObject()
+    val stats = ui.repoSummary.optJSONObject("stats") ?: JSONObject()
+    val files = stats.optInt("files", 0)
+    val languages = summary.optJSONArray("languages")?.length() ?: 0
+    return "$files indexed files; $languages language groups"
+}

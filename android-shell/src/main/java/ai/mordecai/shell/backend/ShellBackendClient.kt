@@ -176,6 +176,44 @@ class ShellBackendClient(
         }
     }
 
+    suspend fun getJson(path: String): JSONObject = withContext(Dispatchers.IO) {
+        val connection = URL("${baseUrlProvider()}$path").openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 4_000
+        connection.readTimeout = 12_000
+        val body = (if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream)
+            ?.bufferedReader()
+            ?.use { it.readText() }
+            .orEmpty()
+        if (connection.responseCode !in 200..299) {
+            throw IllegalStateException(body.ifBlank { "Backend request failed for $path" })
+        }
+        JSONObject(body)
+    }
+
+    suspend fun getJsonArray(path: String): JSONArray = withContext(Dispatchers.IO) {
+        val connection = URL("${baseUrlProvider()}$path").openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 4_000
+        connection.readTimeout = 12_000
+        val body = (if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream)
+            ?.bufferedReader()
+            ?.use { it.readText() }
+            .orEmpty()
+        if (connection.responseCode !in 200..299) {
+            throw IllegalStateException(body.ifBlank { "Backend request failed for $path" })
+        }
+        JSONArray(body)
+    }
+
+    suspend fun postJsonSnapshot(path: String, payload: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+        JSONObject(postJson(path, payload))
+    }
+
+    suspend fun postJsonArray(path: String, payload: JSONObject): JSONArray = withContext(Dispatchers.IO) {
+        JSONArray(postJson(path, payload))
+    }
+
     private fun postJson(path: String, payload: JSONObject): String {
         val connection = URL("${baseUrlProvider()}$path").openConnection() as HttpURLConnection
         connection.requestMethod = "POST"

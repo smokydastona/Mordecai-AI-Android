@@ -68,7 +68,7 @@ Current implementation evidence and release verdict are consolidated in [docs/au
 - Formal runtime contract exports for providers and tools through `/api/runtime/provider-registry`, `/api/runtime/tool-manifest`, and `python -m mordecai.runtime_contracts`
 - Persisted execution history and an operator-facing dashboard tool runner for direct invocation of registered tools
 - Phase 1 Termux installer and lifecycle scripts for portable Mode A deployment under `$HOME/mordecai`
-- Native Android shell app with a WebView dashboard, foreground supervision service, wake-phrase listening, Termux command bridge, and root-gated advanced mode controls
+- Native Android shell app with a Material 3 Compose dashboard (Home, Chat, Code, Models, Tools, Plugins, History, Settings), foreground supervision service, wake-phrase listening, real backend/engineering controls, Termux command bridge, and root-gated advanced mode controls
 - The Android shell now includes a first-run welcome screen, explicit permission review popups, and a settings cog that opens a dedicated in-app settings screen with a permissions/status summary plus cloud/local AI provider controls, so shell setup stays guided instead of exposing all operator controls at launch
 - The Android shell voice and settings Kotlin surfaces are kept aligned with CI compile validation, including explicit wake-phrase callback wiring, single-source partial transcript handling, and a single settings companion block for AI profile preferences
 - The Android shell architecture docs now include `docs/android-shell-refactor-plan.md`, which records the proposed `ShellCoordinator` and `StartupOrchestrator` split, the duplicated voice-session responsibilities across the shell services, and the smallest safe extraction path
