@@ -1,6 +1,6 @@
 # Runtime Architecture
 
-**Source snapshot:** `d9d59a1` (current Android sandbox change is pending validation)
+**Source snapshot:** `3d0096aac66c7bf42e3683109113d3bc4e927120`
 **Release verdict:** NOT RELEASE READY. This document distinguishes
 source-implemented behavior from executed and externally accepted behavior.
 
@@ -88,12 +88,13 @@ policy; it needs a deliberately scoped local transport and separate tests.
   That check is not path-component-aware and can accept sibling paths sharing
   the workspace prefix; this requires a path-confinement fix and regression
   coverage before the file surface is accepted.
-- The current working-tree Android sandbox change drains stdout and stderr concurrently
-  into independent 10 MB bounded buffers, waits for the configured process
-  timeout before joining output readers, forcibly terminates timed-out commands,
-  and reports output-capture failures. Focused JVM tests cover concurrent stream
-  capture, output caps, and timeout termination; this change still needs CI
-  execution because the local environment has no configured Android SDK.
+- Android sandbox command execution drains stdout and stderr concurrently into
+  independent 10,000,000-byte buffers, waits for the configured process timeout
+  before joining output readers, forcibly terminates timed-out commands, and
+  reports output-capture failures. `ProcessOutputCaptureUnitTest` covers
+  concurrent stream capture, per-stream caps, and timeout termination; the
+  Android JVM test task passed in CI run `49435864285`. Real device execution
+  remains a separate acceptance gate.
 
 These are source-review findings, not claims that a device exploit or live
 incident occurred. Android Gradle validation is currently blocked locally by
@@ -104,13 +105,11 @@ unit tests or device instrumentation.
 
 The repository includes backend tests, Android JVM/instrumentation tests,
 documentation synchronization, Android APK assembly, and Python Linux/Windows
-CI. CI run `49434299342` passed the documentation gate, Linux and Windows
-Python jobs, Android JVM tests/APK assembly, and release-asset publication for
-source commit `d9d59a1`. Debug Smoke run `49434299176` generated and uploaded
-the diagnostic bundle and Android shell APK. The new bounded-process-capture
-tests are not part of that source snapshot and remain pending CI execution.
-Historical emulator/build reports are not automatically evidence for the
-current source commit.
+CI. CI run `49435864285` passed the documentation gate, Linux and Windows Python
+jobs, Android JVM tests/APK assembly, and release-asset publication for source
+commit `3d0096a`. Debug Smoke run `49435864361` generated and uploaded the
+diagnostic bundle and Android shell APK. Historical emulator/build reports are
+not automatically evidence for the current source commit.
 
 Still separate from software-only checks are real packaged-runtime installation,
 genuine local and authorized cloud inference, production signing and trusted

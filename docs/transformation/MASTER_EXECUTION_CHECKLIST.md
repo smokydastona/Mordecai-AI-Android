@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `d9d59a1` (pushed to `origin/main`)
+**Latest implementation commit:** `3d0096a` (pushed to `origin/main`)
 
 **Checklist updated:** 2026-12-15
 
@@ -19,8 +19,10 @@ provider, remote-worker, or release acceptance unless the task says so.
 - `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1
   Starlette deprecation warning**, rerun against the audited source snapshot;
   source code was unchanged from the post-`0037d82` run.
-- `d9d59a1` is the latest pushed source checkpoint; CI run `49434299342` and
-  Debug Smoke run `49434299176` both completed successfully.
+- Source commit `3d0096a` is pushed to `origin/main`. CI run `49435864285`
+  passed the full Linux/Windows Python jobs, Android JVM tests/APK assembly,
+  release publication, and documentation gate. Debug Smoke run `49435864361`
+  completed successfully and uploaded the diagnostics bundle and APK.
 - Existing untracked `.vscode/settings.json` and the two
   `artifacts/androidharness-plugin/` files remain untouched and unstaged.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
@@ -34,9 +36,9 @@ provider, remote-worker, or release acceptance unless the task says so.
 - Local `.\gradlew.bat :android-shell:testDebugUnitTest --tests ai.mordecai.shell.backend.ProcessOutputCaptureUnitTest` is
   **blocked** because no Android SDK location is configured; it is not a test
   result. Focused diagnostics for the changed Kotlin source and test report no
-  errors. The new bounded-output tests are pending a CI run.
-- `git push origin main`: commits `0037d82` and `d9d59a1` are pushed; the
-  checklist and ledger remain current evidence records.
+  errors. The new bounded-output tests passed in CI.
+- `git push origin main`: commits `0037d82`, `d9d59a1`, and `3d0096a` are
+  pushed; this checklist and ledger record the current evidence.
 
 ### Changed-file reasons
 
@@ -165,15 +167,17 @@ provider, remote-worker, or release acceptance unless the task says so.
   `README.md`, `CHANGELOG.md`, and `docs/transformation/RUNTIME_ARCHITECTURE.md`
 - **Dependencies:** T0-005
 - **Estimated effort:** Medium
-- **Current status:** IN_PROGRESS
+- **Current status:** VERIFIED
 - **Implementation evidence:** The working-tree change concurrently drains stdout
   and stderr into separate 10 MB buffers, waits on the process timeout before
   joining readers, forcibly terminates timed-out commands, and surfaces capture
-  failures.
+  failures. Commit `3d0096a` is pushed to `origin/main`.
 - **Test evidence:** Focused Kotlin diagnostics report no errors. Local
   `.\gradlew.bat :android-shell:testDebugUnitTest --tests ai.mordecai.shell.backend.ProcessOutputCaptureUnitTest`
-  is blocked before Gradle evaluation because Android SDK location is missing;
-  CI execution is pending.
+  is blocked before Gradle evaluation because Android SDK location is missing.
+  CI run `49435864285` passed `:android-shell:testDebugUnitTest` and APK
+  assembly; Debug Smoke run `49435864361` uploaded the diagnostic bundle and
+  APK.
 - **Definition of done:** Focused JVM tests pass in CI, streams are drained
   concurrently without unbounded retention, configured timeouts terminate the
   command, and all validation results are recorded without claiming device
@@ -233,6 +237,21 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Remaining Transformation Phases
 
+### T0-007 — Enforce component-aware Android workspace confinement
+
+- **Priority:** Critical
+- **Affected files:** `android-shell/src/main/java/ai/mordecai/shell/ui/MordecaiApp.kt`
+  and focused Android JVM tests
+- **Dependencies:** T0-006
+- **Estimated effort:** Medium
+- **Current status:** PENDING
+- **Implementation evidence:** The Files screen uses canonical-path string
+  prefix checks, which can accept sibling paths with a shared prefix.
+- **Test evidence:** Not run.
+- **Definition of done:** A shared resolver rejects traversal and sibling-prefix
+  escapes for both reads and writes, with tests for in-workspace, parent
+  traversal, symlink, and prefix-collision cases.
+
 | Phase | Priority | Status | Exit evidence required |
 |---|---|---|---|
 | 2 — Provider and model ecosystem | High | PENDING | Genuine local inference and authorized cloud inference, with capability, error, fallback, and cancellation behavior executed |
@@ -244,6 +263,6 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Next Execution Task
 
-Finish T0-006 by validating the bounded Android process-capture tests in CI.
-Then fix Android workspace path confinement before continuing T0-004. Do not
-mark the audit complete from historical reports or compile/test evidence alone.
+Fix Android workspace path confinement in T0-007, then continue T0-004 to
+classify advertised capabilities. Do not mark the audit complete from historical
+reports or compile/test evidence alone.

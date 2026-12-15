@@ -2,7 +2,7 @@
   "schema": "mordecai-transformation-ledger/v1",
   "audit_date": "2026-12-15",
   "starting_baseline_commit": "20f232ef568443e220d6a23f4e272039315e103b",
-  "latest_implementation_commit": "d9d59a1",
+  "latest_implementation_commit": "3d0096a",
   "entries": [
     {
       "id": "T1-001",
@@ -278,7 +278,8 @@
     },
     {
       "id": "T0-006",
-      "status": "IN_PROGRESS",
+      "status": "VERIFIED",
+      "commit": "3d0096a",
       "reason": "Bound Android sandbox stdout/stderr capture, enforce command timeouts, and add focused JVM regression tests.",
       "files": [
         {
@@ -325,9 +326,37 @@
         },
         {
           "command": ".\\gradlew.bat :android-shell:testDebugUnitTest --tests ai.mordecai.shell.backend.ProcessOutputCaptureUnitTest",
-          "result": "Blocked before Gradle evaluation: no Android SDK location is configured; CI validation is pending."
+          "result": "Blocked before Gradle evaluation because no Android SDK location is configured; the test passed in GitHub CI run 49435864285."
+        },
+        {
+          "command": "gh run view 49435864285",
+          "result": "Linux and Windows Python jobs, documentation gate, Android JVM tests including ProcessOutputCaptureUnitTest, APK assembly, and Android release-asset publication passed on 3d0096a."
+        },
+        {
+          "command": "gh run view 49435864361",
+          "result": "Debug Smoke completed successfully; diagnostic bundle and Android shell APK uploads passed."
+        },
+        {
+          "command": "git push origin main",
+          "result": "Commit 3d0096a pushed successfully."
         }
       ]
+    },
+    {
+      "id": "T0-007",
+      "status": "PENDING",
+      "reason": "Replace Android Files screen string-prefix checks with component-aware workspace confinement for reads and writes.",
+      "files": [
+        {
+          "path": "android-shell/src/main/java/ai/mordecai/shell/ui/MordecaiApp.kt",
+          "reason": "Resolve and validate requested paths against the canonical workspace root."
+        },
+        {
+          "path": "android-shell/src/test/java/ai/mordecai/shell/ui",
+          "reason": "Cover normal in-workspace access, traversal, symlink escape, and sibling-prefix collision."
+        }
+      ],
+      "evidence": []
     }
   ]
 }

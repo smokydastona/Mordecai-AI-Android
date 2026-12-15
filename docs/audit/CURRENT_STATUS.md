@@ -1,13 +1,13 @@
 # Mordecai Consolidated Current Status
 
 **Status:** NOT RELEASE READY
-**Audited source commit:** `d9d59a1`
+**Audited source commit:** `3d0096aac66c7bf42e3683109113d3bc4e927120`
 **Branch:** `main`
 **As of:** 2026-12-15
 
 This is the canonical evidence summary for the latest CI-validated source
-snapshot. A later working-tree Android process-capture fix is separately
-tracked as pending validation in the transformation checklist.
+snapshot. It distinguishes software tests from connected-device and live
+provider/runtime/release acceptance.
 Machine-readable authority: [CURRENT_STATUS.json](CURRENT_STATUS.json). The
 repository inventory and runtime map are
 [here](../transformation/REPOSITORY_INVENTORY.md),
@@ -19,22 +19,21 @@ historical unless explicitly reconciled below.
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Full Python pytest suite | VERIFIED | Local `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1 Starlette deprecation warning** after `0037d82`; CI run `49434299342` subsequently passed both Linux and Windows Python jobs on `d9d59a1`. |
-| Documentation synchronization | VERIFIED | Documentation Sync Gate passed in CI run `49434299342` on `d9d59a1`. |
-| Android JVM unit tests and APK build | VERIFIED IN CI; BLOCKED LOCALLY | Android JVM tests and APK assembly passed in CI run `49434299342`. Local `.\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug` cannot start because this environment has no configured Android SDK. |
-| GitHub CI on audited source | PASSED | Run `49434299342` on `d9d59a1`: documentation sync, Linux and Windows Python jobs, Android JVM tests/APK assembly, and Android release-asset publication passed. |
-| Debug Smoke after workflow fix | PASSED | Run `49434299176`: diagnostic bundle and Android shell APK were generated and uploaded successfully. Failure-path upload is also guarded by workflow regression checks for unconditional uploads. |
-| Android unit-test CI | VERIFIED | `.github/workflows/ci.yml` ran `:android-shell:testDebugUnitTest` before APK assembly in run `49434299342`. |
+| Full Python pytest suite | VERIFIED | Local `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1 Starlette deprecation warning** after `0037d82`; CI run `49435864285` subsequently passed both Linux and Windows Python jobs on `3d0096a`. |
+| Documentation synchronization | VERIFIED | Documentation Sync Gate passed in CI run `49435864285` on `3d0096a`. |
+| Android JVM unit tests and APK build | VERIFIED IN CI; BLOCKED LOCALLY | Android JVM tests (including `ProcessOutputCaptureUnitTest`) and APK assembly passed in CI run `49435864285`. Local Gradle cannot start because this environment has no configured Android SDK. |
+| GitHub CI on audited source | PASSED | Run `49435864285` on `3d0096a`: documentation sync, Linux and Windows Python jobs, Android JVM tests/APK assembly, and Android release-asset publication passed. |
+| Debug Smoke after workflow fix | PASSED | Run `49435864361`: diagnostic bundle and Android shell APK were generated and uploaded successfully. Failure-path upload is also guarded by workflow regression checks for unconditional uploads. |
+| Android unit-test CI | VERIFIED | `.github/workflows/ci.yml` ran `:android-shell:testDebugUnitTest` before APK assembly in run `49435864285`. |
 | Android instrumentation | NOT RUN | One instrumentation test file exists; the current CI workflow does not run connected-device tests. |
 | Live backend/device/provider/release acceptance | NOT RUN FOR THIS SNAPSHOT | Historical results are not carried forward as current evidence. |
-| Tracked-file inventory and route/destination counts | VERIFIED BY SOURCE COUNT | 404 tracked files; 163 `.py`, 58 `.kt`, 49 Python test modules; 159 explicit `@app` decorators in `main.py`; 17 Compose destinations. Scope and counting limitations are documented in the inventory. |
+| Tracked-file inventory and route/destination counts | VERIFIED BY SOURCE COUNT | 408 tracked files; 163 `.py`, 103 `.md`, 59 `.kt`, 49 Python test modules, and 8 Android JVM test files; 159 explicit `@app` decorators in `main.py`; 17 Compose destinations. The RepoIndex/decomposition results remain tied to their earlier `9f51a0b` analysis snapshot. |
 
 The earlier CI failure on `9f51a0b` was traced to platform-specific test
-fixtures and missing failure-safe artifact upload conditions. The corrections
-passed in CI on `d9d59a1`, including Android JVM tests and APK assembly. The
-local Android SDK remains unavailable. A subsequent working-tree change adds
-bounded concurrent process-output capture and focused tests; it is not part of
-the audited snapshot and has not yet been validated by CI.
+fixtures and missing failure-safe artifact upload conditions. The remediation
+and bounded process-capture changes passed CI on `3d0096a`, including Android
+JVM tests and APK assembly. The local Android SDK remains unavailable, and no
+connected-device test is claimed.
 
 ## Implemented software behavior
 
@@ -53,7 +52,7 @@ the audited snapshot and has not yet been validated by CI.
 These are source and test-scope statements; they do not imply live provider,
 device, runtime-package, remote-worker, or release acceptance.
 
-## Open software findings
+## Software findings
 
 | ID | Status | Finding |
 |---|---|---|
@@ -66,7 +65,7 @@ device, runtime-package, remote-worker, or release acceptance.
 | AUD-A07 | OPEN | Interactive terminal process/output/time-limit behavior needs focused Android and backend validation. |
 | AUD-A08 | OPEN | Android `ExecutionRouter` has no discovered production call site; its full-installation flag is unused. |
 | AUD-A09 | OPEN | Android file confinement uses a canonical-path string prefix instead of path-component containment. |
-| AUD-A10 | OPEN | The audited source snapshot reads process streams before applying timeout/output limits; a working-tree remediation adds bounded concurrent capture but still needs CI validation. |
+| AUD-A10 | VERIFIED | Android sandbox commands now drain both streams concurrently into bounded buffers, enforce process timeouts, and surface incomplete-output errors; focused JVM tests pass in CI. This is software validation, not device acceptance. |
 | AUD-A11 | PARTIAL | Android JVM tests and APK build now run in CI; connected-device instrumentation is not run, and local Gradle validation remains blocked by the missing SDK. |
 | AUD-A12 | PARTIAL | Several Android destinations are status/profile surfaces rather than complete workflows; independent specialist execution and project lifecycle remain incomplete. |
 | AUD-A13 | OPEN | The decomposition helper reports 99% uncovered code for the repository layout; its LOC/module profile is not a valid whole-repository measure. |

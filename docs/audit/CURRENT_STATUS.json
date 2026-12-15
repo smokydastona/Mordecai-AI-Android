@@ -2,10 +2,10 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "d9d59a1",
+    "head": "3d0096aac66c7bf42e3683109113d3bc4e927120",
     "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
-    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, and Android JVM test gate"
+    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, and bounded sandbox process capture"
   },
   "evidence": {
     "python_pytest": {
@@ -14,12 +14,12 @@
       "skipped": 1,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv\\Scripts\\python.exe -m pytest -q",
-      "source_note": "Local run after 0037d82; Linux and Windows CI jobs passed in run 49434299342 on d9d59a1."
+      "source_note": "Local run after 0037d82; Linux and Windows CI jobs passed in run 49435864285 on 3d0096a."
     },
     "docs_sync": {
       "status": "VERIFIED",
       "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
-      "result": "Documentation Sync Gate passed in GitHub CI run 49434299342 on d9d59a1."
+      "result": "Documentation Sync Gate passed in GitHub CI run 49435864285 on 3d0096a."
     },
     "github_ci_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -33,6 +33,12 @@
       "head": "d9d59a1",
       "result": "Documentation sync, Linux and Windows Python jobs, Android JVM tests/APK assembly, and Android release-asset publication passed."
     },
+    "github_ci_current_source": {
+      "status": "VERIFIED",
+      "run_id": "49435864285",
+      "head": "3d0096aac66c7bf42e3683109113d3bc4e927120",
+      "result": "Documentation sync, Linux and Windows Python jobs, Android JVM tests including ProcessOutputCaptureUnitTest, APK assembly, and Android release-asset publication passed."
+    },
     "debug_smoke_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
       "run_id": "49431138135",
@@ -45,16 +51,22 @@
       "head": "d9d59a1",
       "result": "The diagnostic bundle and Android shell APK were generated and uploaded successfully; failure-path upload conditions are covered by workflow regression checks."
     },
+    "debug_smoke_current_source": {
+      "status": "VERIFIED",
+      "run_id": "49435864361",
+      "head": "3d0096aac66c7bf42e3683109113d3bc4e927120",
+      "result": "Debug Smoke completed successfully; diagnostic bundle and Android shell APK upload steps passed."
+    },
     "android_gradle": {
       "status": "BLOCKED_LOCALLY",
       "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
-      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in GitHub CI run 49434299342."
+      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in GitHub CI run 49435864285."
     },
     "android_unit_test_ci": {
       "status": "VERIFIED_IN_CI",
       "workflow": ".github/workflows/ci.yml",
-      "run_id": "49434299342",
-      "result": "The workflow ran :android-shell:testDebugUnitTest before debug APK assembly and both passed."
+      "run_id": "49435864285",
+      "result": "The workflow ran :android-shell:testDebugUnitTest, including ProcessOutputCaptureUnitTest, before debug APK assembly; both passed."
     },
     "android_instrumentation": {
       "status": "NOT_RUN",
@@ -73,18 +85,20 @@
     }
   },
   "inventory": {
-    "tracked_files": 404,
+    "tracked_files": 408,
     "python_files": 163,
-    "markdown_files": 100,
-    "kotlin_source_files": 58,
+    "markdown_files": 103,
+    "kotlin_source_files": 59,
     "kotlin_gradle_scripts": 3,
     "python_test_modules": 49,
-    "android_jvm_test_files": 7,
+    "android_jvm_test_files": 8,
     "android_instrumentation_test_files": 1,
     "explicit_fastapi_app_route_decorators_in_main_py": 159,
     "android_destinations": 17,
+    "repo_index_source_snapshot": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
     "repo_index_files": 387,
     "repo_index_symbols": 2942,
+    "decomposition_source_snapshot": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
     "repo_index_parser_limit": "Kotlin parsing and cross-component edges are heuristic.",
     "decomposition_profile": {
       "status": "REJECTED_AS_WHOLE_REPOSITORY_MEASURE",
@@ -105,7 +119,7 @@
     {"id": "AUD-A07", "status": "OPEN", "area": "interactive_terminal_validation"},
     {"id": "AUD-A08", "status": "OPEN", "area": "unintegrated_android_execution_router"},
     {"id": "AUD-A09", "status": "OPEN", "area": "android_workspace_path_confinement"},
-    {"id": "AUD-A10", "status": "OPEN", "area": "android_process_output_and_timeout_bounds"},
+    {"id": "AUD-A10", "status": "VERIFIED", "area": "android_process_output_and_timeout_bounds"},
     {"id": "AUD-A11", "status": "PARTIAL", "area": "android_test_ci"},
     {"id": "AUD-A12", "status": "PARTIAL", "area": "android_destination_workflows"},
     {"id": "AUD-A13", "status": "OPEN", "area": "whole_repository_decomposition"}
