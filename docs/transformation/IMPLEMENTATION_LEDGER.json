@@ -782,7 +782,7 @@
     },
     {
       "id": "T1-005",
-      "status": "LOCAL_SOFTWARE_VERIFIED_CI_PENDING",
+      "status": "SOFTWARE_AND_CI_VERIFIED",
       "commit": "2fce2b3",
       "reason": "Implement the registered repository_context and documentation_search tools without weakening workspace confinement, specialist filtering, read permission grants, or result bounds; repair the context packer's missing excerpt payload.",
       "files": [
@@ -869,8 +869,16 @@
           "result": "passed across the implementation and documentation commits."
         },
         {
-          "command": "GitHub CI and Debug Smoke",
-          "result": "Pending for source commit 2fce2b3."
+          "command": "gh run view 49462373076 --json conclusion,headSha,jobs",
+          "result": "All jobs passed for source commit 2fce2b3 on containing push 1afe03a: docs sync, Linux/Windows Python 3.12 tests (433 passed and 1 warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication."
+        },
+        {
+          "command": "gh run view 49462373187 --json conclusion,headSha,jobs",
+          "result": "Debug Smoke passed for containing push 1afe03a; diagnostic bundle and Android shell APK were generated and uploaded."
+        },
+        {
+          "command": "git push origin main",
+          "result": "Commits 2fce2b3, 8a7ba4d, and 1afe03a pushed successfully."
         }
       ]
     }

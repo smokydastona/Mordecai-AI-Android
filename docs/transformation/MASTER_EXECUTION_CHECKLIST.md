@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `2fce2b3` (local; CI and push pending)
+**Latest implementation commit:** `2fce2b3` (pushed to `origin/main`; CI passed)
 
 **Checklist updated:** 2026-12-15
 
@@ -61,12 +61,16 @@ provider, remote-worker, or release acceptance unless the task says so.
   deprecation warning**. Changed-file compileall and `git diff --check` passed.
   Documentation sync passed with
   `.venv\Scripts\python.exe scripts\check_docs_sync.py --base 87755bd`.
-  Pylance diagnostics timed out and could not be collected.
+  Pylance diagnostics timed out and could not be collected. CI run
+  `49462373076` passed all jobs; Linux and Windows each reported **433 passed,
+  1 warning**. Debug Smoke run `49462373187` uploaded the diagnostic bundle and
+  APK.
 - Source commit `2fce2b3` adds bounded relevance-ranked source context and
   literal documentation search, and fixes `RepoIndex.select_context()` to
   include the excerpts its API/CLI contract already anticipates. The new
   read-only tools remain role- and file-read-permission-filtered; AUD-A03 is
-  partial. CI and push are pending.
+  partial. Commits `2fce2b3`, `8a7ba4d`, and `1afe03a` were pushed to
+  `origin/main`.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
   CI run `49431138236` had 2 Linux and 1 Windows Python test failures; Debug
   Smoke run `49431138135` skipped artifact upload after failure. The root
@@ -422,7 +426,7 @@ provider, remote-worker, or release acceptance unless the task says so.
   `src/mordecai/engineering/tool_registry.py`,
   focused engineering tests, and connected documentation
 - **Dependencies:** T1-001, T1-002, T1-003, T1-004
-- **Current status:** LOCAL SOFTWARE VERIFIED; CI AND PUSH PENDING
+- **Current status:** SOFTWARE AND CI VERIFIED
 - **Implementation evidence:** Added a bounded, relevance-ranked repository
   context handler with cited source excerpts and a case-insensitive literal
   documentation search. Documentation scanning is capped at 100 indexed files,
@@ -433,7 +437,11 @@ provider, remote-worker, or release acceptance unless the task says so.
 - **Local test evidence:** Focused engineering tests **68 passed**; full suite
   **432 passed, 1 skipped, 1 Starlette deprecation warning**; changed-file
   compileall and `git diff --check` passed. Pylance diagnostic requests timed
-  out; no Pylance result is claimed.
+  out; no Pylance result is claimed. CI run `49462373076` passed all jobs,
+  including Linux/Windows Python 3.12 (**433 passed, 1 warning each**), source
+  and wheel builds, Android JVM tests/APK assembly, and release publication.
+  Debug Smoke run `49462373187` uploaded diagnostics and APK. Commits
+  `2fce2b3`, `8a7ba4d`, and `1afe03a` were pushed to `origin/main`.
 - **Definition of done:** Both tools are offered only to eligible specialists
   with read permission; output matches descriptor schemas; source context and
   documentation reads are bounded; search is literal; truncation and invalid
