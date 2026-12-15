@@ -66,6 +66,19 @@ class UnlockResearcher:
             EvidenceClassification.OFFICIAL_SOURCE,
         }]
         corroborated = [r for r in evidence if r.independent_corroboration]
+        exact_official = [
+            record for record in official
+            if record.independent_corroboration
+            and device.model.is_known
+            and record.exact_model.strip().casefold() == (device.model.value or "").strip().casefold()
+            and record.product_codename
+            and record.product_codename.strip().casefold() == (codename or "").strip().casefold()
+            and (
+                not record.regional_or_carrier_variant
+                or record.regional_or_carrier_variant.strip().casefold()
+                == (device.regional_variant.value or "").strip().casefold()
+            )
+        ]
 
         if profile is not None and profile.official_unlock_supported:
             summary = (
@@ -85,7 +98,7 @@ class UnlockResearcher:
             )
             return (
                 FeasibilityClassification.OFFICIAL_UNLOCK_SUPPORTED
-                if official or corroborated
+                if exact_official
                 else FeasibilityClassification.DEVICE_SPECIFIC_INVESTIGATION_REQUIRED,
                 summary,
                 risk,
@@ -216,7 +229,7 @@ def inventory_root_access_options(
     bootloader = (device.bootloader_state.value or "unknown").lower()
     oem_setting = (device.oem_unlock_setting.value or "unknown").lower()
 
-    already_rooted = root_status in {"uid0_verified", "su_binary_present", "rooted"}
+    already_rooted = root_status in {"uid0_verified", "rooted"}
     options: list[RootAccessOption] = []
 
     if already_rooted:
@@ -231,7 +244,7 @@ def inventory_root_access_options(
             evidence_source="root_status",
         ))
 
-    if "magisk" in magisk_status:
+    if magisk_status == "magisk_present":
         options.append(RootAccessOption(
             id="magisk-management",
             title="Magisk management",

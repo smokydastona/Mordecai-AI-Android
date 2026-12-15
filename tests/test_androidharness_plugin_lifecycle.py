@@ -48,6 +48,31 @@ def test_mcp_registry_schema_and_dispatch_are_aligned():
             assert payload["status"] == "error"
 
 
+def test_cve_lookup_forwards_only_explicit_online_opt_in(monkeypatch):
+    server = _load_server_module()
+    paths = []
+    monkeypatch.setattr(server, "_backend_json_tool", lambda _name, _args, _method, path: paths.append(path))
+    server.tool_vulnerability_cve_lookup({"cve_id": "CVE-2020-1234"})
+    server.tool_vulnerability_cve_lookup({"cve_id": "CVE-2020-1234", "opt_in": True})
+    assert paths == [
+        "/api/android/vulnerability/cve/CVE-2020-1234",
+        "/api/android/vulnerability/cve/CVE-2020-1234?opt_in=true",
+    ]
+
+
+def test_smali_context_tool_forwards_read_only_request(monkeypatch):
+    server = _load_server_module()
+    captured = []
+    monkeypatch.setattr(server, "_backend_json_tool", lambda *args: captured.append(args))
+    server.tool_apktool_method_context({
+        "project": "decoded", "smali_file": "smali/Example.smali", "signature": "run()V",
+    })
+    assert captured[0][2:] == (
+        "POST", "/api/android/apktool/method-context",
+        {"project": "decoded", "smali_file": "smali/Example.smali", "signature": "run()V"},
+    )
+
+
 def test_secret_redaction_and_explicit_blocked_state():
     server = _load_server_module()
     redacted = server._redact({"api_key": "SUPERSECRET", "nested": {"password": "also-secret"}, "visible": "ok"})

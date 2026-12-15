@@ -1,5 +1,79 @@
 # Cross-Repository Integration Analysis
 
+## Upstream sandbox review in progress (2026-12-15)
+
+The public OpenSandbox and agent-infra/sandbox project descriptions were
+reviewed as sandbox design references. No upstream source has been copied,
+installed or integrated. The agent-infra example documents a container
+deployment with optional API-key protection; Mordecai does not adopt its
+container, exposed services or reduced seccomp configuration.
+
+Comparison with Mordecai's existing runner found two reporting errors:
+`unshare` alone was counted as an available execution backend, and bubblewrap
+was advertised as providing process isolation despite lacking a PID namespace.
+Status now reflects the implemented backend selection and configured namespace.
+These changes do not demonstrate live kernel isolation on Android or Linux.
+The requested line-by-line review of all supplied projects is not complete.
+
+### ReverserAI
+
+The 14 Python source paths in `mrphrazer/reverser_ai` on `main` were read.
+The project offers Binary Ninja integration and local-model function-name
+suggestions using decompiled code and call/string context. Its model setup
+downloads weights automatically and its plugin can rename functions; neither
+behavior was adopted. Mordecai instead provides an independently implemented,
+read-only, bounded Smali method-context view through its own API and
+diagnostics tool. This does not provide inference, binary decompilation, or
+the upstream plugin's function renaming. No upstream source was copied.
+
+### BOARDVIEW AI PRO release repository
+
+The public tree at `8b05a666e778303f2780b4ae17c9964c5f4c0beb` contains
+documentation and license notices, but no application source. Its Windows
+board-repair binaries and domain-specific UI are not integrated. Source
+availability and separate third-party content terms cannot be inferred from
+the root MIT notice.
+
+### Smart-FAQ review in progress
+
+Selected backend retrieval and repository files from `HariN999/Smart-FAQ`
+were reviewed; the full source review is not complete. Its project-scoped
+retrieval highlighted that Mordecai's knowledge store incorrectly deduplicated
+the same content across projects. Mordecai now isolates deduplication and
+explicit project filters while retaining compatibility with legacy records.
+Results also expose matched query tokens alongside the existing scores; the
+hashed-vector score is not model-based semantic confidence. This does not add
+Smart-FAQ's model, MongoDB, web UI, or upstream source.
+
+### reverse-skill APK review in progress
+
+The APK skill, security checklist, manifest summary script, and two decode
+scripts from tree `b972ad0e90f26d8f044828f004da22a4a585da12` were reviewed;
+the remaining repository has not been reviewed line by line. Mordecai now
+independently summarizes decoded manifest package, declared permissions,
+components, launcher filters, and selected raw attributes in the existing APK
+inspection report. Input is capped at 256 KiB; permissions and components
+are each capped at 200 returned entries, with totals and truncation flags.
+Malformed XML, unsupported declarations, and out-of-project manifest targets
+are reported explicitly. Values are declarations, not conclusions about
+effective export, installation, exploitability, or runtime behavior.
+No upstream source, automatic tool download, injection, or installation was
+adopted. This does not establish race-free filesystem confinement.
+
+### OpenSkydive voice review in progress
+
+The README and `ContinuousTurns.swift`, `DesktopPolicy.swift`, and
+`SessionExecutor.swift` from tree `78472bb8779bcb7a7cbf5738e3c4cb1a6c172303`
+were reviewed; the rest of the project remains unreviewed. Its per-turn
+invalidation pattern highlighted delayed recognition callbacks in Mordecai.
+Command recognizers now reject callbacks after stop, completion, or replacement;
+wake recognizers reject callbacks after stop or replacement and deliver at most
+one wake per recognition cycle. Wake recognition reuses an Android recognizer
+across cycles, so this is not a guarantee against callbacks delayed between
+cycles of the same recognizer. These changes do not cancel already submitted
+backend requests or demonstrate device behavior. No upstream source or
+desktop-control capability was imported.
+
 Scan of all public `smokydastona` repositories (23 repos) for components,
 patterns, and code relevant to Mordecai. Data collected via web (GitHub
 API quota exhausted during the original session).

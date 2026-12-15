@@ -13,6 +13,7 @@ from uuid import uuid4
 import uvicorn
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
+from pydantic import ValidationError
 
 from mordecai.config import ensure_state_dirs, get_settings
 from mordecai.bootstrap import build_runtime
@@ -34,6 +35,7 @@ from mordecai.device_contract_models import DeviceIdentity, DevicePairApprove, D
 from mordecai.engineering.worker_auth import WorkerAuthStore, WorkerAuthError, WorkerIdentity
 from mordecai.engineering.permissions import TaskPermissions
 from mordecai.store import StateStoreError
+from mordecai.unlock_intel.vulnerability import AdvisoryRecord
 from mordecai.voice import VoiceService
 from mordecai.voice_sessions import VoiceSessionService
 from mordecai_core.provider_contracts import ProviderError
@@ -1196,32 +1198,37 @@ def create_app() -> FastAPI:
         idx, _stats = build_index(root, cache_path=cache)
         return {"file": rel, "impact": idx.change_impact([rel]), "tests": idx.tests_for(rel)}
 
+    def parse_advisories(request: dict[str, object]) -> list[AdvisoryRecord]:
+        raw_records = request.get("advisories", [])
+        if not isinstance(raw_records, list):
+            raise HTTPException(status_code=400, detail="advisories must be a list")
+        records = []
+        for index, raw in enumerate(raw_records):
+            try:
+                records.append(AdvisoryRecord.model_validate(raw))
+            except ValidationError as exc:
+                raise HTTPException(status_code=400, detail=f"invalid advisory at index {index}: {exc}") from exc
+        return records
+
     @app.get("/api/android/vulnerability/cve/{cve_id}")
-    async def android_vulnerability_cve(cve_id: str) -> dict[str, object]:
+    async def android_vulnerability_cve(cve_id: str, opt_in: bool = False) -> dict[str, object]:
         from mordecai.unlock_intel.vulnerability import PublicAdvisoryLookup
 
-        return PublicAdvisoryLookup().lookup_cve(cve_id)
+        try:
+            return await PublicAdvisoryLookup(proxy).lookup_cve(cve_id, opt_in=opt_in)
+        except (PermissionError, RuntimeError, ValueError) as exc:
+            raise_mapped_exception(exc)
 
     @app.post("/api/android/vulnerability/assess")
     async def android_vulnerability_assess(request: dict[str, object]) -> dict[str, object]:
         from mordecai.unlock_intel.models import DeviceProfile
-        from mordecai.unlock_intel.vulnerability import AdvisoryRecord, VulnerabilityIntelligenceEngine
+        from mordecai.unlock_intel.vulnerability import VulnerabilityIntelligenceEngine
 
         try:
             profile = DeviceProfile.model_validate(request.get("device_profile") or {})
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"invalid device profile: {exc}")
-        raw_records = request.get("advisories")
-        if not isinstance(raw_records, list):
-            raw_records = []
-        records: list[AdvisoryRecord] = []
-        for raw in raw_records:
-            if not isinstance(raw, dict):
-                continue
-            try:
-                records.append(AdvisoryRecord.model_validate(raw))
-            except Exception:
-                continue
+        records = parse_advisories(request)
         return VulnerabilityIntelligenceEngine().assess(profile, records).model_dump(mode="json")
 
     @app.post("/api/approvals/open")
@@ -1313,27 +1320,26 @@ def create_app() -> FastAPI:
         project = _Path(str(request.get("project") or "")).expanduser().resolve()
         return apktool_service.inspect(project)
 
+    @app.post("/api/android/apktool/method-context")
+    async def apktool_method_context(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+
+        project, smali_file, signature = request.get("project"), request.get("smali_file"), request.get("signature")
+        if not all(isinstance(value, str) and value and "\x00" not in value for value in (project, smali_file, signature)):
+            raise HTTPException(status_code=400, detail="project, smali_file and signature are required strings")
+        return apktool_service.method_context(_Path(project).expanduser(), smali_file, signature)
+
     @app.post("/api/android/dipe/report")
     async def android_dipe_report(request: dict[str, object]) -> dict[str, object]:
         from mordecai.unlock_intel.dipe import DeviceIntelligenceEngine
         from mordecai.unlock_intel.models import DeviceProfile
-        from mordecai.unlock_intel.vulnerability import AdvisoryRecord
 
         try:
             profile = DeviceProfile.model_validate(request.get("device_profile") or {})
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"invalid device profile: {exc}")
 
-        advisories: list[AdvisoryRecord] = []
-        raw_advisories = request.get("advisories")
-        if isinstance(raw_advisories, list):
-            for raw in raw_advisories:
-                if not isinstance(raw, dict):
-                    continue
-                try:
-                    advisories.append(AdvisoryRecord.model_validate(raw))
-                except Exception:
-                    continue
+        advisories = parse_advisories(request)
 
         apk_analysis = None
         project = str(request.get("apk_project") or "").strip()

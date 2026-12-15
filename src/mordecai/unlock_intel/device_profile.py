@@ -29,7 +29,6 @@ _PROPERTY_MAP: dict[str, str] = {
     "ro.product.name": "product",
     "ro.product.device": "device_codename",
     "ro.board.platform": "hardware_platform",
-    "ro.soc.manufacturer": "soc",
     "ro.soc.model": "soc",
     "ro.build.version.release": "android_version",
     "ro.build.version.sdk": "api_level",
@@ -42,8 +41,6 @@ _PROPERTY_MAP: dict[str, str] = {
     "ro.csc.country_code": "regional_variant",
     "ro.boot.carrier": "regional_variant",
     "ro.carrier": "regional_variant",
-    "ro.build.characteristics": "hardware_revision",
-    "ro.product.first_api_level": "api_level",
     "ro.build.version.security_patch": "security_patch_level",
     "ro.boot.verifiedbootstate": "verified_boot_state",
     "ro.boot.vbmeta.avb_version": "avb_info",
@@ -145,7 +142,7 @@ def _bootloader_state() -> DeviceField:
     bootloader does not imply root.
     """
     locked = _getprop("ro.boot.flash.locked")
-    if locked is not None:
+    if locked is not None and locked.strip() in {"0", "1"}:
         state = "locked" if locked.strip() == "1" else "unlocked"
         return DeviceField(
             value=state,
@@ -186,7 +183,7 @@ class DeviceProfiler:
 
         for prop_name, field_name in _PROPERTY_MAP.items():
             if field_name in fields and fields[field_name].is_known:
-                continue  # first verified source wins (e.g. ro.soc.*)
+                continue  # first available source wins
             value = _getprop(prop_name)
             if value is not None:
                 fields[field_name] = DeviceField(

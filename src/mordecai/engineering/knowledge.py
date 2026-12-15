@@ -99,9 +99,19 @@ class KnowledgeStore:
             now: float | None = None) -> tuple[MemoryRecord, bool]:
         """Insert; returns (record, created). Duplicates return existing."""
         now = time.time() if now is None else now
-        digest = hashlib.sha256(_normalised(content).encode("utf-8")).hexdigest()
+        normalized = _normalised(content).encode("utf-8")
+        project_bytes = project.encode("utf-8")
+        digest = hashlib.sha256(
+            b"mordecai:project-memory:v1\0"
+            + len(project_bytes).to_bytes(8, "big")
+            + project_bytes
+            + normalized
+        ).hexdigest()
+        legacy_digest = hashlib.sha256(normalized).hexdigest()
         existing = self._conn.execute(
-            "SELECT * FROM memory WHERE content_hash = ?", (digest,)).fetchone()
+            "SELECT * FROM memory WHERE project = ? AND content_hash IN (?, ?)",
+            (project, digest, legacy_digest),
+        ).fetchone()
         if existing is not None:
             return self._row_to_record(existing), False
         record = MemoryRecord(
@@ -133,9 +143,9 @@ class KnowledgeStore:
         q_vec = hash_vector(query)
         sql = ("SELECT * FROM memory WHERE (expires_at IS NULL OR expires_at > ?)")
         params: list = [now]
-        if project:
+        if project is not None:
             sql += " AND project = ?"; params.append(project)
-        if category:
+        if category is not None:
             sql += " AND category = ?"; params.append(category)
         rows = self._conn.execute(sql, params).fetchall()
         # document frequency for a light IDF term
@@ -149,14 +159,16 @@ class KnowledgeStore:
         results = []
         n = max(len(rows), 1)
         for row, toks in tokenised:
-            lexical = sum(math.log(1 + n / (1 + df.get(t, 0))) for t in q_tokens if t in toks)
+            matched_tokens = sorted(q_tokens.intersection(toks))
+            lexical = sum(math.log(1 + n / (1 + df.get(t, 0))) for t in matched_tokens)
             vec_score = cosine(q_vec, _json.loads(row["vector"]))
             score = lexical + 3.0 * max(vec_score, 0.0)
             if score <= 0:
                 continue
             rec = self._row_to_record(row)
             results.append({"record": rec.to_dict(), "score": round(score, 4),
-                            "lexical": round(lexical, 4), "vector": round(vec_score, 4)})
+                            "lexical": round(lexical, 4), "vector": round(vec_score, 4),
+                            "matched_tokens": matched_tokens})
         results.sort(key=lambda r: -r["score"])
         return results[:limit]
 
@@ -174,7 +186,7 @@ class KnowledgeStore:
         return cur.rowcount > 0
 
     def export(self, *, project: str | None = None) -> list[dict]:
-        if project:
+        if project is not None:
             rows = self._conn.execute("SELECT * FROM memory WHERE project = ?", (project,)).fetchall()
         else:
             rows = self._conn.execute("SELECT * FROM memory").fetchall()

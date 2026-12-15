@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -101,6 +102,138 @@ class ApktoolService:
             "pagination": {"total": len(matches), "offset": offset, "limit": effective, "count": len(paginated), "has_more": offset + effective < len(matches)},
         }
 
+    def method_context(self, project: Path, smali_file: str, signature: str) -> dict[str, Any]:
+        """Return bounded source and invocation evidence for one decoded Smali method."""
+        project = project.resolve()
+        if not self._inside(project) or not project.is_dir():
+            return {"status": "blocked", "detail": "Project is missing or outside workspace"}
+        if not (project / "apktool.yml").is_file() and not (project / "AndroidManifest.xml").is_file():
+            return {"status": "blocked", "detail": "Decoded APK manifest and apktool.yml are missing"}
+        relative = Path(smali_file)
+        if (
+            not smali_file or "\x00" in smali_file or relative.is_absolute() or relative.drive
+            or ".." in relative.parts or relative.suffix.lower() != ".smali"
+        ):
+            return {"status": "blocked", "detail": "A project-relative Smali file is required"}
+        if not signature or len(signature) > 512 or any(char.isspace() for char in signature):
+            return {"status": "blocked", "detail": "A method signature without whitespace is required"}
+        try:
+            target = (project / relative).resolve(strict=True)
+            if project not in target.parents or not target.is_file():
+                return {"status": "blocked", "detail": "Smali file is missing or outside project"}
+            with target.open("rb") as handle:
+                data = handle.read(256 * 1024 + 1)
+        except (OSError, RuntimeError) as exc:
+            return {"status": "failed", "detail": f"Cannot read Smali file: {exc}"}
+        if len(data) > 256 * 1024:
+            return {"status": "blocked", "detail": "Smali file exceeds 256 KiB"}
+
+        lines = data.decode("utf-8", errors="replace").splitlines()
+        starts = []
+        for index, line in enumerate(lines):
+            parts = line.partition("#")[0].split()
+            if len(parts) >= 2 and parts[0] == ".method" and parts[-1] == signature:
+                starts.append(index)
+        if not starts:
+            return {"status": "not_found", "detail": "Method signature was not found"}
+        if len(starts) != 1:
+            return {"status": "failed", "detail": "Method signature is ambiguous"}
+        start = starts[0]
+        end = None
+        for index in range(start + 1, len(lines)):
+            directive = lines[index].partition("#")[0].strip()
+            if directive == ".end method":
+                end = index
+                break
+            if directive.split()[:1] == [".method"]:
+                break
+        if end is None:
+            return {"status": "failed", "detail": "Method has no closing directive"}
+        source = "\n".join(lines[start:end + 1])
+        if len(source.encode("utf-8")) > 64 * 1024:
+            return {"status": "blocked", "detail": "Method exceeds 64 KiB"}
+        references = [
+            {"line": index + 1, "instruction": lines[index].strip()}
+            for index in range(start + 1, end)
+            if lines[index].strip().startswith("invoke-")
+        ]
+        return {
+            "status": "measured",
+            "file": relative.as_posix(),
+            "signature": signature,
+            "start_line": start + 1,
+            "end_line": end + 1,
+            "source": source,
+            "references": references[:100],
+            "references_truncated": len(references) > 100,
+            "limitations": ["Static Smali only; calls and strings do not establish runtime behavior or intent."],
+        }
+
+    def _manifest_summary(self, project: Path, manifest: Path) -> tuple[dict[str, Any], str]:
+        if not manifest.exists():
+            return {"status": "not_found", "detail": "Decoded manifest is missing"}, ""
+        try:
+            target = manifest.resolve(strict=True)
+            if project not in target.parents or not target.is_file():
+                return {"status": "blocked", "detail": "Manifest is outside the project"}, ""
+            with target.open("rb") as handle:
+                data = handle.read(256 * 1024 + 1)
+        except (OSError, RuntimeError) as exc:
+            return {"status": "failed", "detail": f"Cannot read manifest: {exc}"}, ""
+        if len(data) > 256 * 1024:
+            return {"status": "blocked", "detail": "Manifest exceeds 256 KiB"}, ""
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            return {"status": "failed", "detail": "Manifest is not UTF-8"}, ""
+        if "\x00" in text or "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper():
+            return {"status": "blocked", "detail": "Manifest contains unsupported XML declarations"}, ""
+        try:
+            root = ET.fromstring(text)
+        except ET.ParseError as exc:
+            return {"status": "failed", "detail": f"Invalid manifest XML: {exc}"}, text
+        if root.tag != "manifest":
+            return {"status": "failed", "detail": "XML root is not manifest"}, text
+
+        ns = "{http://schemas.android.com/apk/res/android}"
+        permissions = [
+            node.get(ns + "name")
+            for node in root
+            if node.tag in {"uses-permission", "uses-permission-sdk-23"} and node.get(ns + "name") is not None
+        ]
+        application = root.find("application")
+        components: list[dict[str, Any]] = []
+        if application is not None:
+            for node in application:
+                if node.tag not in {"activity", "activity-alias", "service", "receiver", "provider"}:
+                    continue
+                launcher = any(
+                    any(action.get(ns + "name") == "android.intent.action.MAIN" for action in filt.findall("action"))
+                    and any(category.get(ns + "name") == "android.intent.category.LAUNCHER" for category in filt.findall("category"))
+                    for filt in node.findall("intent-filter")
+                )
+                components.append({
+                    "type": node.tag,
+                    "name": node.get(ns + "name"),
+                    "exported": node.get(ns + "exported"),
+                    "enabled": node.get(ns + "enabled"),
+                    "launcher_filter": launcher,
+                })
+        return {
+            "status": "measured",
+            "package": root.get("package"),
+            "permissions": permissions[:200],
+            "permission_count": len(permissions),
+            "permissions_truncated": len(permissions) > 200,
+            "application": {
+                name: application.get(ns + name) if application is not None else None
+                for name in ("debuggable", "allowBackup", "usesCleartextTraffic")
+            },
+            "components": components[:200],
+            "component_count": len(components),
+            "components_truncated": len(components) > 200,
+        }, text
+
     def inspect(self, project: Path) -> dict[str, Any]:
         """Produce a bounded, read-only structural report for a decoded APK project."""
         project = project.resolve()
@@ -114,13 +247,10 @@ class ApktoolService:
 
         findings: list[dict[str, str]] = []
         evidence: list[str] = []
-        manifest_excerpt = ""
-        if manifest.is_file():
-            try:
-                manifest_excerpt = manifest.read_text(encoding="utf-8", errors="replace")[:100_000]
-                evidence.append("workspace:AndroidManifest.xml")
-            except OSError:
-                manifest_excerpt = ""
+        manifest_summary, manifest_text = self._manifest_summary(project, manifest)
+        manifest_excerpt = manifest_text[:100_000]
+        if manifest_text:
+            evidence.append("workspace:AndroidManifest.xml")
 
         smali_files = 0
         native_files = 0
@@ -164,6 +294,7 @@ class ApktoolService:
             "status": "measured",
             "project": str(project),
             "manifest_present": manifest.is_file(),
+            "manifest_summary": manifest_summary,
             "apktool_metadata_present": apktool_yml.is_file(),
             "apktool_metadata": apktool_metadata,
             "counts": {
@@ -176,5 +307,6 @@ class ApktoolService:
             "limitations": [
                 "Static structure only; dynamic behavior, exploitability and runtime intent are not established",
                 "Manifest extraction is not a substitute for signing, ABI, DEX or binary verification",
+                "Manifest values are declared attributes, not effective runtime settings; absent values remain unknown",
             ],
         }

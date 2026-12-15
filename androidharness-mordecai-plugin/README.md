@@ -26,6 +26,7 @@ dependencies to install) with nine tools:
 | `mordecai_root_platform_tools` | Read-only adb/fastboot discovery; no mutation |
 | `mordecai_root_procedures` | Registered procedure inventory; disabled procedures remain blocked |
 | `mordecai_root_artifact_verify` | Verify staged artifact SHA-256; no flashing |
+| `mordecai_apktool_method_context` | Bounded read-only Smali method text and invocation evidence |
 | `mordecai_samsung_firmware_reference` | Read-only exact SM-X520/SM-G990B firmware catalog lookup; no exploit or mutation |
 | `mordecai_device` | `getprop`, `/proc/meminfo`, `pm` presence of `ai.mordecai.shell`/`com.termux`, debug APK + `aapt2` badging |
 | `mordecai_repair_plan` | Re-runs decisive checks; emits evidence-cited recommendations and an explicit *insufficient-evidence* list |

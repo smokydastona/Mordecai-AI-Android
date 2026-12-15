@@ -252,7 +252,7 @@ class RootDiscoveryEngine:
         if root_status in {"uid0_verified", "rooted"}:
             status = DiscoveryStatus.VERIFIED_COMPATIBLE
             findings = ["UID 0 or working root indicator was detected"]
-        elif root_status == "su_binary_present" or "magisk" in magisk_status:
+        elif root_status == "su_binary_present" or magisk_status == "magisk_present":
             status = DiscoveryStatus.POSSIBLE_UNVERIFIED
             findings = ["A root indicator or root manager was found; working elevated access is unverified"]
         else:

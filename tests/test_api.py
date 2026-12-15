@@ -1,7 +1,7 @@
 from pathlib import Path
 import subprocess
 import tarfile
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 from fastapi.testclient import TestClient
@@ -330,6 +330,24 @@ def test_vulnerability_lookup_and_exact_assessment_routes(tmp_path, monkeypatch)
     assert invalid.status_code == 200
     assert invalid.json()["status"] == "blocked"
 
+    proxy = get_runtime_components().proxy
+    fetch_json = AsyncMock(return_value={"vulnerabilities": [{"cve": {"id": "CVE-2020-1234"}}]})
+    monkeypatch.setattr(proxy, "fetch_json", fetch_json)
+    assert client.get("/api/android/vulnerability/cve/CVE-2020-1234").json()["status"] == "blocked"
+    fetch_json.assert_not_awaited()
+    lookup = client.get("/api/android/vulnerability/cve/CVE-2020-1234?opt_in=true")
+    assert lookup.status_code == 200
+    assert lookup.json()["status"] == "measured"
+    fetch_json.assert_awaited_once()
+    fetch_json.side_effect = PermissionError("domain denied")
+    denied = client.get("/api/android/vulnerability/cve/CVE-2020-1234?opt_in=true")
+    assert denied.status_code == 403
+
+    for path in ("/api/android/vulnerability/assess", "/api/android/dipe/report"):
+        invalid_advisory = client.post(path, json={"advisories": [{"cve_id": "CVE-2020-1234"}]})
+        assert invalid_advisory.status_code == 400
+        assert "index 0" in invalid_advisory.json()["detail"]
+
 
 def test_dipe_report_and_apk_inspection_routes(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
@@ -347,7 +365,8 @@ def test_dipe_report_and_apk_inspection_routes(tmp_path, monkeypatch):
     project = tmp_path / "decoded"
     (project / "smali" / "com" / "example").mkdir(parents=True)
     (project / "AndroidManifest.xml").write_text(
-        '<manifest><uses-permission android:name="android.permission.INTERNET"/><application /></manifest>',
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.example">'
+        '<uses-permission android:name="android.permission.INTERNET"/><application /></manifest>',
         encoding="utf-8",
     )
     (project / "apktool.yml").write_text("versionInfo: {}\n", encoding="utf-8")
@@ -357,6 +376,20 @@ def test_dipe_report_and_apk_inspection_routes(tmp_path, monkeypatch):
     assert inspected.status_code == 200
     assert inspected.json()["status"] == "measured"
     assert inspected.json()["counts"]["smali_files"] == 1
+    assert inspected.json()["manifest_summary"]["package"] == "org.example"
+
+    (project / "smali" / "com" / "example" / "Example.smali").write_text(
+        ".method public run()V\n    return-void\n.end method\n", encoding="utf-8"
+    )
+    context = client.post("/api/android/apktool/method-context", json={
+        "project": str(project),
+        "smali_file": str(Path("smali") / "com" / "example" / "Example.smali"),
+        "signature": "run()V",
+    })
+    assert context.status_code == 200
+    assert context.json()["status"] == "measured"
+    assert context.json()["start_line"] == 1
+    assert client.post("/api/android/apktool/method-context", json={"project": str(project)}).status_code == 400
 
 
 def test_root_platform_preflight_procedure_and_artifact_routes(tmp_path, monkeypatch):

@@ -37,6 +37,50 @@ def test_knowledge_ttl_prune_and_delete(tmp_path):
     store.close()
 
 
+def test_knowledge_deduplication_does_not_cross_project_boundaries(tmp_path):
+    store = KnowledgeStore(tmp_path / "mem.sqlite3")
+    first, first_created = store.add("Device recovery guide", project="alpha", source="alpha-source")
+    second, second_created = store.add("Device recovery guide", project="beta", source="beta-source")
+    duplicate, duplicate_created = store.add("DEVICE recovery guide!", project="beta")
+
+    assert first_created and second_created
+    assert first.record_id != second.record_id
+    assert duplicate_created is False and duplicate.record_id == second.record_id
+    hits = store.search("recovery guide", project="beta")
+    assert [item["record"]["source"] for item in hits] == ["beta-source"]
+    assert hits[0]["matched_tokens"] == ["guide", "recovery"]
+    store.close()
+
+
+def test_knowledge_empty_project_filter_is_not_global(tmp_path):
+    store = KnowledgeStore(tmp_path / "mem.sqlite3")
+    store.add("shared device report", project="", category="")
+    store.add("other device report", project="other")
+
+    assert [item["record"]["project"] for item in store.search("device report", project="")] == [""]
+    assert [item["project"] for item in store.export(project="")] == [""]
+    assert [item["record"]["category"] for item in store.search("device report", category="")] == [""]
+    assert len(store.search("device report")) == 2
+    assert len(store.export()) == 2
+    store.close()
+
+
+def test_knowledge_legacy_hash_deduplicates_only_within_its_project(tmp_path):
+    import hashlib
+
+    store = KnowledgeStore(tmp_path / "mem.sqlite3")
+    old, _ = store.add("legacy device evidence", project="alpha")
+    legacy_hash = hashlib.sha256(b"legacy device evidence").hexdigest()
+    store._conn.execute("UPDATE memory SET content_hash = ? WHERE record_id = ?", (legacy_hash, old.record_id))
+    store._conn.commit()
+
+    same, same_created = store.add("Legacy device evidence!", project="alpha")
+    other, other_created = store.add("legacy device evidence", project="beta")
+    assert not same_created and same.record_id == old.record_id
+    assert other_created and other.record_id != old.record_id
+    store.close()
+
+
 def test_hash_vector_cosine_self_is_one():
     v = hash_vector("repository intelligence indexing")
     assert abs(cosine(v, v) - 1.0) < 1e-9
@@ -162,6 +206,27 @@ def test_isolation_status_is_honest_dict():
     assert "strong_isolation_available" in status
     assert status["strong_isolation_available"] is False
     assert isinstance(status["note"], str) and status["note"]
+
+
+def test_unimplemented_namespace_tools_do_not_report_runnable_backend(monkeypatch):
+    import mordecai.engineering.sandbox as sandbox_mod
+
+    monkeypatch.setattr(
+        sandbox_mod.shutil, "which",
+        lambda name: "/usr/bin/unshare" if name == "unshare" else None,
+    )
+    status = isolation_status()
+    assert status["tools"]["unshare"]
+    assert status["namespace_isolation_available"] is False
+
+
+def test_bubblewrap_does_not_claim_process_namespace_without_one(tmp_path, monkeypatch):
+    import mordecai.engineering.sandbox as sandbox_mod
+
+    monkeypatch.setattr(sandbox_mod.shutil, "which", lambda name: "/usr/bin/bwrap" if name == "bwrap" else None)
+    runner = SandboxRunner(ExecutionPolicy(workspace=tmp_path, use_namespace_isolation=True))
+    assert "--unshare-pid" not in build_namespaced_argv(tmp_path, ["python"], network_allowed=False)
+    assert runner.capabilities().process_isolation is False
 
 
 def test_nsjail_network_namespace_matches_requested_access(tmp_path):

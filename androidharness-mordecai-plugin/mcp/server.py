@@ -772,7 +772,10 @@ def tool_vulnerability_cve_lookup(args: dict) -> dict:
     cve_id = str(args.get("cve_id") or "").strip()
     if not cve_id:
         return _envelope("mordecai_vulnerability_cve_lookup", "error", "cve_id is required", {})
-    return _backend_json_tool("mordecai_vulnerability_cve_lookup", args, "GET", f"/api/android/vulnerability/cve/{cve_id}")
+    path = f"/api/android/vulnerability/cve/{urllib.parse.quote(cve_id, safe='')}"
+    if args.get("opt_in") is True:
+        path += "?opt_in=true"
+    return _backend_json_tool("mordecai_vulnerability_cve_lookup", args, "GET", path)
 
 
 def tool_vulnerability_assessment(args: dict) -> dict:
@@ -833,6 +836,15 @@ def tool_apktool_search(args: dict) -> dict:
         "count": int(args.get("count", 100)),
     })
     return _backend_json_tool("mordecai_apktool_search", args, "GET", f"/api/android/apktool/search?{query}")
+
+
+def tool_apktool_method_context(args: dict) -> dict:
+    body = {key: args.get(key) for key in ("project", "smali_file", "signature")}
+    if not all(isinstance(value, str) and value for value in body.values()):
+        return _envelope("mordecai_apktool_method_context", "error", "project, smali_file and signature are required", {})
+    return _backend_json_tool(
+        "mordecai_apktool_method_context", args, "POST", "/api/android/apktool/method-context", body
+    )
 
 
 def tool_android_environment(args: dict) -> dict:
@@ -1099,7 +1111,7 @@ TOOLS = {
     "mordecai_rollback_file": (tool_rollback_file, "Rollback one durable task snapshot through the authorized backend route."),
     "mordecai_get_verification_evidence": (tool_get_verification_evidence, "Retrieve task verification event evidence."),
     "mordecai_samsung_firmware_reference": (tool_samsung_firmware_reference, "Perform read-only Samsung model/build reference lookup; no exploit or firmware operation."),
-    "mordecai_vulnerability_cve_lookup": (tool_vulnerability_cve_lookup, "Perform read-only public NVD CVE lookup; no exploitability or payload claim."),
+    "mordecai_vulnerability_cve_lookup": (tool_vulnerability_cve_lookup, "Perform opt-in read-only public NVD CVE lookup through backend policy; no exploitability or payload claim."),
     "mordecai_vulnerability_assessment": (tool_vulnerability_assessment, "Assess exact-device advisory applicability without claiming exploitability."),
     "mordecai_root_assessment": (tool_root_assessment, "Perform read-only root and recovery assessment through the backend."),
     "mordecai_root_platform_tools": (tool_root_platform_tools, "Discover adb/fastboot availability and connected fastboot serials; no mutation."),
@@ -1108,6 +1120,7 @@ TOOLS = {
     "mordecai_resource_leases": (tool_resource_leases, "Retrieve active terminal/browser/APK/debugger resource leases."),
     "mordecai_browser_authorize_target": (tool_browser_authorize_target, "Validate a browser page/file target against an explicit origin or file scope."),
     "mordecai_apktool_search": (tool_apktool_search, "Search a decoded workspace-confined apktool project without arbitrary shell execution."),
+    "mordecai_apktool_method_context": (tool_apktool_method_context, "Read bounded Smali method context and invocation evidence without executing or modifying it."),
     "mordecai_android_environment": (tool_android_environment, "Inspect JDK, Android SDK, Gradle wrapper and local tool availability through the backend."),
     "mordecai_android_project_detect": (tool_android_project, "Detect Android Gradle project metadata through the backend."),
     "mordecai_android_gradle_build": (tool_android_gradle_build, "Execute an authorized Android shell debug Gradle build and return actual command evidence."),
@@ -1163,6 +1176,7 @@ TOOL_DEFINITIONS["mordecai_samsung_firmware_reference"] = _object_schema({
 })
 TOOL_DEFINITIONS["mordecai_vulnerability_cve_lookup"] = _object_schema({
     "cve_id": {"type": "string", "minLength": 5, "maxLength": 64, "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"},
+    "opt_in": {"type": "boolean", "description": "Explicitly permit this online NVD lookup."},
 }, ["cve_id"])
 TOOL_DEFINITIONS["mordecai_vulnerability_assessment"] = _object_schema({
     "device_profile": {"type": "object"},
@@ -1188,6 +1202,11 @@ TOOL_DEFINITIONS["mordecai_apktool_search"] = _object_schema({
     "offset": {"type": "integer", "minimum": 0, "maximum": 1000000},
     "count": {"type": "integer", "minimum": 0, "maximum": 10000},
 }, ["project", "pattern"])
+TOOL_DEFINITIONS["mordecai_apktool_method_context"] = _object_schema({
+    "project": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "smali_file": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "signature": {"type": "string", "minLength": 1, "maxLength": 512},
+}, ["project", "smali_file", "signature"])
 TOOL_DEFINITIONS["mordecai_android_environment"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_android_project_detect"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_android_gradle_build"] = _object_schema({
