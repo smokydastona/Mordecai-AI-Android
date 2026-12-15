@@ -377,6 +377,7 @@ def test_dipe_report_and_apk_inspection_routes(tmp_path, monkeypatch):
     assert inspected.json()["status"] == "measured"
     assert inspected.json()["counts"]["smali_files"] == 1
     assert inspected.json()["manifest_summary"]["package"] == "org.example"
+    assert inspected.json()["apktool_metadata_status"] == "measured"
 
     (project / "smali" / "com" / "example" / "Example.smali").write_text(
         ".method public run()V\n    return-void\n.end method\n", encoding="utf-8"

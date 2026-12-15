@@ -45,6 +45,17 @@ Results also expose matched query tokens alongside the existing scores; the
 hashed-vector score is not model-based semantic confidence. This does not add
 Smart-FAQ's model, MongoDB, web UI, or upstream source.
 
+### js-reverse-mcp file access review in progress
+
+The `LocalFileAccess.ts` file from tree
+`bf7dc506e8743ba1ec5bd3325c91818b9192e40e` was reviewed; the remaining
+repository has not been reviewed line by line. Its resolved-root checks
+highlighted that decoded APK search and metadata reads did not reject
+out-of-project file targets. They now fail explicitly on such targets and
+report read errors; metadata input is bounded. These checks do not provide
+race-free confinement against concurrent path replacement. No browser, MCP
+server, or upstream source was imported.
+
 ### reverse-skill APK review in progress
 
 The APK skill, security checklist, manifest summary script, and two decode

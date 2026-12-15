@@ -39,6 +39,97 @@ def test_paginated_smali_search_is_bounded(tmp_path: Path) -> None:
     assert page["pagination"]["count"] == 1
 
 
+def test_search_preserves_universal_newline_matching(tmp_path: Path) -> None:
+    project = tmp_path / "decoded"
+    project.mkdir()
+    (project / "Test.smali").write_bytes(b"one\r\ntwo\rthree")
+    result = ApktoolService(tmp_path).search(project, "one\ntwo\nthree")
+    assert result["pagination"]["count"] == 1
+
+
+def test_search_blocks_resolved_files_outside_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    project = tmp_path / "decoded"
+    project.mkdir()
+    link = project / "linked.smali"
+    link.write_text("outside-only-marker", encoding="utf-8")
+    outside = tmp_path / "outside.smali"
+    outside.write_text("outside-only-marker", encoding="utf-8")
+    original_resolve = Path.resolve
+
+    def resolve(path: Path, *args: object, **kwargs: object) -> Path:
+        if path == link:
+            return outside
+        return original_resolve(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", resolve)
+    result = ApktoolService(tmp_path).search(project, "outside-only-marker")
+    assert result["status"] == "blocked"
+    assert result["items"] == []
+
+
+def test_inspection_blocks_resolved_metadata_outside_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    project = tmp_path / "decoded"
+    project.mkdir()
+    metadata = project / "apktool.yml"
+    metadata.write_text("outside-only-marker", encoding="utf-8")
+    outside = tmp_path / "outside.yml"
+    outside.write_text("outside-only-marker", encoding="utf-8")
+    original_resolve = Path.resolve
+
+    def resolve(path: Path, *args: object, **kwargs: object) -> Path:
+        if path == metadata:
+            return outside
+        return original_resolve(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", resolve)
+    result = ApktoolService(tmp_path).inspect(project)
+    assert result["apktool_metadata_status"] == "blocked"
+    assert result["apktool_metadata"] == ""
+    assert "workspace:apktool.yml" not in result["evidence"]
+
+
+def test_search_reports_unreadable_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    project = tmp_path / "decoded"
+    project.mkdir()
+    file = project / "Test.smali"
+    file.write_text("test", encoding="utf-8")
+    original_open = Path.open
+
+    def open_file(path: Path, *args: object, **kwargs: object):
+        if path == file:
+            raise PermissionError("test denial")
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", open_file)
+    result = ApktoolService(tmp_path).search(project, "test")
+    assert result["status"] == "failed"
+    assert "test denial" in result["detail"]
+    assert result["items"] == []
+
+
+def test_inspection_bounds_metadata_and_reports_read_errors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    project = tmp_path / "decoded"
+    project.mkdir()
+    metadata = project / "apktool.yml"
+    metadata.write_text("a" * 25_000, encoding="utf-8")
+    service = ApktoolService(tmp_path)
+    result = service.inspect(project)
+    assert result["apktool_metadata_status"] == "measured"
+    assert len(result["apktool_metadata"]) == 20_000
+    original_open = Path.open
+
+    def open_file(path: Path, *args: object, **kwargs: object):
+        if path == metadata:
+            raise PermissionError("test denial")
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", open_file)
+    result = service.inspect(project)
+    assert result["apktool_metadata_status"] == "failed"
+    assert "test denial" in result["apktool_metadata_detail"]
+    assert result["apktool_metadata"] == ""
+
+
 def test_read_only_apk_inspection_reports_structure(tmp_path: Path) -> None:
     project = tmp_path / "decoded"
     smali = project / "smali" / "com" / "example"

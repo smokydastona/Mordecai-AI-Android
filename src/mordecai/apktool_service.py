@@ -83,12 +83,23 @@ class ApktoolService:
         count = max(0, min(count, 10_000))
         matches: list[dict[str, object]] = []
         for file in project.rglob("*"):
-            if not file.is_file() or file.stat().st_size > 10 * 1024 * 1024:
-                continue
             try:
-                text = file.read_text(encoding="utf-8", errors="replace")
-            except OSError:
-                continue
+                if not file.is_file():
+                    continue
+                target = file.resolve(strict=True)
+                if project not in target.parents:
+                    return {"status": "blocked", "detail": "Search file resolves outside project", "items": [],
+                            "pagination": {"total": 0, "offset": 0, "limit": 0, "count": 0}}
+                if target.stat().st_size > 10 * 1024 * 1024:
+                    continue
+                with target.open("rb") as handle:
+                    data = handle.read(10 * 1024 * 1024 + 1)
+                if len(data) > 10 * 1024 * 1024:
+                    continue
+                text = data.decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
+            except (OSError, RuntimeError) as exc:
+                return {"status": "failed", "detail": f"Cannot search project file: {exc}", "items": [],
+                        "pagination": {"total": 0, "offset": 0, "limit": 0, "count": 0}}
             if pattern in text:
                 matches.append({"path": file.relative_to(project).as_posix(), "pattern": pattern})
         if count == 0:
@@ -280,15 +291,25 @@ class ApktoolService:
         if smali_files:
             findings.append({"category": "smali", "finding": f"Smali source files observed: {smali_files}", "confidence": "verified"})
             evidence.append("workspace:smali*/**")
-        if apktool_yml.is_file():
-            evidence.append("workspace:apktool.yml")
-
         apktool_metadata = ""
+        metadata_status = "not_found"
+        metadata_detail = "Decoded apktool.yml is missing"
         if apktool_yml.is_file():
             try:
-                apktool_metadata = apktool_yml.read_text(encoding="utf-8", errors="replace")[:20_000]
-            except OSError:
-                apktool_metadata = ""
+                target = apktool_yml.resolve(strict=True)
+                if project not in target.parents:
+                    metadata_status = "blocked"
+                    metadata_detail = "apktool.yml resolves outside project"
+                else:
+                    with target.open("rb") as handle:
+                        text = handle.read(80_004).decode("utf-8", errors="replace")
+                    apktool_metadata = text.replace("\r\n", "\n").replace("\r", "\n")[:20_000]
+                    metadata_status = "measured"
+                    metadata_detail = ""
+                    evidence.append("workspace:apktool.yml")
+            except (OSError, RuntimeError) as exc:
+                metadata_status = "failed"
+                metadata_detail = f"Cannot read apktool.yml: {exc}"
 
         return {
             "status": "measured",
@@ -297,6 +318,8 @@ class ApktoolService:
             "manifest_summary": manifest_summary,
             "apktool_metadata_present": apktool_yml.is_file(),
             "apktool_metadata": apktool_metadata,
+            "apktool_metadata_status": metadata_status,
+            "apktool_metadata_detail": metadata_detail,
             "counts": {
                 "smali_files": smali_files,
                 "native_files": native_files,
