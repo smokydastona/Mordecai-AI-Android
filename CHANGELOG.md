@@ -19,6 +19,7 @@
 
 ### Added
 
+- **Nine-Repository Safety Integration (2026-12-15)**: Independently implemented policy-compatible primitives from the reviewed `code-to-score`, `omni-harness`, `botroom`, `IdentityHub`, `githost`, `callcue`, `aecs`, `perskop-showcase`, and `manufacturing-ai-copilot` source snapshots: deterministic scoped retrieval with evidence and abstention, hashed scoped API-key/temporary-grant/audit primitives, bounded email normalization/threading/untrusted-content handling, explicit Git file staging with expected-head checks and provenance trailers, persisted argument-bound action approvals, and foreground/no-auto-execute voice defaults. Added API routes for retrieval, email normalization, API-key creation, and policy-gated Git commits. Focused implementation/API tests: **79 passed**. This is software-only evidence; no upstream app, covert call assistance, exploit, firmware mutation, or live voice/Git/identity acceptance is claimed.
 - Added bounded, read-only decoded-manifest permission and component summaries to APK inspection; omitted attributes and parsing failures remain explicit.
 - Added matched query-token evidence to local engineering knowledge search results without adding model downloads or network access.
 - Added bounded, read-only Smali method context with line-numbered invocation evidence through the API and diagnostics MCP tool. This is static source evidence, not decompilation, model inference, runtime verification, or code modification.

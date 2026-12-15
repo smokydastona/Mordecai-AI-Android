@@ -78,7 +78,7 @@ class VoiceSessionController(
         if (!voiceSessionId.isNullOrBlank()) {
             return voiceSessionId
         }
-        val snapshot = backendClient.startVoiceSession(label, background = true)
+        val snapshot = backendClient.startVoiceSession(label, background = false)
         if (snapshot.ok) {
             voiceSessionId = snapshot.sessionId
         }

@@ -183,14 +183,14 @@ class AgentPlanRecord(BaseModel):
 
 
 class VoiceSessionStartRequest(BaseModel):
-    label: str = "background"
-    background: bool = True
+    label: str = "foreground"
+    background: bool = False
 
 
 class VoiceSessionRecord(BaseModel):
     session_id: str
-    label: str = "background"
-    background: bool = True
+    label: str = "foreground"
+    background: bool = False
     status: str = "awaiting-wake-word"
     last_wake_word: str | None = None
     last_transcript: str | None = None
@@ -209,7 +209,7 @@ class VoiceSessionEventRequest(BaseModel):
     is_final: bool = False
     interrupt: bool = False
     playback_finished: bool = False
-    auto_execute: bool = True
+    auto_execute: bool = False
     synthesize_response: bool = False
     granted_permissions: list[str] = Field(default_factory=list)
     safe_mode: bool = True

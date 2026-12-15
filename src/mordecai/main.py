@@ -67,10 +67,14 @@ def create_app() -> FastAPI:
     from mordecai.action_approval import ActionApprovalCenter, ActionBinding
     from mordecai.resource_leases import ResourceLeaseManager
     from mordecai.apktool_service import ApktoolService
+    from mordecai.identity import IdentityStore
+    from mordecai.git_policy import GitPolicy
 
-    action_approvals = ActionApprovalCenter(timeout_seconds=60)
+    action_approvals = ActionApprovalCenter(timeout_seconds=60, state_dir=settings.state_dir)
     resource_leases = ResourceLeaseManager(timeout_seconds=600)
     apktool_service = ApktoolService(settings.workspace_dir)
+    identity_store = IdentityStore(settings.state_dir)
+    git_policy = GitPolicy(settings.workspace_dir)
     worker_auth_store = WorkerAuthStore(settings.state_dir)
     pairing_secret = settings.device_pairing_secret or base64.urlsafe_b64encode(worker_auth_store.secret).decode("ascii").rstrip("=")
     pending_device_approvals: set[str] = set()
@@ -86,6 +90,8 @@ def create_app() -> FastAPI:
     app.state.action_approvals = action_approvals
     app.state.resource_leases = resource_leases
     app.state.apktool_service = apktool_service
+    app.state.identity_store = identity_store
+    app.state.git_policy = git_policy
     app.state.voice_service = voice_service
     app.state.perception_service = perception_service
     app.state.planner_service = planner_service
@@ -1036,6 +1042,29 @@ def create_app() -> FastAPI:
         except Exception as exc:  # pragma: no cover - surfaced for API clients
             raise_mapped_exception(exc)
 
+    @app.post("/api/git/policy-commit")
+    async def git_policy_commit(request: Request, payload: dict[str, object]) -> dict[str, object]:
+        require_runtime_mutation(request)
+        files = payload.get("files")
+        if not isinstance(files, list) or not all(isinstance(item, str) for item in files):
+            raise_api_error(400, "ValidationFailure", "files must be an explicit string list")
+        from mordecai.git_policy import GitWriteContext
+        context = GitWriteContext(
+            actor_id=str(payload.get("actor_id") or "local"),
+            task_id=str(payload.get("task_id") or ""),
+            session_id=str(payload.get("session_id") or ""),
+            expected_head=str(payload.get("expected_head") or ""),
+        )
+        try:
+            return app.state.git_policy.staged_commit(
+                context,
+                [str(item) for item in files],
+                str(payload.get("message") or ""),
+                allow_push=payload.get("push") is True and settings.allow_git_push,
+            )
+        except Exception as exc:
+            raise_mapped_exception(exc)
+
     @app.post("/api/improvement/propose")
     async def improvement_propose(request: ImprovementRequest) -> dict[str, object]:
         try:
@@ -1281,6 +1310,85 @@ def create_app() -> FastAPI:
         if decision is None:
             raise HTTPException(status_code=403, detail="approval expired, mismatched or already consumed")
         return {"decision": decision, "consumed": True}
+
+    @app.post("/api/retrieval/search")
+    async def retrieval_search(request: dict[str, object]) -> dict[str, object]:
+        from mordecai.retrieval import RetrievalDocument, retrieve
+
+        raw_documents = request.get("documents")
+        if not isinstance(raw_documents, list):
+            raise_api_error(400, "ValidationFailure", "documents must be a list")
+        documents: list[RetrievalDocument] = []
+        for item in raw_documents:
+            if not isinstance(item, dict):
+                raise_api_error(400, "ValidationFailure", "each document must be an object")
+            applicability = item.get("applicability")
+            documents.append(RetrievalDocument(
+                document_id=str(item.get("document_id") or ""),
+                text=str(item.get("text") or ""),
+                scope=tuple(str(value) for value in (item.get("scope") or []) if isinstance(value, str)),
+                category=str(item.get("category") or ""),
+                applicability=applicability if isinstance(applicability, dict) else {},
+                revision=str(item.get("revision") or ""),
+                digest=str(item.get("digest") or ""),
+                source=str(item.get("source") or ""),
+                revoked=item.get("revoked") is True,
+                superseded=item.get("superseded") is True,
+                verified_operational_source=item.get("verified_operational_source") is True,
+            ))
+        applicability = request.get("applicability")
+        result = retrieve(
+            str(request.get("query") or ""),
+            documents,
+            scope=tuple(str(value) for value in (request.get("scope") or []) if isinstance(value, str)),
+            category=str(request.get("category") or "") or None,
+            applicability=applicability if isinstance(applicability, dict) else {},
+            limit=min(max(int(request.get("limit") or 5), 1), 50),
+        )
+        return {
+            "hits": [hit.__dict__ for hit in result.hits],
+            "abstained": result.abstained,
+            "reason": result.reason,
+            "corpus_generation": result.corpus_generation,
+        }
+
+    @app.post("/api/email/normalize")
+    async def email_normalize(request: dict[str, object]) -> dict[str, object]:
+        from mordecai.email_normalization import normalize_email
+
+        encoded = str(request.get("base64") or "")
+        if not encoded:
+            raise_api_error(400, "ValidationFailure", "base64 email octets are required")
+        try:
+            raw = base64.b64decode(encoded, validate=True)
+            normalized = normalize_email(raw)
+            payload = normalized.__dict__.copy()
+            payload["warnings"] = list(normalized.warnings)
+            return payload
+        except Exception as exc:
+            raise_mapped_exception(exc)
+
+    @app.post("/api/identity/api-keys")
+    async def identity_create_api_key(http_request: Request, request: dict[str, object]) -> dict[str, object]:
+        require_runtime_mutation(http_request)
+        principal_id = str(request.get("principal_id") or "")
+        scopes = request.get("scopes")
+        if not principal_id or not isinstance(scopes, list) or not all(isinstance(scope, str) for scope in scopes):
+            raise_api_error(400, "ValidationFailure", "principal_id and string scopes are required")
+        key, secret = app.state.identity_store.create_api_key(
+            principal_id,
+            tuple(str(scope) for scope in scopes),
+            expires_in_seconds=int(request["expires_in_seconds"]) if isinstance(request.get("expires_in_seconds"), int) else None,
+        )
+        return {
+            "key_id": key.key_id,
+            "prefix": key.prefix,
+            "secret": secret,
+            "principal_id": key.principal_id,
+            "scopes": list(key.scopes),
+            "expires_at": key.expires_at.isoformat() if key.expires_at else None,
+            "warning": "Store this secret once. Mordecai stores only its cryptographic hash.",
+        }
 
     @app.post("/api/browser/authorize-target")
     async def browser_authorize_target(request: dict[str, object]) -> dict[str, object]:

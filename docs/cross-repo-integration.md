@@ -1,5 +1,38 @@
 # Cross-Repository Integration Analysis
 
+## Nine-repository policy-compatible integration (2026-12-15)
+
+The current source snapshots of `driftframestudios/code-to-score`,
+`wasrecordrecorder/omni-harness`, `bhekanik/botroom`,
+`Pedrolustosa/IdentityHub`, `c9r/githost`, `Naysrania18/callcue`,
+`mvrxapp/aecs`, `perscopez/perskop-showcase`, and
+`VinceBono/manufacturing-ai-copilot` were reviewed for independently
+implementable primitives. Mordecai now includes:
+
+- deterministic, scope/category/applicability-filtered retrieval with
+  immutable document IDs, source/revision/digests, matched evidence and
+  typed zero-evidence abstention;
+- scoped API-key secrets returned once and stored only as SHA-256 hashes,
+  temporary grants, secret-redacting audit events and durable API-key state;
+- bounded email octet parsing, quote cleanup, thread hints, UTC dates,
+  exact-content digests, MIME/code-point limits and untrusted-content warnings;
+- explicit-file Git staging, workspace containment, expected-HEAD checks,
+  provenance trailers and push-disabled-by-default policy; unrestricted
+  force push and arbitrary repository hooks are not adopted;
+- durable action approvals persisted with argument, session, device, lease,
+  tool and expiry state;
+- foreground voice session defaults and `auto_execute=false` defaults.
+
+The integration exposes `/api/retrieval/search`,
+`/api/email/normalize`, `/api/identity/api-keys`, and
+`/api/git/policy-commit`. It does not claim AECS conformance, live identity
+provider acceptance, live Git server policy, live voice capture consent,
+email sending, transcript action execution, or manufacturing operational
+authority. CallCue meeting assistance and hidden/system-audio behavior,
+OmniHarness broad role control, Botroom unrestricted computer takeover,
+plaintext upstream credentials, and fictional manufacturing instructions
+remain explicitly excluded.
+
 ## Upstream sandbox review in progress (2026-12-15)
 
 The public OpenSandbox and agent-infra/sandbox project descriptions were

@@ -7,6 +7,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import Enum
+from pathlib import Path
 from typing import Any
 
 
@@ -66,11 +67,90 @@ class StrictestPolicy:
 class ActionApprovalCenter:
     """Single-use, argument-bound, expiring approval center."""
 
-    def __init__(self, timeout_seconds: float = 60.0, keep_seconds: float | None = None):
+    def __init__(
+        self,
+        timeout_seconds: float = 60.0,
+        keep_seconds: float | None = None,
+        state_dir: Path | None = None,
+    ):
         self.timeout_seconds = timeout_seconds
         self.keep_seconds = keep_seconds or timeout_seconds
         self._lock = threading.RLock()
         self._open: dict[str, ApprovalRequest] = {}
+        self._state_path = (state_dir / "action_approvals.json") if state_dir else None
+        if self._state_path:
+            self._state_path.parent.mkdir(parents=True, exist_ok=True)
+            if not self._state_path.exists():
+                self._persist()
+            else:
+                self._restore()
+
+    def _persist(self) -> None:
+        if not self._state_path:
+            return
+        payload = []
+        for approval in self._open.values():
+            payload.append({
+                "id": approval.id,
+                "task_id": approval.task_id,
+                "binding": {
+                    "session": approval.binding.session,
+                    "device": approval.binding.device,
+                    "lease": approval.binding.lease,
+                    "tool": approval.binding.tool,
+                    "arguments": approval.binding.arguments,
+                },
+                "title": approval.title,
+                "detail": approval.detail,
+                "created_at": approval.created_at.isoformat(),
+                "expires_at": approval.expires_at.isoformat(),
+                "state": approval.state,
+                "decision": approval.decision,
+            })
+        temp = self._state_path.with_suffix(".tmp")
+        temp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        temp.replace(self._state_path)
+
+    def _restore(self) -> None:
+        if not self._state_path or not self._state_path.exists():
+            return
+        try:
+            payload = json.loads(self._state_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            payload = []
+        now = datetime.now(UTC)
+        for item in payload if isinstance(payload, list) else []:
+            if not isinstance(item, dict):
+                continue
+            binding_raw = item.get("binding")
+            if not isinstance(binding_raw, dict):
+                continue
+            arguments = binding_raw.get("arguments")
+            if not isinstance(arguments, dict):
+                arguments = {}
+            try:
+                created_at = datetime.fromisoformat(str(item["created_at"]))
+                expires_at = datetime.fromisoformat(str(item["expires_at"]))
+            except (KeyError, ValueError, TypeError):
+                continue
+            approval = ApprovalRequest(
+                id=str(item["id"]),
+                task_id=str(item.get("task_id") or ""),
+                binding=ActionBinding(
+                    session=str(binding_raw.get("session") or ""),
+                    device=str(binding_raw.get("device") or ""),
+                    lease=str(binding_raw.get("lease") or ""),
+                    tool=str(binding_raw.get("tool") or ""),
+                    arguments=arguments,
+                ),
+                title=str(item.get("title") or ""),
+                detail=str(item.get("detail") or ""),
+                created_at=created_at,
+                expires_at=expires_at,
+                state="expired" if expires_at <= now else str(item.get("state") or "open"),
+                decision=item.get("decision") if isinstance(item.get("decision"), str) else None,
+            )
+            self._open[approval.id] = approval
 
     def open(self, task_id: str, binding: ActionBinding, title: str, detail: str) -> ApprovalRequest:
         now = datetime.now(UTC)
@@ -85,6 +165,7 @@ class ActionApprovalCenter:
         )
         with self._lock:
             self._open[approval.id] = approval
+            self._persist()
         return approval
 
     def snapshot(self, approval_id: str) -> dict[str, Any] | None:
@@ -94,6 +175,7 @@ class ActionApprovalCenter:
                 return None
             if datetime.now(UTC) >= approval.expires_at:
                 approval.state = "expired"
+                self._persist()
             return {
                 "id": approval.id,
                 "task_id": approval.task_id,
@@ -126,6 +208,7 @@ class ActionApprovalCenter:
                 return False
             approval.state = "decided"
             approval.decision = normalized
+            self._persist()
             return True
 
     def consume(self, approval_id: str, binding: ActionBinding) -> str | None:
@@ -135,6 +218,7 @@ class ActionApprovalCenter:
                 return None
             if datetime.now(UTC) >= approval.expires_at:
                 approval.state = "expired"
+                self._persist()
                 return None
             if approval.state != "decided" or approval.decision is None:
                 return None
@@ -144,4 +228,5 @@ class ActionApprovalCenter:
                 return None
             decision = approval.decision
             approval.state = "used"
+            self._persist()
             return decision

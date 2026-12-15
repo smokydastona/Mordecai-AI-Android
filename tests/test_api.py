@@ -1,3 +1,4 @@
+import base64
 from pathlib import Path
 import subprocess
 import tarfile
@@ -1571,6 +1572,48 @@ def test_tool_execution_endpoint_returns_structured_failure(tmp_path, monkeypatc
     error = response.json()["detail"]["error"]
     assert error["code"] == "NotFound"
     assert "not available" in error["message"]
+
+
+def test_upstream_integration_api_routes(tmp_path, monkeypatch):
+    monkeypatch.setenv("MORDECAI_ENGINEERING_API_TOKEN", "test-engineering-token")
+    client = build_test_client(tmp_path, monkeypatch)
+
+    retrieval = client.post("/api/retrieval/search", json={
+        "query": "pump calibration",
+        "documents": [{
+            "document_id": "doc-1",
+            "text": "pump calibration procedure",
+            "scope": ["plant-a"],
+            "category": "maintenance",
+            "applicability": {"model": "PX-1"},
+            "source": "verified-manual",
+        }],
+        "scope": ["plant-a"],
+        "category": "maintenance",
+        "applicability": {"model": "PX-1"},
+    })
+    assert retrieval.status_code == 200
+    assert retrieval.json()["abstained"] is False
+
+    raw_email = (
+        b"From: Sam <sam@example.com>\r\n"
+        b"Message-ID: <mail-1@example.com>\r\n"
+        b"Content-Type: text/plain\r\n\r\n"
+        b"Test message.\r\n"
+    )
+    email = client.post("/api/email/normalize", json={
+        "base64": base64.b64encode(raw_email).decode("ascii"),
+    })
+    assert email.status_code == 200
+    assert email.json()["thread_id"] == "<mail-1@example.com>"
+
+    identity = client.post("/api/identity/api-keys", json={
+        "principal_id": "operator-1",
+        "scopes": ["memory.read"],
+    }, headers={"Authorization": "Bearer test-engineering-token"})
+    assert identity.status_code == 200
+    assert identity.json()["secret"].startswith("mdk_")
+    assert "warning" in identity.json()
 
 
 def test_runtime_trace_includes_persisted_tool_execution_history(tmp_path, monkeypatch):
