@@ -55,6 +55,8 @@ The modular execution surface in `mordecai_core/` and `providers/`. Includes:
 
 The planner now includes Android workflows when the corresponding tool is present (allowlisted app launching, notification/navigation actions), selected against the registered manifest surface and executed through the runtime context and permission model, with memory references and device-state context from the perception layer.
 
+The engineering coding loop separately derives its provider schemas from registered tool descriptors. Its explicit handler map bounds the executable tools, and specialist schemas and recorded tool permissions are intersected with that set and effective task grants so unimplemented or unauthorized registry entries are not advertised.
+
 ### 7. Policy Layer
 
 The hard boundary that keeps experimentation from escaping into unsafe control. Includes:

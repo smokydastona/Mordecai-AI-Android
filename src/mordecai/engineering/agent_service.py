@@ -26,7 +26,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Protocol
 
-from mordecai.engineering.agent_loop import CodingAgentLoop, coding_system_prompt
+from mordecai.engineering.agent_loop import (
+    CodingAgentLoop,
+    available_coding_tool_ids,
+    coding_system_prompt,
+)
 from mordecai.engineering.repo_intel import RepoIndex, build_index
 from mordecai.engineering.routing import ProviderProfile, ProviderExecutionError, rule_based_profile
 from mordecai.engineering.sandbox import ExecutionPolicy, SandboxRunner, SandboxDenied
@@ -200,9 +204,12 @@ class EngineeringService:
             step_index = task.steps.index(step)
             task.set_progress(min(90, 10 + int(70 * (step_index + 1) / max(1, len(task.steps)))),
                               f"started {step.step_id}")
-            role_tools = specialist_tools(step.role)
-            self.workflow.update_task(task_id, task)
             effective_permissions_for_task = task.permissions
+            role_tools = available_coding_tool_ids(
+                specialist_tools(step.role),
+                effective_permissions_for_task,
+            )
+            self.workflow.update_task(task_id, task)
             selected_profile = self.specialist_profiles.get(step.role, self.profile)
             specialist_identity = build_specialist_identity(
                 step.role,

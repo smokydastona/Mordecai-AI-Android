@@ -1,15 +1,15 @@
 # Mordecai Release Readiness
 
-**Source revision:** `178dbe7`
+**Source baseline:** `2772066` (registry-alignment changes are verified in the working tree, not yet committed)
 **Decision:** NOT RELEASE READY
 
 ## Gate Summary
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Backend | PARTIAL | 388 Python tests pass and Android unit/APK build passes; live backend and durable task recovery require acceptance |
+| Backend | PARTIAL | 400 Python tests pass and Android unit/APK build passes; live backend and durable task recovery require acceptance |
 | AI | BLOCKED | Provider/adapters/probes exist; real local/free/paid inference and tool-call workflows are not verified |
-| Coding | PARTIAL | Patch, snapshot, task and verification software exists; end-to-end repair and independent review remain incomplete |
+| Coding | PARTIAL | Registry-derived schemas expose only implemented role-approved loop handlers; patch, snapshot, task and verification software exists, while end-to-end repair and independent review remain incomplete |
 | Android | PARTIAL | API 35 emulator and Compose evidence exist; provider setup, accessibility, tablet and older-device evidence remain incomplete |
 | Execution | BLOCKED | Sandbox truth exists; real namespace/Job Object isolation and two-machine worker acceptance remain incomplete |
 | Production | BLOCKED | No trusted production key, signed assets, real PackageInstaller acceptance or standalone runtime |

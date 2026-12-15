@@ -454,6 +454,32 @@ def test_agent_loop_enforces_specialist_allowed_tools(tmp_path):
     assert ok is True
 
 
+def test_agent_loop_only_advertises_supported_specialist_tools(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+    from mordecai.engineering.routing import openai_compatible_profile as ocp
+    from mordecai.engineering.tool_registry import specialist_tools
+
+    send, state = _scripted_transport([{"choices": [{"message": {"content": "done"}}]}])
+    allowed_tools = specialist_tools("verifier")
+    loop = CodingAgentLoop(tmp_path, allowed_tools=allowed_tools)
+    result = loop.run(
+        ocp(base_url="http://127.0.0.1:9/v1", model="m"),
+        [{"role": "user", "content": "verify changes"}],
+        transport=send,
+    )
+
+    advertised = {
+        tool["function"]["name"]
+        for tool in state["bodies"][0]["tools"]
+    }
+    assert result.finished is True
+    assert "read_file" in advertised
+    assert "write_file" not in advertised
+    assert "run_tests" not in advertised
+    assert "run_command" not in advertised
+    assert advertised.issubset(set(allowed_tools))
+
+
 def test_agent_loop_durable_snapshot_and_binary_rejection(tmp_path):
     from mordecai.engineering.agent_loop import CodingAgentLoop
 

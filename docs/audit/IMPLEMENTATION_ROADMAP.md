@@ -1,6 +1,6 @@
 # Mordecai Implementation Roadmap
 
-**Source commit:** `e083b0d4003185284d03bfe584a422b49f675123`
+**Source baseline:** `2772066` (registry-alignment verification is from the uncommitted working tree)
 **Status:** NOT RELEASE READY
 
 ## Dependency Order
@@ -18,9 +18,9 @@
 11. T019-T023: complete guided UI, workstation, accessibility and resource profiles.
 12. T024-T025: run complete regression and release gate.
 
-## T002 Next Action
+## Current Next Action
 
-Audit every credential read/write/transport path, centralize Python storage behind the credential interface, validate Android Keystore migration and document exact logging/exception redaction behavior.
+Complete registry-backed permission, approval and audit enforcement, then add missing coding-loop handlers in bounded increments. Keep unsupported tools hidden from providers until their handler and authorization paths are implemented. The next major acceptance gate is durable task recovery across a real process restart.
 
 ## Preservation Rules
 

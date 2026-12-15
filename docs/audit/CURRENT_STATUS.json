@@ -2,22 +2,28 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "178dbe7",
+    "head": "2772066",
     "as_of": "2026-12-14",
     "release_decision": "NOT_RELEASE_READY",
-    "worktree": "DIRTY_WITH_PRE_EXISTING_UNCOMMITTED_CHANGES"
+    "worktree": "DIRTY_WITH_PRE_EXISTING_AND_TRANSFORMATION_CHANGES"
   },
   "evidence": {
     "python_pytest": {
       "status": "VERIFIED",
-      "count": 397,
+      "count": 400,
       "skipped": 1,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv/Scripts/python.exe -m pytest -q"
     },
     "docs_sync": {
-      "status": "VERIFIED",
-      "command": "python scripts/check_docs_sync.py"
+      "status": "PENDING",
+      "command": "python scripts/check_docs_sync.py",
+      "result": "Previous check failed before README/doc reconciliation; rerun after documentation commit"
+    },
+    "coding_agent_tool_contracts": {
+      "status": "VERIFIED_WORKING_TREE",
+      "passed": 45,
+      "command": ".venv/Scripts/python.exe -m pytest -q tests/test_engineering_permissions.py tests/test_engineering_routing_workflow.py"
     },
     "android_gradle": {
       "status": "VERIFIED",
@@ -56,7 +62,7 @@
     {"id": "T001-F08", "status": "BLOCKED", "area": "live_backend"},
     {"id": "AUD-A01", "status": "OPEN", "area": "task_lifecycle"},
     {"id": "AUD-A02", "status": "OPEN", "area": "task_recovery"},
-    {"id": "AUD-A03", "status": "OPEN", "area": "agent_tool_surface"},
+    {"id": "AUD-A03", "status": "PARTIAL", "area": "agent_tool_surface"},
     {"id": "AUD-A04", "status": "OPEN", "area": "specialist_verifier"},
     {"id": "AUD-A05", "status": "OPEN", "area": "provider_adapters"},
     {"id": "AUD-A06", "status": "OPEN", "area": "sandbox_host_acceptance"},

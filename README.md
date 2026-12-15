@@ -26,6 +26,8 @@ Coding tasks now use a canonical persisted state lifecycle with validated transi
 
 The coding-agent loop exposes permission-gated file listing, creation, deletion, symbol lookup, reading, searching, command execution, diff preview and rollback. File changes remain snapshot-backed and workspace-confined.
 
+Provider tool schemas now come from the engineering tool registry, and each specialist is offered only tools with implemented loop handlers allowed by its role and task permissions. Registry entries without a live handler are not advertised to the model.
+
 Engineering task transitions now use one validated lifecycle boundary. Task state and API status stay aligned, interrupted work pauses safely, terminal states cannot be restarted by ordinary execution, and duplicate submissions reuse the persisted task.
 
 Coding specialists now receive tool permissions from one registry-derived toolset. Read/write/command authorization is enforced before agent-loop dispatch, and verifier identities reject write tools.

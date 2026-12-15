@@ -107,3 +107,40 @@ def test_default_registry_contains_new_loop_tools_and_specialist_sets():
         pass
     else:
         raise AssertionError("write-disabled permissions allowed create_file")
+
+
+def test_agent_loop_provider_schemas_are_registry_derived():
+    from mordecai.engineering.agent_loop import (
+        CODING_TOOLS,
+        available_coding_tool_ids,
+    )
+    from mordecai.engineering.tool_registry import default_tool_registry
+
+    registry = default_tool_registry()
+    tool_ids = [tool["function"]["name"] for tool in CODING_TOOLS]
+    assert len(tool_ids) == len(set(tool_ids))
+    assert tuple(tool_ids) == available_coding_tool_ids()
+    for tool in CODING_TOOLS:
+        descriptor = registry.get(tool["function"]["name"])
+        assert descriptor is not None
+        assert tool["function"]["parameters"] == descriptor.input_schema
+
+    assert registry.get("write_file").input_schema["required"] == ["path", "content"]
+    assert registry.get("run_command").input_schema["required"] == ["argv"]
+
+
+def test_specialist_tool_identity_excludes_unimplemented_loop_tools():
+    from mordecai.engineering.agent_loop import available_coding_tool_ids
+    from mordecai.engineering.tool_registry import specialist_tools
+
+    verifier_tools = available_coding_tool_ids(specialist_tools("verifier"))
+    assert "read_file" in verifier_tools
+    assert "write_file" not in verifier_tools
+    assert "run_tests" not in verifier_tools
+
+    granted_developer_tools = available_coding_tool_ids(
+        specialist_tools("developer"),
+        TaskPermissions(allow_file_writes=True, allow_commands=True),
+    )
+    assert "write_file" in granted_developer_tools
+    assert "run_command" in granted_developer_tools

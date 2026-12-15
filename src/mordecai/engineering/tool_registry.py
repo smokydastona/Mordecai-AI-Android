@@ -21,6 +21,7 @@ the registered execution policy.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -65,9 +66,17 @@ class ToolRegistry:
     def __contains__(self, tool_id: str) -> bool:
         return tool_id in self._tools
 
-    def provider_tools(self) -> list[dict]:
+    def provider_tools(self, tool_ids: Iterable[str] | None = None) -> list[dict]:
+        """Return provider schemas, optionally restricted to registered IDs."""
         tools: list[dict] = []
-        for descriptor in self._tools.values():
+        descriptors = (
+            self._tools.values()
+            if tool_ids is None
+            else (self._tools.get(tool_id) for tool_id in tool_ids)
+        )
+        for descriptor in descriptors:
+            if descriptor is None:
+                raise KeyError("requested provider schema for an unregistered tool")
             tools.append({
                 "type": "function",
                 "function": {
@@ -161,7 +170,7 @@ def default_tool_registry() -> ToolRegistry:
         tool_id="read_file",
         name="Read File",
         description="Bounded text and source inspection inside the workspace.",
-        input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
+        input_schema={"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
         output_schema={"type": "object", "properties": {"content": {"type": "string"}}},
         permission_scope="READ",
         risk_level="low",
@@ -176,7 +185,7 @@ def default_tool_registry() -> ToolRegistry:
         tool_id="search_files",
         name="Search Files",
         description="Regex and literal repository search.",
-        input_schema={"type": "object", "properties": {"pattern": {"type": "string"}, "literal": {"type": "boolean"}}},
+        input_schema={"type": "object", "properties": {"pattern": {"type": "string"}}, "required": ["pattern"]},
         output_schema={"type": "object", "properties": {"matches": {"type": "array"}}},
         permission_scope="READ",
         risk_level="low",
@@ -191,7 +200,7 @@ def default_tool_registry() -> ToolRegistry:
         tool_id="list_files",
         name="List Files",
         description="Workspace tree exploration.",
-        input_schema={"type": "object", "properties": {"path": {"type": "string"}, "recursive": {"type": "boolean"}}},
+        input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
         output_schema={"type": "object", "properties": {"entries": {"type": "array"}}},
         permission_scope="READ",
         risk_level="low",
@@ -252,7 +261,7 @@ def default_tool_registry() -> ToolRegistry:
         tool_id="write_file",
         name="Write File",
         description="Controlled file creation and updates.",
-        input_schema={"type": "object", "properties": {"path": {"type": "string"}, "content": {"type": "string"}}},
+        input_schema={"type": "object", "properties": {"path": {"type": "string"}, "content": {"type": "string"}}, "required": ["path", "content"]},
         output_schema={"type": "object", "properties": {"bytes_written": {"type": "integer"}}},
         permission_scope="WRITE",
         risk_level="medium",
@@ -297,7 +306,7 @@ def default_tool_registry() -> ToolRegistry:
         tool_id="delete_file",
         name="Delete File",
         description="Explicitly approved deletion.",
-        input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
+        input_schema={"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
         output_schema={"type": "object", "properties": {"deleted": {"type": "boolean"}}},
         permission_scope="DESTRUCTIVE",
         risk_level="high",
@@ -313,7 +322,7 @@ def default_tool_registry() -> ToolRegistry:
         tool_id="run_command",
         name="Run Command",
         description="Sandboxed argv execution.",
-        input_schema={"type": "object", "properties": {"argv": {"type": "array"}, "timeout": {"type": "integer"}}},
+        input_schema={"type": "object", "properties": {"argv": {"type": "array", "items": {"type": "string"}}}, "required": ["argv"]},
         output_schema={"type": "object", "properties": {"stdout": {"type": "string"}, "stderr": {"type": "string"}, "exit_code": {"type": "integer"}}},
         permission_scope="EXECUTE",
         risk_level="high",
@@ -535,6 +544,28 @@ def default_tool_registry() -> ToolRegistry:
         requires_operator_approval=True,
     ))
 
+    input_schemas = {
+        "create_file": {
+            "type": "object",
+            "properties": {"path": {"type": "string"}, "content": {"type": "string"}},
+            "required": ["path", "content"],
+        },
+        "find_symbol": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}},
+            "required": ["name"],
+        },
+        "get_diff": {
+            "type": "object",
+            "properties": {"path": {"type": "string"}},
+        },
+        "rollback_file": {
+            "type": "object",
+            "properties": {"path": {"type": "string"}},
+            "required": ["path"],
+        },
+    }
+
     for tool_id, scope, risk, timeout, approval in (
         ("repository_tree", "READ", "low", 30, False),
         ("read_multiple_files", "READ", "low", 30, False),
@@ -566,7 +597,7 @@ def default_tool_registry() -> ToolRegistry:
                 tool_id=tool_id,
                 name=tool_id.replace("_", " ").title(),
                 description=f"Mordecai coding-engine tool: {tool_id}",
-                input_schema={"type": "object", "properties": {}},
+                input_schema=input_schemas.get(tool_id, {"type": "object", "properties": {}}),
                 output_schema={"type": "object", "properties": {}},
                 permission_scope=scope,
                 risk_level=risk,

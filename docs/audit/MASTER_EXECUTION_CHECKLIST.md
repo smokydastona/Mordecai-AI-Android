@@ -1,6 +1,6 @@
 # Mordecai Master Execution Checklist
 
-**Source commit:** `178dbe7`
+**Source baseline:** `2772066` (latest registry verification includes working-tree changes)
 **Status baseline:** NOT RELEASE READY
 
 | Task | Status | Definition of done / current evidence |
@@ -26,7 +26,7 @@
 | T025 Release gate | BLOCKED | External infrastructure and signed release gates remain open |
 | AUD-A01 Canonical task lifecycle | PENDING | Replace free-form task status with validated persisted state machine |
 | AUD-A02 Durable task recovery | PENDING | Run a real task through restart and independent verification |
-| AUD-A03 Complete agent tool surface | PENDING | Add create/delete/list/find/reference and test/build tools through central permissions |
+| AUD-A03 Complete agent tool surface | PARTIAL | Provider schemas and specialist identities are filtered to the 10 implemented loop handlers; remaining required handlers and descriptor-level approval/audit enforcement are open |
 | AUD-A04 Independent specialist executors | PENDING | Separate developer and verifier provider/process identities |
 | AUD-A05 Provider adapter completion | PENDING | Add genuine adapters only after real acceptance |
 | AUD-A06 Sandbox host truth | PENDING | Verify namespace/Windows/Termux/fallback isolation on actual hosts |

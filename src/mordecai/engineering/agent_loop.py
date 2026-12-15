@@ -25,6 +25,7 @@ import hashlib
 import json
 import re
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -32,7 +33,7 @@ from typing import Callable
 from mordecai.engineering.repo_intel import RepoIndex, build_index
 from mordecai.engineering.snapshot_store import SnapshotStore, SnapshotError
 from mordecai.engineering.permissions import TaskPermissions
-from mordecai.engineering.tool_registry import authorize_tool
+from mordecai.engineering.tool_registry import authorize_tool, default_tool_registry
 from mordecai.engineering.routing import ProviderProfile, chat_completion_tools
 from mordecai.engineering.sandbox import (
     ExecutionPolicy, SandboxDenied, SandboxRunner, redact,
@@ -42,71 +43,51 @@ MAX_READ_CHARS = 20_000
 MAX_WRITE_CHARS = 100_000
 MAX_TOOL_RESULT_CHARS = 24_000
 
-CODING_TOOLS: list[dict] = [
-    {"type": "function", "function": {
-        "name": "read_file",
-        "description": "Read a UTF-8 text file inside the workspace (bounded).",
-        "parameters": {"type": "object", "properties": {
-            "path": {"type": "string", "description": "Workspace-relative path"}},
-            "required": ["path"]}}},
-    {"type": "function", "function": {
-        "name": "search_files",
-        "description": "Regex-search workspace files; returns file:line matches.",
-        "parameters": {"type": "object", "properties": {
-            "pattern": {"type": "string", "description": "Python regex"}},
-            "required": ["pattern"]}}},
-    {"type": "function", "function": {
-        "name": "write_file",
-        "description": "Create or overwrite a file inside the workspace (only when writes are enabled).",
-        "parameters": {"type": "object", "properties": {
-            "path": {"type": "string"},
-            "content": {"type": "string"}},
-            "required": ["path", "content"]}}},
-    {"type": "function", "function": {
-        "name": "run_command",
-        "description": "Run an allowlisted argv command in the workspace sandbox (no shell).",
-        "parameters": {"type": "object", "properties": {
-            "argv": {"type": "array", "items": {"type": "string"},
-                     "description": "e.g. [\"python3\", \"-m\", \"pytest\", \"-q\"]"}},
-            "required": ["argv"]}}},
-    {"type": "function", "function": {
-        "name": "get_diff",
-        "description": "Preview unified diffs for files changed by this agent loop.",
-        "parameters": {"type": "object", "properties": {
-            "path": {"type": "string", "description": "Optional workspace-relative file path"}},
-            "required": []}}},
-    {"type": "function", "function": {
-        "name": "rollback_file",
-        "description": "Restore a file changed by this agent loop to its pre-write snapshot.",
-        "parameters": {"type": "object", "properties": {
-            "path": {"type": "string", "description": "Workspace-relative file path"}},
-            "required": ["path"]}}},
-    {"type": "function", "function": {
-        "name": "list_files",
-        "description": "List files under an optional workspace-relative directory.",
-        "parameters": {"type": "object", "properties": {
-            "path": {"type": "string", "description": "Optional directory"}},
-            "required": []}}},
-    {"type": "function", "function": {
-        "name": "create_file",
-        "description": "Create a new UTF-8 text file; refuses existing files.",
-        "parameters": {"type": "object", "properties": {
-            "path": {"type": "string"},
-            "content": {"type": "string"}},
-            "required": ["path", "content"]}}},
-    {"type": "function", "function": {
-        "name": "delete_file",
-        "description": "Delete a workspace text file only when writes are enabled.",
-        "parameters": {"type": "object", "properties": {
-            "path": {"type": "string"}},
-            "required": ["path"]}}},
-    {"type": "function", "function": {
-        "name": "find_symbol",
-        "description": "Find indexed symbols by name in the repository.",
-        "parameters": {"type": "object", "properties": {
-            "name": {"type": "string"}},
-            "required": ["name"]}}},
-]
+_TOOL_HANDLERS = {
+    "read_file": "_tool_read_file",
+    "search_files": "_tool_search_files",
+    "write_file": "_tool_write_file",
+    "run_command": "_tool_run_command",
+    "get_diff": "_tool_get_diff",
+    "rollback_file": "_tool_rollback_file",
+    "list_files": "_tool_list_files",
+    "create_file": "_tool_create_file",
+    "delete_file": "_tool_delete_file",
+    "find_symbol": "_tool_find_symbol",
+}
+
+
+def available_coding_tool_ids(
+    allowed_tools: Iterable[str] | None = None,
+    permissions: TaskPermissions | None = None,
+) -> tuple[str, ...]:
+    allowed = None if allowed_tools is None else set(allowed_tools)
+    selected = (
+        tool_id for tool_id in _TOOL_HANDLERS
+        if allowed is None or tool_id in allowed
+    )
+    if permissions is None:
+        return tuple(selected)
+    authorized: list[str] = []
+    for tool_id in selected:
+        try:
+            authorize_tool(tool_id, permissions)
+        except PermissionError:
+            continue
+        authorized.append(tool_id)
+    return tuple(authorized)
+
+
+def _provider_tools(
+    allowed_tools: Iterable[str] | None = None,
+    permissions: TaskPermissions | None = None,
+) -> list[dict]:
+    return default_tool_registry().provider_tools(
+        available_coding_tool_ids(allowed_tools, permissions)
+    )
+
+
+CODING_TOOLS: list[dict] = _provider_tools()
 
 
 class AgentLoopError(RuntimeError):
@@ -182,28 +163,10 @@ class CodingAgentLoop:
             if self.allowed_tools is not None and name not in self.allowed_tools:
                 raise AgentLoopError(f"tool {name!r} is not allowed for this specialist role")
             authorize_tool(name, self.permissions)
-            if name == "read_file":
-                payload = self._tool_read_file(args)
-            elif name == "search_files":
-                payload = self._tool_search_files(args)
-            elif name == "write_file":
-                payload = self._tool_write_file(args)
-            elif name == "run_command":
-                payload = self._tool_run_command(args)
-            elif name == "get_diff":
-                payload = self._tool_get_diff(args)
-            elif name == "rollback_file":
-                payload = self._tool_rollback_file(args)
-            elif name == "list_files":
-                payload = self._tool_list_files(args)
-            elif name == "create_file":
-                payload = self._tool_create_file(args)
-            elif name == "delete_file":
-                payload = self._tool_delete_file(args)
-            elif name == "find_symbol":
-                payload = self._tool_find_symbol(args)
-            else:
+            handler_name = _TOOL_HANDLERS.get(name)
+            if handler_name is None:
                 raise AgentLoopError(f"unknown tool {name!r}")
+            payload = getattr(self, handler_name)(args)
             return True, payload
         except AgentLoopError as exc:
             return False, {"error": str(exc)}
@@ -438,7 +401,7 @@ class CodingAgentLoop:
                 return AgentResult(content="engineering execution stopped by operator", finished=False,
                                    steps=step - 1, tool_log=tool_log, messages=transcript)
             result = chat_completion_tools(
-                profile, transcript, CODING_TOOLS, transport=transport,
+                profile, transcript, _provider_tools(self.allowed_tools, self.permissions), transport=transport,
                 api_key=api_key, timeout_s=timeout_s, max_retries=max_retries,
                 allow_paid=allow_paid, sleep=sleep)
             last_content = result.content
@@ -471,13 +434,15 @@ class CodingAgentLoop:
 def coding_system_prompt(workspace: Path | str) -> str:
     return (
         "You are Mordecai's coding agent. Work inside the workspace "
-        f"{Path(workspace).resolve()}. Use read_file/search_files to inspect "
-        "before editing, run_command (allowlisted argv, no shell) to execute "
-        "tests, and write_file only when the task requires changes. "
+        f"{Path(workspace).resolve()}. Use only the tools included in this "
+        "request; availability is constrained by specialist role and task "
+        "permissions. Use read/search tools to inspect before editing, "
+        "run_command (allowlisted argv, no shell) to execute tests, and "
+        "write tools only when available and required. "
         "Base every claim on tool output; when tests fail, diagnose from "
         "their output instead of guessing. Before finishing, use get_diff "
         "to review changed files and rollback_file only for an intentional revert.")
 
 
 __all__ = ["CODING_TOOLS", "AgentLoopError", "AgentResult", "CodingAgentLoop",
-           "coding_system_prompt"]
+           "available_coding_tool_ids", "coding_system_prompt"]
