@@ -2,7 +2,7 @@
   "schema": "mordecai-transformation-ledger/v1",
   "audit_date": "2026-12-15",
   "starting_baseline_commit": "20f232ef568443e220d6a23f4e272039315e103b",
-  "latest_implementation_commit": "98e5a0d",
+  "latest_implementation_commit": "a2819e2",
   "entries": [
     {
       "id": "T1-001",
@@ -414,7 +414,7 @@
     },
     {
       "id": "T2-001",
-      "status": "IN_PROGRESS",
+      "status": "PARTIAL",
       "reason": "Route explicitly selected Ollama chat to a real local provider, reject remote endpoints, and fail visibly for selected profiles without a chat adapter.",
       "files": [
         {
@@ -465,11 +465,19 @@
         },
         {
           "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
-          "result": "passed."
+          "result": "passed locally; Documentation Sync Gate passed in CI run 49441315829."
+        },
+        {
+          "command": "gh run view 49441315829 --json conclusion,headSha,jobs",
+          "result": "All jobs passed for source commit a2819e2: documentation sync; Linux and Windows Python jobs (Linux pytest: 414 passed, 1 warning); Android JVM tests, debug APK assembly, and rolling release publication."
+        },
+        {
+          "command": "gh run view 49441315804 --json conclusion,headSha,jobs",
+          "result": "Debug Smoke passed for source commit a2819e2; diagnostic bundle and Android shell APK upload steps succeeded."
         },
         {
           "command": "Live Ollama inference",
-          "result": "Not run; software tests use a local mock transport and do not claim live model acceptance."
+          "result": "Not run; software tests use a local mock transport and do not claim live model acceptance. The llama.cpp CLI profile still has no chat adapter."
         }
       ]
     }

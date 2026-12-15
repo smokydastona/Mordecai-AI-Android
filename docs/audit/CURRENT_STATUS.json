@@ -2,24 +2,24 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "98e5a0d2567517ae653820d8db391b62bb484f5e",
+    "head": "a2819e2db31db581e0aaecafe290b20fc67b90a9",
     "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
-    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, and component-aware Android workspace path confinement"
+    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, and loopback-only Ollama chat routing with explicit provider errors"
   },
   "evidence": {
     "python_pytest": {
       "status": "VERIFIED",
-      "passed": 402,
+      "passed": 413,
       "skipped": 1,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv\\Scripts\\python.exe -m pytest -q",
-      "source_note": "Local run after 0037d82; Linux and Windows CI jobs passed in run 49437905400 on 98e5a0d."
+      "source_note": "Local run: 413 passed, 1 skipped, 1 Starlette deprecation warning. Linux CI run 49441315829 reported 414 passed and 1 warning; Linux and Windows jobs passed on a2819e2."
     },
     "docs_sync": {
       "status": "VERIFIED",
       "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
-      "result": "Documentation Sync Gate passed in GitHub CI run 49437905400 on 98e5a0d."
+      "result": "Documentation Sync Gate passed in GitHub CI run 49441315829 on a2819e2."
     },
     "github_ci_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -35,9 +35,9 @@
     },
     "github_ci_current_source": {
       "status": "VERIFIED",
-      "run_id": "49437905400",
-      "head": "98e5a0d2567517ae653820d8db391b62bb484f5e",
-      "result": "Documentation sync, Linux and Windows Python jobs, Android JVM tests including WorkspaceFileResolverUnitTest, APK assembly, and Android release-asset publication passed."
+      "run_id": "49441315829",
+      "head": "a2819e2db31db581e0aaecafe290b20fc67b90a9",
+      "result": "Documentation sync, Linux and Windows Python jobs, Android JVM tests including WorkspaceFileResolverUnitTest, APK assembly, and Android release-asset publication passed. Linux pytest reported 414 passed and 1 warning."
     },
     "debug_smoke_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -53,19 +53,19 @@
     },
     "debug_smoke_current_source": {
       "status": "VERIFIED",
-      "run_id": "49437905552",
-      "head": "98e5a0d2567517ae653820d8db391b62bb484f5e",
-      "result": "Debug Smoke completed successfully; diagnostic bundle and Android shell APK upload steps passed."
+      "run_id": "49441315804",
+      "head": "a2819e2db31db581e0aaecafe290b20fc67b90a9",
+      "result": "Debug Smoke completed successfully; diagnostic bundle and Android shell APK were generated and uploaded."
     },
     "android_gradle": {
       "status": "BLOCKED_LOCALLY",
       "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
-      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in GitHub CI run 49437905400."
+      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in GitHub CI run 49441315829."
     },
     "android_unit_test_ci": {
       "status": "VERIFIED_IN_CI",
       "workflow": ".github/workflows/ci.yml",
-      "run_id": "49437905400",
+      "run_id": "49441315829",
       "result": "The workflow ran :android-shell:testDebugUnitTest, including ProcessOutputCaptureUnitTest and WorkspaceFileResolverUnitTest, before debug APK assembly; both passed."
     },
     "android_instrumentation": {
@@ -83,13 +83,6 @@
         "production release"
       ]
     }
-  },
-  "pending_worktree": {
-    "task": "T2-001",
-    "area": "ollama_chat_routing",
-    "status": "LOCAL_TESTS_PASSED_PENDING_CI",
-    "last_ci_validated_head": "98e5a0d2567517ae653820d8db391b62bb484f5e",
-    "evidence": "Full Python suite: 413 passed, 1 skipped, 1 Starlette deprecation warning; documentation sync passed. Live Ollama inference not run."
   },
   "inventory": {
     "tracked_files": 410,
@@ -121,7 +114,7 @@
     {"id": "AUD-A02", "status": "OPEN", "area": "task_recovery"},
     {"id": "AUD-A03", "status": "PARTIAL", "area": "agent_tool_surface"},
     {"id": "AUD-A04", "status": "OPEN", "area": "independent_verifier"},
-    {"id": "AUD-A05", "status": "OPEN", "area": "ollama_chat_routing"},
+    {"id": "AUD-A05", "status": "PARTIAL", "area": "ollama_chat_routing"},
     {"id": "AUD-A06", "status": "OPEN", "area": "host_isolation_acceptance"},
     {"id": "AUD-A07", "status": "OPEN", "area": "interactive_terminal_validation"},
     {"id": "AUD-A08", "status": "OPEN", "area": "unintegrated_android_execution_router"},

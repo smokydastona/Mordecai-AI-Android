@@ -1,7 +1,7 @@
 # Mordecai Consolidated Current Status
 
 **Status:** NOT RELEASE READY
-**Audited source commit:** `98e5a0d2567517ae653820d8db391b62bb484f5e`
+**Audited source commit:** `a2819e2db31db581e0aaecafe290b20fc67b90a9`
 **Branch:** `main`
 **As of:** 2026-12-15
 
@@ -19,25 +19,23 @@ historical unless explicitly reconciled below.
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Full Python pytest suite | VERIFIED | Local `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1 Starlette deprecation warning** after `0037d82`; CI run `49437905400` subsequently passed both Linux and Windows Python jobs on `98e5a0d`. |
-| Documentation synchronization | VERIFIED | Documentation Sync Gate passed in CI run `49437905400` on `98e5a0d`. |
-| Android JVM unit tests and APK build | VERIFIED IN CI; BLOCKED LOCALLY | Android JVM tests (including `WorkspaceFileResolverUnitTest`) and APK assembly passed in CI run `49437905400`. Local Gradle cannot start because this environment has no configured Android SDK. |
-| GitHub CI on audited source | PASSED | Run `49437905400` on `98e5a0d`: documentation sync, Linux and Windows Python jobs, Android JVM tests/APK assembly, and Android release-asset publication passed. |
-| Debug Smoke on audited source | PASSED | Run `49437905552`: diagnostic bundle and Android shell APK were generated and uploaded successfully. |
-| Android unit-test CI | VERIFIED | `.github/workflows/ci.yml` ran `:android-shell:testDebugUnitTest` before APK assembly in run `49437905400`; the resolver regression tests passed. |
+| Full Python pytest suite | VERIFIED | Local `.venv\Scripts\python.exe -m pytest -q`: **413 passed, 1 skipped, 1 Starlette deprecation warning**. CI run `49441315829` passed Linux and Windows Python jobs; Linux reported **414 passed, 1 warning** on `a2819e2`. |
+| Documentation synchronization | VERIFIED | Documentation Sync Gate passed in CI run `49441315829` on `a2819e2`. |
+| Android JVM unit tests and APK build | VERIFIED IN CI; BLOCKED LOCALLY | Android JVM tests (including `WorkspaceFileResolverUnitTest`) and APK assembly passed in CI run `49441315829`. Local Gradle cannot start because this environment has no configured Android SDK. |
+| GitHub CI on audited source | PASSED | Run `49441315829` on `a2819e2`: documentation sync, Linux and Windows Python jobs, Android JVM tests/APK assembly, and Android release-asset publication passed. |
+| Debug Smoke on audited source | PASSED | Run `49441315804`: diagnostic bundle and Android shell APK were generated and uploaded successfully. |
+| Android unit-test CI | VERIFIED | `.github/workflows/ci.yml` ran `:android-shell:testDebugUnitTest` before APK assembly in run `49441315829`; the resolver regression tests passed. |
 | Android instrumentation | NOT RUN | One instrumentation test file exists; the current CI workflow does not run connected-device tests. |
-| Live backend/device/provider/release acceptance | NOT RUN FOR THIS SNAPSHOT | Historical results are not carried forward as current evidence. |
+| Live backend/device/provider/release acceptance | NOT RUN FOR THIS SNAPSHOT | Historical results are not carried forward as current evidence; live Ollama inference was not run. |
 | Tracked-file inventory and route/destination counts | VERIFIED BY SOURCE COUNT | 410 tracked files; 163 `.py`, 103 `.md`, 61 `.kt`, 49 Python test modules, and 9 Android JVM test files; 159 explicit `@app` decorators in `main.py`; 17 Compose destinations. The RepoIndex/decomposition results remain tied to their earlier `9f51a0b` analysis snapshot. |
 
 The earlier CI failure on `9f51a0b` was traced to platform-specific test
 fixtures and missing failure-safe artifact upload conditions. The remediation,
-bounded process-capture change, and T0-007 workspace-path confinement fix
-passed CI on `98e5a0d`, including Android JVM tests and APK assembly. The local
-Android SDK remains unavailable, and no connected-device test is claimed.
-The current working tree also contains an Ollama chat-routing slice; the full
-Python suite passed locally with **413 passed, 1 skipped, and 1 Starlette
-deprecation warning**, and documentation sync passed. That change is not part of
-this audited commit and has not yet been validated by CI.
+bounded process-capture change, T0-007 workspace-path confinement fix, and
+Ollama chat-routing slice passed CI on `a2819e2`; the Android JVM tests and APK
+assembly also passed. Debug Smoke uploaded its diagnostic bundle and APK.
+Local Gradle remains blocked by the missing Android SDK, no connected-device
+test is claimed, and live Ollama inference has not been run.
 
 ## Implemented software behavior
 
@@ -64,7 +62,7 @@ device, runtime-package, remote-worker, or release acceptance.
 | AUD-A02 | OPEN | Process-death recovery and no-duplicate execution need end-to-end execution evidence. |
 | AUD-A03 | PARTIAL | The registered tool surface exceeds the implemented coding-loop handlers; only supported handlers are offered to specialists. |
 | AUD-A04 | OPEN | Verifier role checks do not prove an independent verifier process/provider identity. |
-| AUD-A05 | OPEN | At the audited commit, Ollama discovery/probing is separate from chat routing; a selected Ollama/llama profile can resolve to rule-based chat rather than real local inference. A worktree fix is pending CI. |
+| AUD-A05 | PARTIAL | The selected `ollama-local` profile now routes to a loopback-only Ollama chat adapter and failures are surfaced; regression tests and CI pass. Live Ollama inference is unverified, the `llama.cpp` CLI profile still has no chat adapter, and genuine local-inference acceptance remains open. |
 | AUD-A06 | OPEN | Host isolation claims require executed host-specific evidence. |
 | AUD-A07 | OPEN | Interactive terminal process/output/time-limit behavior needs focused Android and backend validation. |
 | AUD-A08 | OPEN | Android `ExecutionRouter` has no discovered production call site; its full-installation flag is unused. |
@@ -96,6 +94,6 @@ active [transformation checklist](../transformation/MASTER_EXECUTION_CHECKLIST.m
 
 `FRESH_MAIN_AUDIT_2026-12-14.md` records commit `1f005dc`; its build/test and
 live-device results are historical. Earlier status snapshots and audit reports
-based on commits before `98e5a0d` are likewise not current acceptance for this
+based on commits before `a2819e2` are likewise not current acceptance for this
 source snapshot. They are preserved as history, not silently discarded or
 promoted.
