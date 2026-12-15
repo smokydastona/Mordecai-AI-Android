@@ -84,3 +84,5 @@ The validator requires all 12 expressions in both profile roots, valid SVG/XML, 
 The legacy flat SVG wrappers under `assets/avatar/*.svg` were removed. Production avatars now live exclusively in `assets/avatar/mordecai/` and `assets/avatar/morticia/`, with matching 1024x1024 PNG caches under `android-shell/src/main/assets/avatar/`.
 
 Mordecai was regenerated from the original elderly neighborhood-man identity with a consistent newsboy cap, brown jacket, heavy-browed face and corrected expression distinctions. Morticia was regenerated as Mordecai's compact, sturdy, working-class neighborhood counterpart with practical gray/dark hair, leopard-print blouse, oversized cardigan, gold jewelry, sharp eyes and bold expression reads.
+
+Morticia's `surprised` frame is the canonical character reference. Every other Morticia expression preserves its silver curly hair, reading glasses, oversized sunglasses pushed into the hair, gold earrings, gold necklace, leopard-print blouse, burgundy cardigan, face proportions, head scale and framing.

@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Rebuilt all 12 Morticia expressions from the surprised frame as canonical visual reference. Every expression now preserves the same silver curly hair, reading glasses, sunglasses pushed into the hair, gold earrings, gold necklace, leopard-print blouse, burgundy cardigan, face proportions, scale and framing.
 - Regenerated all 24 production avatar SVGs and removed the legacy flat SVG wrappers. Mordecai now uses a visually consistent corrected 12-expression set; Morticia now uses a compact elderly working-class New York neighborhood design with leopard print, large cardigan, practical hair, bold gold jewelry and distinct expression reads.
 
 ### Added
