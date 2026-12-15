@@ -1,6 +1,6 @@
 # Mordecai Findings Register
 
-**Source commit:** `bc90b5f`
+**Source commit:** `d842874`
 **Audit date:** 2026-12-14
 **Verdict:** NOT RELEASE READY
 

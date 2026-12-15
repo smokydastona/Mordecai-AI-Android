@@ -1,13 +1,13 @@
 # Mordecai Release Readiness
 
-**Source commit:** `bc90b5f`
+**Source commit:** `d842874`
 **Decision:** NOT RELEASE READY
 
 ## Gate Summary
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Backend | PARTIAL | 400 Python tests pass and Android unit/APK build passes; live backend and durable task recovery require acceptance |
+| Backend | PARTIAL | 401 Python tests pass and Android unit/APK build passes; live backend and durable task recovery require acceptance |
 | AI | BLOCKED | Provider/adapters/probes exist; real local/free/paid inference and tool-call workflows are not verified |
 | Coding | PARTIAL | Registry-derived schemas expose only implemented role-approved loop handlers; patch, snapshot, task and verification software exists, while end-to-end repair and independent review remain incomplete |
 | Android | PARTIAL | API 35 emulator and Compose evidence exist; provider setup, accessibility, tablet and older-device evidence remain incomplete |

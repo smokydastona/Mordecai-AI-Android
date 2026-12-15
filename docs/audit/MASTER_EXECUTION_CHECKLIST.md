@@ -1,6 +1,6 @@
 # Mordecai Master Execution Checklist
 
-**Source commit:** `bc90b5f`
+**Source commit:** `d842874`
 **Status baseline:** NOT RELEASE READY
 
 | Task | Status | Definition of done / current evidence |

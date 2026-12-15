@@ -1,7 +1,7 @@
 # Mordecai Consolidated Current Status
 
 **Status:** NOT RELEASE READY
-**Canonical source commit:** `bc90b5f`
+**Canonical source commit:** `d842874`
 **Branch:** `main`
 **As of:** 2026-12-14
 
@@ -11,9 +11,10 @@ This file supersedes historical audit counts and branch snapshots. Machine-reada
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Full Python pytest suite | VERIFIED | 400 passed, 1 skipped, 1 deprecation warning |
+| Full Python pytest suite | VERIFIED | 401 passed, 1 skipped, 1 deprecation warning |
+| API route regressions | VERIFIED | 61 passed, 1 deprecation warning |
 | Coding-agent tool contract slice | VERIFIED | 45 passed across permissions and routing/workflow tests |
-| Documentation sync | VERIFIED | `python scripts/check_docs_sync.py` passed after `bc90b5f` |
+| Documentation sync | VERIFIED | `python scripts/check_docs_sync.py` passed after `d842874` |
 | Android unit/APK build | VERIFIED | `:android-shell:testDebugUnitTest :android-shell:assembleDebug` BUILD SUCCESSFUL |
 | Local Android SDK/emulator | VERIFIED | API 35/x86_64 `Mordecai_API35`, `emulator-5554` |
 | APK identity | VERIFIED | `ai.mordecai.shell` 0.1.0 (`versionCode 1`) |
