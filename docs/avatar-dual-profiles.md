@@ -78,3 +78,9 @@ Run:
 ```
 
 The validator requires all 12 expressions in both profile roots, valid SVG/XML, a decodable embedded PNG or JPEG, and 1024x1024 dimensions. Android builds invoke the same check from Gradle before `preBuild`.
+
+## Regenerated asset standard
+
+The legacy flat SVG wrappers under `assets/avatar/*.svg` were removed. Production avatars now live exclusively in `assets/avatar/mordecai/` and `assets/avatar/morticia/`, with matching 1024x1024 PNG caches under `android-shell/src/main/assets/avatar/`.
+
+Mordecai was regenerated from the original elderly neighborhood-man identity with a consistent newsboy cap, brown jacket, heavy-browed face and corrected expression distinctions. Morticia was regenerated as Mordecai's compact, sturdy, working-class neighborhood counterpart with practical gray/dark hair, leopard-print blouse, oversized cardigan, gold jewelry, sharp eyes and bold expression reads.

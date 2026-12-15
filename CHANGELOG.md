@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Regenerated all 24 production avatar SVGs and removed the legacy flat SVG wrappers. Mordecai now uses a visually consistent corrected 12-expression set; Morticia now uses a compact elderly working-class New York neighborhood design with leopard print, large cardigan, practical hair, bold gold jewelry and distinct expression reads.
+
 ### Added
 
 - Added the dual-assistant `mordecai` and `morticia` avatar profiles. Mordecai remains the default and its original 12 SVG/embedded-PNG assets are preserved unchanged. Morticia now has a complete 12-expression elderly illustrated asset set, profile-specific chat metadata and persistent Android profile selection.
