@@ -2,7 +2,7 @@
   "schema": "mordecai-transformation-ledger/v1",
   "audit_date": "2026-12-15",
   "starting_baseline_commit": "20f232ef568443e220d6a23f4e272039315e103b",
-  "latest_implementation_commit": "6c371d5",
+  "latest_implementation_commit": "70999aa",
   "entries": [
     {
       "id": "T1-001",
@@ -47,6 +47,96 @@
         {
           "command": "git push origin main",
           "result": "commit 0037d82 pushed successfully"
+        }
+      ]
+    },
+    {
+      "id": "T1-002",
+      "status": "VERIFIED",
+      "commit": "70999aa",
+      "reason": "Require task-linked persisted successful execution/build evidence and verifier approval for every completed task; invalid legacy completion states are blocked.",
+      "files": [
+        {
+          "path": "src/mordecai/engineering/verification.py",
+          "reason": "Serialize verification records and validate task linkage, execution/build level, command, exit code, timeout, timestamps, and executor identity."
+        },
+        {
+          "path": "src/mordecai/engineering/workflow.py",
+          "reason": "Gate completion on valid persisted verification records and verifier approval; keep state canonical, persist records, reject invalid legacy completion, and avoid carrying records across forks."
+        },
+        {
+          "path": "src/mordecai/engineering/agent_service.py",
+          "reason": "Persist each command's structured verification record and clear stale evidence before each verification attempt."
+        },
+        {
+          "path": "src/mordecai/engineering/task_manager.py",
+          "reason": "Migrate unsupported completed checkpoints to blocked and persist the corrected state."
+        },
+        {
+          "path": "tests/test_engineering_routing_workflow.py",
+          "reason": "Cover missing, failed, collection-only, timed-out, foreign-task, stale, and direct-state bypasses; verify standalone/registry restart persistence."
+        },
+        {
+          "path": "README.md",
+          "reason": "Document the completion evidence gate and legacy checkpoint migration."
+        },
+        {
+          "path": "docs/CODING_AGENT_ARCHITECTURE.md",
+          "reason": "Document evidence requirements, checkpoint behavior, and separation-of-duty limitation."
+        },
+        {
+          "path": "docs/transformation/RUNTIME_ARCHITECTURE.md",
+          "reason": "Update the runtime completion boundary and evidence limitations."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.md",
+          "reason": "Advance the canonical audit snapshot and verify AUD-A01 against the executed evidence."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.json",
+          "reason": "Record the source commit, local/CI test counts, workflow runs, and verified completion finding."
+        },
+        {
+          "path": "docs/transformation/REPOSITORY_INVENTORY.md",
+          "reason": "Advance the inventory source snapshot to the verified commit."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Record T1-002 implementation and local/CI acceptance evidence."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record behavior and validation results."
+        }
+      ],
+      "evidence": [
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_routing_workflow.py tests\\test_engineering_verification.py",
+          "result": "59 passed."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q",
+          "result": "427 passed, 1 skipped, 1 Starlette deprecation warning."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m compileall -q src\\mordecai\\engineering\\workflow.py src\\mordecai\\engineering\\task_manager.py src\\mordecai\\engineering\\agent_service.py src\\mordecai\\engineering\\verification.py tests\\test_engineering_routing_workflow.py",
+          "result": "passed."
+        },
+        {
+          "command": "Pylance diagnostics for changed Python files",
+          "result": "No errors; only existing unused-symbol warnings in files that predate this change."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
+          "result": "passed locally and in CI run 49447206209."
+        },
+        {
+          "command": "gh run view 49447206209 --json conclusion,headSha,jobs",
+          "result": "All jobs passed for source commit 70999aa: docs sync, Linux/Windows Python 3.12 tests, source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication. Linux pytest reported 428 passed and 1 warning."
+        },
+        {
+          "command": "gh run view 49447206219 --json conclusion,headSha,jobs",
+          "result": "Debug Smoke passed; diagnostic bundle and Android shell APK were generated and uploaded."
         }
       ]
     },

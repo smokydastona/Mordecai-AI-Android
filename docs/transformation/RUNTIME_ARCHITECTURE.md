@@ -1,6 +1,6 @@
 # Runtime Architecture
 
-**Source snapshot:** `6c371d56931fcb235b7947bc00eae7f86166cfa7`
+**Source snapshot:** `70999aafc611346dc6241fee5e14feb1baaaa054`
 **Release verdict:** NOT RELEASE READY. This document distinguishes
 source-implemented behavior from executed and externally accepted behavior.
 
@@ -100,14 +100,14 @@ transport; it does not weaken the shared outbound policy.
   through `WorkspaceFileResolver`, which checks canonical path components and
   rejects absolute paths, traversal outside the workspace, and symlink escapes.
   Focused tests cover sibling-prefix collision and symlink escapes; they passed
-  in CI run `49444330059`. This does not claim broader file-surface or device
+  in CI run `49447206209`. This does not claim broader file-surface or device
   acceptance.
 - Android sandbox command execution drains stdout and stderr concurrently into
   independent 10,000,000-byte buffers, waits for the configured process timeout
   before joining output readers, forcibly terminates timed-out commands, and
   reports output-capture failures. `ProcessOutputCaptureUnitTest` covers
   concurrent stream capture, per-stream caps, and timeout termination; the
-  Android JVM test task passed in CI run `49444330059`. Real device execution
+  Android JVM test task passed in CI run `49447206209`. Real device execution
   remains a separate acceptance gate.
 
 These are source-review findings, not claims that a device exploit or live
@@ -119,12 +119,13 @@ device instrumentation.
 
 The repository includes backend tests, Android JVM/instrumentation tests,
 documentation synchronization, Android APK assembly, and Python Linux/Windows
-CI. CI run `49444330059` passed the documentation gate, Linux and Windows Python
-jobs, source/wheel builds, Android JVM tests/APK assembly, and release-asset
-publication for source commit `6c371d5`. Linux pytest reported 423 passed tests
-and one warning. Debug Smoke run `49444330044` generated and uploaded the
-diagnostic bundle and Android shell APK. Historical emulator/build reports are
-not automatically evidence for the current source commit.
+CI. CI run `49447206209` passed the documentation gate, Linux and Windows Python
+3.12 jobs, source/wheel builds, smoke import/app creation, Android JVM tests/APK
+assembly, and release-asset publication for source commit `70999aa`. Linux
+pytest reported 428 passed tests and one warning. Debug Smoke run `49447206219`
+generated and uploaded the diagnostic bundle and Android shell APK. Historical
+emulator/build reports are not automatically evidence for the current source
+commit.
 
 Still separate from software-only checks are real packaged-runtime installation,
 genuine local and authorized cloud inference, production signing and trusted

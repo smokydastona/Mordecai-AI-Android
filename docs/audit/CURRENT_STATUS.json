@@ -2,24 +2,24 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "6c371d56931fcb235b7947bc00eae7f86166cfa7",
+    "head": "70999aafc611346dc6241fee5e14feb1baaaa054",
     "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
-    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, loopback-only Ollama chat routing, and offline selected llama.cpp CLI chat routing with bounded process execution"
+    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, loopback-only Ollama chat routing, offline selected llama.cpp CLI chat routing, and persisted task-linked verification evidence required for completion"
   },
   "evidence": {
     "python_pytest": {
       "status": "VERIFIED",
-      "passed": 422,
+      "passed": 427,
       "skipped": 1,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv\\Scripts\\python.exe -m pytest -q",
-      "source_note": "Local run: 422 passed, 1 skipped, 1 Starlette deprecation warning. Linux CI run 49444330059 reported 423 passed and 1 warning; Linux and Windows jobs passed on 6c371d5."
+      "source_note": "Local run on 70999aa: 427 passed, 1 skipped, 1 Starlette deprecation warning. Linux CI run 49447206209 reported 428 passed and 1 warning; Linux and Windows Python 3.12 jobs passed."
     },
     "docs_sync": {
       "status": "VERIFIED",
       "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
-      "result": "Documentation Sync Gate passed in GitHub CI run 49444330059 on 6c371d5."
+      "result": "Documentation synchronization passed locally and in GitHub CI run 49447206209 on 70999aa."
     },
     "github_ci_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -33,11 +33,17 @@
       "head": "d9d59a1",
       "result": "Documentation sync, Linux and Windows Python jobs, Android JVM tests/APK assembly, and Android release-asset publication passed."
     },
-    "github_ci_current_source": {
+    "github_ci_previous_source": {
       "status": "VERIFIED",
       "run_id": "49444330059",
       "head": "6c371d56931fcb235b7947bc00eae7f86166cfa7",
-      "result": "Documentation sync, Linux and Windows Python jobs, Android JVM tests including WorkspaceFileResolverUnitTest, APK assembly, and Android release-asset publication passed. Linux pytest reported 423 passed and 1 warning; source and wheel distributions built."
+      "result": "Prior source snapshot: documentation sync, Linux and Windows Python jobs, Android JVM tests, APK assembly, and Android release-asset publication passed. Linux pytest reported 423 passed and 1 warning."
+    },
+    "github_ci_current_source": {
+      "status": "VERIFIED",
+      "run_id": "49447206209",
+      "head": "70999aafc611346dc6241fee5e14feb1baaaa054",
+      "result": "Documentation sync; Linux and Windows Python 3.12 jobs; source/wheel builds; smoke import/app creation; Android JVM tests/APK assembly; and Android release-asset publication passed. Linux pytest reported 428 passed and 1 warning."
     },
     "debug_smoke_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -51,21 +57,27 @@
       "head": "d9d59a1",
       "result": "The diagnostic bundle and Android shell APK were generated and uploaded successfully; failure-path upload conditions are covered by workflow regression checks."
     },
-    "debug_smoke_current_source": {
+    "debug_smoke_previous_source": {
       "status": "VERIFIED",
       "run_id": "49444330044",
       "head": "6c371d56931fcb235b7947bc00eae7f86166cfa7",
+      "result": "Prior source snapshot: Debug Smoke generated and uploaded the diagnostic bundle and Android shell APK."
+    },
+    "debug_smoke_current_source": {
+      "status": "VERIFIED",
+      "run_id": "49447206219",
+      "head": "70999aafc611346dc6241fee5e14feb1baaaa054",
       "result": "Debug Smoke completed successfully; diagnostic bundle and Android shell APK were generated and uploaded."
     },
     "android_gradle": {
       "status": "BLOCKED_LOCALLY",
       "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
-      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in GitHub CI run 49444330059."
+      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in GitHub CI run 49447206209."
     },
     "android_unit_test_ci": {
       "status": "VERIFIED_IN_CI",
       "workflow": ".github/workflows/ci.yml",
-      "run_id": "49444330059",
+      "run_id": "49447206209",
       "result": "The workflow ran :android-shell:testDebugUnitTest, including ProcessOutputCaptureUnitTest and WorkspaceFileResolverUnitTest, before debug APK assembly; both passed."
     },
     "android_instrumentation": {
@@ -111,7 +123,7 @@
     }
   },
   "findings": [
-    {"id": "AUD-A01", "status": "OPEN", "area": "completion_evidence"},
+    {"id": "AUD-A01", "status": "VERIFIED", "area": "completion_evidence"},
     {"id": "AUD-A02", "status": "OPEN", "area": "task_recovery"},
     {"id": "AUD-A03", "status": "PARTIAL", "area": "agent_tool_surface"},
     {"id": "AUD-A04", "status": "OPEN", "area": "independent_verifier"},

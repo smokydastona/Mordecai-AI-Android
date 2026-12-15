@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `6c371d5` (pushed to `origin/main`)
+**Latest implementation commit:** `70999aa` (pushed to `origin/main`)
 
 **Checklist updated:** 2026-12-15
 
@@ -15,18 +15,17 @@ provider, remote-worker, or release acceptance unless the task says so.
 - `git status --short --branch` before the current implementation slice showed
   `main` aligned with `origin/main`, plus pre-existing untracked `.vscode/` and
   `artifacts/`. These files remain preserved and unstaged.
-- `.venv\Scripts\python.exe scripts\check_docs_sync.py`: passed after the
-  selected local-model routing documentation updates.
-- Local `.venv\Scripts\python.exe -m pytest -q`: **422 passed, 1 skipped, 1
-  Starlette deprecation warning**; focused provider/API/config tests:
-  **103 passed, 1 warning**. Compileall passed for changed Python packages and
-  tests.
-- Source commit `6c371d5` is pushed to `origin/main`. CI run `49444330059`
-  passed the documentation gate, Linux and Windows Python jobs (Linux:
-  **423 passed, 1 warning**), source/wheel distribution builds, Android JVM
-  tests including `WorkspaceFileResolverUnitTest`, APK assembly, and release
-  publication. Debug Smoke run `49444330044` completed successfully and
-  uploaded the diagnostics bundle and APK.
+- Focused task-lifecycle and verification tests:
+  `.venv\Scripts\python.exe -m pytest -q tests\test_engineering_routing_workflow.py tests\test_engineering_verification.py`
+  — **59 passed**. Full `.venv\Scripts\python.exe -m pytest -q` — **427
+  passed, 1 skipped, 1 Starlette deprecation warning**. Compileall and
+  documentation sync passed; Pylance reported no errors in changed files.
+- Source commit `70999aa` is pushed to `origin/main`. CI run `49447206209`
+  passed documentation sync, Linux and Windows Python 3.12 jobs (Linux:
+  **428 passed, 1 warning**), source/wheel distribution builds, smoke import
+  and app creation, Android JVM tests/APK assembly, and release publication.
+  Debug Smoke run `49447206219` completed successfully and uploaded the
+  diagnostics bundle and APK.
 - Existing untracked `.vscode/settings.json` and the two
   `artifacts/androidharness-plugin/` files remain untouched and unstaged.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
@@ -42,8 +41,8 @@ provider, remote-worker, or release acceptance unless the task says so.
   result. Focused diagnostics for the changed Kotlin source and test report no
   errors. The new bounded-output tests passed in CI.
 - `git push origin main`: commits `0037d82`, `d9d59a1`, `3d0096a`,
-  `98e5a0d`, `a2819e2`, `0b7f60f`, and `6c371d5` are pushed; this checklist
-  and ledger record the current evidence.
+  `98e5a0d`, `a2819e2`, `0b7f60f`, `6c371d5`, `6e547d5`, and `70999aa` are
+  pushed; this checklist and ledger record the current evidence.
 - The Files-screen confinement fix and focused JVM regression tests passed CI.
   Local Gradle validation remains blocked by the missing Android SDK; no
   connected-device acceptance is claimed.
@@ -247,7 +246,7 @@ provider, remote-worker, or release acceptance unless the task says so.
   `src/mordecai/engineering/agent_service.py`, related tests
 - **Dependencies:** T1-001, T0-003
 - **Estimated effort:** Large; refine after evidence-model audit
-- **Current status:** SOFTWARE VERIFIED LOCALLY; CI PENDING
+- **Current status:** VERIFIED (software and CI); independent verifier process/provider identity remains open under AUD-A04
 - **Implementation evidence:** The role check closes the operator route only;
   completion now additionally requires persisted task-linked verification
   records, successful execution/build evidence with exit code zero and no
@@ -258,7 +257,10 @@ provider, remote-worker, or release acceptance unless the task says so.
   tests\test_engineering_routing_workflow.py tests\test_engineering_verification.py`
   — **59 passed**. Full `.venv\Scripts\python.exe -m pytest -q` — **427 passed,
   1 skipped, 1 warning**. Changed-file Pylance diagnostics report no errors;
-  compileall passed. Documentation sync and CI validation are pending.
+  compileall and documentation sync passed. CI run `49447206209` passed docs,
+  Linux/Windows Python 3.12 jobs (Linux: **428 passed, 1 warning**),
+  source/wheel builds, Android JVM tests/APK assembly, and release publication.
+  Debug Smoke run `49447206219` uploaded diagnostics and APK.
 - **Definition of done:** Every route to `completed` requires task-linked,
   persisted, successful execution evidence, and invalid or missing evidence
   leaves the task non-completed; legacy completed state without proof is
@@ -327,10 +329,9 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Next Execution Task
 
-Execute genuine local-inference acceptance after an operator provisions a
-supported local runtime/model; this Windows host currently has neither Ollama
-nor `llama-cli`/the GGUF file, and no model was downloaded. Continue T1-003 to
-validate durable task recovery and end-to-end coding acceptance after T1-002
-passes CI. Preserve local-inference status as blocked.
+Continue T1-003 to validate durable task recovery and end-to-end coding
+acceptance. Genuine local-inference acceptance remains blocked until an
+operator provisions a supported runtime/model; this Windows host has neither
+Ollama nor `llama-cli`/the GGUF file, and no model was downloaded.
 Do not mark the audit complete from historical reports or compile/test
 evidence alone.
