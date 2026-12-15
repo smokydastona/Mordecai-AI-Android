@@ -884,7 +884,7 @@
     },
     {
       "id": "T1-006",
-      "status": "LOCAL_SOFTWARE_VERIFIED_CI_PENDING",
+      "status": "LOCAL_AND_CI_VERIFIED_PUSHED",
       "commit": "c5f2a4e",
       "reason": "Implement the registered read-only dependency inspector for bounded, explicit manifest formats while preserving file-read authorization, specialist filtering, and transparent errors.",
       "files": [
@@ -914,7 +914,7 @@
         },
         {
           "path": "docs/audit/CURRENT_STATUS.md",
-          "reason": "Advance the canonical local status to c5f2a4e while keeping pending CI evidence separate."
+          "reason": "Record local and GitHub CI evidence for dependency inspection while preserving the distinction from live acceptance."
         },
         {
           "path": "docs/audit/CURRENT_STATUS.json",
@@ -960,11 +960,19 @@
         },
         {
           "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py --base e172161",
-          "result": "Passed locally after documentation commit 3a19aa2; GitHub CI documentation-sync validation remains pending."
+          "result": "Passed locally after documentation commit 3a19aa2 and in GitHub CI run 49466995075 on validation head c0ef034."
         },
         {
-          "command": "GitHub CI and Debug Smoke",
-          "result": "Pending for source commit c5f2a4e."
+          "command": "gh run view 49466995075 --json conclusion,headSha,jobs",
+          "result": "Success on head c0ef034. Docs sync, Linux/Windows Python 3.12 tests (435 passed and 1 Starlette deprecation warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android rolling release publication passed."
+        },
+        {
+          "command": "gh run view 49466995149 --json conclusion,headSha,jobs",
+          "result": "Success on head c0ef034; diagnostic bundle and Android shell APK generated and uploaded."
+        },
+        {
+          "command": "git push origin main",
+          "result": "Commits c5f2a4e, 3a19aa2, and c0ef034 pushed successfully."
         }
       ]
     }

@@ -2,19 +2,19 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "c5f2a4ea8cb102b0739c1814e402e62b889c9190",
+    "head": "c0ef03474c7704704e237dd09bdf668e650e3845",
     "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
-    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, loopback-only Ollama chat routing, offline selected llama.cpp CLI chat routing, persisted task-linked verification evidence required for completion, process-death task recovery with scripted end-to-end project verification, and nine registry-backed read-only coding tools"
+    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, loopback-only Ollama chat routing, offline selected llama.cpp CLI chat routing, persisted task-linked verification evidence required for completion, process-death task recovery with scripted end-to-end project verification, and nine registry-backed read-only coding tools including bounded dependency inspection"
   },
   "evidence": {
     "python_pytest": {
-      "status": "VERIFIED",
+      "status": "LOCAL_AND_CI_VERIFIED",
       "passed": 434,
       "skipped": 1,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv\\Scripts\\python.exe -m pytest -q",
-      "source_note": "Local run on c5f2a4e: 434 passed, 1 skipped, 1 Starlette deprecation warning. CI for this source is pending; the previous source 2fce2b3 passed in runs 49462373076 and 49463437253."
+      "source_note": "Local run on c5f2a4e: 434 passed, 1 skipped, 1 Starlette deprecation warning. CI run 49466995075 on head c0ef034 passed on Linux and Windows Python 3.12 with 435 passed and 1 Starlette deprecation warning on each platform."
     },
     "task_recovery": {
       "status": "PARTIAL",
@@ -25,17 +25,17 @@
       "limitation": "Live-provider acceptance is not claimed. Resumed in-progress steps may replay arbitrary tool side effects; recovery is at-least-once, not exactly-once."
     },
     "engineering_tool_surface": {
-      "status": "LOCAL_SOFTWARE_VERIFIED_CI_PENDING",
+      "status": "LOCAL_AND_CI_VERIFIED",
       "focused_command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_repo_intel.py tests\\test_engineering_permissions.py tests\\test_engineering_routing_workflow.py",
       "focused_result": "70 passed. One additional read-only dependency-inspection handler brings the loop to 19 supported tools. PEP 621, npm, and requirements manifests are parsed with input/output bounds; unsupported formats and unresolved directives are explicit. Role, file-read permission, and specialist filters remain enforced.",
-      "ci_run_id": null,
-      "ci_result": "Pending CI and Debug Smoke for source c5f2a4e. The previous source 2fce2b3 passed CI run 49462373076 and Debug Smoke run 49462373187.",
+      "ci_run_id": "49466995075",
+      "ci_result": "CI run 49466995075 on head c0ef034 passed docs sync, Linux/Windows Python 3.12 tests (435 passed and 1 Starlette deprecation warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication. Debug Smoke run 49466995149 generated and uploaded the diagnostics bundle and APK.",
       "limitation": "AUD-A03 remains partial: registered tools without loop handlers are still not advertised, and approval/audit paths for future write/execute handlers require further review."
     },
     "docs_sync": {
-      "status": "LOCAL_VERIFIED_CI_PENDING",
+      "status": "VERIFIED_LOCAL_AND_CI",
       "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py --base e172161",
-      "result": "Passed locally after documentation commit 3a19aa2. GitHub CI documentation-sync validation remains pending for current source."
+      "result": "Passed locally after documentation commit 3a19aa2 and in GitHub CI run 49466995075 on head c0ef034."
     },
     "github_ci_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -62,10 +62,10 @@
       "result": "Prior source snapshot: docs sync, Linux/Windows Python 3.12 jobs (Linux 428 passed, 1 warning), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and release publication passed."
     },
     "github_ci_current_source": {
-      "status": "PENDING",
-      "run_id": null,
-      "head": "c5f2a4ea8cb102b0739c1814e402e62b889c9190",
-      "result": "No CI run yet for this local dependency-inspection source snapshot."
+      "status": "VERIFIED",
+      "run_id": "49466995075",
+      "head": "c0ef03474c7704704e237dd09bdf668e650e3845",
+      "result": "All jobs passed: docs sync, Linux/Windows Python 3.12 tests (435 passed and 1 Starlette deprecation warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android rolling release publication."
     },
     "debug_smoke_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -92,21 +92,21 @@
       "result": "Prior source snapshot: Debug Smoke generated and uploaded the diagnostic bundle and Android shell APK."
     },
     "debug_smoke_current_source": {
-      "status": "PENDING",
-      "run_id": null,
-      "head": "c5f2a4ea8cb102b0739c1814e402e62b889c9190",
-      "result": "No Debug Smoke run yet for this local dependency-inspection source snapshot."
+      "status": "VERIFIED",
+      "run_id": "49466995149",
+      "head": "c0ef03474c7704704e237dd09bdf668e650e3845",
+      "result": "Generated and uploaded the diagnostic bundle and Android shell APK successfully."
     },
     "android_gradle": {
       "status": "VERIFIED_IN_CI; BLOCKED_LOCALLY",
       "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
-      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in previous-source CI run 49462373076; current-source CI is pending."
+      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in CI run 49466995075 for head c0ef034."
     },
     "android_unit_test_ci": {
       "status": "VERIFIED_IN_CI",
       "workflow": ".github/workflows/ci.yml",
-      "run_id": "49462373076",
-      "result": "The workflow ran :android-shell:testDebugUnitTest, including ProcessOutputCaptureUnitTest and WorkspaceFileResolverUnitTest, before debug APK assembly; both passed."
+      "run_id": "49466995075",
+      "result": "The workflow ran :android-shell:testDebugUnitTest before debug APK assembly; tests passed."
     },
     "android_instrumentation": {
       "status": "NOT_RUN",

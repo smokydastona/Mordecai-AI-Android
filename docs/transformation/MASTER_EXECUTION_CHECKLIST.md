@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `c5f2a4e` (local; CI and push pending)
+**Latest implementation commit:** `c5f2a4e` (pushed; CI `49466995075` and Debug Smoke `49466995149` passed on `c0ef034`)
 
 **Checklist updated:** 2026-12-15
 
@@ -78,8 +78,13 @@ provider, remote-worker, or release acceptance unless the task says so.
   Pylance diagnostics timed out and could not be collected.
 - Source commit `c5f2a4e` implements the registered read-only dependency
   inspector for PEP 621, npm, and root requirements manifests. It does not
-  execute package tools or follow requirement includes; CI and push are
-  pending.
+  execute package tools or follow requirement includes. Commits `c5f2a4e`,
+  `3a19aa2`, and `c0ef034` are pushed to `main`; docs sync passed locally.
+  CI run `49466995075` passed docs sync, Linux/Windows Python 3.12 tests
+  (**435 passed, 1 Starlette deprecation warning each**), source/wheel builds,
+  smoke import/app creation, Android JVM tests/APK assembly, and release
+  publication. Debug Smoke run `49466995149` uploaded the diagnostics bundle
+  and APK.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
   CI run `49431138236` had 2 Linux and 1 Windows Python test failures; Debug
   Smoke run `49431138135` skipped artifact upload after failure. The root
@@ -463,7 +468,7 @@ provider, remote-worker, or release acceptance unless the task says so.
   `src/mordecai/engineering/tool_registry.py`,
   `tests/test_engineering_permissions.py`, and connected documentation
 - **Dependencies:** T1-001, T1-002, T1-003, T1-004, T1-005
-- **Current status:** LOCAL SOFTWARE VERIFIED; CI AND PUSH PENDING
+- **Current status:** LOCAL AND CI VERIFIED; PUSHED
 - **Implementation evidence:** Added read-only inspection for PEP 621
   `pyproject.toml`, npm `package.json`, and root `requirements*.txt` manifests.
   Package filtering is normalized and output is capped; malformed, oversized,
@@ -474,7 +479,9 @@ provider, remote-worker, or release acceptance unless the task says so.
 - **Local test evidence:** Focused engineering tests **70 passed**; full suite
   **434 passed, 1 skipped, 1 Starlette deprecation warning**; changed-file
   compileall and `git diff --check` passed. Pylance diagnostic requests timed
-  out; no Pylance result is claimed.
+  out; no Pylance result is claimed. CI run `49466995075` passed on Linux and
+  Windows, each with **435 passed and 1 Starlette deprecation warning**;
+  Debug Smoke run `49466995149` uploaded diagnostics and APK.
 - **Definition of done:** Only declared formats are parsed; manifest bytes and
   result payload are bounded; package filters and tool permissions are
   verified; malformed/unsupported entries produce explicit errors or
@@ -482,7 +489,7 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Next Execution Task
 
-After CI validates and T1-006 is pushed, continue AUD-A03 by reviewing the
+With T1-006 pushed and validated, continue AUD-A03 by reviewing the
 remaining registered read-only handlers against their actual input formats,
 boundedness, permission gates, and output contracts. Keep unsupported tools
 hidden; this slice does not complete the entire tool surface. T1-003's
