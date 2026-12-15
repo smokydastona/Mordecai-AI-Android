@@ -2,16 +2,28 @@
   "schema": "mordecai-current-status/v1",
   "worktree_review": {
     "status": "NOT_RELEASE_READY",
-    "note": "The commit-scoped evidence below is historical. Reconciliation restores committed features and tests; current local evidence is tracked in docs/transformation/MASTER_EXECUTION_CHECKLIST.md. No new CI or device acceptance is implied."
+    "note": "Detailed evidence and inventory below are historical unless a different commit is specified. Later local changes and their scoped validation are tracked in docs/transformation/MASTER_EXECUTION_CHECKLIST.md; they are not covered by prior CI or device acceptance."
   },
   "baseline": {
     "branch": "main",
-    "head": "63496e5b772440aabe669de16cace90b69b57deb",
+    "head": "2f4c3852dd043041b65316172ff0659b4e54def8",
     "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
-    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, loopback-only Ollama chat routing, offline selected llama.cpp CLI chat routing, persisted task-linked verification evidence required for completion, process-death task recovery with scripted end-to-end project verification, thirteen registry-backed read-only coding tools including bounded dependency and Git inspection, correction to sandbox output-truncation reporting, and a canonical Maven Central endpoint for Robolectric runtime artifacts"
+    "source_changes_since_audit": "The detailed audit below describes the earlier 63496e5 snapshot; later scoped software evidence is recorded in the transformation checklist and has not been comprehensively re-audited."
   },
   "evidence": {
+    "github_ci_current_source": {
+      "status": "VERIFIED",
+      "run_id": "49613461286",
+      "head": "2f4c3852dd043041b65316172ff0659b4e54def8",
+      "result": "CI passed. Linux and Windows pytest each reported 496 passed and 1 warning; Android JVM tests and APK assembly passed. Later worktree changes and live acceptance are not covered."
+    },
+    "debug_smoke_current_source": {
+      "status": "VERIFIED",
+      "run_id": "49613461151",
+      "head": "2f4c3852dd043041b65316172ff0659b4e54def8",
+      "result": "Debug Smoke passed on this committed baseline; later worktree changes and live acceptance are not covered."
+    },
     "python_pytest": {
       "status": "LOCAL_AND_CI_VERIFIED",
       "passed": 440,
@@ -71,8 +83,8 @@
       "head": "fd4bb50d1f04126f494f17021844bc543d997c41",
       "result": "All jobs passed: docs sync, Linux/Windows Python 3.12 tests (435 passed and 1 Starlette deprecation warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android rolling release publication. The preceding run 49468105644 exposed HTTP 429 from Robolectric's default repo1.maven.org runtime-artifact host; commit fd4bb50 configures repo.maven.apache.org."
     },
-    "github_ci_current_source": {
-      "status": "VERIFIED",
+    "github_ci_63496e5": {
+      "status": "VERIFIED_HISTORICAL",
       "run_id": "49477788587",
       "head": "63496e5b772440aabe669de16cace90b69b57deb",
       "result": "All jobs passed: docs sync, Linux/Windows Python 3.12 tests (441 passed and 1 warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android rolling release publication."
@@ -107,8 +119,8 @@
       "head": "fd4bb50d1f04126f494f17021844bc543d997c41",
       "result": "Generated and uploaded the diagnostic bundle and Android shell APK successfully."
     },
-    "debug_smoke_current_source": {
-      "status": "VERIFIED",
+    "debug_smoke_63496e5": {
+      "status": "VERIFIED_HISTORICAL",
       "run_id": "49477788466",
       "head": "63496e5b772440aabe669de16cace90b69b57deb",
       "result": "Generated and uploaded the diagnostic bundle and Android shell APK successfully."
@@ -142,6 +154,7 @@
     }
   },
   "inventory": {
+    "source_snapshot": "63496e5b772440aabe669de16cace90b69b57deb",
     "tracked_files": 410,
     "python_files": 163,
     "markdown_files": 103,

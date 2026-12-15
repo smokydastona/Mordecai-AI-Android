@@ -230,8 +230,12 @@ class CodingAgentLoop:
         target = self._confine(str(args.get("path") or ""))
         if not target.is_file():
             raise AgentLoopError(f"not a file: {args.get('path')!r}")
-        text = target.read_text(encoding="utf-8", errors="ignore")
-        truncated = len(text) > MAX_READ_CHARS
+        max_bytes = MAX_READ_CHARS * 4
+        with target.open("rb") as stream:
+            data = stream.read(max_bytes + 1)
+        text = data[:max_bytes].decode("utf-8", errors="ignore")
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+        truncated = len(data) > max_bytes or len(text) > MAX_READ_CHARS
         return {"path": str(args.get("path")), "text": text[:MAX_READ_CHARS],
                 "truncated": truncated}
 

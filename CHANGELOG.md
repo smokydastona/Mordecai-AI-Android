@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Bound coding-agent single-file inspection to 80,001 input bytes before decoding, including malformed UTF-8, and report when input was truncated.
 - Reject decoded APK search and metadata targets resolving outside their project, bound metadata reads, and report read failures instead of silently omitting files.
 - Ignore Android recognition callbacks from stopped or superseded recognizers, release finished command recognizers before delivering results, and deduplicate wake matches within a recognition cycle.
 - Scoped engineering knowledge deduplication and explicit empty-project search/export to their requested project, while retaining same-project deduplication for legacy stored hashes.

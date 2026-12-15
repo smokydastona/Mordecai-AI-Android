@@ -49,6 +49,64 @@ def test_coding_loop_denies_write_and_command_without_task_permissions(tmp_path)
     assert not (tmp_path / "blocked.txt").exists()
 
 
+def test_read_file_bounds_input_and_reports_truncation(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from mordecai.engineering.agent_loop import CodingAgentLoop, MAX_READ_CHARS
+
+    source = tmp_path / "large.txt"
+    source.write_bytes(b"\xff" * (MAX_READ_CHARS * 4 + 10))
+    loop = CodingAgentLoop(tmp_path)
+    original_open = Path.open
+    reads = []
+
+    class TrackedStream:
+        def __init__(self, stream):
+            self.stream = stream
+
+        def __enter__(self):
+            self.stream.__enter__()
+            return self
+
+        def __exit__(self, *args):
+            return self.stream.__exit__(*args)
+
+        def read(self, size=-1):
+            reads.append(size)
+            return self.stream.read(size)
+
+    def open_file(path, *args, **kwargs):
+        stream = original_open(path, *args, **kwargs)
+        if path == source and args and args[0] == "rb":
+            return TrackedStream(stream)
+        return stream
+
+    monkeypatch.setattr(Path, "open", open_file)
+    ok, result = loop.execute_tool("read_file", {"path": "large.txt"})
+    assert ok
+    assert reads == [MAX_READ_CHARS * 4 + 1]
+    assert result["text"] == ""
+    assert result["truncated"] is True
+
+
+def test_read_file_preserves_text_and_exact_character_boundary(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop, MAX_READ_CHARS
+
+    source = tmp_path / "text.txt"
+    loop = CodingAgentLoop(tmp_path)
+    source.write_bytes(("\U0001f600" * (MAX_READ_CHARS - 2) + "\r\nx").encode("utf-8"))
+    ok, result = loop.execute_tool("read_file", {"path": "text.txt"})
+    assert ok
+    assert result["text"] == "\U0001f600" * (MAX_READ_CHARS - 2) + "\nx"
+    assert result["truncated"] is False
+
+    source.write_text("x" * (MAX_READ_CHARS + 1), encoding="utf-8")
+    ok, result = loop.execute_tool("read_file", {"path": "text.txt"})
+    assert ok
+    assert result["text"] == "x" * MAX_READ_CHARS
+    assert result["truncated"] is True
+
+
 def test_coding_loop_supports_list_create_delete_and_find_symbol(tmp_path):
     from mordecai.engineering.agent_loop import CodingAgentLoop
 

@@ -1,23 +1,20 @@
 # Mordecai Consolidated Current Status
 
 **Status:** NOT RELEASE READY
-**Documented source commit:** `7aa056278a764627a259a412384b05dfb6b67279`
-**Validation head:** `63496e5b772440aabe669de16cace90b69b57deb`
+**Latest verified committed baseline:** `2f4c3852dd043041b65316172ff0659b4e54def8`
 **Branch:** `main`
 **As of:** 2026-12-15
 
-**Worktree reconciliation:** The commit-scoped evidence below is historical.
-The current local work restores committed features and tests, hardens
-self-improvement path handling and verification persistence, and remains
-NOT RELEASE READY. Local validation and outstanding gates are recorded in the
-[execution checklist](../transformation/MASTER_EXECUTION_CHECKLIST.md); no
-new CI or device acceptance is implied by earlier runs.
+**Evidence boundary:** CI run `49613461286` and Debug Smoke run `49613461151`
+passed on `2f4c385`. Each CI Python job reported **496 passed, 1 warning**;
+Android JVM tests and APK assembly passed. Later local changes and their focused
+evidence are recorded in the [execution checklist](../transformation/MASTER_EXECUTION_CHECKLIST.md)
+and are not covered by those runs. Live-device and release acceptance remain open.
 
-This canonical status update advances AUD-A03 through the bounded read-only
-Git-inspection increment. Local Python tests pass on source commit `7aa0562`;
-CI and Debug Smoke passed on containing validation head `63496e5`. CI evidence
-from `fd4bb50` applies only to that earlier source snapshot. Intervening DIPE commits and
-unrelated live/device gates are not comprehensively re-audited here.
+The detailed findings and evidence below are retained from the earlier
+`63496e5` audit, not a comprehensive re-audit of subsequent changes. Where they
+describe then-current counts, SDK availability, or validation, treat them as
+historical; consult the checklist for newer scoped evidence.
 Machine-readable authority: [CURRENT_STATUS.json](CURRENT_STATUS.json). The
 repository inventory and runtime map are
 [here](../transformation/REPOSITORY_INVENTORY.md),
@@ -25,7 +22,7 @@ repository inventory and runtime map are
 [here](../transformation/RUNTIME_ARCHITECTURE.md). Older audit reports remain
 historical unless explicitly reconciled below.
 
-## Executed evidence for this source snapshot
+## Historical executed evidence for `63496e5`
 
 | Gate | Status | Evidence |
 |---|---|---|

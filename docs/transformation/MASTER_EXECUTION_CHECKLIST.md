@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest completed implementation commit:** `0edd386` (pushed to `main`; CI `49533867419` and Debug Smoke `49533867332` passed). Namespace network fix in progress.
+**Latest verified committed baseline:** `2f4c385` (CI `49613461286` and Debug Smoke `49613461151` passed). Subsequent worktree changes are not covered by those runs.
 
 **Checklist updated:** 2026-12-15
 
@@ -12,6 +12,8 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Current Evidence Checkpoint
 
+- Coding-agent single-file reads now cap bytes before decoding, including malformed UTF-8; one regression failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py` — **66 passed**; full `.\.venv\Scripts\python.exe -m pytest -q -rs` — **495 passed, 3 skipped, 1 warning**. Two skips require Windows symlink privileges and one requires OpenSSL Ed25519 tooling. Editor diagnostics report no issues in the two touched Python files. AUD-A03 remains partial; this does not establish a bound for every coding-agent tool.
+- Committed baseline `2f4c385`: CI `49613461286` passed documentation sync, Linux and Windows Python jobs, Android JVM tests, APK assembly and release publication; each Python job reported **496 passed, 1 warning**. Debug Smoke `49613461151` passed. This is committed software evidence only, not evidence for later worktree changes or live-device acceptance.
 - APK boundary slice: two resolved-outside-project tests failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q -rs tests\test_apktool_adapter.py tests\test_api.py -k 'apktool or apk_inspection'` — **23 passed, 1 skipped, 62 deselected, 1 warning**. The skip requires Windows symlink privileges; resolved paths were simulated, not tested with an actual link or concurrent replacement. Workspace diagnostics, compileall, diff check, and docs sync passed.
 - Combined Python regression evidence at `f351b7d`: `.\.venv\Scripts\python.exe -m pytest -q -rs` — **488 passed, 3 skipped, 1 warning**. Two skips require Windows symlink privileges; the third requires OpenSSL Ed25519 tooling. The warning is a Starlette deprecation. CI run `49610522215` passed documentation, Linux and Windows Python, Android JVM tests, APK assembly and rolling publication; Debug Smoke run `49610522124` uploaded its bundle and APK. These are software tests, not live-device or release acceptance.
 - Voice callback slice: two command-recognition and two wake-recognition regression tests failed before their respective fixes; six focused Robolectric tests now pass. `.\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug --no-daemon` — **48 passed, 1 skipped**, debug APK assembled; the skipped existing workspace symlink test could not create a symlink. Workspace diagnostics, diff check, and docs sync passed. The SDK reported an XML-version warning. Selected OpenSkydive files were inspected; its remaining source and the wider upstream review are incomplete. This is software-only evidence, not live microphone, Android device, or release acceptance.
