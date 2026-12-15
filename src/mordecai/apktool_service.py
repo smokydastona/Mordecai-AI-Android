@@ -100,3 +100,81 @@ class ApktoolService:
             "items": paginated,
             "pagination": {"total": len(matches), "offset": offset, "limit": effective, "count": len(paginated), "has_more": offset + effective < len(matches)},
         }
+
+    def inspect(self, project: Path) -> dict[str, Any]:
+        """Produce a bounded, read-only structural report for a decoded APK project."""
+        project = project.resolve()
+        if not self._inside(project) or not project.is_dir():
+            return {"status": "blocked", "detail": "Project is missing or outside workspace", "findings": [], "evidence": []}
+
+        manifest = project / "AndroidManifest.xml"
+        apktool_yml = project / "apktool.yml"
+        if not manifest.is_file() and not apktool_yml.is_file():
+            return {"status": "blocked", "detail": "Decoded APK manifest and apktool.yml are missing", "findings": [], "evidence": []}
+
+        findings: list[dict[str, str]] = []
+        evidence: list[str] = []
+        manifest_excerpt = ""
+        if manifest.is_file():
+            try:
+                manifest_excerpt = manifest.read_text(encoding="utf-8", errors="replace")[:100_000]
+                evidence.append("workspace:AndroidManifest.xml")
+            except OSError:
+                manifest_excerpt = ""
+
+        smali_files = 0
+        native_files = 0
+        resource_files = 0
+        for candidate in project.rglob("*"):
+            if not candidate.is_file():
+                continue
+            if candidate.stat().st_size > 50 * 1024 * 1024:
+                continue
+            relative = candidate.relative_to(project).as_posix().lower()
+            if relative.startswith("smali") and candidate.suffix.lower() == ".smali":
+                smali_files += 1
+            if relative.startswith("lib/"):
+                native_files += 1
+            if relative.startswith("res/"):
+                resource_files += 1
+            if smali_files + native_files + resource_files > 100_000:
+                break
+
+        if "uses-permission" in manifest_excerpt:
+            findings.append({"category": "manifest", "finding": "Manifest declares permissions; exact purpose requires cross-reference", "confidence": "reported"})
+        if "<application" in manifest_excerpt:
+            findings.append({"category": "manifest", "finding": "Application component structure is present", "confidence": "reported"})
+        if native_files:
+            findings.append({"category": "native_binary", "finding": f"Native library files observed: {native_files}", "confidence": "verified"})
+            evidence.append("workspace:lib/**")
+        if smali_files:
+            findings.append({"category": "smali", "finding": f"Smali source files observed: {smali_files}", "confidence": "verified"})
+            evidence.append("workspace:smali*/**")
+        if apktool_yml.is_file():
+            evidence.append("workspace:apktool.yml")
+
+        apktool_metadata = ""
+        if apktool_yml.is_file():
+            try:
+                apktool_metadata = apktool_yml.read_text(encoding="utf-8", errors="replace")[:20_000]
+            except OSError:
+                apktool_metadata = ""
+
+        return {
+            "status": "measured",
+            "project": str(project),
+            "manifest_present": manifest.is_file(),
+            "apktool_metadata_present": apktool_yml.is_file(),
+            "apktool_metadata": apktool_metadata,
+            "counts": {
+                "smali_files": smali_files,
+                "native_files": native_files,
+                "resource_files": resource_files,
+            },
+            "findings": findings,
+            "evidence": evidence,
+            "limitations": [
+                "Static structure only; dynamic behavior, exploitability and runtime intent are not established",
+                "Manifest extraction is not a substitute for signing, ABI, DEX or binary verification",
+            ],
+        }

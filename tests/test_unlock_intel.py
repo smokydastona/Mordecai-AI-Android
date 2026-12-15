@@ -207,3 +207,26 @@ def test_device_profile_supports_security_recovery_and_regional_fields() -> None
 def test_report_disclaimer_present() -> None:
     report = UnlockResearcher().assess(DeviceProfile())
     assert "Research only" in report.disclaimer
+
+
+def test_dipe_report_integrates_profile_assessment_and_read_only_apk_analysis() -> None:
+    from mordecai.unlock_intel.dipe import DeviceIntelligenceEngine
+
+    profile = DeviceProfile(
+        model=_known("SM-G970F"),
+        device_codename=_known("beyond0lte"),
+        build_fingerprint=_known("samsung/beyond0lte/beyond0:10/TEST:user/release-keys"),
+    )
+    apk_analysis = {
+        "status": "measured",
+        "manifest_present": True,
+        "counts": {"smali_files": 1, "native_files": 0, "resource_files": 2},
+    }
+
+    report = DeviceIntelligenceEngine().build(profile, [], apk_analysis)
+
+    assert report.contract == "mordecai-dipe/v1"
+    assert report.capability_profile["codename"] == "beyond0lte"
+    assert report.apk_analysis["status"] == "measured"
+    assert report.mutation_performed is False
+    assert "No exploit" in report.disclaimer

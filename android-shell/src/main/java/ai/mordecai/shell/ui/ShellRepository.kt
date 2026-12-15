@@ -34,6 +34,7 @@ interface ShellRepository {
     suspend fun adbDevices(): JSONObject
     suspend fun rootOptions(): JSONObject
     suspend fun rootAssessment(): JSONObject
+    suspend fun dipeReport(): JSONObject
     suspend fun rootPlatformTools(): JSONObject
     suspend fun rootProcedures(): JSONObject
     suspend fun confirmRootOption(optionId: String): JSONObject
@@ -92,6 +93,7 @@ class HttpShellRepository(
     override suspend fun adbDevices(): JSONObject = client.getJson("/api/android/toolchain/adb/devices")
     override suspend fun rootOptions(): JSONObject = client.getJson("/api/android/root/options")
     override suspend fun rootAssessment(): JSONObject = client.getJson("/api/android/root/assessment")
+    override suspend fun dipeReport(): JSONObject = client.getJson("/api/android/dipe/report")
     override suspend fun rootPlatformTools(): JSONObject = client.getJson("/api/android/root/platform-tools")
     override suspend fun rootProcedures(): JSONObject = client.getJson("/api/android/root/procedures")
     override suspend fun confirmRootOption(optionId: String): JSONObject =

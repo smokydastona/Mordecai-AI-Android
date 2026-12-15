@@ -331,6 +331,34 @@ def test_vulnerability_lookup_and_exact_assessment_routes(tmp_path, monkeypatch)
     assert invalid.json()["status"] == "blocked"
 
 
+def test_dipe_report_and_apk_inspection_routes(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    live = client.get("/api/android/dipe/report")
+    assert live.status_code == 200
+    assert live.json()["contract"] == "mordecai-dipe/v1"
+    assert live.json()["mutation_performed"] is False
+
+    compatibility = client.get("/api/android/dipe/compatibility/beyond0lte")
+    assert compatibility.status_code == 200
+    assert compatibility.json()["status"] == "cataloged_reference"
+    assert compatibility.json()["profile"]["models"]
+
+    project = tmp_path / "decoded"
+    (project / "smali" / "com" / "example").mkdir(parents=True)
+    (project / "AndroidManifest.xml").write_text(
+        '<manifest><uses-permission android:name="android.permission.INTERNET"/><application /></manifest>',
+        encoding="utf-8",
+    )
+    (project / "apktool.yml").write_text("versionInfo: {}\n", encoding="utf-8")
+    (project / "smali" / "com" / "example" / "Example.smali").write_text(".class public LExample;", encoding="utf-8")
+
+    inspected = client.post("/api/android/apktool/inspect", json={"project": str(project)})
+    assert inspected.status_code == 200
+    assert inspected.json()["status"] == "measured"
+    assert inspected.json()["counts"]["smali_files"] == 1
+
+
 def test_root_platform_preflight_procedure_and_artifact_routes(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
 

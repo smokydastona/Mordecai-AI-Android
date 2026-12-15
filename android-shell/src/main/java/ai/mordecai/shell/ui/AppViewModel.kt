@@ -40,6 +40,7 @@ data class AppUiState(
     val adbDevices: JSONObject = JSONObject(),
     val rootOptions: JSONObject = JSONObject(),
     val rootAssessment: JSONObject = JSONObject(),
+    val dipeReport: JSONObject = JSONObject(),
     val rootPlatformTools: JSONObject = JSONObject(),
     val rootProcedures: JSONObject = JSONObject(),
     val agentPlans: JSONArray = JSONArray(),
@@ -110,6 +111,7 @@ class AppViewModel(
             load("ADB devices", { repository.adbDevices() }) { _state.value = _state.value.copy(adbDevices = it) }
             load("Root access options", { repository.rootOptions() }) { _state.value = _state.value.copy(rootOptions = it) }
             load("Root assessment", { repository.rootAssessment() }) { _state.value = _state.value.copy(rootAssessment = it) }
+            load("Device Intelligence", { repository.dipeReport() }) { _state.value = _state.value.copy(dipeReport = it) }
             load("Root platform tools", { repository.rootPlatformTools() }) { _state.value = _state.value.copy(rootPlatformTools = it) }
             load("Root procedures", { repository.rootProcedures() }) { _state.value = _state.value.copy(rootProcedures = it) }
             load("Agent plans", { repository.agentPlans() }) { _state.value = _state.value.copy(agentPlans = it) }

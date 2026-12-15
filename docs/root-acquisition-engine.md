@@ -15,6 +15,9 @@ Mordecai can investigate root and bootloader options without making root a prere
 - Hash-chained audit records for consent and blocked-operation decisions.
 - Recovery failure classification for bootloops, restore failures, external-host needs and manufacturer service.
 - Optional onboarding assessment and a persistent Devices dashboard view.
+- Integrated Device Intelligence & Privilege Engineering (DIPE) report combines the device profile, root discovery, vulnerability evidence and optional APK structural analysis.
+- Read-only APK inspection reports manifest presence, APKTool metadata, Smali/native/resource counts and evidence provenance from workspace-confined decoded projects.
+- Android shell DIPE status is loaded through `/api/android/dipe/report`; compatibility lookups return declared reference profiles only and never infer exact-unit support.
 
 ## Fail-Closed Boundaries
 

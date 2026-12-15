@@ -536,6 +536,17 @@ private fun DevicesScreen(ui: AppUiState, viewModel: AppViewModel) {
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            val contract = ui.dipeReport.optString("contract", "Unavailable")
+            val mutation = ui.dipeReport.optBoolean("mutation_performed", false)
+            val apk = ui.dipeReport.optJSONObject("apk_analysis")
+            val apkStatus = apk?.optString("status")?.ifBlank { "Not requested" } ?: "Not requested"
+            StatusCard(
+                "Device Intelligence",
+                contract,
+                "APK analysis: $apkStatus; mutation performed: $mutation",
+            )
+        }
         item { StatusCard("Platform Tools", if (ui.rootPlatformTools.optBoolean("fastboot_available")) "Fastboot available" else "Fastboot unavailable", ui.rootPlatformTools.optJSONArray("connected_fastboot_serials")?.toString() ?: "No serial discovered") }
         item {
             val enabled = ui.rootProcedures.optBoolean("mutation_adapters_enabled")

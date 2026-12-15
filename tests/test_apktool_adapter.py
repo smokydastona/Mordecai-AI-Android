@@ -35,3 +35,27 @@ def test_paginated_smali_search_is_bounded(tmp_path: Path) -> None:
 
     page = service.search(project, "IdentityCredential", offset=0, count=10)
     assert page["pagination"]["count"] == 1
+
+
+def test_read_only_apk_inspection_reports_structure(tmp_path: Path) -> None:
+    project = tmp_path / "decoded"
+    smali = project / "smali" / "com" / "example"
+    native = project / "lib" / "arm64-v8a"
+    smali.mkdir(parents=True)
+    native.mkdir(parents=True)
+    (project / "AndroidManifest.xml").write_text(
+        '<manifest><uses-permission android:name="android.permission.INTERNET"/><application /></manifest>',
+        encoding="utf-8",
+    )
+    (project / "apktool.yml").write_text("versionInfo:\n  apkFileName: example.apk\n", encoding="utf-8")
+    (smali / "Example.smali").write_text(".class public Lcom/example/Example;", encoding="utf-8")
+    (native / "libexample.so").write_bytes(b"ELF")
+
+    service = ApktoolService(tmp_path)
+    report = service.inspect(project)
+
+    assert report["status"] == "measured"
+    assert report["manifest_present"] is True
+    assert report["counts"]["smali_files"] == 1
+    assert report["counts"]["native_files"] == 1
+    assert any(finding["category"] == "manifest" for finding in report["findings"])

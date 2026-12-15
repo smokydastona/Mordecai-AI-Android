@@ -92,6 +92,7 @@ from mordecai.unlock_intel.samsung_firmware import (
     privileged_surface_reference_for,
     parse_samsung_fingerprint,
 )
+from mordecai.unlock_intel.dipe import DeviceIntelligenceEngine, DipeReport
 
 __all__ = [
     "DeviceField",
@@ -150,4 +151,6 @@ __all__ = [
     "firmware_reference_for",
     "privileged_surface_reference_for",
     "parse_samsung_fingerprint",
+    "DeviceIntelligenceEngine",
+    "DipeReport",
 ]

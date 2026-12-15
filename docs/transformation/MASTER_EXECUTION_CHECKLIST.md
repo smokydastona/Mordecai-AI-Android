@@ -12,6 +12,14 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Current Evidence Checkpoint
 
+- DIPE software slice: unified `/api/android/dipe/report`, compatibility lookup,
+  and read-only workspace-confined APK structural inspection were implemented.
+  Focused DIPE/APK/API tests: **87 passed**. Full Python suite:
+  **437 passed, 1 skipped, 1 Starlette deprecation warning**. Compileall,
+  `git diff --check`, and documentation sync passed. Android Gradle validation
+  remains locally blocked because no Android SDK location is configured; it is
+  not a JVM test pass or physical-device acceptance.
+
 - `git status --short --branch` before the current implementation slice showed
   `main` aligned with `origin/main`, plus pre-existing untracked `.vscode/` and
   `artifacts/`. These files remain preserved and unstaged.

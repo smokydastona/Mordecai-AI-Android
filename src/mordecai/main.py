@@ -1307,6 +1307,57 @@ def create_app() -> FastAPI:
         from pathlib import Path as _Path
         return apktool_service.search(_Path(project).expanduser().resolve(), pattern, offset=offset, count=count)
 
+    @app.post("/api/android/apktool/inspect")
+    async def apktool_inspect(request: dict[str, object]) -> dict[str, object]:
+        from pathlib import Path as _Path
+        project = _Path(str(request.get("project") or "")).expanduser().resolve()
+        return apktool_service.inspect(project)
+
+    @app.post("/api/android/dipe/report")
+    async def android_dipe_report(request: dict[str, object]) -> dict[str, object]:
+        from mordecai.unlock_intel.dipe import DeviceIntelligenceEngine
+        from mordecai.unlock_intel.models import DeviceProfile
+        from mordecai.unlock_intel.vulnerability import AdvisoryRecord
+
+        try:
+            profile = DeviceProfile.model_validate(request.get("device_profile") or {})
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"invalid device profile: {exc}")
+
+        advisories: list[AdvisoryRecord] = []
+        raw_advisories = request.get("advisories")
+        if isinstance(raw_advisories, list):
+            for raw in raw_advisories:
+                if not isinstance(raw, dict):
+                    continue
+                try:
+                    advisories.append(AdvisoryRecord.model_validate(raw))
+                except Exception:
+                    continue
+
+        apk_analysis = None
+        project = str(request.get("apk_project") or "").strip()
+        if project:
+            from pathlib import Path as _Path
+            apk_analysis = apktool_service.inspect(_Path(project).expanduser().resolve())
+
+        return DeviceIntelligenceEngine().build(profile, advisories, apk_analysis).model_dump(mode="json")
+
+    @app.get("/api/android/dipe/report")
+    async def android_dipe_live_report() -> dict[str, object]:
+        from mordecai.unlock_intel.device_profile import collect_device_profile
+        from mordecai.unlock_intel.dipe import DeviceIntelligenceEngine
+        profile = collect_device_profile()
+        return DeviceIntelligenceEngine().build(profile).model_dump(mode="json")
+
+    @app.get("/api/android/dipe/compatibility/{codename}")
+    async def android_dipe_compatibility(codename: str) -> dict[str, object]:
+        from mordecai.unlock_intel.capability_profiles import profile_for_codename
+        profile = profile_for_codename(codename)
+        if profile is None:
+            return {"status": "not_cataloged", "codename": codename, "profile": None}
+        return {"status": "cataloged_reference", "codename": codename, "profile": profile.model_dump(mode="json")}
+
     @app.get("/api/resources/leases")
     async def resource_leases_snapshot() -> dict[str, object]:
         return {"leases": resource_leases.snapshot()}

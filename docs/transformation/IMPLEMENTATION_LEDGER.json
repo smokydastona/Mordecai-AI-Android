@@ -975,6 +975,100 @@
           "result": "Commits c5f2a4e, 3a19aa2, and c0ef034 pushed successfully."
         }
       ]
+    },
+    {
+      "id": "DIPE-001",
+      "status": "SOFTWARE_VERIFIED",
+      "commit": "UNCOMMITTED_WORKTREE",
+      "reason": "Add the integrated Device Intelligence & Privilege Engineering software report, workspace-confined APK structural inspection, Android shell status, and the confidence bug fix while preserving fail-closed mutation boundaries.",
+      "files": [
+        {
+          "path": "src/mordecai/unlock_intel/dipe.py",
+          "reason": "Combine profile, root, vulnerability, capability-reference, and optional APK evidence in one provenance-backed report."
+        },
+        {
+          "path": "src/mordecai/apktool_service.py",
+          "reason": "Add bounded read-only manifest, APKTool metadata, Smali, native-library and resource inspection."
+        },
+        {
+          "path": "src/mordecai/main.py",
+          "reason": "Expose live and supplied-profile DIPE reports, capability lookup and APK inspection API routes."
+        },
+        {
+          "path": "src/mordecai/unlock_intel/vulnerability.py",
+          "reason": "Fix the potentially-affected confidence branch so it never constructs an unsupported enum value."
+        },
+        {
+          "path": "android-shell/src/main/java/ai/mordecai/shell/ui/AppViewModel.kt",
+          "reason": "Load the live DIPE contract and preserve it in shell UI state."
+        },
+        {
+          "path": "android-shell/src/main/java/ai/mordecai/shell/ui/ShellRepository.kt",
+          "reason": "Route Android shell DIPE status through the localhost backend contract."
+        },
+        {
+          "path": "android-shell/src/main/java/ai/mordecai/shell/ui/MordecaiApp.kt",
+          "reason": "Display the DIPE contract, APK analysis status and mutation state in Devices."
+        },
+        {
+          "path": "tests/test_unlock_intel.py",
+          "reason": "Verify unified DIPE report integration and the no-mutation disclaimer."
+        },
+        {
+          "path": "tests/test_apktool_adapter.py",
+          "reason": "Verify read-only APK project structural inspection and counts."
+        },
+        {
+          "path": "tests/test_api.py",
+          "reason": "Verify live DIPE, compatibility and APK inspection API contracts."
+        },
+        {
+          "path": "README.md",
+          "reason": "Document the integrated DIPE software surface and its evidence limitations."
+        },
+        {
+          "path": "docs/root-acquisition-engine.md",
+          "reason": "Document the DIPE report, APK analysis and Android shell status boundaries."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record the DIPE implementation and validation scope."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Record exact local software evidence and the Android SDK blocker."
+        },
+        {
+          "path": "docs/transformation/IMPLEMENTATION_LEDGER.json",
+          "reason": "Persist DIPE file scope and software evidence."
+        }
+      ],
+      "evidence": [
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_unlock_intel.py tests\\test_vulnerability_intelligence.py tests\\test_apktool_adapter.py tests\\test_api.py",
+          "result": "87 passed, 1 Starlette deprecation warning."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q",
+          "result": "437 passed, 1 skipped, 1 Starlette deprecation warning."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m compileall -q src\\mordecai tests",
+          "result": "passed."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py --base HEAD",
+          "result": "passed."
+        },
+        {
+          "command": "git diff --check",
+          "result": "passed."
+        },
+        {
+          "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
+          "result": "Blocked locally because no Android SDK location is configured. Not counted as Android or physical-device acceptance."
+        }
+      ]
     }
   ]
 }
