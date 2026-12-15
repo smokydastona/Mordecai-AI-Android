@@ -63,6 +63,21 @@ def test_sandbox_allows_allowlisted_and_redacts(tmp_path):
     assert "[REDACTED]" in result.stdout
 
 
+def test_sandbox_truncation_flag_only_marks_output_over_the_limit(tmp_path):
+    runner = SandboxRunner(
+        ExecutionPolicy(workspace=tmp_path, max_stdout_chars=64),
+    )
+    short = runner.run([PY, "-c", "print('ok')"])
+    assert short.exit_code == 0
+    assert short.stdout.strip() == "ok"
+    assert short.truncated is False
+
+    long = runner.run([PY, "-c", "print('x' * 100)"])
+    assert long.exit_code == 0
+    assert len(long.stdout) == 64
+    assert long.truncated is True
+
+
 def test_sandbox_denies_non_allowlisted_and_escape(tmp_path):
     runner = SandboxRunner(ExecutionPolicy(workspace=tmp_path))
     with pytest.raises(SandboxDenied):

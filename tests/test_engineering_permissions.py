@@ -135,6 +135,7 @@ def test_specialist_tool_identity_excludes_unimplemented_loop_tools():
     from mordecai.engineering.tool_registry import specialist_tools
 
     verifier_tools = available_coding_tool_ids(specialist_tools("verifier"))
+    git_tools = {"git_status", "git_diff", "git_log", "git_branch"}
     assert "read_file" in verifier_tools
     assert "write_file" not in verifier_tools
     assert "run_tests" not in verifier_tools
@@ -144,6 +145,8 @@ def test_specialist_tool_identity_excludes_unimplemented_loop_tools():
     security_tools = available_coding_tool_ids(specialist_tools("security_reviewer"))
     assert "inspect_dependencies" in analyst_tools
     assert "inspect_dependencies" in security_tools
+    for role in ("architect", "repository_analyst", "developer", "verifier"):
+        assert git_tools <= set(available_coding_tool_ids(specialist_tools(role)))
 
     granted_developer_tools = available_coding_tool_ids(
         specialist_tools("developer"),
@@ -177,6 +180,10 @@ def test_read_only_specialist_tools_are_confined_and_registry_backed(tmp_path):
         "get_file_metadata",
         "detect_project_type",
         "inspect_dependencies",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_branch",
         "get_execution_capabilities",
     }
     registry = default_tool_registry()
@@ -240,6 +247,102 @@ def test_read_only_specialist_tools_are_confined_and_registry_backed(tmp_path):
     capabilities_ok, capabilities = loop.execute_tool("get_execution_capabilities", {})
     assert capabilities_ok is True
     assert "strong_isolation_available" in capabilities
+
+
+def test_read_only_git_tools_inspect_repository_with_fixed_bounded_commands(tmp_path):
+    import subprocess
+
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+    from mordecai.engineering.permissions import TaskPermissions
+
+    def run_git(*args):
+        result = subprocess.run(
+            ["git", *args],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+
+    run_git("init")
+    run_git("config", "user.name", "Test User")
+    run_git("config", "user.email", "test@example.invalid")
+    tracked_file = tmp_path / "tracked.txt"
+    tracked_file.write_text("before\n", encoding="utf-8")
+    run_git("add", "tracked.txt")
+    run_git("commit", "-m", "initial commit")
+    tracked_file.write_text("staged\n", encoding="utf-8")
+    run_git("add", "tracked.txt")
+    tracked_file.write_text("after\n", encoding="utf-8")
+
+    loop = CodingAgentLoop(
+        tmp_path,
+        permissions=TaskPermissions(allow_file_reads=True, allow_commands=False),
+    )
+    expected_tools = {
+        "git_status": {"branch_status", "entries", "dirty", "truncated"},
+        "git_diff": {"diff", "truncated"},
+        "git_log": {"commits", "truncated"},
+        "git_branch": {"branches", "truncated"},
+    }
+    for tool_id, expected_keys in expected_tools.items():
+        ok, result = loop.execute_tool(tool_id, {})
+        assert ok is True
+        assert set(result) == expected_keys
+        assert result["truncated"] is False, (tool_id, result)
+
+    status_ok, status = loop.execute_tool("git_status", {})
+    assert status_ok is True
+    assert status["dirty"] is True
+    assert any("tracked.txt" in entry for entry in status["entries"])
+
+    diff_ok, diff = loop.execute_tool("git_diff", {})
+    assert diff_ok is True
+    assert "after" in diff["diff"]
+
+    log_ok, log = loop.execute_tool("git_log", {})
+    assert log_ok is True
+    assert any("initial commit" in commit for commit in log["commits"])
+
+    branch_ok, branches = loop.execute_tool("git_branch", {})
+    assert branch_ok is True
+    assert any("*" in branch for branch in branches["branches"])
+
+    tracked_file.write_text("x" * 20_000, encoding="utf-8")
+    bounded_ok, bounded = loop.execute_tool("git_diff", {})
+    assert bounded_ok is True
+    assert len(bounded["diff"]) <= 8_000
+    assert bounded["truncated"] is True
+
+
+def test_read_only_git_tools_report_repository_and_permission_errors(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+    from mordecai.engineering.permissions import TaskPermissions
+    from mordecai.engineering.sandbox import ExecutionPolicy
+
+    loop = CodingAgentLoop(tmp_path)
+    ok, result = loop.execute_tool("git_status", {})
+    assert ok is False
+    assert "git command failed" in result["error"]
+
+    read_disabled_loop = CodingAgentLoop(
+        tmp_path,
+        permissions=TaskPermissions(allow_file_reads=False),
+    )
+    denied_ok, denied = read_disabled_loop.execute_tool("git_status", {})
+    assert denied_ok is False
+    assert "allow_file_reads=False" in denied["error"]
+
+    sandbox_denied_loop = CodingAgentLoop(
+        tmp_path,
+        sandbox_policy=ExecutionPolicy(
+            workspace=tmp_path,
+            allowed_commands=frozenset(),
+        ),
+    )
+    sandbox_errors = sandbox_denied_loop.git_runner.validate_argv(["git", "status"])
+    assert any("not in allowlist" in error for error in sandbox_errors)
 
 
 def test_repository_context_and_documentation_search_are_bounded_reads(tmp_path):

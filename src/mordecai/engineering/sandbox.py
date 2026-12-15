@@ -475,10 +475,11 @@ class SandboxRunner:
                 byte_count += len(chunk)
                 if byte_count <= limit:
                     chunks.append(chunk.decode("utf-8", errors="replace"))
-                elif byte_count - len(chunk) < limit:
-                    remaining = max(0, limit - (byte_count - len(chunk)))
-                    chunks.append(chunk[:remaining].decode("utf-8", errors="replace"))
-                truncated = True
+                else:
+                    if byte_count - len(chunk) < limit:
+                        remaining = max(0, limit - (byte_count - len(chunk)))
+                        chunks.append(chunk[:remaining].decode("utf-8", errors="replace"))
+                    truncated = True
             stream.close()
 
         try:

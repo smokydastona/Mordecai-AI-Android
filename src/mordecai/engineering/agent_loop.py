@@ -23,11 +23,12 @@ import base64
 import difflib
 import hashlib
 import json
+import os
 import re
 import time
 import tomllib
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
@@ -55,6 +56,11 @@ MAX_DEPENDENCY_MANIFEST_BYTES = 256_000
 MAX_DEPENDENCY_RESULTS = 20
 MAX_DEPENDENCY_RESULT_CHARS = 200
 MAX_UNRESOLVED_DEPENDENCY_ENTRIES = 10
+MAX_GIT_STATUS_CHARS = 12_000
+MAX_GIT_DIFF_CHARS = 8_000
+MAX_GIT_LOG_CHARS = 12_000
+MAX_GIT_BRANCH_CHARS = 8_000
+MAX_GIT_LIST_ENTRIES = 100
 
 _TOOL_HANDLERS = {
     "read_file": "_tool_read_file",
@@ -76,6 +82,10 @@ _TOOL_HANDLERS = {
     "repository_context": "_tool_repository_context",
     "documentation_search": "_tool_documentation_search",
     "inspect_dependencies": "_tool_inspect_dependencies",
+    "git_status": "_tool_git_status",
+    "git_diff": "_tool_git_diff",
+    "git_log": "_tool_git_log",
+    "git_branch": "_tool_git_branch",
 }
 
 
@@ -153,6 +163,19 @@ class CodingAgentLoop:
             self.allow_file_writes = False
         self.policy = sandbox_policy or ExecutionPolicy(workspace=self.workspace)
         self.runner = SandboxRunner(self.policy, audit_path=audit_path)
+        git_policy = replace(
+            self.policy,
+            timeout_seconds=min(self.policy.timeout_seconds, 10.0),
+            max_stdout_chars=min(self.policy.max_stdout_chars, 16_000),
+            max_stderr_chars=min(self.policy.max_stderr_chars, 2_000),
+            extra_env={
+                **self.policy.extra_env,
+                "GIT_OPTIONAL_LOCKS": "0",
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "GIT_CONFIG_GLOBAL": os.devnull,
+            },
+        )
+        self.git_runner = SandboxRunner(git_policy, audit_path=audit_path)
         self.index = index
         self._write_snapshots: dict[Path, str | None] = {}
         self.snapshots_dir = (snapshots_dir or (self.workspace / ".mordecai" / "agent-snapshots" / "loop")).resolve()
@@ -807,6 +830,87 @@ class CodingAgentLoop:
             raise AgentLoopError(str(exc))
         self._write_snapshots.pop(target, None)
         return {"path": rel, "rolled_back": True}
+
+    def _run_git_read(self, *args: str) -> tuple[str, bool]:
+        result = self.git_runner.run(["git", *args], network=False)
+        if result.timed_out:
+            raise AgentLoopError("git inspection timed out after 10 seconds")
+        if result.exit_code != 0:
+            details = result.stderr.strip()[:500] or "no error details"
+            raise AgentLoopError(f"git command failed ({result.exit_code}): {details}")
+        return result.stdout, result.truncated
+
+    @staticmethod
+    def _bounded_git_output(text: str, limit: int, runner_truncated: bool) -> tuple[str, bool]:
+        truncated = runner_truncated or len(text) > limit
+        return text[:limit], truncated
+
+    def _tool_git_status(self, args: dict) -> dict:
+        if args:
+            raise AgentLoopError("git_status does not accept arguments")
+        output, runner_truncated = self._run_git_read(
+            "-c", "core.fsmonitor=false", "--no-pager", "status",
+            "--porcelain=v1", "--branch", "--untracked-files=normal",
+        )
+        output, truncated = self._bounded_git_output(
+            output, MAX_GIT_STATUS_CHARS, runner_truncated,
+        )
+        lines = output.splitlines()
+        branch_status = lines[0] if lines and lines[0].startswith("## ") else ""
+        entries = lines[1:] if branch_status else lines
+        if len(entries) > MAX_GIT_LIST_ENTRIES:
+            entries = entries[:MAX_GIT_LIST_ENTRIES]
+            truncated = True
+        return {
+            "branch_status": branch_status,
+            "entries": entries,
+            "dirty": bool(entries) or truncated,
+            "truncated": truncated,
+        }
+
+    def _tool_git_diff(self, args: dict) -> dict:
+        if args:
+            raise AgentLoopError("git_diff does not accept arguments")
+        output, runner_truncated = self._run_git_read(
+            "--no-pager", "diff", "HEAD", "--no-ext-diff", "--no-color",
+            "--no-textconv", "--unified=3", "--",
+        )
+        diff, truncated = self._bounded_git_output(
+            output, MAX_GIT_DIFF_CHARS, runner_truncated,
+        )
+        return {"diff": diff, "truncated": truncated}
+
+    def _tool_git_log(self, args: dict) -> dict:
+        if args:
+            raise AgentLoopError("git_log does not accept arguments")
+        output, runner_truncated = self._run_git_read(
+            "--no-pager", "log", "--no-color", "--no-show-signature", "--date=short",
+            "--format=%h %ad %s", "-n", "20",
+        )
+        output, truncated = self._bounded_git_output(
+            output, MAX_GIT_LOG_CHARS, runner_truncated,
+        )
+        commits = output.splitlines()
+        if len(commits) > MAX_GIT_LIST_ENTRIES:
+            commits = commits[:MAX_GIT_LIST_ENTRIES]
+            truncated = True
+        return {"commits": commits, "truncated": truncated}
+
+    def _tool_git_branch(self, args: dict) -> dict:
+        if args:
+            raise AgentLoopError("git_branch does not accept arguments")
+        output, runner_truncated = self._run_git_read(
+            "--no-pager", "branch", "--no-color", "--list",
+            "--format=%(HEAD) %(refname:short)",
+        )
+        output, truncated = self._bounded_git_output(
+            output, MAX_GIT_BRANCH_CHARS, runner_truncated,
+        )
+        branches = output.splitlines()
+        if len(branches) > MAX_GIT_LIST_ENTRIES:
+            branches = branches[:MAX_GIT_LIST_ENTRIES]
+            truncated = True
+        return {"branches": branches, "truncated": truncated}
 
     def _tool_run_command(self, args: dict) -> dict:
         if not self.permissions.allow_commands:
