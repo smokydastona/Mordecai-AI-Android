@@ -2,19 +2,19 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "fd4bb50d1f04126f494f17021844bc543d997c41",
+    "head": "7aa056278a764627a259a412384b05dfb6b67279",
     "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
-    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, loopback-only Ollama chat routing, offline selected llama.cpp CLI chat routing, persisted task-linked verification evidence required for completion, process-death task recovery with scripted end-to-end project verification, nine registry-backed read-only coding tools including bounded dependency inspection, and a canonical Maven Central endpoint for Robolectric runtime artifacts"
+    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, loopback-only Ollama chat routing, offline selected llama.cpp CLI chat routing, persisted task-linked verification evidence required for completion, process-death task recovery with scripted end-to-end project verification, thirteen registry-backed read-only coding tools including bounded dependency and Git inspection, correction to sandbox output-truncation reporting, and a canonical Maven Central endpoint for Robolectric runtime artifacts"
   },
   "evidence": {
     "python_pytest": {
-      "status": "LOCAL_AND_CI_VERIFIED",
-      "passed": 434,
+      "status": "LOCAL_VERIFIED_CI_PENDING",
+      "passed": 440,
       "skipped": 1,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv\\Scripts\\python.exe -m pytest -q",
-      "source_note": "Local run on c5f2a4e: 434 passed, 1 skipped, 1 Starlette deprecation warning. CI run 49469878115 on head fd4bb50 passed on Linux and Windows Python 3.12 with 435 passed and 1 Starlette deprecation warning on each platform."
+      "source_note": "Local run on 7aa0562: 440 passed, 1 skipped, 1 Starlette deprecation warning. CI has not yet run on this source; run 49469878115 on fd4bb50 is prior-snapshot evidence only."
     },
     "task_recovery": {
       "status": "PARTIAL",
@@ -25,17 +25,17 @@
       "limitation": "Live-provider acceptance is not claimed. Resumed in-progress steps may replay arbitrary tool side effects; recovery is at-least-once, not exactly-once."
     },
     "engineering_tool_surface": {
-      "status": "LOCAL_AND_CI_VERIFIED",
-      "focused_command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_repo_intel.py tests\\test_engineering_permissions.py tests\\test_engineering_routing_workflow.py",
-      "focused_result": "70 passed. One additional read-only dependency-inspection handler brings the loop to 19 supported tools. PEP 621, npm, and requirements manifests are parsed with input/output bounds; unsupported formats and unresolved directives are explicit. Role, file-read permission, and specialist filters remain enforced.",
-      "ci_run_id": "49469878115",
-      "ci_result": "CI run 49469878115 on head fd4bb50 passed docs sync, Linux/Windows Python 3.12 tests (435 passed and 1 Starlette deprecation warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication. Debug Smoke run 49469878155 generated and uploaded the diagnostics bundle and APK.",
-      "limitation": "AUD-A03 remains partial: registered tools without loop handlers are still not advertised, and approval/audit paths for future write/execute handlers require further review."
+      "status": "LOCAL_VERIFIED_CI_PENDING",
+      "focused_command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_permissions.py tests\\test_engineering_knowledge_sandbox.py",
+      "focused_result": "32 passed. Four bounded, fixed-argument Git handlers bring the loop to 23 supported tools. Outputs are bounded, network is disabled, global/system Git configuration and optional index locks are suppressed, and role/file-read permission and sandbox allowlist checks remain enforced.",
+      "ci_run_id": null,
+      "ci_result": "No CI or Debug Smoke run has validated source 7aa0562 yet. Previous CI run 49469878115 and Debug Smoke run 49469878155 passed on fd4bb50 only.",
+      "limitation": "AUD-A03 remains partial: registered tools without loop handlers are still not advertised, and approval/audit paths for future write/execute handlers require further review. Pylance diagnostics timed out."
     },
     "docs_sync": {
-      "status": "VERIFIED_LOCAL_AND_CI",
+      "status": "PENDING_CURRENT_DOCS",
       "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py --base e172161",
-      "result": "Passed locally after commit fd4bb50 with --base e172161 and in GitHub CI run 49469878115 on head fd4bb50."
+      "result": "Not yet run for the current documentation changes. Prior local/CI results on fd4bb50 do not validate this update."
     },
     "github_ci_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -61,11 +61,17 @@
       "head": "70999aafc611346dc6241fee5e14feb1baaaa054",
       "result": "Prior source snapshot: docs sync, Linux/Windows Python 3.12 jobs (Linux 428 passed, 1 warning), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and release publication passed."
     },
-    "github_ci_current_source": {
-      "status": "VERIFIED",
+    "github_ci_last_verified_source": {
+      "status": "VERIFIED_PREVIOUS_SOURCE",
       "run_id": "49469878115",
       "head": "fd4bb50d1f04126f494f17021844bc543d997c41",
       "result": "All jobs passed: docs sync, Linux/Windows Python 3.12 tests (435 passed and 1 Starlette deprecation warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android rolling release publication. The preceding run 49468105644 exposed HTTP 429 from Robolectric's default repo1.maven.org runtime-artifact host; commit fd4bb50 configures repo.maven.apache.org."
+    },
+    "github_ci_current_source": {
+      "status": "PENDING",
+      "run_id": null,
+      "head": "7aa056278a764627a259a412384b05dfb6b67279",
+      "result": "No GitHub Actions run has validated this source yet."
     },
     "debug_smoke_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -91,22 +97,28 @@
       "head": "70999aafc611346dc6241fee5e14feb1baaaa054",
       "result": "Prior source snapshot: Debug Smoke generated and uploaded the diagnostic bundle and Android shell APK."
     },
-    "debug_smoke_current_source": {
-      "status": "VERIFIED",
+    "debug_smoke_last_verified_source": {
+      "status": "VERIFIED_PREVIOUS_SOURCE",
       "run_id": "49469878155",
       "head": "fd4bb50d1f04126f494f17021844bc543d997c41",
       "result": "Generated and uploaded the diagnostic bundle and Android shell APK successfully."
     },
+    "debug_smoke_current_source": {
+      "status": "PENDING",
+      "run_id": null,
+      "head": "7aa056278a764627a259a412384b05dfb6b67279",
+      "result": "No Debug Smoke run has validated this source yet."
+    },
     "android_gradle": {
-      "status": "VERIFIED_IN_CI; BLOCKED_LOCALLY",
+      "status": "CURRENT_CI_PENDING; LOCAL_SDK_UNAVAILABLE",
       "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
-      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in CI run 49469878115 for head fd4bb50."
+      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in prior CI run 49469878115 for head fd4bb50; current-head validation is pending."
     },
     "android_unit_test_ci": {
-      "status": "VERIFIED_IN_CI",
+      "status": "VERIFIED_ON_PREVIOUS_SOURCE; CURRENT_CI_PENDING",
       "workflow": ".github/workflows/ci.yml",
       "run_id": "49469878115",
-      "result": "The workflow ran :android-shell:testDebugUnitTest before debug APK assembly; tests passed after configuring Robolectric to use repo.maven.apache.org."
+      "result": "The workflow ran :android-shell:testDebugUnitTest before debug APK assembly on fd4bb50; current-head validation is pending."
     },
     "android_instrumentation": {
       "status": "NOT_RUN",

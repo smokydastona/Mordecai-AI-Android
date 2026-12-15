@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `fd4bb50` (pushed; CI `49469878115` and Debug Smoke `49469878155` passed)
+**Latest implementation commit:** `7aa0562` (local commit; documentation, push, CI, and Debug Smoke validation pending)
 
 **Checklist updated:** 2026-12-15
 
@@ -12,6 +12,19 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Current Evidence Checkpoint
 
+- T1-007 implemented the four registered read-only Git tools with fixed argv,
+  sandbox policy enforcement, file-read permission checks, specialist grants,
+  per-tool output bounds, and explicit failures. A test exposed and fixed the
+  sandbox's pre-existing behavior of marking every non-empty output as
+  truncated. Local focused validation:
+  `.venv\Scripts\python.exe -m pytest -q tests\test_engineering_permissions.py tests\test_engineering_knowledge_sandbox.py`
+  — **32 passed**. Full suite:
+  `.venv\Scripts\python.exe -m pytest -q` — **440 passed, 1 skipped, 1
+  Starlette deprecation warning**. Changed-file compileall and `git diff
+  --check` passed. Pylance diagnostics timed out. Source commit `7aa0562` is
+  local on `main`; docs sync, push, CI, and Debug Smoke evidence are pending.
+- Pre-existing untracked `.vscode/` and `artifacts/` remain preserved and
+  unstaged.
 - DIPE software slice: unified `/api/android/dipe/report`, compatibility lookup,
   and read-only workspace-confined APK structural inspection were implemented.
   Focused DIPE/APK/API tests: **87 passed**. Full Python suite:
@@ -503,12 +516,42 @@ provider, remote-worker, or release acceptance unless the task says so.
   verified; malformed/unsupported entries produce explicit errors or
   unresolved records; docs sync and CI pass.
 
+### T1-007 — Implement bounded read-only Git inspection
+
+- **Priority:** High
+- **Affected files:** `src/mordecai/engineering/agent_loop.py`,
+  `src/mordecai/engineering/tool_registry.py`,
+  `src/mordecai/engineering/sandbox.py`,
+  `tests/test_engineering_permissions.py`,
+  `tests/test_engineering_knowledge_sandbox.py`, and connected documentation
+- **Dependencies:** T1-001 through T1-006
+- **Current status:** LOCAL SOFTWARE VERIFIED; PUSH AND CI PENDING
+- **Implementation evidence:** Added bounded handlers for `git_status`,
+  `git_diff`, `git_log`, and `git_branch`. They accept no model arguments and
+  invoke fixed argv-only local commands through the allowlisted sandbox with
+  network disabled, global/system Git configuration suppressed, optional
+  index locks disabled, external diff/text conversion disabled, and a timeout
+  no greater than 10 seconds. Tool schemas match returned shapes; file-read
+  permission and architect/repository-analyst/developer/verifier specialist
+  grants are enforced. The diff covers staged and unstaged tracked changes
+  relative to `HEAD`; missing repository/HEAD failures are surfaced. A
+  regression test revealed and corrected the sandbox's unconditional
+  truncation flag for non-empty output.
+- **Local test evidence:** Focused engineering/sandbox tests **32 passed**;
+  full suite **440 passed, 1 skipped, 1 Starlette deprecation warning**.
+  Changed-file compileall and `git diff --check` passed. Pylance diagnostics
+  timed out. Docs sync and CI have not yet been run on this commit.
+- **Definition of done:** All four descriptors match bounded handler output;
+  no command accepts model-supplied argv; file-read permission, specialist
+  grants, allowlists, and explicit failures are covered; focused/full tests,
+  docs sync, CI, and Debug Smoke pass.
+
 ## Next Execution Task
 
-With T1-006 pushed and validated, continue AUD-A03 by reviewing the
-remaining registered read-only handlers against their actual input formats,
-boundedness, permission gates, and output contracts. Keep unsupported tools
-hidden; this slice does not complete the entire tool surface. T1-003's
+After T1-007's documentation and CI validation, continue AUD-A03 by reviewing
+the remaining registered tools and approval/audit paths for write/execute
+handlers. Keep unsupported tools hidden; this slice does not complete the
+entire tool surface. T1-003's
 subprocess-restart acceptance remains software-only; live-provider behavior and
 exactly-once handling of arbitrary in-progress side effects remain open.
 Genuine local inference remains blocked until an operator provisions a

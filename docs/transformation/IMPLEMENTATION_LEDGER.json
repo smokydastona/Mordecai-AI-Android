@@ -2,7 +2,7 @@
   "schema": "mordecai-transformation-ledger/v1",
   "audit_date": "2026-12-15",
   "starting_baseline_commit": "20f232ef568443e220d6a23f4e272039315e103b",
-  "latest_implementation_commit": "0b522f7",
+  "latest_implementation_commit": "7aa0562",
   "entries": [
     {
       "id": "T1-001",
@@ -1087,6 +1087,96 @@
         {
           "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
           "result": "Blocked locally because no Android SDK location is configured. Not counted as Android or physical-device acceptance."
+        }
+      ]
+    },
+    {
+      "id": "T1-007",
+      "status": "LOCAL_SOFTWARE_VERIFIED_CI_PENDING",
+      "commit": "7aa0562",
+      "reason": "Implement bounded read-only Git inspection through the sandbox and correct output truncation reporting without weakening policy, permission, or specialist boundaries.",
+      "files": [
+        {
+          "path": "src/mordecai/engineering/agent_loop.py",
+          "reason": "Add fixed-argument Git status, diff, log, and branch handlers with per-tool bounds, a strict timeout, no network, and isolated Git configuration."
+        },
+        {
+          "path": "src/mordecai/engineering/tool_registry.py",
+          "reason": "Align Git inspection descriptor output schemas and grant the read tools only to selected specialist roles."
+        },
+        {
+          "path": "src/mordecai/engineering/sandbox.py",
+          "reason": "Set the output-truncated flag only when a stdout or stderr stream actually exceeds its configured limit."
+        },
+        {
+          "path": "tests/test_engineering_permissions.py",
+          "reason": "Cover all Git tool shapes and behavior, staged/unstaged diff, output limits, permission denial, sandbox allowlisting, and specialist grants."
+        },
+        {
+          "path": "tests/test_engineering_knowledge_sandbox.py",
+          "reason": "Verify short output is not marked truncated while output beyond the cap is marked and bounded."
+        },
+        {
+          "path": "README.md",
+          "reason": "Document the Git inspection surface, sandbox boundary, timeout, and diff scope."
+        },
+        {
+          "path": "docs/CODING_AGENT_ARCHITECTURE.md",
+          "reason": "Document Git command restrictions, permissions, specialist scope, output limits, and explicit failures."
+        },
+        {
+          "path": "docs/transformation/RUNTIME_ARCHITECTURE.md",
+          "reason": "Advance the source snapshot and explain the read-only Git and sandbox behavior."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.md",
+          "reason": "Record current local evidence and keep CI, Debug Smoke, and broader AUD-A03 limits explicit."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.json",
+          "reason": "Record commit-scoped test results, supported-tool count, and pending CI state."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Track T1-007 evidence and identify the next bounded AUD-A03 work."
+        },
+        {
+          "path": "docs/transformation/IMPLEMENTATION_LEDGER.json",
+          "reason": "Persist T1-007 implementation scope, validation, and acceptance limits."
+        },
+        {
+          "path": "docs/transformation/REPOSITORY_INVENTORY.md",
+          "reason": "Advance the tracked-file inventory source snapshot."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record implementation and exact local validation without claiming pending CI."
+        }
+      ],
+      "evidence": [
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_permissions.py tests\\test_engineering_knowledge_sandbox.py",
+          "result": "32 passed."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q",
+          "result": "440 passed, 1 skipped, 1 Starlette deprecation warning."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m compileall -q src\\mordecai\\engineering\\agent_loop.py src\\mordecai\\engineering\\tool_registry.py src\\mordecai\\engineering\\sandbox.py tests\\test_engineering_permissions.py tests\\test_engineering_knowledge_sandbox.py",
+          "result": "passed."
+        },
+        {
+          "command": "git diff --check",
+          "result": "passed."
+        },
+        {
+          "command": "Pylance diagnostics for changed Python files",
+          "result": "Requests timed out; no Pylance diagnostic result is claimed."
+        },
+        {
+          "command": "GitHub Actions CI and Debug Smoke for commit 7aa0562",
+          "result": "Pending push and execution."
         }
       ]
     }

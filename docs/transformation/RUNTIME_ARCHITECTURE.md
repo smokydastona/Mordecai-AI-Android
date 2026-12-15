@@ -1,6 +1,6 @@
 # Runtime Architecture
 
-**Source snapshot:** `c5f2a4ea8cb102b0739c1814e402e62b889c9190`
+**Source snapshot:** `7aa056278a764627a259a412384b05dfb6b67279`
 **Release verdict:** NOT RELEASE READY. This document distinguishes
 source-implemented behavior from executed and externally accepted behavior.
 
@@ -55,14 +55,21 @@ role and task permissions. The current loop includes bounded, workspace-
 confined read-only tools for repository trees, multi-file reads, relevance-
 ranked source context with citations, literal documentation search, literal
 reference search, metadata, project manifests, and sandbox capability
-reporting. Repository context is capped at 12,000 excerpt characters.
+reporting, and fixed-argument Git status/diff/log/branch inspection. Repository context is capped at 12,000 excerpt characters.
 Documentation search scans up to 100 indexed documentation files, reads at
 most 64,000 characters from each, and returns at most 20 snippets. Dependency
 inspection parses PEP 621, npm, and root requirements manifests, with a 12-file
 and 256,000-byte-per-file cap; unsupported formats and unresolved entries are
-reported rather than silently interpreted. All tools are gated by file-read
-permission. Other registered tools remain hidden until their handlers and
-authorization paths are implemented; AUD-A03 remains partial.
+reported rather than silently interpreted. Git inspection uses the allowlisted
+`SandboxRunner`, never accepts model-provided argv, disables network and
+global/system Git configuration, suppresses optional index locks and external
+diff/text conversion, and uses a timeout of at most 10 seconds. Status, diff, log, and
+branch output are individually bounded; failures such as a missing repository
+or unavailable `HEAD` are surfaced. These read tools are gated by file-read
+permission and specialist grants. Other registered tools remain hidden until
+their handlers and authorization paths are implemented; AUD-A03 remains
+partial. The sandbox now sets its truncation flag only when a stream exceeds
+its configured limit.
 
 Every completion path now also requires persisted, task-linked verification
 records with successful execution/build level, zero exit status, no timeout,
