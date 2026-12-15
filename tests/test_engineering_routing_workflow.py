@@ -79,6 +79,26 @@ def test_canonical_task_state_transition_and_invalid_rejection():
         task.transition_to(TaskState.COMPLETED)
 
 
+def test_only_verifier_can_complete_task():
+    task = CodingTask(task_id="state-2", goal="require verified completion")
+    for state in (
+        TaskState.QUEUED,
+        TaskState.INSPECTING,
+        TaskState.PLANNING,
+        TaskState.EXECUTING,
+        TaskState.VERIFYING,
+    ):
+        task.transition_to(state)
+
+    with pytest.raises(WorkflowError, match="only the verifier may complete a task"):
+        task.transition_to(TaskState.COMPLETED, role="operator")
+
+    assert task.state == TaskState.VERIFYING
+    assert task.transition_to(TaskState.COMPLETED, role="verifier") == TaskState.COMPLETED
+    with pytest.raises(WorkflowError, match="only the verifier may complete a task"):
+        task.transition_to(TaskState.COMPLETED, role="operator")
+
+
 def test_legacy_task_status_migrates_and_interrupted_task_recovers_paused():
     task = CodingTask.from_dict({
         "task_id": "legacy-1",

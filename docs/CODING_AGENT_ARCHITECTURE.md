@@ -10,7 +10,7 @@
 
 ## Engineering Lifecycle
 
-Engineering tasks use `CodingTask`, `TaskRegistry`, `EngineeringService`, `CodingAgentLoop`, `SandboxRunner`, `RepoIndex`, and evidence/verification models. Tasks persist steps, evidence, events, and durable file snapshots. Verification executes compileall and pytest through the active interpreter and only passes task verification when pytest executes successfully.
+Engineering tasks use `CodingTask`, `TaskRegistry`, `EngineeringService`, `CodingAgentLoop`, `SandboxRunner`, `RepoIndex`, and evidence/verification models. Tasks persist steps, evidence, events, and durable file snapshots. Verification executes compileall and pytest through the active interpreter and only passes task verification when pytest executes successfully. The state machine rejects `completed` transitions from non-verifier roles, including operator status updates; this role boundary does not itself prove a separate verifier process or provider.
 
 ## Execution Boundary
 

@@ -200,12 +200,14 @@ class CodingTask:
             raise WorkflowError(f"unknown task state {state!r}") from exc
         if role not in ROLES:
             raise WorkflowError(f"unknown role {role!r}")
+        if target != self.state and target not in TASK_TRANSITIONS.get(self.state, frozenset()):
+            raise WorkflowError(f"invalid task transition {self.state.value} -> {target.value}")
+        if target == TaskState.COMPLETED and role != "verifier":
+            raise WorkflowError("only the verifier may complete a task")
         if target == self.state:
             self.status = target.value
             self._audit("state_transition", "", role, detail or f"{target.value}")
             return target
-        if target not in TASK_TRANSITIONS.get(self.state, frozenset()):
-            raise WorkflowError(f"invalid task transition {self.state.value} -> {target.value}")
         self.state = target
         self.status = target.value
         self._audit("state_transition", "", role, detail or f"{target.value}")

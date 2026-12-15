@@ -30,7 +30,7 @@ The coding-agent loop exposes permission-gated file listing, creation, deletion,
 
 Provider tool schemas now come from the engineering tool registry, and each specialist is offered only tools with implemented loop handlers allowed by its role and task permissions. Registry entries without a live handler are not advertised to the model.
 
-Engineering task transitions now use one validated lifecycle boundary. Task state and API status stay aligned, interrupted work pauses safely, terminal states cannot be restarted by ordinary execution, and duplicate submissions reuse the persisted task.
+Engineering task transitions now use one validated lifecycle boundary. Only the verifier role can transition a task to `completed`, so operator status updates cannot bypass the verification path. Task state and API status stay aligned, interrupted work pauses safely, terminal states cannot be restarted by ordinary execution, and duplicate submissions reuse the persisted task. This role guard does not establish independent verifier process/provider acceptance.
 
 Coding specialists now receive tool permissions from one registry-derived toolset. Read/write/command authorization is enforced before agent-loop dispatch, and verifier identities reject write tools.
 
