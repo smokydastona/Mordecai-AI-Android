@@ -24,6 +24,8 @@ The runtime package API reports host-visible executables through `/api/v1/packag
 
 Execution isolation now exposes a machine-readable `strongly_isolated` capability predicate and a policy gate that rejects strong-isolation requests under restricted or weak backends. Linux namespace, Windows process/resource and physical Android isolation claims still require host-executed evidence.
 
+When namespace wrapping is enabled and available, bubblewrap and nsjail use the individual command's network request, subject to the policy ceiling, to select their network namespace. The non-namespace fallback does not enforce network isolation; these wrapper settings have not yet been verified on a live Linux host.
+
 Self-improvement changes are confined to the configured workspace, with policy checks repeated on apply and rollback. Backups record newly created paths and are saved before live writes, so interrupted applications remain rollbackable; legacy records without creation metadata fail closed if a backup is missing. Workspace copies are not security sandboxes: candidate tests fail closed until a verified strong-isolation backend is available. Current bubblewrap and nsjail configurations do not meet that requirement.
 
 Coding tasks now use a canonical persisted state lifecycle with validated transitions and legacy status migration. On registry startup, interrupted execution/testing/repair/review/verification tasks are checkpointed as paused and receive a recovery event. Completed steps and evidence are retained; an explicit resume re-drives any in-progress step. That replay is at-least-once for arbitrary tool side effects, not an exactly-once guarantee.

@@ -24,6 +24,13 @@ this Android toolchain (no pydantic/fastapi required) and in CI.
 | 9 | `plugin_contract.py` | Manifest contract for the Mordecai diagnostics plugin (`androidharness-mordecai-plugin/`): every advertised tool needs a real implementation, executable tests, a declared risk, and `requires_approval` if destructive. `manifest_from_mcp_tools` adapts the live MCP `TOOLS` registry; a test validates all 9 tools (bundle landed on `main` in the same window, hence the rebase). Plus SSRF verdict + secret redaction helpers. |
 | 10 | `discovery.py` | Staleness/archival/licence-drift → reproducible experiment proposals. `auto_promote` is hard-coded `False`; upstream content is data, never instructions. |
 
+With namespace wrapping enabled, an allowed network policy is only a ceiling:
+each command must also request network access. Otherwise bubblewrap requests
+`--unshare-net` and nsjail retains its default network namespace. Neither
+wrapper configuration currently qualifies as strong isolation. The fallback
+without a namespace backend does not enforce network isolation, and generated
+arguments alone do not prove live host isolation.
+
 ## API surface (read-only endpoints in `src/mordecai/main.py`)
 
 Current limitation: the invalid Python markers documented in the baseline audit were removed and optional package exports now load lazily. Several engineering services remain incomplete, and the coding loop is not connected to the chat API. The security grader is not exposed through an API or dashboard.

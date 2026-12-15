@@ -159,7 +159,7 @@ def build_nsjail_argv(workspace: Path, argv: list[str], *, network_allowed: bool
     ws = str(workspace.resolve())
     chdir = str((workdir or workspace).resolve())
     wrapped = ["nsjail", "--mode", "o", "--chroot", "/", "--bindmount", f"{ws}:{ws}", "--cwd", chdir]
-    if not network_allowed:
+    if network_allowed:
         wrapped += ["--disable_clone_newnet"]
     wrapped += ["--", *argv]
     return wrapped
@@ -427,13 +427,13 @@ class SandboxRunner:
             if shutil.which("bwrap"):
                 exec_argv = build_namespaced_argv(
                     self.policy.workspace, argv,
-                    network_allowed=self.policy.network_allowed, workdir=workdir)
+                    network_allowed=network, workdir=workdir)
                 namespaced = True
                 limits_applied.append("bwrap-namespace")
             elif shutil.which("nsjail"):
                 exec_argv = build_nsjail_argv(
                     self.policy.workspace, argv,
-                    network_allowed=self.policy.network_allowed, workdir=workdir)
+                    network_allowed=network, workdir=workdir)
                 namespaced = True
                 limits_applied.append("nsjail-namespace")
             else:

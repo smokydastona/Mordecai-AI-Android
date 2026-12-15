@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `7aa0562` (pushed to `main`; CI `49477788587` and Debug Smoke `49477788466` passed on validation head `63496e5`)
+**Latest completed implementation commit:** `0edd386` (pushed to `main`; CI `49533867419` and Debug Smoke `49533867332` passed). Namespace network fix in progress.
 
 **Checklist updated:** 2026-12-15
 
@@ -12,6 +12,7 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Current Evidence Checkpoint
 
+- Namespace-network software regression: nsjail's `--disable_clone_newnet` is selected only when a command requests allowed networking; bubblewrap and nsjail receive the command request rather than the policy ceiling. Before the fix, the focused cases reported 3 failures and 2 passes. After the fix, `.venv\Scripts\python.exe -m pytest -q tests\test_engineering_knowledge_sandbox.py tests\test_engineering_permissions.py tests\test_self_improvement.py` reported **53 passed, 1 skipped**. Workspace diagnostics reported no issues in the two changed Python files. This is argument-level evidence only; no live nsjail or bubblewrap acceptance ran on this Windows host, and the fallback does not enforce network isolation.
 - Worktree reconciliation restored previously removed provider adapters, coding tools, Android process capture, task recovery, CI checks, regression tests, and historical inventory. New task completions require unchanged persisted verification evidence; legacy completed checkpoints retain legacy approval semantics. Self-improvement tests now fail closed without verified strong isolation; workspace paths are checked again before apply and rollback. These are software controls, not live inference or release acceptance.
 - Current Android software validation: `.\gradlew.bat --no-daemon '-Djavax.xml.bind.JAXBContextFactory=com.sun.xml.bind.v2.ContextFactory' :android-shell:testDebugUnitTest :android-shell:assembleDebug` exited 0; 11 Gradle tasks executed and 34 were up-to-date. The SDK XML-v4 warning remains. No current device acceptance is claimed by this run.
 - Current focused lifecycle/tool validation: `.venv\Scripts\python.exe -m pytest -q tests\test_engineering_routing_workflow.py tests\test_engineering_verification.py tests\test_engineering_knowledge_sandbox.py tests\test_engineering_permissions.py` — 97 passed, including digest round-trip with integer and zero timestamps. Self-improvement/sandbox/API validation: `.venv\Scripts\python.exe -m pytest -q tests\test_self_improvement.py tests\test_sandbox_apply.py tests\test_policy_protection.py tests\test_engineering_knowledge_sandbox.py tests\test_api.py` — 101 passed, 1 skipped (host cannot create symlinks), 1 warning.

@@ -7,7 +7,7 @@ PY = sys.executable  # portable: "python3" does not exist on Windows runners
 
 from mordecai.engineering.knowledge import KnowledgeStore, hash_vector, cosine
 from mordecai.engineering.sandbox import (
-    ExecutionPolicy, SandboxDenied, SandboxRunner, build_namespaced_argv,
+    ExecutionPolicy, SandboxDenied, SandboxRunner, build_namespaced_argv, build_nsjail_argv,
     isolation_status, discover_execution_backend, redact,
 )
 
@@ -162,6 +162,38 @@ def test_isolation_status_is_honest_dict():
     assert "strong_isolation_available" in status
     assert status["strong_isolation_available"] is False
     assert isinstance(status["note"], str) and status["note"]
+
+
+def test_nsjail_network_namespace_matches_requested_access(tmp_path):
+    isolated = build_nsjail_argv(tmp_path, ["python", "-c", "pass"], network_allowed=False)
+    connected = build_nsjail_argv(tmp_path, ["python", "-c", "pass"], network_allowed=True)
+    assert "--disable_clone_newnet" not in isolated
+    assert "--disable_clone_newnet" in connected
+
+
+@pytest.mark.parametrize("backend", ["bwrap", "nsjail"])
+@pytest.mark.parametrize("requested_network", [False, True])
+def test_namespace_uses_per_command_network_request(tmp_path, monkeypatch, backend, requested_network):
+    import mordecai.engineering.sandbox as sandbox_mod
+
+    class Captured(Exception):
+        pass
+
+    received = []
+
+    def capture_builder(workspace, argv, *, network_allowed, workdir):
+        received.append(network_allowed)
+        raise Captured
+
+    monkeypatch.setattr(sandbox_mod.shutil, "which", lambda name: name if name == backend else None)
+    builder = "build_namespaced_argv" if backend == "bwrap" else "build_nsjail_argv"
+    monkeypatch.setattr(sandbox_mod, builder, capture_builder)
+    runner = SandboxRunner(ExecutionPolicy(
+        workspace=tmp_path, network_allowed=True, use_namespace_isolation=True,
+    ))
+    with pytest.raises(Captured):
+        runner.run(["python", "-c", "pass"], network=requested_network)
+    assert received == [requested_network]
 
 
 def test_bubblewrap_does_not_claim_strong_filesystem_isolation(tmp_path, monkeypatch):
