@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `c5f2a4e` (pushed; CI `49466995075` and Debug Smoke `49466995149` passed on `c0ef034`)
+**Latest implementation commit:** `fd4bb50` (pushed; CI `49469878115` and Debug Smoke `49469878155` passed)
 
 **Checklist updated:** 2026-12-15
 
@@ -86,12 +86,15 @@ provider, remote-worker, or release acceptance unless the task says so.
   Pylance diagnostics timed out and could not be collected.
 - Source commit `c5f2a4e` implements the registered read-only dependency
   inspector for PEP 621, npm, and root requirements manifests. It does not
-  execute package tools or follow requirement includes. Commits `c5f2a4e`,
-  `3a19aa2`, and `c0ef034` are pushed to `main`; docs sync passed locally.
-  CI run `49466995075` passed docs sync, Linux/Windows Python 3.12 tests
+  execute package tools or follow requirement includes. Commit `fd4bb50`
+  additionally points Robolectric's runtime artifact fetcher at Maven Central's
+  canonical host after a clean-run test hit HTTP 429 on `repo1.maven.org`.
+  Commits `c5f2a4e`, `3a19aa2`, `c0ef034`, `c863a80`, and `fd4bb50` are pushed
+  to `main`; docs sync passed locally.
+  CI run `49469878115` passed docs sync, Linux/Windows Python 3.12 tests
   (**435 passed, 1 Starlette deprecation warning each**), source/wheel builds,
   smoke import/app creation, Android JVM tests/APK assembly, and release
-  publication. Debug Smoke run `49466995149` uploaded the diagnostics bundle
+  publication. Debug Smoke run `49469878155` uploaded the diagnostics bundle
   and APK.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
   CI run `49431138236` had 2 Linux and 1 Windows Python test failures; Debug
@@ -414,7 +417,8 @@ provider, remote-worker, or release acceptance unless the task says so.
 - **Priority:** High
 - **Affected files:** `src/mordecai/engineering/agent_loop.py`,
   `src/mordecai/engineering/tool_registry.py`,
-  `tests/test_engineering_permissions.py`, and connected documentation
+  `tests/test_engineering_permissions.py`, `android-shell/build.gradle.kts`,
+  and connected documentation
 - **Dependencies:** T1-001, T1-002, T1-003
 - **Current status:** SOFTWARE AND CI VERIFIED; AUD-A03 REMAINS PARTIAL
 - **Implementation evidence:** Added read-only handlers for repository tree,
@@ -474,7 +478,8 @@ provider, remote-worker, or release acceptance unless the task says so.
 - **Priority:** High
 - **Affected files:** `src/mordecai/engineering/agent_loop.py`,
   `src/mordecai/engineering/tool_registry.py`,
-  `tests/test_engineering_permissions.py`, and connected documentation
+  `tests/test_engineering_permissions.py`, `android-shell/build.gradle.kts`,
+  and connected documentation
 - **Dependencies:** T1-001, T1-002, T1-003, T1-004, T1-005
 - **Current status:** LOCAL AND CI VERIFIED; PUSHED
 - **Implementation evidence:** Added read-only inspection for PEP 621
@@ -487,9 +492,12 @@ provider, remote-worker, or release acceptance unless the task says so.
 - **Local test evidence:** Focused engineering tests **70 passed**; full suite
   **434 passed, 1 skipped, 1 Starlette deprecation warning**; changed-file
   compileall and `git diff --check` passed. Pylance diagnostic requests timed
-  out; no Pylance result is claimed. CI run `49466995075` passed on Linux and
+  out; no Pylance result is claimed. CI run `49469878115` passed on Linux and
   Windows, each with **435 passed and 1 Starlette deprecation warning**;
-  Debug Smoke run `49466995149` uploaded diagnostics and APK.
+  Android JVM tests and APK assembly passed. Debug Smoke run `49469878155`
+  uploaded diagnostics and APK. Earlier CI run `49468105644` failed because
+  Robolectric's default runtime-artifact host returned HTTP 429; the canonical
+  Maven Central host configured by `fd4bb50` resolved this.
 - **Definition of done:** Only declared formats are parsed; manifest bytes and
   result payload are bounded; package filters and tool permissions are
   verified; malformed/unsupported entries produce explicit errors or

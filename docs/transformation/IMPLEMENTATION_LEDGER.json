@@ -886,7 +886,7 @@
       "id": "T1-006",
       "status": "LOCAL_AND_CI_VERIFIED_PUSHED",
       "commit": "c5f2a4e",
-      "reason": "Implement the registered read-only dependency inspector for bounded, explicit manifest formats while preserving file-read authorization, specialist filtering, and transparent errors.",
+      "reason": "Implement the registered read-only dependency inspector for bounded, explicit manifest formats while preserving file-read authorization and specialist filtering; stabilize Android JVM validation after Robolectric's default artifact host returned HTTP 429.",
       "files": [
         {
           "path": "src/mordecai/engineering/agent_loop.py",
@@ -901,12 +901,20 @@
           "reason": "Cover supported formats, normalized filtering, analyst/security role scope, read denial, output/manifest limits, malformed/unsupported formats, and unresolved includes/direct URLs."
         },
         {
+          "path": "android-shell/build.gradle.kts",
+          "reason": "Set Robolectric's runtime artifact repository to the canonical Maven Central host after repo1.maven.org returned HTTP 429 in clean-run CI."
+        },
+        {
           "path": "CHANGELOG.md",
           "reason": "Record implementation and exact local validation without claiming pending CI."
         },
         {
           "path": "README.md",
-          "reason": "Document supported manifest formats and dependency-inspection bounds."
+          "reason": "Document supported manifest formats, dependency-inspection bounds, and the Robolectric artifact endpoint used by CI."
+        },
+        {
+          "path": "docs/android-shell.md",
+          "reason": "Document the Robolectric runtime dependency endpoint used by Android JVM tests."
         },
         {
           "path": "docs/CODING_AGENT_ARCHITECTURE.md",
@@ -918,7 +926,7 @@
         },
         {
           "path": "docs/audit/CURRENT_STATUS.json",
-          "reason": "Record local counts, the supported-tool total, and pending CI/Debug Smoke state."
+          "reason": "Record local test counts, the supported-tool total, and verified CI/Debug Smoke evidence."
         },
         {
           "path": "docs/audit/FINDINGS_REGISTER.md",
@@ -960,19 +968,31 @@
         },
         {
           "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py --base e172161",
-          "result": "Passed locally after documentation commit 3a19aa2 and in GitHub CI run 49466995075 on validation head c0ef034."
+          "result": "Passed locally after commit fd4bb50 and in GitHub CI run 49469878115 on validation head fd4bb50."
         },
         {
           "command": "gh run view 49466995075 --json conclusion,headSha,jobs",
-          "result": "Success on head c0ef034. Docs sync, Linux/Windows Python 3.12 tests (435 passed and 1 Starlette deprecation warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android rolling release publication passed."
+          "result": "Success on head c0ef034 for the dependency-inspection increment. A later CI run on the documentation evidence commit exposed HTTP 429 from Robolectric's default repo1.maven.org runtime-artifact host."
         },
         {
-          "command": "gh run view 49466995149 --json conclusion,headSha,jobs",
-          "result": "Success on head c0ef034; diagnostic bundle and Android shell APK generated and uploaded."
+          "command": "gh run view 49468105644 --job 152285345379 --json conclusion,headSha",
+          "result": "Android JVM tests still failed on retry because repo1.maven.org returned HTTP 429 fetching android-all-instrumented; failure reports were uploaded."
+        },
+        {
+          "command": "curl.exe -I -L --max-time 20 https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/15-robolectric-12650502-i7/android-all-instrumented-15-robolectric-12650502-i7.jar",
+          "result": "HTTP 200; confirmed the canonical Maven Central endpoint serves the required instrumented artifact."
+        },
+        {
+          "command": "gh run view 49469878115 --json conclusion,headSha,jobs",
+          "result": "Success on head fd4bb50. Docs sync, Linux/Windows Python 3.12 tests (435 passed and 1 Starlette deprecation warning each), source/wheel builds, smoke import/app creation, Android JVM tests, APK assembly, and Android rolling release publication passed."
+        },
+        {
+          "command": "gh run view 49469878155 --json conclusion,headSha,jobs",
+          "result": "Success on head fd4bb50; diagnostic bundle and Android shell APK generated and uploaded."
         },
         {
           "command": "git push origin main",
-          "result": "Commits c5f2a4e, 3a19aa2, and c0ef034 pushed successfully."
+          "result": "Commits c5f2a4e, 3a19aa2, c0ef034, c863a80, and fd4bb50 pushed successfully."
         }
       ]
     },
