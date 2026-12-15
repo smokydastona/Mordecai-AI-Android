@@ -56,6 +56,7 @@ The Android shell is the native app layer that supervises the portable Termux-ba
 
 - local builds no longer require a system Gradle install because the repository ships the Gradle wrapper
 - Compose architecture validation: `:android-shell:testDebugUnitTest` covers primary route validity and state modes; Android instrumentation coverage verifies `MainActivity` launches the Compose app
+- Robolectric unit tests fetch Android runtime artifacts from Maven Central at `https://repo.maven.apache.org/maven2`; this avoids the HTTP 429 responses observed from Robolectric's default `repo1.maven.org` host in CI
 - required local tooling is JDK 17 plus Android SDK platform 35, build-tools 35.0.0, and platform-tools
 - build command on Windows: `./gradlew.bat :android-shell:assembleDebug`
 - build command on Unix-like shells: `./gradlew :android-shell:assembleDebug`

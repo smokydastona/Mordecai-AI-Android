@@ -70,7 +70,7 @@ The commit-scoped source inventory, checked component dependency graph, and runt
 - `CHANGELOG.md` tracks notable repository changes.
 - `README.md`, `docs/`, and `.github/copilot-instructions.md` are treated as first-class project surfaces and must be updated with implementation and workflow changes.
 - CI now includes a documentation sync gate that fails when implementation changes are pushed without the changelog and required docs updates.
-- The Android CI job runs JVM unit tests before assembling the debug APK. Debug Smoke captures pytest, app-import and Gradle output, then uploads its bundle even when an earlier check fails.
+- The Android CI job runs JVM unit tests before assembling the debug APK. Robolectric runtime artifacts use Maven Central's `repo.maven.apache.org` endpoint to avoid rate-limited `repo1.maven.org` fetches. Debug Smoke captures pytest, app-import and Gradle output, then uploads its bundle even when an earlier check fails.
 - Recent CI workflow fixes also require matching README, changelog, and docs updates even when the code change is only in `.github/`, including the Android shell rolling-release publication path handling.
 
 ## What is implemented
