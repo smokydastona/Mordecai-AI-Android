@@ -160,7 +160,20 @@ def test_isolation_status_is_honest_dict():
     status = isolation_status()
     assert "tools" in status and "namespace_isolation_available" in status
     assert "strong_isolation_available" in status
+    assert status["strong_isolation_available"] is False
     assert isinstance(status["note"], str) and status["note"]
+
+
+def test_bubblewrap_does_not_claim_strong_filesystem_isolation(tmp_path, monkeypatch):
+    import mordecai.engineering.sandbox as sandbox_mod
+
+    monkeypatch.setattr(sandbox_mod.shutil, "which", lambda name: "/usr/bin/bwrap" if name == "bwrap" else None)
+    runner = SandboxRunner(
+        ExecutionPolicy(workspace=tmp_path, use_namespace_isolation=True, require_strong_isolation=True)
+    )
+
+    assert runner.capabilities().backend_name == "bubblewrap"
+    assert runner.capabilities().strongly_isolated is False
 
 
 def test_require_strong_isolation_denies_restricted_fallback(tmp_path, monkeypatch):

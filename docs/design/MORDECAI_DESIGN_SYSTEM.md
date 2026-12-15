@@ -59,3 +59,19 @@ Mordecai uses premium technical instrumentation, refined editorial hierarchy and
 - Stack controls on narrow screens.
 - Test at least 320x640, modern 1080p and tablet configurations.
 - Keep bottom input controls above the soft keyboard.
+
+## Current Implementation Review — 2026-12-14
+
+The Compose shell uses one centralized dark Material 3 color scheme and reusable status, empty, and error cards. This provides a consistent base, but does not yet satisfy the full art direction:
+
+- Typography currently relies on Material defaults; there is no dedicated display/code type scale or font configuration.
+- Navigation repeats generic Build, Memory, Home, and Extension icons; there is no distinctive visual motif across screens.
+- No custom screen transition, progress, or success motion system is present in the inspected Compose code. Reduced-motion behavior and animation performance were not tested.
+- Layouts are mostly vertical, but current-run testing at 320x640, dynamic font scaling, landscape, tablet, and keyboard-open states was not possible.
+- The Files controls now use separate, full-width rows rather than placing four controls beside the editor path field. This source change is build-tested but not emulator-verified.
+
+The 2026-12-14 worktree pass was **PARTIAL**: code/build evidence only, not a visual design-quality pass. Its historical screenshots belong to a prior APK/worktree.
+
+### Standalone retry — 2026-12-15
+
+The fresh onboarding viewport on the rebuilt APK now inherits `onBackground` through a `Surface` and starts below the status bar; see `artifacts/api35-onboarding-20261215.png`. This is a visual check, not a measured contrast audit or a post-fix scroll test. The Files editor was observed with a white panel against the dark shell on the earlier retry APK; design consistency remains incomplete.

@@ -5,7 +5,7 @@ import re
 import socket
 from datetime import UTC, datetime
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import TYPE_CHECKING
 from urllib.parse import parse_qsl, urlparse
 from uuid import uuid4
@@ -287,7 +287,19 @@ class PolicyEngine:
         return self._record_decision("command", command, PolicyDecision(True, "allowed"))
 
     def validate_file_changes(self, changes: list[ImprovementFileChange]) -> PolicyDecision:
-        touched = {self._normalize_path(change.path) for change in changes}
+        touched: set[str] = set()
+        invalid_paths: list[str] = []
+        for change in changes:
+            try:
+                touched.add(self.workspace_relative_path(change.path))
+            except ValueError:
+                invalid_paths.append(change.path.replace("\\", "/"))
+        if invalid_paths:
+            decision = PolicyDecision(
+                False,
+                f"Paths outside the workspace or invalid: {', '.join(sorted(invalid_paths))}",
+            )
+            return self._record_decision("file-change", ", ".join(sorted(invalid_paths)), decision)
         blocked = sorted(
             path for path in touched if path in self.protected_paths or any(path.startswith(prefix) for prefix in self.protected_prefixes)
         )
@@ -302,7 +314,12 @@ class PolicyEngine:
     def validate_change_content(self, changes: list[ImprovementFileChange]) -> PolicyDecision:
         blocked: list[str] = []
         for change in changes:
-            normalized_path = self._normalize_path(change.path)
+            try:
+                normalized_path = self.workspace_relative_path(change.path)
+            except ValueError:
+                display_path = change.path.replace("\\", "/")
+                blocked.append(f"{display_path} (outside workspace)")
+                continue
             if normalized_path in self.FORBIDDEN_DIFF_PATHS or any(normalized_path.startswith(prefix) for prefix in self.FORBIDDEN_DIFF_PATH_PREFIXES):
                 blocked.append(f"{normalized_path} (hidden persistence path)")
                 continue
@@ -313,12 +330,12 @@ class PolicyEngine:
         if blocked:
             return self._record_decision(
                 "diff-content",
-                ", ".join(self._normalize_path(change.path) for change in changes),
+                ", ".join(change.path.replace("\\", "/") for change in changes),
                 PolicyDecision(False, f"Diff filters blocked changes: {', '.join(blocked)}"),
             )
         return self._record_decision(
             "diff-content",
-            ", ".join(self._normalize_path(change.path) for change in changes),
+            ", ".join(change.path.replace("\\", "/") for change in changes),
             PolicyDecision(True, "allowed"),
         )
 
@@ -355,9 +372,31 @@ class PolicyEngine:
             blocked_features=blocked_features,
         )
 
-    @staticmethod
-    def _normalize_path(path: str) -> str:
-        return Path(path).as_posix()
+    def resolve_workspace_path(self, path: str) -> Path:
+        if not isinstance(path, str) or not path.strip():
+            raise ValueError("file path must be a non-empty workspace-relative path")
+        portable_path = path.replace("\\", "/")
+        relative = PurePosixPath(portable_path)
+        windows_path = PureWindowsPath(path)
+        if (
+            relative.is_absolute()
+            or windows_path.is_absolute()
+            or windows_path.drive
+            or ".." in relative.parts
+        ):
+            raise ValueError("file path must not be absolute or traverse parent directories")
+        workspace = Path(self.settings.workspace_dir).resolve()
+        try:
+            resolved = workspace.joinpath(*relative.parts).resolve()
+        except (OSError, RuntimeError) as exc:
+            raise ValueError(f"file path cannot be safely resolved: {exc}") from exc
+        if resolved == workspace or workspace not in resolved.parents:
+            raise ValueError("file path resolves outside the workspace")
+        return resolved
+
+    def workspace_relative_path(self, path: str) -> str:
+        workspace = Path(self.settings.workspace_dir).resolve()
+        return self.resolve_workspace_path(path).relative_to(workspace).as_posix()
 
     def _contains_sensitive_payload(self, payload: object | None) -> bool:
         text = self._stringify_payload(payload)

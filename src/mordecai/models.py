@@ -429,6 +429,7 @@ class RuntimeEvent(BaseModel):
 class ImprovementBackupRecord(BaseModel):
     candidate_id: str
     files: list[str]
+    created_files: list[str] | None = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 

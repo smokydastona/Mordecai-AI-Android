@@ -60,6 +60,7 @@ The Android shell is the native app layer that supervises the portable Termux-ba
 - required local tooling is JDK 17 plus Android SDK platform 35, build-tools 35.0.0, and platform-tools
 - build command on Windows: `./gradlew.bat :android-shell:assembleDebug`
 - build command on Unix-like shells: `./gradlew :android-shell:assembleDebug`
+- if the Android Gradle Plugin fails while parsing SDK metadata with `JAXBContext` null on a host that emits SDK XML v4, a one-invocation provider override can be used on Windows: `.\gradlew.bat --no-daemon '-Djavax.xml.bind.JAXBContextFactory=com.sun.xml.bind.v2.ContextFactory' :android-shell:testDebugUnitTest :android-shell:assembleDebug`. This does not resolve the SDK XML version warning; align Android SDK command-line tools and Android Gradle Plugin versions for a durable toolchain fix.
 - CI now runs the wrapper-backed Android build and uploads the debug APK as an artifact
 - pushes to `main` now also republish a rolling `android-shell-latest` GitHub release asset so the Termux installer has a stable APK download target, with the workflow staging the built APK to a deterministic filename before release publication
 - the Android shell CI build now stamps each workflow run with a monotonically increasing APK `versionCode` from `github.run_number` and a commit-tagged `versionName`, so the phone installer can compare installed vs downloaded shell versions reliably across pushes

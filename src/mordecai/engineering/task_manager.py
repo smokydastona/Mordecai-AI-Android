@@ -110,6 +110,8 @@ class TaskRegistry:
         current = self.tasks.get(task_id)
         if current is None:
             raise KeyError(f"Task {task_id} not found")
+        if "status" in kwargs or "state" in kwargs:
+            raise WorkflowError("task state changes must use the validated transition boundary")
         if task is not None:
             self.tasks[task_id] = task
             current = task
@@ -203,6 +205,7 @@ class TaskRegistry:
         tmp = path.with_name(path.name + ".tmp")
         tmp.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
         tmp.replace(path)
+        task._mark_verification_persisted()
 
     def load_checkpoint(self, task_id: TaskId) -> Optional[CodingTask]:
         path = self.checkpoint_dir / f"{task_id}.checkpoint.json"
@@ -222,6 +225,7 @@ class TaskRegistry:
                 )
             )
             task = CodingTask.from_dict(persisted_task)
+            task._mark_verification_persisted()
             if task.task_id != task_id:
                 raise WorkflowError("checkpoint task_id mismatch")
             events = [TaskEvent.from_dict(item) for item in payload.get("events", [])]

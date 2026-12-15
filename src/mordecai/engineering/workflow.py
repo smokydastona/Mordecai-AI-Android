@@ -190,6 +190,7 @@ class CodingTask:
     state: TaskState = TaskState.CREATED
     idempotency_key: str = ""
     verification_records: list[VerificationRecord] = field(default_factory=list)
+    _persisted_verification_digest: str | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.state != TaskState.CREATED:
@@ -216,12 +217,14 @@ class CodingTask:
             raise WorkflowError(
                 "task completion requires persisted successful task-linked execution evidence"
             )
+        if target == TaskState.COMPLETED and self._persisted_verification_digest != self._verification_digest():
+            raise WorkflowError("task completion requires unchanged persisted verification evidence")
         if target == TaskState.COMPLETED:
             self._audit(
                 "completion_approved",
                 "",
                 role,
-                "successful task-linked verification evidence present",
+                f"verification-sha256:{self._verification_digest()}",
             )
         if target == self.state:
             self.status = target.value
@@ -249,15 +252,31 @@ class CodingTask:
 
     @property
     def has_valid_completion(self) -> bool:
+        approval = next(
+            (item for item in reversed(self.audit)
+             if item.get("event") == "completion_approved" and item.get("role") == "verifier"),
+            None,
+        )
         return (
             self.state == TaskState.COMPLETED
             and has_successful_task_verification(self.task_id, self.verification_records)
-            and any(
-                item.get("event") == "completion_approved"
-                and item.get("role") == "verifier"
-                for item in self.audit
-            )
+            and approval is not None
+            and approval.get("detail") in {
+                f"verification-sha256:{self._verification_digest()}",
+                "successful task-linked verification evidence present",
+            }
         )
+
+    def _verification_digest(self) -> str:
+        records = [
+            VerificationRecord.from_dict(record.to_dict()).to_dict()
+            for record in self.verification_records
+        ]
+        encoded = json.dumps(records, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+    def _mark_verification_persisted(self) -> None:
+        self._persisted_verification_digest = self._verification_digest()
 
     def record_verification(self, record: VerificationRecord) -> None:
         if self.state != TaskState.VERIFYING:
@@ -492,6 +511,7 @@ class CodingTask:
         tmp = path.with_suffix(path.suffix + ".tmp")
         tmp.write_text(json.dumps(self.to_dict()), encoding="utf-8")
         tmp.replace(path)
+        self._mark_verification_persisted()
 
     @classmethod
     def load(cls, path: Path) -> "CodingTask":
@@ -502,6 +522,7 @@ class CodingTask:
         except json.JSONDecodeError as exc:
             raise WorkflowError(f"corrupt task checkpoint {path}: {exc}") from exc
         task = cls.from_dict(data)
+        task._mark_verification_persisted()
         previous_state = task.state
         task.recover_interrupted()
         was_completed = (

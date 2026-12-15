@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- Restored removed provider, coding-tool, Android process-capture, CI, recovery, test, and historical documentation coverage during worktree reconciliation. Task completion now requires unchanged checkpointed verification records; new verifier approvals bind to their record digest. Previously approved legacy checkpoints remain readable.
+- Confined self-improvement paths for preview, application, and rollback; candidate workspace copies preserve symlinks rather than copying their targets. Persist backups and creation metadata before live writes, reject missing backups and repeated apply/rollback, and retain a rollback path after partial application failures. Candidate tests fail closed until a verified strong-isolation backend is available.
+- Improved onboarding contrast/insets, synchronized the chat draft with the ViewModel, and made workspace file loading explicit. Historical emulator evidence remains separate from current release acceptance.
+
 ### Added
 
 - **Bounded Read-Only Git Inspection** (2026-12-15): Implemented `git_status`, `git_diff`, `git_log`, and `git_branch` with fixed arguments through `SandboxRunner`, read-permission and specialist filtering, network disabled, global/system Git configuration suppressed, and bounded outputs/timeouts. The diff covers staged and unstaged changes relative to `HEAD`; unsupported repositories and sandbox denials fail explicitly. Fixed the sandbox output-capture flag so normal non-empty output is not incorrectly marked truncated. Focused tests: **32 passed**; full local Python suite: **440 passed, 1 skipped, 1 Starlette deprecation warning**; compileall and `git diff --check` passed. Pylance diagnostics timed out. CI run `49477788587` passed on pushed validation head `63496e5`: Linux and Windows each reported **441 passed, 1 warning**, docs sync, source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication passed. Debug Smoke run `49477788466` generated and uploaded the diagnostics bundle and APK. Commits `7aa0562`, `44038c6`, and `63496e5` are pushed to `main`.

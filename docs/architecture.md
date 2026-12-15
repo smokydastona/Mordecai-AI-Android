@@ -104,8 +104,8 @@ The discovery layer feeds the local model registry directly for selected phone-s
 ### 9. Self-Modification and Operator Layer
 
 - **Candidate proposal** — `SelfImprovementManager.apply_change()` stages changes in an isolated workspace; creates backup before modifications; surfaces diffs for review.
-- **Sandbox execution** — candidates run in isolated environment; test-gated promotion: only authorized candidates are promoted after tests pass.
-- **Promotion and rollback** — Git commits when authorized; explicit rollback paths; no automatic pushes to remote repositories.
+- **Sandbox execution** — candidate changes stage in a workspace copy, which is not an OS security boundary. Candidate tests run only through the shared `require_strong_isolation` gate; known weak/namespace-only backends are denied, so this host blocks candidate testing and promotion until a verified strong backend is available.
+- **Promotion and rollback** — Persist backups and creation metadata before live writes so failed partial applications remain rollbackable. Legacy backup records without creation metadata fail closed for missing backup files. Git commits require authorization; no automatic pushes to remote repositories.
 - **Observability** — every candidate change has an `ImprovementBackupRecord`; `ImprovementCandidate` tracks `test_results`, `status` (`pending`, `approved`, `rejected`, `applied`); audit logs persist.
 
 **Structured long-term memory** follows the same rule: remembered state must be inspectable, auditable, and retrievable through explicit APIs rather than smuggled into opaque prompt history. Ranked retrieval favors token overlap, recency, pinning, and operator-assigned importance.
@@ -198,7 +198,7 @@ class RuntimeComponents:
 2. **Capabilities stay decoupled from implementations** — tools, providers, and runtime services are selected through contracts and registries rather than hard-wired call chains.
 3. **Execution must be inspectable** — high-impact actions need execution IDs, trace events, structured failures, and retained context.
 4. **Automation is progressive, not assumed** — device control, overlays, accessibility, and shell-class behaviors must unlock through explicit permissions and safe-mode constraints.
-5. **Self-modification is reversible or it does not ship** — candidates stage in a sandbox, run tests there, surface diffs, and preserve rollback paths.
+5. **Self-modification is reversible or it does not ship** — candidates stage in a workspace copy, surface diffs, and preserve rollback paths; tests must run in a measured strong sandbox or fail closed, and promotion remains blocked until tests pass.
 
 ## Mode A vs Mode B
 

@@ -6,6 +6,13 @@
 **Branch:** `main`
 **As of:** 2026-12-15
 
+**Worktree reconciliation:** The commit-scoped evidence below is historical.
+The current local work restores committed features and tests, hardens
+self-improvement path handling and verification persistence, and remains
+NOT RELEASE READY. Local validation and outstanding gates are recorded in the
+[execution checklist](../transformation/MASTER_EXECUTION_CHECKLIST.md); no
+new CI or device acceptance is implied by earlier runs.
+
 This canonical status update advances AUD-A03 through the bounded read-only
 Git-inspection increment. Local Python tests pass on source commit `7aa0562`;
 CI and Debug Smoke passed on containing validation head `63496e5`. CI evidence

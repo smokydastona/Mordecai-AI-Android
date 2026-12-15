@@ -28,14 +28,15 @@ def test_sandbox_apply_promotes_then_rollback_restores_live_workspace(tmp_path):
         ImprovementRequest(
             description="Promote and rollback calc change",
             changes=[{"path": "src/demo/calc.py", "content": "def value():\n    return 7\n"}],
-            run_tests=True,
+            run_tests=False,
         )
     )
+    candidate.tests_passed = True
+    store.save_candidate(candidate)
 
     applied = manager.apply_candidate(candidate.candidate_id)
     rolled_back = manager.rollback_candidate(candidate.candidate_id)
 
-    assert candidate.tests_passed is True
     assert applied.applied is True
     assert rolled_back.applied is False
     assert (workspace / "src" / "demo" / "calc.py").read_text(encoding="utf-8") == "def value():\n    return 1\n"

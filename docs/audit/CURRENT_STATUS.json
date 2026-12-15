@@ -1,5 +1,9 @@
 {
   "schema": "mordecai-current-status/v1",
+  "worktree_review": {
+    "status": "NOT_RELEASE_READY",
+    "note": "The commit-scoped evidence below is historical. Reconciliation restores committed features and tests; current local evidence is tracked in docs/transformation/MASTER_EXECUTION_CHECKLIST.md. No new CI or device acceptance is implied."
+  },
   "baseline": {
     "branch": "main",
     "head": "63496e5b772440aabe669de16cace90b69b57deb",

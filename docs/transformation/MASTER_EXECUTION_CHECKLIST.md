@@ -12,6 +12,13 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Current Evidence Checkpoint
 
+- Worktree reconciliation restored previously removed provider adapters, coding tools, Android process capture, task recovery, CI checks, regression tests, and historical inventory. New task completions require unchanged persisted verification evidence; legacy completed checkpoints retain legacy approval semantics. Self-improvement tests now fail closed without verified strong isolation; workspace paths are checked again before apply and rollback. These are software controls, not live inference or release acceptance.
+- Current Android software validation: `.\gradlew.bat --no-daemon '-Djavax.xml.bind.JAXBContextFactory=com.sun.xml.bind.v2.ContextFactory' :android-shell:testDebugUnitTest :android-shell:assembleDebug` exited 0; 11 Gradle tasks executed and 34 were up-to-date. The SDK XML-v4 warning remains. No current device acceptance is claimed by this run.
+- Current focused lifecycle/tool validation: `.venv\Scripts\python.exe -m pytest -q tests\test_engineering_routing_workflow.py tests\test_engineering_verification.py tests\test_engineering_knowledge_sandbox.py tests\test_engineering_permissions.py` — 97 passed, including digest round-trip with integer and zero timestamps. Self-improvement/sandbox/API validation: `.venv\Scripts\python.exe -m pytest -q tests\test_self_improvement.py tests\test_sandbox_apply.py tests\test_policy_protection.py tests\test_engineering_knowledge_sandbox.py tests\test_api.py` — 101 passed, 1 skipped (host cannot create symlinks), 1 warning.
+- Restored API/provider/release/CI-contract tests: `.venv\Scripts\python.exe -m pytest -q tests\test_api.py tests\test_provider_router.py tests\test_release_manifest.py tests\test_canonical_structure.py` — 103 passed, 1 skipped, 1 warning.
+- Intermediate local full regression before the final backup-recovery changes: `.venv\Scripts\python.exe -m pytest -q` — 449 passed, 2 skipped, 1 Starlette deprecation warning, exit 0. This is software-only evidence, not release or live-device acceptance.
+- Final local full regression after backup-recovery changes: `.venv\Scripts\python.exe -m pytest -q` — 452 passed, 2 skipped, 1 Starlette deprecation warning, exit 0. An additional focused legacy-backup parameter was added afterward and passed: `.venv\Scripts\python.exe -m pytest -q tests\test_self_improvement.py -k 'missing_backup_for_existing_file or reapplied_candidate_remembers or partial_apply_failure'` — 4 passed, 12 deselected.
+
 - T1-007 implemented the four registered read-only Git tools with fixed argv,
   sandbox policy enforcement, file-read permission checks, specialist grants,
   per-tool output bounds, and explicit failures. A test exposed and fixed the

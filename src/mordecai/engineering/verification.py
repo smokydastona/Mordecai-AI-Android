@@ -123,13 +123,14 @@ class VerificationRecord:
             exit_code = None
         evidence = data.get("evidence")
         environment = data.get("environment")
+        recorded_at = optional_time(data.get("at"))
         return cls(
             level=level,
             name=str(data.get("name") or ""),
             passed=data.get("passed") is True,
             detail=str(data.get("detail") or ""),
             evidence=evidence if isinstance(evidence, dict) else {},
-            at=float(data.get("at") or time.time()),
+            at=recorded_at if recorded_at is not None else time.time(),
             task_id=str(data.get("task_id") or ""),
             source_revision=str(data.get("source_revision") or ""),
             command=command,

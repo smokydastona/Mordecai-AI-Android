@@ -84,7 +84,7 @@ def test_canonical_task_state_transition_and_invalid_rejection():
         task.transition_to(TaskState.COMPLETED)
 
 
-def test_only_verifier_can_complete_task():
+def test_only_verifier_can_complete_task(tmp_path):
     task = CodingTask(task_id="state-2", goal="require verified completion")
     for state in (
         TaskState.QUEUED,
@@ -100,6 +100,7 @@ def test_only_verifier_can_complete_task():
 
     assert task.state == TaskState.VERIFYING
     task.record_verification(_successful_verification("state-2"))
+    task.save(tmp_path / "state-2.json")
     assert task.transition_to(TaskState.COMPLETED, role="verifier") == TaskState.COMPLETED
     restored = CodingTask.from_dict(task.to_dict())
     assert restored.has_valid_completion
@@ -135,6 +136,48 @@ def _verifying_task(task_id: str) -> CodingTask:
     ):
         task.transition_to(state)
     return task
+
+
+def test_completion_requires_unchanged_persisted_evidence(tmp_path):
+    task = _verifying_task("persisted-evidence")
+    task.record_verification(_successful_verification(task.task_id))
+    with pytest.raises(WorkflowError, match="persisted"):
+        task.transition_to(TaskState.COMPLETED, role="verifier")
+
+    task.save(tmp_path / "task.json")
+    task.verification_records[0].captured_output = "changed"
+    with pytest.raises(WorkflowError, match="persisted"):
+        task.transition_to(TaskState.COMPLETED, role="verifier")
+
+    task.save(tmp_path / "task.json")
+    task.transition_to(TaskState.COMPLETED, role="verifier")
+    task.verification_records[0].captured_output = "changed after approval"
+    with pytest.raises(WorkflowError, match="missing verifier approval"):
+        task.to_dict()
+
+
+def test_completion_digest_survives_integer_timestamps_after_reload(tmp_path):
+    task = _verifying_task("integer-timestamps")
+    task.record_verification(_successful_verification(
+        task.task_id, started_at=100, ended_at=101, at=0,
+    ))
+    checkpoint = tmp_path / "task.json"
+    task.save(checkpoint)
+    task.transition_to(TaskState.COMPLETED, role="verifier")
+    task.save(checkpoint)
+
+    assert CodingTask.load(checkpoint).has_valid_completion
+
+
+def test_registry_update_rejects_direct_state_changes(tmp_path):
+    from mordecai.engineering.task_manager import TaskRegistry
+
+    registry = TaskRegistry(checkpoint_dir=tmp_path)
+    task = _verifying_task("direct-state")
+    registry.add(task)
+    with pytest.raises(WorkflowError, match="validated transition"):
+        registry.update_task(task.task_id, status="completed")
+    assert task.state == TaskState.VERIFYING
 
 
 def test_completion_requires_successful_persisted_task_linked_execution_evidence(tmp_path):

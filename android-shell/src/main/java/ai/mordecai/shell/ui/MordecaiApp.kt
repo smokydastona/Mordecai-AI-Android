@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -38,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,14 +85,20 @@ fun MordecaiApp(viewModel: AppViewModel) {
     val prefs = remember { context.getSharedPreferences("mordecai-shell-prefs", android.content.Context.MODE_PRIVATE) }
     var onboardingComplete by remember { mutableStateOf(prefs.getBoolean("welcome_completed", false)) }
     if (!onboardingComplete) {
-        OnboardingScreen(onComplete = { mode, runAssessment ->
-            prefs.edit()
-                .putBoolean("welcome_completed", true)
-                .putString("installation_mode", mode)
-                .apply()
-            if (runAssessment) viewModel.runRootAssessment()
-            onboardingComplete = true
-        })
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+        ) {
+            OnboardingScreen(onComplete = { mode, runAssessment ->
+                prefs.edit()
+                    .putBoolean("welcome_completed", true)
+                    .putString("installation_mode", mode)
+                    .apply()
+                if (runAssessment) viewModel.runRootAssessment()
+                onboardingComplete = true
+            })
+        }
         return
     }
 
@@ -188,7 +196,7 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
     var runRootAssessment by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("MORDECAI / ENGINEERING AI", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -259,7 +267,6 @@ private fun HomeScreen(ui: AppUiState, shell: ShellState, viewModel: AppViewMode
 
 @Composable
 private fun ChatScreen(ui: AppUiState, viewModel: AppViewModel) {
-    var draft by rememberSaveable { mutableStateOf(ui.chatDraft) }
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         if (ui.error != null && ui.error.startsWith("Chat:")) {
             ErrorBanner(ui.error)
@@ -280,14 +287,14 @@ private fun ChatScreen(ui: AppUiState, viewModel: AppViewModel) {
         }
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it; viewModel.setChatDraft(it) },
+                value = ui.chatDraft,
+                onValueChange = viewModel::setChatDraft,
                 modifier = Modifier.weight(1f),
                 label = { Text("Message") },
                 minLines = 1,
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Button(onClick = viewModel::sendChat, enabled = draft.isNotBlank() && !ui.loading) { Text("Send") }
+            Button(onClick = viewModel::sendChat, enabled = ui.chatDraft.isNotBlank() && !ui.loading) { Text("Send") }
         }
     }
 }
@@ -388,30 +395,35 @@ private fun FilesScreen() {
         }
     }
 
-    LaunchedEffect(selectedName) {
+    fun loadWorkspaceFile() {
         try {
-            ensureWorkspaceDirectory(workspace)
-            val file = WorkspaceFileResolver.resolve(workspace, selectedName)
-            if (file.exists() && !file.isFile) throw IOException("Selected path is not a regular file")
-            editorText = if (file.isFile) file.readText() else "# Mordecai Workspace\n"
+            editorText = readWorkspaceFile(workspace, selectedName)
             message = ""
         } catch (error: SecurityException) {
-            editorText = "# Mordecai Workspace\n"
             message = error.message ?: "Path escaped workspace"
         } catch (error: InvalidPathException) {
-            editorText = "# Mordecai Workspace\n"
             message = "Invalid workspace path"
         } catch (error: IOException) {
-            editorText = "# Mordecai Workspace\n"
             message = "Load failed: ${error.message ?: "file unavailable"}"
         }
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { openDocument.launch(arrayOf("text/*", "application/json", "application/xml", "application/yaml")) }) { Text("Open") }
-            Button(onClick = { createDocument.launch(selectedName.ifBlank { "mordecai.txt" }) }) { Text("Save as") }
-            OutlinedTextField(value = selectedName, onValueChange = { selectedName = it }, modifier = Modifier.weight(1f), label = { Text("Relative file") })
+        LaunchedEffect(Unit) { loadWorkspaceFile() }
+        OutlinedTextField(
+            value = selectedName,
+            onValueChange = { selectedName = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Relative file") },
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { loadWorkspaceFile() }, modifier = Modifier.weight(1f)) { Text("Load") }
+            Button(
+                onClick = { openDocument.launch(arrayOf("text/*", "application/json", "application/xml", "application/yaml")) },
+                modifier = Modifier.weight(1f),
+            ) { Text("Open") }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
                 try {
                     ensureWorkspaceDirectory(workspace)
@@ -431,11 +443,22 @@ private fun FilesScreen() {
                 } catch (error: IOException) {
                     message = "Save failed: ${error.message ?: "file unavailable"}"
                 }
-            }) { Text("Save") }
+            }, modifier = Modifier.weight(1f)) { Text("Save") }
+            Button(
+                onClick = { createDocument.launch(selectedName.ifBlank { "mordecai.txt" }) },
+                modifier = Modifier.weight(1f),
+            ) { Text("Save as") }
         }
         if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodySmall)
         MordecaiEditor(text = editorText, modifier = Modifier.fillMaxSize().weight(1f), onTextChanged = { editorText = it })
     }
+}
+
+private fun readWorkspaceFile(workspace: File, relativePath: String): String {
+    ensureWorkspaceDirectory(workspace)
+    val file = WorkspaceFileResolver.resolve(workspace, relativePath)
+    if (file.exists() && !file.isFile) throw IOException("Selected path is not a regular file")
+    return if (file.isFile) file.readText() else "# Mordecai Workspace\n"
 }
 
 private fun ensureWorkspaceDirectory(workspace: File) {

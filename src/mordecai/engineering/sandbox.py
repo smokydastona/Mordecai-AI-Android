@@ -187,8 +187,9 @@ def isolation_status() -> dict:
         "tools": tools,
         "namespace_isolation_available": namespace_available,
         "platform": "windows" if os.name == "nt" else "android-termux" if os.environ.get("TERMUX_VERSION") or os.environ.get("TERMUX_PREFIX") else "linux",
-        "strong_isolation_available": namespace_available,
-        "note": (f"namespace backend(s) present: {namespace_present} -- build a namespaced invocation around them."
+        "strong_isolation_available": False,
+        "note": (f"namespace backend(s) present: {namespace_present}, but current configurations do not "
+                 "confine readable host files; strong isolation is unavailable."
                  if namespace_present else
                  "No namespace backend on this host: commands run with argv allowlist, "
                  "workspace confinement, timeouts and rlimits, but WITHOUT kernel filesystem "
@@ -222,7 +223,7 @@ class BubblewrapBackend:
 
     def capabilities(self) -> ExecutionCapabilities:
         return ExecutionCapabilities(
-            filesystem_isolation=True,
+            filesystem_isolation=False,
             network_isolation=True,
             process_isolation=True,
             resource_limits=True,
@@ -242,7 +243,7 @@ class NsjailBackend:
 
     def capabilities(self) -> ExecutionCapabilities:
         return ExecutionCapabilities(
-            filesystem_isolation=True,
+            filesystem_isolation=False,
             network_isolation=True,
             process_isolation=True,
             resource_limits=True,
