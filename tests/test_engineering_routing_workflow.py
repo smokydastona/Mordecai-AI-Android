@@ -889,6 +889,83 @@ def test_agent_loop_get_diff_and_rollback(tmp_path):
     assert "+after" in diff_messages[1]["content"]
 
 
+def test_agent_loop_diff_rechecks_snapshot_target(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+
+    root = tmp_path / "workspace"
+    root.mkdir()
+    source = root / "note.txt"
+    source.write_text("before\n", encoding="utf-8")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("private\n", encoding="utf-8")
+    loop = CodingAgentLoop(root, allow_file_writes=True)
+    ok, _ = loop.execute_tool("write_file", {"path": "note.txt", "content": "after\n"})
+    assert ok
+    original_resolve = Path.resolve
+
+    def resolve(path, *args, **kwargs):
+        if path == source:
+            return outside
+        return original_resolve(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", resolve)
+    ok, result = loop.execute_tool("get_diff", {"path": "note.txt"})
+    assert ok is False
+    assert "escapes workspace" in result["error"]
+
+
+def test_agent_loop_diff_rejects_redirected_in_workspace_target(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+
+    source = tmp_path / "note.txt"
+    source.write_text("before\n", encoding="utf-8")
+    other = tmp_path / "other.txt"
+    other.write_text("unrelated\n", encoding="utf-8")
+    loop = CodingAgentLoop(tmp_path, allow_file_writes=True)
+    ok, _ = loop.execute_tool("write_file", {"path": "note.txt", "content": "after\n"})
+    assert ok
+    original_resolve = Path.resolve
+
+    def resolve(path, *args, **kwargs):
+        if path == source:
+            return other
+        return original_resolve(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", resolve)
+    ok, result = loop.execute_tool("get_diff", {"path": "note.txt"})
+    assert ok is False
+    assert "target changed" in result["error"]
+
+
+def test_agent_loop_diff_rejects_replaced_symlink(tmp_path):
+    import pytest
+
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+
+    root = tmp_path / "workspace"
+    root.mkdir()
+    source = root / "note.txt"
+    source.write_text("before\n", encoding="utf-8")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("private\n", encoding="utf-8")
+    loop = CodingAgentLoop(root, allow_file_writes=True)
+    ok, _ = loop.execute_tool("write_file", {"path": "note.txt", "content": "after\n"})
+    assert ok
+    source.unlink()
+    try:
+        source.symlink_to(outside)
+    except OSError as exc:
+        pytest.skip(f"file symlinks unavailable: {exc}")
+
+    ok, result = loop.execute_tool("get_diff", {"path": "note.txt"})
+    assert ok is False
+    assert "escapes workspace" in result["error"]
+
+
 def test_engineering_service_rolls_back_durable_task_snapshot(tmp_path):
     from mordecai.engineering.agent_loop import CodingAgentLoop
     from mordecai.engineering.agent_service import build_engineering_service

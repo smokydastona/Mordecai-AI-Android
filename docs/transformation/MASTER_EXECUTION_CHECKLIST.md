@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest verified committed baseline:** `86381c4` (CI `49631666717` and Debug Smoke `49631666845` passed). Subsequent worktree changes are not covered by those runs.
+**Latest verified committed baseline:** `1b405d2` (CI `49633529978` and Debug Smoke `49633529912` passed). Subsequent worktree changes are not covered by those runs.
 
 **Checklist updated:** 2026-12-15
 
@@ -12,6 +12,8 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Current Evidence Checkpoint
 
+- Coding-agent diff previews now recheck snapshot targets, rejecting outside-workspace and in-workspace redirection; two simulated target-change cases failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q -rs tests\test_engineering_routing_workflow.py tests\test_engineering_permissions.py tests\test_engineering_repo_intel.py tests\test_engineering_verification.py` — **106 passed, 2 skipped**. Both skips require Windows symlink privileges; no concurrent replacement race was tested or eliminated. Editor diagnostics report no issues in the changed Python files.
+- Committed baseline `1b405d2`: CI `49633529978` passed documentation sync, Linux/Windows Python jobs, Android JVM tests/APK assembly, and release publication; Debug Smoke `49633529912` passed. This is software-only evidence.
 - The separate context engine now uses the same workspace and 512,000-byte read checks as indexed search, resolves relative changed-file inputs from the workspace, and surfaces read failures. Three regression cases failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q -rs tests\test_engineering_repo_intel.py tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py tests\test_external_integration_patterns.py` — **93 passed, 1 skipped** (Windows symlink privileges). Editor diagnostics report no issues in the changed Python files. Resolve/open races and physical-device acceptance remain unverified.
 - Committed baseline `86381c4`: CI `49631666717` and Debug Smoke `49631666845` passed. Earlier index hardening on `c3d9507` passed CI `49623382986` and Debug Smoke `49623382782`.
 - Agentic ecosystem/Maarifa software integration slice: bounded catalogue

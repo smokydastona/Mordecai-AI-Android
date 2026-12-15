@@ -356,7 +356,10 @@ class CodingAgentLoop:
             rel = target.relative_to(self.workspace).as_posix()
             if requested and rel != requested.replace("\\", "/"):
                 continue
-            current = target.read_text(encoding="utf-8", errors="ignore") if target.is_file() else ""
+            current_target = self._confine(rel)
+            if current_target != target:
+                raise AgentLoopError(f"snapshot target changed: {rel!r}")
+            current = current_target.read_text(encoding="utf-8", errors="ignore") if current_target.is_file() else ""
             before = original if original is not None else ""
             diffs.extend(difflib.unified_diff(
                 before.splitlines(keepends=True), current.splitlines(keepends=True),
