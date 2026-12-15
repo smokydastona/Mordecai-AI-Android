@@ -901,6 +901,8 @@ def test_agent_loop_only_advertises_supported_specialist_tools(tmp_path):
     }
     assert result.finished is True
     assert "read_file" in advertised
+    assert "read_multiple_files" in advertised
+    assert "get_file_metadata" in advertised
     assert "write_file" not in advertised
     assert "run_tests" not in advertised
     assert "run_command" not in advertised

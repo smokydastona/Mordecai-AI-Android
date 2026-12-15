@@ -36,10 +36,12 @@ from mordecai.engineering.permissions import TaskPermissions
 from mordecai.engineering.tool_registry import authorize_tool, default_tool_registry
 from mordecai.engineering.routing import ProviderProfile, chat_completion_tools
 from mordecai.engineering.sandbox import (
-    ExecutionPolicy, SandboxDenied, SandboxRunner, redact,
+    ExecutionPolicy, SandboxDenied, SandboxRunner, isolation_status, redact,
 )
 
 MAX_READ_CHARS = 20_000
+MAX_MULTIPLE_READ_FILES = 5
+MAX_MULTIPLE_READ_CHARS = 4_000
 MAX_WRITE_CHARS = 100_000
 MAX_TOOL_RESULT_CHARS = 24_000
 
@@ -54,6 +56,12 @@ _TOOL_HANDLERS = {
     "create_file": "_tool_create_file",
     "delete_file": "_tool_delete_file",
     "find_symbol": "_tool_find_symbol",
+    "repository_tree": "_tool_list_files",
+    "read_multiple_files": "_tool_read_multiple_files",
+    "find_references": "_tool_find_references",
+    "get_file_metadata": "_tool_get_file_metadata",
+    "detect_project_type": "_tool_detect_project_type",
+    "get_execution_capabilities": "_tool_get_execution_capabilities",
 }
 
 
@@ -190,6 +198,33 @@ class CodingAgentLoop:
         return {"path": str(args.get("path")), "text": text[:MAX_READ_CHARS],
                 "truncated": truncated}
 
+    def _tool_read_multiple_files(self, args: dict) -> dict:
+        if not self.permissions.allow_file_reads:
+            raise AgentLoopError("read_multiple_files is disabled (allow_file_reads=False)")
+        paths = args.get("paths")
+        if not isinstance(paths, list) or not paths:
+            raise AgentLoopError("paths must be a non-empty list of file paths")
+        if len(paths) > MAX_MULTIPLE_READ_FILES:
+            raise AgentLoopError(
+                f"read_multiple_files accepts at most {MAX_MULTIPLE_READ_FILES} paths")
+        if any(not isinstance(path, str) or not path.strip() for path in paths):
+            raise AgentLoopError("each path must be a non-empty string")
+
+        files: list[dict] = []
+        for rel_path in paths:
+            target = self._confine(rel_path)
+            if not target.is_file():
+                raise AgentLoopError(f"not a file: {rel_path!r}")
+            with target.open("r", encoding="utf-8", errors="ignore") as stream:
+                text = stream.read(MAX_MULTIPLE_READ_CHARS + 1)
+            truncated = len(text) > MAX_MULTIPLE_READ_CHARS
+            files.append({
+                "path": target.relative_to(self.workspace).as_posix(),
+                "text": text[:MAX_MULTIPLE_READ_CHARS],
+                "truncated": truncated,
+            })
+        return {"files": files}
+
     def _tool_search_files(self, args: dict) -> dict:
         pattern = str(args.get("pattern") or "")
         if not pattern:
@@ -301,6 +336,82 @@ class CodingAgentLoop:
                     continue
                 files.append(resolved.relative_to(self.workspace).as_posix())
         return {"path": rel or ".", "files": files, "truncated": len(files) >= 500}
+
+    def _tool_find_references(self, args: dict) -> dict:
+        name = args.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise AgentLoopError("name must be a non-empty string")
+        if len(name) > 200:
+            raise AgentLoopError("name exceeds 200 characters")
+        limit = args.get("limit", 50)
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+            raise AgentLoopError("limit must be an integer between 1 and 100")
+        assert self.index is not None
+        references = self.index.search_files(
+            self.workspace,
+            re.escape(name),
+            limit=limit,
+        )
+        return {"name": name, "references": references}
+
+    def _tool_get_file_metadata(self, args: dict) -> dict:
+        rel_path = args.get("path")
+        if not isinstance(rel_path, str) or not rel_path.strip():
+            raise AgentLoopError("path must be a non-empty string")
+        target = self._confine(rel_path)
+        if not target.is_file():
+            raise AgentLoopError(f"not a file: {rel_path!r}")
+        return {
+            "path": target.relative_to(self.workspace).as_posix(),
+            "size_bytes": target.stat().st_size,
+            "extension": target.suffix,
+        }
+
+    def _tool_detect_project_type(self, args: dict) -> dict:
+        rel_path = args.get("path", "")
+        if not isinstance(rel_path, str):
+            raise AgentLoopError("path must be a string")
+        directory = self._confine(rel_path) if rel_path.strip() else self.workspace
+        if not directory.is_dir():
+            raise AgentLoopError(f"not a directory: {rel_path!r}")
+
+        names = {
+            entry.name
+            for entry in directory.iterdir()
+            if not entry.is_symlink() and entry.is_file()
+        }
+        marker_types = {
+            "pyproject.toml": "python",
+            "setup.py": "python",
+            "setup.cfg": "python",
+            "requirements.txt": "python",
+            "package.json": "javascript",
+            "pom.xml": "java",
+            "build.gradle": "java",
+            "build.gradle.kts": "java",
+            "go.mod": "go",
+            "Cargo.toml": "rust",
+            "Gemfile": "ruby",
+            "composer.json": "php",
+        }
+        manifests = sorted(name for name in marker_types if name in names)
+        project_types = {marker_types[name] for name in manifests}
+        manifests.extend(sorted(
+            name for name in names
+            if name.endswith((".sln", ".csproj"))
+        ))
+        if any(name.endswith((".sln", ".csproj")) for name in manifests):
+            project_types.add("dotnet")
+        return {
+            "path": rel_path.strip() or ".",
+            "project_types": sorted(project_types) or ["unknown"],
+            "manifests": manifests,
+        }
+
+    def _tool_get_execution_capabilities(self, args: dict) -> dict:
+        if args:
+            raise AgentLoopError("get_execution_capabilities does not accept arguments")
+        return isolation_status()
 
     def _tool_create_file(self, args: dict) -> dict:
         rel = str(args.get("path") or "").strip()

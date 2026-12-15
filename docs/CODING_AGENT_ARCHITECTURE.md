@@ -14,6 +14,10 @@ Engineering tasks use `CodingTask`, `TaskRegistry`, `EngineeringService`, `Codin
 
 On registry startup, interrupted execution, testing, repair, review, or verification tasks are checkpointed as paused and receive a recovery event. Completed steps and evidence are retained; resuming resets only in-progress steps to pending. Such a step may replay tool operations, so recovery is at-least-once for arbitrary side effects and is not an exactly-once guarantee. Task events persist the specialist identity that executed each tool.
 
+## Coding-Agent Tool Surface
+
+Provider schemas are generated from registered tool descriptors, then filtered by the specialist toolset and task permissions. Implemented read-only tools include repository-tree listing, bounded multi-file reads, literal reference search, file metadata, project-manifest detection, and sandbox capability reporting. File reads and metadata resolve inside the workspace; multi-file reads allow at most five files and return at most 4,000 characters per file. Reference search escapes model input as a literal rather than a regular expression. Unsupported registered tools remain hidden until their handler and authorization path exist.
+
 ## Execution Boundary
 
 File writes are workspace-confined and require operator configuration. Commands run argv-only through `SandboxRunner`, and namespace isolation status is honest about unavailable backends. Binary file writes are refused.

@@ -685,6 +685,67 @@
           "result": "Not run; this host has no Ollama or llama-cli executable and no configured GGUF model. Regression tests do not claim live model acceptance."
         }
       ]
+    },
+    {
+      "id": "T1-004",
+      "status": "LOCAL_VERIFIED_CI_PENDING",
+      "reason": "Add a bounded read-only coding-tool slice while keeping provider schemas, workspace confinement, specialist roles, and task read permissions aligned; unsupported tools remain filtered out.",
+      "files": [
+        {
+          "path": "src/mordecai/engineering/agent_loop.py",
+          "reason": "Implement confined repository-tree, capped multi-file read, literal reference search, file metadata, manifest detection, and sandbox capability handlers."
+        },
+        {
+          "path": "src/mordecai/engineering/tool_registry.py",
+          "reason": "Expose the new tools only through read permissions and specialist toolsets, define accurate input/output contracts, and correct schemas for implemented loop handlers."
+        },
+        {
+          "path": "tests/test_engineering_permissions.py",
+          "reason": "Cover new read-only tool outputs, disabled-read filtering, bounds, workspace traversal rejection, literal reference matching, and output-schema presence."
+        },
+        {
+          "path": "tests/test_engineering_routing_workflow.py",
+          "reason": "Verify the verifier provider schema includes supported read-only tools while continuing to omit unsupported tools."
+        },
+        {
+          "path": "README.md",
+          "reason": "Document the new read-only coding-agent surface and fail-closed filtering."
+        },
+        {
+          "path": "docs/CODING_AGENT_ARCHITECTURE.md",
+          "reason": "Describe registry-derived filtering, bounded reads, literal search, and workspace confinement."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Track T1-004 local acceptance and continue AUD-A03 without claiming the broader tool surface is complete."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record implementation and exact local validation evidence."
+        }
+      ],
+      "evidence": [
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_permissions.py tests\\test_engineering_routing_workflow.py",
+          "result": "56 passed."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q",
+          "result": "431 passed, 1 skipped, 1 Starlette deprecation warning."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m compileall -q src\\mordecai\\engineering\\agent_loop.py src\\mordecai\\engineering\\tool_registry.py tests\\test_engineering_permissions.py tests\\test_engineering_routing_workflow.py",
+          "result": "passed."
+        },
+        {
+          "command": "Pylance diagnostics for changed Python files",
+          "result": "No errors; only pre-existing unused-symbol warnings."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
+          "result": "passed."
+        }
+      ]
     }
   ]
 }

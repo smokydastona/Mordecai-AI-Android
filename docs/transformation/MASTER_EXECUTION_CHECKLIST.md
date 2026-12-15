@@ -43,6 +43,12 @@ provider, remote-worker, or release acceptance unless the task says so.
   `49449581423` uploaded the diagnostic bundle and APK. The complete local
   suite passed **429 tests, 1 skipped, 1 warning**; focused recovery/verification
   tests passed **61**.
+- T1-004 local software validation: focused
+  `.venv\Scripts\python.exe -m pytest -q tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py`
+  — **56 passed**; full suite — **431 passed, 1 skipped, 1 Starlette
+  deprecation warning**. Changed-file compileall and documentation sync passed.
+  Pylance reports no errors in changed files; only pre-existing unused-symbol
+  warnings remain. CI and live-provider acceptance are pending.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
   CI run `49431138236` had 2 Linux and 1 Windows Python test failures; Debug
   Smoke run `49431138135` skipped artifact upload after failure. The root
@@ -359,15 +365,40 @@ provider, remote-worker, or release acceptance unless the task says so.
   failures are surfaced; output, token generation, and runtime are bounded.
   Live model execution remains a separate acceptance gate.
 
+### T1-004 — Expand the registry-backed read-only coding tool slice
+
+- **Priority:** High
+- **Affected files:** `src/mordecai/engineering/agent_loop.py`,
+  `src/mordecai/engineering/tool_registry.py`,
+  `tests/test_engineering_permissions.py`, and connected documentation
+- **Dependencies:** T1-001, T1-002, T1-003
+- **Current status:** LOCAL SOFTWARE VERIFIED; CI validation pending
+- **Implementation evidence:** Added read-only handlers for repository tree,
+  bounded multi-file reads, literal reference search, file metadata, project
+  type detection, and sandbox capability reporting. Provider descriptors now
+  match their handler inputs and outputs; read permissions and specialist
+  filtering remain enforced. Command/build/test/write tools without a complete
+  handler and authorization path remain unavailable.
+- **Local test evidence:** The two focused new regression tests first failed
+  because their handlers were unavailable, then passed. The focused engineering
+  slice passed **56 tests** and the full suite passed **431 tests, 1 skipped,
+  1 Starlette deprecation warning**. Changed-file compileall and documentation
+  synchronization passed; Pylance reported no errors and only pre-existing
+  unused-symbol warnings.
+- **Definition of done:** Read-only tools are advertised only to eligible
+  specialists with file-read permission; inputs and outputs match descriptors;
+  file paths remain workspace-confined; bulk reads and search results are
+  bounded; invalid inputs surface explicit errors; unsupported tools remain
+  hidden.
+
 ## Next Execution Task
 
-Continue with AUD-A03: inspect the remaining engineering tool descriptors and
-add missing coding-loop handlers in bounded increments, keeping unsupported
-tools hidden until their permission and audit paths are implemented. T1-003's
-subprocess-restart and scripted-provider software acceptance passed locally
-and in CI, but live-provider acceptance and exactly-once handling of arbitrary
-in-progress side effects remain open. Genuine local inference remains blocked
-until an operator provisions a supported runtime and model; this Windows host
-has neither Ollama nor `llama-cli`/the GGUF file, and no model was downloaded.
-Do not mark the audit complete from historical reports or compile/test
-evidence alone.
+Continue AUD-A03 in bounded increments. Compare remaining registered tools
+against concrete handlers, permission gates, approval and audit behavior;
+keep unsupported tools hidden. This slice does not complete the entire tool
+surface. T1-003's subprocess-restart acceptance remains software-only; live
+provider behavior and exactly-once handling of arbitrary in-progress side
+effects remain open. Genuine local inference remains blocked until an operator
+provisions a supported runtime and model; this Windows host has neither Ollama
+nor `llama-cli`/the GGUF file, and no model was downloaded. Do not mark the
+audit complete from historical reports or compile/test evidence alone.

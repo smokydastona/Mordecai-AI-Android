@@ -124,6 +124,7 @@ def test_agent_loop_provider_schemas_are_registry_derived():
         descriptor = registry.get(tool["function"]["name"])
         assert descriptor is not None
         assert tool["function"]["parameters"] == descriptor.input_schema
+        assert descriptor.output_schema["properties"]
 
     assert registry.get("write_file").input_schema["required"] == ["path", "content"]
     assert registry.get("run_command").input_schema["required"] == ["argv"]
@@ -144,3 +145,118 @@ def test_specialist_tool_identity_excludes_unimplemented_loop_tools():
     )
     assert "write_file" in granted_developer_tools
     assert "run_command" in granted_developer_tools
+
+
+def test_read_only_specialist_tools_are_confined_and_registry_backed(tmp_path):
+    from mordecai.engineering.agent_loop import (
+        CodingAgentLoop,
+        available_coding_tool_ids,
+    )
+    from mordecai.engineering.tool_registry import default_tool_registry
+
+    source_dir = tmp_path / "src"
+    source_dir.mkdir()
+    source = source_dir / "sample.py"
+    source.write_text("def target_function():\n    return 42\n", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text("[project]\nname = 'sample'\n", encoding="utf-8")
+    (tmp_path / "package.json").mkdir()
+
+    loop = CodingAgentLoop(tmp_path)
+    expected_tools = {
+        "repository_tree",
+        "read_multiple_files",
+        "find_references",
+        "get_file_metadata",
+        "detect_project_type",
+        "get_execution_capabilities",
+    }
+    registry = default_tool_registry()
+    for tool_id in expected_tools:
+        assert tool_id in available_coding_tool_ids()
+        descriptor = registry.get(tool_id)
+        assert descriptor is not None
+        assert descriptor.permission_scope == "READ"
+        assert descriptor.requires_operator_approval is False
+        assert descriptor.output_schema["properties"]
+        assert tool_id not in available_coding_tool_ids(
+            permissions=TaskPermissions(allow_file_reads=False),
+        )
+
+    tree_ok, tree = loop.execute_tool("repository_tree", {"path": "src"})
+    assert tree_ok is True
+    assert tree["files"] == ["src/sample.py"]
+
+    read_ok, read = loop.execute_tool(
+        "read_multiple_files",
+        {"paths": ["src/sample.py", "pyproject.toml"]},
+    )
+    assert read_ok is True
+    assert [entry["path"] for entry in read["files"]] == ["src/sample.py", "pyproject.toml"]
+    assert "target_function" in read["files"][0]["text"]
+
+    references_ok, references = loop.execute_tool(
+        "find_references",
+        {"name": "target_function"},
+    )
+    assert references_ok is True
+    assert any(hit["file"] == "src/sample.py" for hit in references["references"])
+
+    literal_ok, literal_references = loop.execute_tool(
+        "find_references",
+        {"name": "target_function("},
+    )
+    assert literal_ok is True
+    assert any(hit["file"] == "src/sample.py" for hit in literal_references["references"])
+    regex_like_ok, regex_like_references = loop.execute_tool(
+        "find_references",
+        {"name": "target.*function"},
+    )
+    assert regex_like_ok is True
+    assert regex_like_references["references"] == []
+
+    metadata_ok, metadata = loop.execute_tool(
+        "get_file_metadata",
+        {"path": "src/sample.py"},
+    )
+    assert metadata_ok is True
+    assert metadata["size_bytes"] == source.stat().st_size
+    assert metadata["extension"] == ".py"
+
+    project_ok, project = loop.execute_tool("detect_project_type", {})
+    assert project_ok is True
+    assert "python" in project["project_types"]
+    assert "javascript" not in project["project_types"]
+    assert "pyproject.toml" in project["manifests"]
+
+    capabilities_ok, capabilities = loop.execute_tool("get_execution_capabilities", {})
+    assert capabilities_ok is True
+    assert "strong_isolation_available" in capabilities
+
+
+def test_read_multiple_files_bounds_input_and_content(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+
+    (tmp_path / "large.txt").write_text("x" * 5_000, encoding="utf-8")
+    loop = CodingAgentLoop(tmp_path)
+
+    ok, result = loop.execute_tool(
+        "read_multiple_files",
+        {"paths": ["large.txt"]},
+    )
+    assert ok is True
+    assert len(result["files"][0]["text"]) == 4_000
+    assert result["files"][0]["truncated"] is True
+
+    too_many_ok, too_many = loop.execute_tool(
+        "read_multiple_files",
+        {"paths": [f"{index}.txt" for index in range(6)]},
+    )
+    assert too_many_ok is False
+    assert "at most 5" in too_many["error"]
+
+    escape_ok, escape = loop.execute_tool(
+        "read_multiple_files",
+        {"paths": ["../outside.txt"]},
+    )
+    assert escape_ok is False
+    assert "escapes workspace" in escape["error"]

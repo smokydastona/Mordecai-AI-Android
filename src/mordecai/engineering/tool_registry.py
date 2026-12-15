@@ -113,13 +113,15 @@ def authorize_tool(tool_id: str, permissions: Any) -> None:
 
 
 SPECIALIST_TOOLSETS: dict[str, tuple[str, ...]] = {
-    "architect": ("repository_tree", "list_files", "read_file", "search_files",
-                  "find_symbol", "find_references", "get_diff", "get_execution_capabilities"),
-    "repository_analyst": ("repository_tree", "list_files", "read_file", "search_files",
-                           "find_symbol", "find_references", "detect_project_type",
+    "architect": ("repository_tree", "list_files", "read_file", "read_multiple_files",
+                  "search_files", "find_symbol", "find_references", "get_file_metadata",
+                  "get_diff", "get_execution_capabilities"),
+    "repository_analyst": ("repository_tree", "list_files", "read_file", "read_multiple_files",
+                           "search_files", "find_symbol", "find_references", "get_file_metadata",
+                           "detect_project_type",
                            "inspect_dependencies", "get_diff"),
     "developer": ("repository_tree", "list_files", "read_file", "read_multiple_files",
-                  "search_files", "find_symbol", "find_references", "create_file",
+                  "search_files", "find_symbol", "find_references", "get_file_metadata", "create_file",
                   "write_file", "edit_file", "apply_patch", "delete_file",
                   "get_diff", "rollback_file", "run_command", "run_tests",
                   "run_linter", "run_type_checker", "run_build"),
@@ -143,7 +145,7 @@ SPECIALIST_TOOLSETS: dict[str, tuple[str, ...]] = {
     "documentation_engineer": ("repository_tree", "list_files", "read_file", "search_files",
                                "create_file", "write_file", "edit_file", "get_diff"),
     "verifier": ("repository_tree", "list_files", "read_file", "read_multiple_files",
-                 "search_files", "find_symbol", "find_references", "run_command",
+                 "search_files", "find_symbol", "find_references", "get_file_metadata", "run_command",
                  "run_tests", "run_linter", "run_type_checker", "run_build",
                  "inspect_build_failure", "inspect_test_failure", "get_diff",
                  "get_execution_capabilities", "get_task_status"),
@@ -171,7 +173,11 @@ def default_tool_registry() -> ToolRegistry:
         name="Read File",
         description="Bounded text and source inspection inside the workspace.",
         input_schema={"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
-        output_schema={"type": "object", "properties": {"content": {"type": "string"}}},
+        output_schema={"type": "object", "properties": {
+            "path": {"type": "string"},
+            "text": {"type": "string"},
+            "truncated": {"type": "boolean"},
+        }},
         permission_scope="READ",
         risk_level="low",
         timeout_seconds=30,
@@ -186,7 +192,10 @@ def default_tool_registry() -> ToolRegistry:
         name="Search Files",
         description="Regex and literal repository search.",
         input_schema={"type": "object", "properties": {"pattern": {"type": "string"}}, "required": ["pattern"]},
-        output_schema={"type": "object", "properties": {"matches": {"type": "array"}}},
+        output_schema={"type": "object", "properties": {
+            "pattern": {"type": "string"},
+            "hits": {"type": "array"},
+        }},
         permission_scope="READ",
         risk_level="low",
         timeout_seconds=30,
@@ -201,7 +210,11 @@ def default_tool_registry() -> ToolRegistry:
         name="List Files",
         description="Workspace tree exploration.",
         input_schema={"type": "object", "properties": {"path": {"type": "string"}}},
-        output_schema={"type": "object", "properties": {"entries": {"type": "array"}}},
+        output_schema={"type": "object", "properties": {
+            "path": {"type": "string"},
+            "files": {"type": "array", "items": {"type": "string"}},
+            "truncated": {"type": "boolean"},
+        }},
         permission_scope="READ",
         risk_level="low",
         timeout_seconds=30,
@@ -262,7 +275,11 @@ def default_tool_registry() -> ToolRegistry:
         name="Write File",
         description="Controlled file creation and updates.",
         input_schema={"type": "object", "properties": {"path": {"type": "string"}, "content": {"type": "string"}}, "required": ["path", "content"]},
-        output_schema={"type": "object", "properties": {"bytes_written": {"type": "integer"}}},
+        output_schema={"type": "object", "properties": {
+            "path": {"type": "string"},
+            "bytes_written": {"type": "integer"},
+            "snapshot_dir": {"type": "string"},
+        }},
         permission_scope="WRITE",
         risk_level="medium",
         timeout_seconds=60,
@@ -307,7 +324,10 @@ def default_tool_registry() -> ToolRegistry:
         name="Delete File",
         description="Explicitly approved deletion.",
         input_schema={"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
-        output_schema={"type": "object", "properties": {"deleted": {"type": "boolean"}}},
+        output_schema={"type": "object", "properties": {
+            "path": {"type": "string"},
+            "deleted": {"type": "boolean"},
+        }},
         permission_scope="DESTRUCTIVE",
         risk_level="high",
         timeout_seconds=30,
@@ -323,7 +343,13 @@ def default_tool_registry() -> ToolRegistry:
         name="Run Command",
         description="Sandboxed argv execution.",
         input_schema={"type": "object", "properties": {"argv": {"type": "array", "items": {"type": "string"}}}, "required": ["argv"]},
-        output_schema={"type": "object", "properties": {"stdout": {"type": "string"}, "stderr": {"type": "string"}, "exit_code": {"type": "integer"}}},
+        output_schema={"type": "object", "properties": {
+            "argv": {"type": "array", "items": {"type": "string"}},
+            "stdout": {"type": "string"},
+            "stderr": {"type": "string"},
+            "exit_code": {"type": "integer"},
+            "timed_out": {"type": "boolean"},
+        }},
         permission_scope="EXECUTE",
         risk_level="high",
         timeout_seconds=120,
@@ -545,6 +571,22 @@ def default_tool_registry() -> ToolRegistry:
     ))
 
     input_schemas = {
+        "repository_tree": {
+            "type": "object",
+            "properties": {"path": {"type": "string"}},
+        },
+        "read_multiple_files": {
+            "type": "object",
+            "properties": {
+                "paths": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "minItems": 1,
+                    "maxItems": 5,
+                },
+            },
+            "required": ["paths"],
+        },
         "create_file": {
             "type": "object",
             "properties": {"path": {"type": "string"}, "content": {"type": "string"}},
@@ -555,6 +597,27 @@ def default_tool_registry() -> ToolRegistry:
             "properties": {"name": {"type": "string"}},
             "required": ["name"],
         },
+        "find_references": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "maxLength": 200},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+            },
+            "required": ["name"],
+        },
+        "get_file_metadata": {
+            "type": "object",
+            "properties": {"path": {"type": "string"}},
+            "required": ["path"],
+        },
+        "detect_project_type": {
+            "type": "object",
+            "properties": {"path": {"type": "string"}},
+        },
+        "get_execution_capabilities": {
+            "type": "object",
+            "properties": {},
+        },
         "get_diff": {
             "type": "object",
             "properties": {"path": {"type": "string"}},
@@ -564,6 +627,68 @@ def default_tool_registry() -> ToolRegistry:
             "properties": {"path": {"type": "string"}},
             "required": ["path"],
         },
+    }
+
+    tool_descriptions = {
+        "repository_tree": "List workspace files recursively, optionally starting at a confined directory.",
+        "read_multiple_files": "Read up to five confined text files, with each result capped at 4,000 characters.",
+        "find_references": "Find literal text references in indexed workspace files; regex metacharacters are treated literally.",
+        "get_file_metadata": "Return the size and extension of one confined workspace file.",
+        "detect_project_type": "Detect common project manifests in the workspace or a confined subdirectory.",
+        "get_execution_capabilities": "Report the current sandbox and host isolation capabilities without executing commands.",
+    }
+
+    output_schemas = {
+        "repository_tree": {"type": "object", "properties": {
+            "path": {"type": "string"},
+            "files": {"type": "array", "items": {"type": "string"}},
+            "truncated": {"type": "boolean"},
+        }},
+        "read_multiple_files": {"type": "object", "properties": {
+            "files": {"type": "array", "items": {"type": "object", "properties": {
+                "path": {"type": "string"},
+                "text": {"type": "string"},
+                "truncated": {"type": "boolean"},
+            }}},
+        }},
+        "find_references": {"type": "object", "properties": {
+            "name": {"type": "string"},
+            "references": {"type": "array"},
+        }},
+        "get_file_metadata": {"type": "object", "properties": {
+            "path": {"type": "string"},
+            "size_bytes": {"type": "integer"},
+            "extension": {"type": "string"},
+        }},
+        "detect_project_type": {"type": "object", "properties": {
+            "path": {"type": "string"},
+            "project_types": {"type": "array", "items": {"type": "string"}},
+            "manifests": {"type": "array", "items": {"type": "string"}},
+        }},
+        "get_execution_capabilities": {"type": "object", "properties": {
+            "tools": {"type": "object"},
+            "namespace_isolation_available": {"type": "boolean"},
+            "platform": {"type": "string"},
+            "strong_isolation_available": {"type": "boolean"},
+            "note": {"type": "string"},
+        }},
+        "create_file": {"type": "object", "properties": {
+            "path": {"type": "string"},
+            "bytes_written": {"type": "integer"},
+            "snapshot_dir": {"type": "string"},
+        }},
+        "find_symbol": {"type": "object", "properties": {
+            "name": {"type": "string"},
+            "symbols": {"type": "array"},
+        }},
+        "get_diff": {"type": "object", "properties": {
+            "diff": {"type": "string"},
+            "changed_files": {"type": "integer"},
+        }},
+        "rollback_file": {"type": "object", "properties": {
+            "path": {"type": "string"},
+            "rolled_back": {"type": "boolean"},
+        }},
     }
 
     for tool_id, scope, risk, timeout, approval in (
@@ -596,9 +721,11 @@ def default_tool_registry() -> ToolRegistry:
             registry.register(ToolDescriptor(
                 tool_id=tool_id,
                 name=tool_id.replace("_", " ").title(),
-                description=f"Mordecai coding-engine tool: {tool_id}",
+                description=tool_descriptions.get(
+                    tool_id, f"Mordecai coding-engine tool: {tool_id}"),
                 input_schema=input_schemas.get(tool_id, {"type": "object", "properties": {}}),
-                output_schema={"type": "object", "properties": {}},
+                output_schema=output_schemas.get(
+                    tool_id, {"type": "object", "properties": {}}),
                 permission_scope=scope,
                 risk_level=risk,
                 timeout_seconds=timeout,
