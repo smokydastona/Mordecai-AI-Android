@@ -1,0 +1,177 @@
+# Mordecai Transformation Execution Checklist
+
+**Status:** IN PROGRESS — NOT RELEASE READY  
+**Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
+**Latest implementation commit:** `0037d82` (pushed to `origin/main`)  
+**Checklist updated:** 2026-12-14
+
+This checklist tracks execution evidence, not capability claims. `VERIFIED` means
+the stated acceptance check ran successfully; it does not imply live device,
+provider, remote-worker, or release acceptance unless the task says so.
+
+## Current Evidence Checkpoint
+
+- `git status --short --branch` before the implementation slice showed `main`
+  aligned with `origin/main`, plus pre-existing untracked `.vscode/` and
+  `artifacts/`. These files were preserved and not included in the commit.
+- `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1
+  Starlette deprecation warning** after the implementation.
+- `.venv\Scripts\python.exe scripts\check_docs_sync.py`: passed.
+- `.\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug`:
+  **blocked in this environment** because no Android SDK location is configured.
+  This is not a Gradle compilation result. Existing historical Android evidence
+  remains subject to commit-scoped reconciliation.
+- Python diagnostics for the changed workflow and test files: no diagnostics.
+- `git push origin main`: commit `0037d82` pushed successfully. The checklist
+  and ledger are a separate documentation checkpoint.
+
+### Changed-file reasons
+
+| File | Reason |
+|---|---|
+| `src/mordecai/engineering/workflow.py` | Prevent non-verifier actors from transitioning to `completed`, including an operator re-transition of a completed task. |
+| `tests/test_engineering_routing_workflow.py` | Reproduce operator bypass and preserve verifier completion behavior. |
+| `CHANGELOG.md` | Record the verifier-role guard and transformation checklist. |
+| `README.md` | Document the completion-role boundary and link the active checklist. |
+| `docs/CODING_AGENT_ARCHITECTURE.md` | Document the task-state guard and distinguish it from independent verifier acceptance. |
+| `.github/copilot-instructions.md` | Require exact evidence and status distinctions in the active transformation checklist. |
+| `docs/transformation/MASTER_EXECUTION_CHECKLIST.md` | Track current evidence, remaining gates, and the next bounded task. |
+| `docs/transformation/IMPLEMENTATION_LEDGER.json` | Provide a machine-readable record of changed files and their reasons. |
+
+## Phase 0 — Repeatable System Audit
+
+### T0-001 — Capture the current baseline
+
+- **Priority:** Critical
+- **Affected files:** `docs/transformation/MASTER_EXECUTION_CHECKLIST.md`
+- **Dependencies:** None
+- **Estimated effort:** Small
+- **Current status:** VERIFIED
+- **Implementation evidence:** Recorded the starting commit, post-change commit,
+  retained untracked files, and actual local validation outcomes above.
+- **Test evidence:** Full Python suite and documentation synchronization results
+  are recorded in the evidence checkpoint.
+- **Definition of done:** Baseline and limitations are tied to exact commands
+  and commits without treating unavailable SDK evidence as a pass.
+
+### T0-002 — Reconcile canonical audit evidence
+
+- **Priority:** Critical
+- **Affected files:** `docs/audit/CURRENT_STATUS.md`,
+  `docs/audit/CURRENT_STATUS.json`, `docs/audit/FRESH_MAIN_AUDIT_2026-12-14.md`,
+  and `docs/transformation/`
+- **Dependencies:** T0-001
+- **Estimated effort:** Medium
+- **Current status:** IN_PROGRESS
+- **Implementation evidence:** Inspection found the current-status document
+  still names `d842874`, the fresh audit names `1f005dc`, and both predate
+  starting baseline `20f232e`.
+- **Test evidence:** Documentation synchronization passed; source-of-truth
+  documents have not yet been reconciled.
+- **Definition of done:** Current status, machine-readable status, audit
+  findings, and checklist refer to the same commit-scoped evidence and preserve
+  historical results as historical.
+
+### T0-003 — Build source and dependency inventory
+
+- **Priority:** Critical
+- **Affected files:** `docs/transformation/REPOSITORY_INVENTORY.md`,
+  `docs/transformation/DEPENDENCY_GRAPH.md`,
+  `docs/transformation/RUNTIME_ARCHITECTURE.md`
+- **Dependencies:** T0-001
+- **Estimated effort:** Large; refine after source inventory
+- **Current status:** PENDING
+- **Implementation evidence:** Existing audit and architecture documents were
+  inspected, but a fresh complete source inventory has not been produced.
+- **Test evidence:** Not run; this is an analysis deliverable.
+- **Definition of done:** Inventory and architecture claims are source-anchored;
+  dependency edges and unsupported-analysis limits are explicit.
+
+### T0-004 — Reconcile advertised capabilities and findings
+
+- **Priority:** Critical
+- **Affected files:** `docs/transformation/FEATURE_IMPLEMENTATION_MATRIX.md`,
+  `docs/transformation/FINDINGS_REGISTER.md`,
+  `docs/transformation/RELEASE_BLOCKERS.md`
+- **Dependencies:** T0-002, T0-003
+- **Estimated effort:** Large; refine after inventory
+- **Current status:** PENDING
+- **Implementation evidence:** Existing audit reports identify runtime,
+  inference, independent-verifier, sandbox-host, terminal, remote-worker,
+  physical-device, and signed-release gaps; each requires current source/evidence
+  reconciliation before being treated as current.
+- **Test evidence:** Not run; each capability requires the evidence level stated
+  in its acceptance criteria.
+- **Definition of done:** Each advertised capability is classified separately
+  as implemented, tested, executed, independently verified, or externally
+  blocked, with evidence paths and no inferred success.
+
+## Phase 1 — Coding Engine
+
+### T1-001 — Restrict completion transitions to verifier role
+
+- **Priority:** Critical
+- **Affected files:** `src/mordecai/engineering/workflow.py`,
+  `tests/test_engineering_routing_workflow.py`, `README.md`,
+  `docs/CODING_AGENT_ARCHITECTURE.md`, `CHANGELOG.md`
+- **Dependencies:** T0-001
+- **Estimated effort:** Small
+- **Current status:** VERIFIED
+- **Implementation evidence:** Commit `0037d82` rejects non-verifier transitions
+  to `completed`, including an operator re-transition of an already completed
+  task. The task is pushed to `origin/main`.
+- **Test evidence:** Regression test plus full suite: **402 passed, 1 skipped**.
+- **Definition of done:** Operator completion bypass is rejected, verifier
+  transitions remain supported, and the role check is documented without
+  claiming independent verifier execution.
+
+### T1-002 — Require persisted successful verification evidence for completion
+
+- **Priority:** Critical
+- **Affected files:** `src/mordecai/engineering/workflow.py`,
+  `src/mordecai/engineering/task_manager.py`,
+  `src/mordecai/engineering/agent_service.py`, related tests
+- **Dependencies:** T1-001, T0-003
+- **Estimated effort:** Large; refine after evidence-model audit
+- **Current status:** PENDING
+- **Implementation evidence:** The role check closes the operator route only;
+  the model-level state transition does not yet independently bind completion to
+  a persisted successful verification record.
+- **Test evidence:** Not run.
+- **Definition of done:** Every route to `completed` requires task-linked,
+  persisted, successful execution evidence, and invalid or missing evidence
+  leaves the task non-completed.
+
+### T1-003 — Prove durable task recovery and end-to-end coding acceptance
+
+- **Priority:** Critical
+- **Affected files:** Engineering task, checkpoint, snapshot, recovery, and
+  integration-test modules
+- **Dependencies:** T1-002, T0-003
+- **Estimated effort:** Large; refine after architecture review
+- **Current status:** PENDING
+- **Implementation evidence:** Software checkpoint and recovery code exists;
+  this checklist does not treat code inspection as process-death acceptance.
+- **Test evidence:** Current full Python suite passes; real process-death
+  recovery and unfamiliar-project acceptance have not been executed.
+- **Definition of done:** A real task survives process restart, resumes without
+  duplicate execution or lost changes, runs project verification, and reports
+  reproducible evidence.
+
+## Remaining Transformation Phases
+
+| Phase | Priority | Status | Exit evidence required |
+|---|---|---|---|
+| 2 — Provider and model ecosystem | High | PENDING | Genuine local inference and authorized cloud inference, with capability, error, fallback, and cancellation behavior executed |
+| 3 — Independent multi-agent engineering | High | PENDING | Separate developer/tester/verifier identities and independently reproduced acceptance evidence |
+| 4 — Android/Linux runtime and workers | High | PENDING | Real runtime installation/recovery, interactive terminal, and two-device worker acceptance on supported hosts |
+| 5 — Android workstation | High | PENDING | End-to-end workflow and accessibility evidence for every advertised destination |
+| 6 — Performance and intelligence | Medium | PENDING | Reproducible benchmarks on representative devices and repository sizes |
+| 7 — Production release | Critical | BLOCKED | Production signing, trusted updater, physical-device matrix, rollback, CI, and independent release review |
+
+## Next Execution Task
+
+Continue T0-002 and T0-003: refresh the canonical current-status evidence from
+the `0037d82` baseline, then produce the source-anchored repository inventory,
+dependency graph, and runtime architecture artifacts. Do not mark the audit
+complete from historical reports or from compile/test evidence alone.

@@ -1,0 +1,91 @@
+{
+  "schema": "mordecai-transformation-ledger/v1",
+  "audit_date": "2026-12-14",
+  "starting_baseline_commit": "20f232ef568443e220d6a23f4e272039315e103b",
+  "latest_implementation_commit": "0037d82",
+  "entries": [
+    {
+      "id": "T1-001",
+      "status": "VERIFIED",
+      "commit": "0037d82",
+      "reason": "Restrict task completion transitions to the verifier role so operator status updates cannot bypass the verification path.",
+      "files": [
+        {
+          "path": "src/mordecai/engineering/workflow.py",
+          "reason": "Reject COMPLETED transitions from non-verifier roles, including same-state transitions."
+        },
+        {
+          "path": "tests/test_engineering_routing_workflow.py",
+          "reason": "Cover operator rejection from VERIFYING, verifier success, and operator rejection after completion."
+        },
+        {
+          "path": "README.md",
+          "reason": "Document the role boundary and state that it does not prove independent verifier execution."
+        },
+        {
+          "path": "docs/CODING_AGENT_ARCHITECTURE.md",
+          "reason": "Document verifier-only state transitions and the separate-process acceptance limitation."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record the implementation and its acceptance limitation."
+        }
+      ],
+      "evidence": [
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q",
+          "result": "402 passed, 1 skipped, 1 Starlette deprecation warning"
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
+          "result": "passed"
+        },
+        {
+          "command": "Python diagnostics for workflow.py and test_engineering_routing_workflow.py",
+          "result": "no diagnostics"
+        },
+        {
+          "command": "git push origin main",
+          "result": "commit 0037d82 pushed successfully"
+        }
+      ]
+    },
+    {
+      "id": "T0-CHECKPOINT",
+      "status": "IN_PROGRESS",
+      "reason": "Record current audit limitations and continue Phase Zero without treating stale or unavailable evidence as current acceptance.",
+      "files": [
+        {
+          "path": ".github/copilot-instructions.md",
+          "reason": "Require maintenance of the active checklist with distinct historical, software-only, and live evidence."
+        },
+        {
+          "path": "README.md",
+          "reason": "Link the active transformation checklist."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record the checklist and current evidence checkpoint."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Record current baseline, validation, audit discrepancies, remaining work, and next task."
+        },
+        {
+          "path": "docs/transformation/IMPLEMENTATION_LEDGER.json",
+          "reason": "Record this checkpoint's changed-file reasons and validation."
+        }
+      ],
+      "evidence": [
+        {
+          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
+          "result": "passed"
+        },
+        {
+          "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
+          "result": "blocked: Android SDK location is not configured in this environment"
+        }
+      ]
+    }
+  ]
+}

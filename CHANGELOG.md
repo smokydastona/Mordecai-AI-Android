@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Transformation Execution Checklist** (2026-12-14): Added a commit-scoped checklist for the full audit and implementation, recording verified Python results, the missing Android SDK blocker, the verifier-only completion fix, and the exact next Phase Zero task. Updated repository instructions to keep software and live acceptance evidence distinct.
 - **Verifier-only Task Completion** (2026-12-14): Reject transitions to `completed` from non-verifier roles, including operator status updates, while retaining the existing state-transition validation. Regression coverage confirms an operator cannot complete a task from `verifying`; this role guard does not claim independent process/provider acceptance.
 - **API Evidence Reconciliation** (2026-12-14): Advanced the API audit baseline to `d842874`, recorded 401 passed / 1 skipped and the passing post-commit documentation check, and retained the blocked package-install status.
 - **Package and Credential Status API Hardening** (2026-12-14): Completed the package catalog/status route imports, avoid repeated host executable discovery for catalog architecture, reject non-boolean install approval values, and add API tests for auth, fail-closed unsupported installs, package status, and encrypted credential presence without secret disclosure.

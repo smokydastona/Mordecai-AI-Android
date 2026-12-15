@@ -61,6 +61,7 @@ Non-negotiables:
    - Do not commit generated state from `.mordecai/`, `.pytest_cache/`, `.venv/`, or `*.egg-info/`.
    - Do not leave broken workflows in `.github/workflows/`.
   - Do not push implementation changes without updating `CHANGELOG.md`, `README.md`, and relevant files under `docs/`.
+   - During the requested transformation, maintain `docs/transformation/MASTER_EXECUTION_CHECKLIST.md`; record exact evidence and keep historical, software-only, and live acceptance results distinct.
 
 ## Direct Main Implementation
 

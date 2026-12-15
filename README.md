@@ -59,6 +59,8 @@ The live remediation completed AndroidHarness manifest/skill compatibility, Andr
 
 Current implementation evidence and release verdict are consolidated in [docs/audit/CURRENT_STATUS.md](docs/audit/CURRENT_STATUS.md), with the machine-readable source of truth at [docs/audit/CURRENT_STATUS.json](docs/audit/CURRENT_STATUS.json). Older audit, roadmap and test-count documents are historical snapshots and must not override that canonical state.
 
+The active multi-phase transformation checklist, including current execution evidence and the next bounded task, is [docs/transformation/MASTER_EXECUTION_CHECKLIST.md](docs/transformation/MASTER_EXECUTION_CHECKLIST.md).
+
 ## Project hygiene
 
 - `CHANGELOG.md` tracks notable repository changes.
