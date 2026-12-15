@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest verified committed baseline:** `2f4c385` (CI `49613461286` and Debug Smoke `49613461151` passed). Subsequent worktree changes are not covered by those runs.
+**Latest verified committed baseline:** `b70d936` (CI `49616945818` and Debug Smoke `49616945842` passed). Subsequent worktree changes are not covered by those runs.
 
 **Checklist updated:** 2026-12-15
 
@@ -12,6 +12,8 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Current Evidence Checkpoint
 
+- Multi-file inspection and documentation search now bound bytes before UTF-8 decoding. Two malformed-input regression cases failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py` — **68 passed**; editor diagnostics report no issues in the changed Python files. Repository-index search and context have separate read paths and are not covered by these bounds.
+- Committed baseline `b70d936`: CI `49616945818` passed documentation sync, Linux/Windows Python jobs, Android JVM tests/APK assembly, and release publication. Debug Smoke `49616945842` passed. This does not establish live acceptance.
 - Coding-agent single-file reads now cap bytes before decoding, including malformed UTF-8; one regression failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py` — **66 passed**; full `.\.venv\Scripts\python.exe -m pytest -q -rs` — **495 passed, 3 skipped, 1 warning**. Two skips require Windows symlink privileges and one requires OpenSSL Ed25519 tooling. Editor diagnostics report no issues in the two touched Python files. AUD-A03 remains partial; this does not establish a bound for every coding-agent tool.
 - Committed baseline `2f4c385`: CI `49613461286` passed documentation sync, Linux and Windows Python jobs, Android JVM tests, APK assembly and release publication; each Python job reported **496 passed, 1 warning**. Debug Smoke `49613461151` passed. This is committed software evidence only, not evidence for later worktree changes or live-device acceptance.
 - APK boundary slice: two resolved-outside-project tests failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q -rs tests\test_apktool_adapter.py tests\test_api.py -k 'apktool or apk_inspection'` — **23 passed, 1 skipped, 62 deselected, 1 warning**. The skip requires Windows symlink privileges; resolved paths were simulated, not tested with an actual link or concurrent replacement. Workspace diagnostics, compileall, diff check, and docs sync passed.

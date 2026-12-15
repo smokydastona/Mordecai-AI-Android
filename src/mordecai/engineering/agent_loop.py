@@ -62,6 +62,16 @@ MAX_GIT_LOG_CHARS = 12_000
 MAX_GIT_BRANCH_CHARS = 8_000
 MAX_GIT_LIST_ENTRIES = 100
 
+
+def _read_bounded_text(path: Path, max_chars: int) -> tuple[str, bool]:
+    max_bytes = max_chars * 4
+    with path.open("rb") as stream:
+        data = stream.read(max_bytes + 1)
+    text = data[:max_bytes].decode("utf-8", errors="ignore")
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return text[:max_chars], len(data) > max_bytes or len(text) > max_chars
+
+
 _TOOL_HANDLERS = {
     "read_file": "_tool_read_file",
     "search_files": "_tool_search_files",
@@ -230,13 +240,8 @@ class CodingAgentLoop:
         target = self._confine(str(args.get("path") or ""))
         if not target.is_file():
             raise AgentLoopError(f"not a file: {args.get('path')!r}")
-        max_bytes = MAX_READ_CHARS * 4
-        with target.open("rb") as stream:
-            data = stream.read(max_bytes + 1)
-        text = data[:max_bytes].decode("utf-8", errors="ignore")
-        text = text.replace("\r\n", "\n").replace("\r", "\n")
-        truncated = len(data) > max_bytes or len(text) > MAX_READ_CHARS
-        return {"path": str(args.get("path")), "text": text[:MAX_READ_CHARS],
+        text, truncated = _read_bounded_text(target, MAX_READ_CHARS)
+        return {"path": str(args.get("path")), "text": text,
                 "truncated": truncated}
 
     def _tool_read_multiple_files(self, args: dict) -> dict:
@@ -256,12 +261,10 @@ class CodingAgentLoop:
             target = self._confine(rel_path)
             if not target.is_file():
                 raise AgentLoopError(f"not a file: {rel_path!r}")
-            with target.open("r", encoding="utf-8", errors="ignore") as stream:
-                text = stream.read(MAX_MULTIPLE_READ_CHARS + 1)
-            truncated = len(text) > MAX_MULTIPLE_READ_CHARS
+            text, truncated = _read_bounded_text(target, MAX_MULTIPLE_READ_CHARS)
             files.append({
                 "path": target.relative_to(self.workspace).as_posix(),
-                "text": text[:MAX_MULTIPLE_READ_CHARS],
+                "text": text,
                 "truncated": truncated,
             })
         return {"files": files}
@@ -438,14 +441,12 @@ class CodingAgentLoop:
         for rel in documentation_files:
             target = self._confine(rel)
             try:
-                with target.open("r", encoding="utf-8", errors="ignore") as stream:
-                    text = stream.read(MAX_DOCUMENT_FILE_CHARS + 1)
+                text, file_truncated = _read_bounded_text(target, MAX_DOCUMENT_FILE_CHARS)
             except OSError as exc:
                 raise AgentLoopError(f"unable to read documentation file {rel!r}: {exc}") from exc
             files_scanned += 1
-            if len(text) > MAX_DOCUMENT_FILE_CHARS:
+            if file_truncated:
                 truncated = True
-                text = text[:MAX_DOCUMENT_FILE_CHARS]
             for line_number, line in enumerate(text.splitlines(), start=1):
                 if query.casefold() not in line.casefold():
                     continue

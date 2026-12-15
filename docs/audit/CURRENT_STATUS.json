@@ -6,7 +6,7 @@
   },
   "baseline": {
     "branch": "main",
-    "head": "2f4c3852dd043041b65316172ff0659b4e54def8",
+    "head": "b70d936ad113a42ba2698558f9f1550df7eabe53",
     "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
     "source_changes_since_audit": "The detailed audit below describes the earlier 63496e5 snapshot; later scoped software evidence is recorded in the transformation checklist and has not been comprehensively re-audited."
@@ -14,15 +14,27 @@
   "evidence": {
     "github_ci_current_source": {
       "status": "VERIFIED",
-      "run_id": "49613461286",
-      "head": "2f4c3852dd043041b65316172ff0659b4e54def8",
-      "result": "CI passed. Linux and Windows pytest each reported 496 passed and 1 warning; Android JVM tests and APK assembly passed. Later worktree changes and live acceptance are not covered."
+      "run_id": "49616945818",
+      "head": "b70d936ad113a42ba2698558f9f1550df7eabe53",
+      "result": "CI passed, including Linux and Windows Python jobs, Android JVM tests and APK assembly. Later worktree changes and live acceptance are not covered."
     },
     "debug_smoke_current_source": {
       "status": "VERIFIED",
+      "run_id": "49616945842",
+      "head": "b70d936ad113a42ba2698558f9f1550df7eabe53",
+      "result": "Debug Smoke passed on this committed baseline; later worktree changes and live acceptance are not covered."
+    },
+    "github_ci_2f4c385": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49613461286",
+      "head": "2f4c3852dd043041b65316172ff0659b4e54def8",
+      "result": "CI passed; Linux and Windows pytest each reported 496 passed and 1 warning."
+    },
+    "debug_smoke_2f4c385": {
+      "status": "VERIFIED_HISTORICAL",
       "run_id": "49613461151",
       "head": "2f4c3852dd043041b65316172ff0659b4e54def8",
-      "result": "Debug Smoke passed on this committed baseline; later worktree changes and live acceptance are not covered."
+      "result": "Debug Smoke passed."
     },
     "python_pytest": {
       "status": "LOCAL_AND_CI_VERIFIED",

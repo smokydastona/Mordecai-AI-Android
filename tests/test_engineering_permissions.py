@@ -642,3 +642,31 @@ def test_read_multiple_files_bounds_input_and_content(tmp_path):
     )
     assert escape_ok is False
     assert "escapes workspace" in escape["error"]
+
+
+def test_bulk_read_limits_malformed_utf8(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop, MAX_MULTIPLE_READ_CHARS
+
+    bulk = tmp_path / "bulk.txt"
+    bulk.write_text("before", encoding="utf-8")
+    loop = CodingAgentLoop(tmp_path)
+    bulk.write_bytes(b"\xff" * (MAX_MULTIPLE_READ_CHARS * 4 + 1) + b"hidden")
+
+    bulk_ok, bulk_result = loop.execute_tool("read_multiple_files", {"paths": ["bulk.txt"]})
+    assert bulk_ok is True
+    assert bulk_result["files"][0]["text"] == ""
+    assert bulk_result["files"][0]["truncated"] is True
+
+
+def test_documentation_search_limits_malformed_utf8(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop, MAX_DOCUMENT_FILE_CHARS
+
+    documentation = tmp_path / "guide.md"
+    documentation.write_text("before", encoding="utf-8")
+    loop = CodingAgentLoop(tmp_path)
+    documentation.write_bytes(b"\xff" * (MAX_DOCUMENT_FILE_CHARS * 4 + 1) + b"hidden")
+
+    docs_ok, docs_result = loop.execute_tool("documentation_search", {"query": "hidden"})
+    assert docs_ok is True
+    assert docs_result["results"] == []
+    assert docs_result["truncated"] is True

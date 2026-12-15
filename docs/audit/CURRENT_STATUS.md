@@ -1,13 +1,13 @@
 # Mordecai Consolidated Current Status
 
 **Status:** NOT RELEASE READY
-**Latest verified committed baseline:** `2f4c3852dd043041b65316172ff0659b4e54def8`
+**Latest verified committed baseline:** `b70d936ad113a42ba2698558f9f1550df7eabe53`
 **Branch:** `main`
 **As of:** 2026-12-15
 
-**Evidence boundary:** CI run `49613461286` and Debug Smoke run `49613461151`
-passed on `2f4c385`. Each CI Python job reported **496 passed, 1 warning**;
-Android JVM tests and APK assembly passed. Later local changes and their focused
+**Evidence boundary:** CI run `49616945818` and Debug Smoke run `49616945842`
+passed on `b70d936`, including Linux/Windows Python jobs, Android JVM tests
+and APK assembly. Later local changes and their focused
 evidence are recorded in the [execution checklist](../transformation/MASTER_EXECUTION_CHECKLIST.md)
 and are not covered by those runs. Live-device and release acceptance remain open.
 
