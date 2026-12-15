@@ -1092,7 +1092,7 @@
     },
     {
       "id": "T1-007",
-      "status": "LOCAL_SOFTWARE_VERIFIED_CI_PENDING",
+      "status": "LOCAL_SOFTWARE_AND_DOCS_VERIFIED_CI_PENDING",
       "commit": "7aa0562",
       "reason": "Implement bounded read-only Git inspection through the sandbox and correct output truncation reporting without weakening policy, permission, or specialist boundaries.",
       "files": [
@@ -1169,6 +1169,10 @@
         {
           "command": "git diff --check",
           "result": "passed."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py --base e1262b6",
+          "result": "Passed after documentation commit 44038c6."
         },
         {
           "command": "Pylance diagnostics for changed Python files",

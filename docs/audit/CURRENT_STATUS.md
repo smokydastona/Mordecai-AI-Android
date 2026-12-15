@@ -8,8 +8,8 @@
 
 This canonical status update advances AUD-A03 through the bounded read-only
 Git-inspection increment. Local Python tests pass on `7aa0562`; documentation
-sync, push, CI, and Debug Smoke validation for this source are pending. CI
-evidence from `fd4bb50` applies only to that earlier source snapshot and is not
+docs sync passes locally; push, CI, and Debug Smoke validation for this source
+are pending. CI evidence from `fd4bb50` applies only to that earlier source snapshot and is not
 carried forward as validation of `7aa0562`. Intervening DIPE commits and
 unrelated live/device gates are not comprehensively re-audited here.
 Machine-readable authority: [CURRENT_STATUS.json](CURRENT_STATUS.json). The
@@ -24,7 +24,7 @@ historical unless explicitly reconciled below.
 | Gate | Status | Evidence |
 |---|---|---|
 | Full Python pytest suite | LOCAL VERIFIED; CI PENDING | `.venv\Scripts\python.exe -m pytest -q` on `7aa0562`: **440 passed, 1 skipped, 1 Starlette deprecation warning**. The previous CI run `49469878115` on `fd4bb50` reported 435 passed on each platform; it does not validate this commit. |
-| Documentation synchronization | PENDING | Documentation changes for this increment are being completed; the exact local command and result will be recorded after it runs. The previous CI run `49469878115` passed docs sync on `fd4bb50` only. |
+| Documentation synchronization | LOCAL VERIFIED; CI PENDING | `.venv\Scripts\python.exe scripts\check_docs_sync.py --base e1262b6` passed after documentation commit `44038c6`. No CI run has checked the docs for the current source yet. |
 | Android JVM unit tests and APK build | PENDING FOR CURRENT HEAD; LOCAL SDK UNAVAILABLE | The previous CI run `49469878115` passed Android JVM tests and APK assembly on `fd4bb50`. Local Gradle cannot start because this environment has no configured Android SDK. |
 | GitHub CI on current source | PENDING | No CI run has validated `7aa0562` yet. The prior run `49469878115` on `fd4bb50` is historical for this update. |
 | Debug Smoke on current source | PENDING | No Debug Smoke run has validated `7aa0562` yet. The prior run `49469878155` on `fd4bb50` is historical for this update. |

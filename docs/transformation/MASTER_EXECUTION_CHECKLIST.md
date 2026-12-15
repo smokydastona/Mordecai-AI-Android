@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `7aa0562` (local commit; documentation, push, CI, and Debug Smoke validation pending)
+**Latest implementation commit:** `7aa0562` (local commit; docs sync passed; push, CI, and Debug Smoke validation pending)
 
 **Checklist updated:** 2026-12-15
 
@@ -22,7 +22,10 @@ provider, remote-worker, or release acceptance unless the task says so.
   `.venv\Scripts\python.exe -m pytest -q` — **440 passed, 1 skipped, 1
   Starlette deprecation warning**. Changed-file compileall and `git diff
   --check` passed. Pylance diagnostics timed out. Source commit `7aa0562` is
-  local on `main`; docs sync, push, CI, and Debug Smoke evidence are pending.
+  local on `main`; docs sync passed with
+  `.venv\Scripts\python.exe scripts\check_docs_sync.py --base e1262b6`.
+  Commits `7aa0562` and `44038c6` are not yet pushed; CI and Debug Smoke
+  evidence are pending.
 - Pre-existing untracked `.vscode/` and `artifacts/` remain preserved and
   unstaged.
 - DIPE software slice: unified `/api/android/dipe/report`, compatibility lookup,
@@ -525,7 +528,7 @@ provider, remote-worker, or release acceptance unless the task says so.
   `tests/test_engineering_permissions.py`,
   `tests/test_engineering_knowledge_sandbox.py`, and connected documentation
 - **Dependencies:** T1-001 through T1-006
-- **Current status:** LOCAL SOFTWARE VERIFIED; PUSH AND CI PENDING
+- **Current status:** LOCAL SOFTWARE AND DOCS VERIFIED; PUSH AND CI PENDING
 - **Implementation evidence:** Added bounded handlers for `git_status`,
   `git_diff`, `git_log`, and `git_branch`. They accept no model arguments and
   invoke fixed argv-only local commands through the allowlisted sandbox with
@@ -540,7 +543,9 @@ provider, remote-worker, or release acceptance unless the task says so.
 - **Local test evidence:** Focused engineering/sandbox tests **32 passed**;
   full suite **440 passed, 1 skipped, 1 Starlette deprecation warning**.
   Changed-file compileall and `git diff --check` passed. Pylance diagnostics
-  timed out. Docs sync and CI have not yet been run on this commit.
+  timed out. Documentation synchronization passed with
+  `.venv\Scripts\python.exe scripts\check_docs_sync.py --base e1262b6` after
+  documentation commit `44038c6`; CI and Debug Smoke have not yet run.
 - **Definition of done:** All four descriptors match bounded handler output;
   no command accepts model-supplied argv; file-read permission, specialist
   grants, allowlists, and explicit failures are covered; focused/full tests,
