@@ -265,3 +265,15 @@ def test_ci_workflow_publishes_android_shell_release_asset():
     assert "find artifacts/release -type f -name 'android-shell-debug.apk'" in workflow
     assert 'GH_REPO: ${{ github.repository }}' in workflow
     assert 'gh release create android-shell-latest' in workflow
+
+
+def test_android_ci_runs_jvm_tests_and_debug_smoke_uploads_after_failure():
+    ci_workflow = Path(".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert 'name: Run Android shell JVM unit tests' in ci_workflow
+    assert 'run: ./gradlew :android-shell:testDebugUnitTest' in ci_workflow
+    assert ci_workflow.index('Run Android shell JVM unit tests') < ci_workflow.index('Assemble Android shell debug APK')
+
+    debug_workflow = Path(".github/workflows/debug-smoke.yml").read_text(encoding="utf-8")
+    assert '- name: Upload debug bundle\n        if: always()' in debug_workflow
+    assert 'if-no-files-found: warn' in debug_workflow
+    assert '- name: Upload Android shell APK\n        if: always()' in debug_workflow

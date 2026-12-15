@@ -3,9 +3,10 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
+from pathlib import Path
 
 import pytest
-from pathlib import Path
 
 from scripts.release.generate_manifest import sha256
 
@@ -23,7 +24,7 @@ def test_release_manifest_signature(tmp_path: Path):
     manifest = tmp_path / "manifest.json"
     signature = tmp_path / "manifest.sig"
     result = subprocess.run([
-        ".venv/Scripts/python.exe",
+        sys.executable,
         "scripts/release/generate_manifest.py",
         "--apk", str(apk),
         "--asset-url", "https://github.com/example/releases/download/v1/mordecai.apk",

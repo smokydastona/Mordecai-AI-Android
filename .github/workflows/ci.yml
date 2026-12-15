@@ -63,6 +63,9 @@ jobs:
       - name: Verify Gradle wrapper
         run: ./gradlew --version
 
+      - name: Run Android shell JVM unit tests
+        run: ./gradlew :android-shell:testDebugUnitTest
+
       - name: Resolve Android shell version metadata
         id: android_shell_version
         shell: bash

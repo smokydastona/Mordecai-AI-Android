@@ -3,7 +3,7 @@
 **Status:** NOT RELEASE READY
 **Audited source commit:** `9f51a0b66b417aaaa2c69800b2e39c96bf99b099`
 **Branch:** `main`
-**As of:** 2026-12-14
+**As of:** 2026-12-15
 
 This is the canonical evidence summary for the audited source snapshot.
 Machine-readable authority: [CURRENT_STATUS.json](CURRENT_STATUS.json). The
@@ -20,15 +20,19 @@ historical unless explicitly reconciled below.
 | Full Python pytest suite | VERIFIED | `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1 Starlette deprecation warning**. Re-run after code commit `0037d82`; subsequent source changes in the audited snapshot were documentation-only. |
 | Documentation synchronization | VERIFIED | `.venv\Scripts\python.exe scripts\check_docs_sync.py`: passed after the inventory and current-status documentation changes. |
 | Android JVM unit tests and APK build | BLOCKED LOCALLY | `.\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug` cannot start because this environment has no configured Android SDK. No current-source Gradle result is claimed. |
-| Android unit-test CI | NOT RUN BY CURRENT WORKFLOW | `.github/workflows/ci.yml` assembles the debug APK but does not invoke `:android-shell:testDebugUnitTest`. |
+| GitHub CI on audited source | FAILED | Run `49431138236` on `9f51a0b`: docs and Android APK assembly passed; Linux had two Python test failures and Windows had one. The failures came from `/bin/false` and `.venv/Scripts/python.exe` test assumptions; both are corrected in the pending source change, with CI rerun required. |
+| Debug Smoke on audited source | FAILED | Run `49431138135`: the generated bundle recorded failed checks, but the upload step was skipped because it lacked `if: always()`. The workflow change adds unconditional artifact collection; rerun required. |
+| Android unit-test CI at audited source | NOT RUN BY WORKFLOW | `.github/workflows/ci.yml` assembled the debug APK but did not invoke `:android-shell:testDebugUnitTest`; the pending workflow change adds that gate. |
 | Android instrumentation | NOT RUN | One instrumentation test file exists; the current CI workflow does not run connected-device tests. |
 | Live backend/device/provider/release acceptance | NOT RUN FOR THIS SNAPSHOT | Historical results are not carried forward as current evidence. |
 | Tracked-file inventory and route/destination counts | VERIFIED BY SOURCE COUNT | 404 tracked files; 163 `.py`, 58 `.kt`, 49 Python test modules; 159 explicit `@app` decorators in `main.py`; 17 Compose destinations. Scope and counting limitations are documented in the inventory. |
 
-The full Python suite was re-run from the Windows workspace. Android Gradle
-validation is an environment blocker, not evidence that Android compilation
-failed or passed. CI currently does not close that gap because it only assembles
-the APK.
+The full Python suite passed locally on Windows, but the authoritative GitHub
+matrix failed on the audited source snapshot. The failures were traced to
+platform-specific test fixtures, not production behavior, and corrected in the
+pending change; the matrix rerun has not completed. Android Gradle validation
+is an environment blocker locally; the GitHub Android APK assembly passed,
+while Android JVM tests were not yet part of that workflow.
 
 ## Implemented software behavior
 

@@ -1,6 +1,6 @@
 {
   "schema": "mordecai-transformation-ledger/v1",
-  "audit_date": "2026-12-14",
+  "audit_date": "2026-12-15",
   "starting_baseline_commit": "20f232ef568443e220d6a23f4e272039315e103b",
   "latest_implementation_commit": "0037d82",
   "entries": [
@@ -192,6 +192,79 @@
         {
           "command": "Android SDK Gradle validation",
           "result": "Not executable in current environment because no Android SDK location is configured; not reported as a pass."
+        }
+      ]
+    },
+    {
+      "id": "T0-005",
+      "status": "IN_PROGRESS",
+      "reason": "Repair cross-platform Python CI fixtures, run Android JVM unit tests in CI, and ensure debug artifacts upload after failures.",
+      "files": [
+        {
+          "path": "tests/test_apktool_adapter.py",
+          "reason": "Use a platform-independent missing-executable fixture so the expected blocked result is deterministic."
+        },
+        {
+          "path": "tests/test_release_manifest.py",
+          "reason": "Invoke the current Python interpreter through sys.executable on Linux and Windows."
+        },
+        {
+          "path": "tests/test_canonical_structure.py",
+          "reason": "Prevent regressions in Android JVM test gating and failure-safe Debug Smoke artifact uploads."
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "reason": "Run Android JVM unit tests before packaging the debug APK."
+        },
+        {
+          "path": ".github/workflows/debug-smoke.yml",
+          "reason": "Upload diagnostic bundle and APK artifacts with if: always() after failed checks."
+        },
+        {
+          "path": ".github/copilot-instructions.md",
+          "reason": "Document the Android test gate and mandatory failure-safe artifact collection."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.md",
+          "reason": "Record authoritative CI failures and distinguish local test success from GitHub matrix evidence."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.json",
+          "reason": "Record machine-readable CI failure and pending remediation evidence."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Track the CI remediation, exact failure runs, and pending authoritative reruns."
+        },
+        {
+          "path": "docs/transformation/IMPLEMENTATION_LEDGER.json",
+          "reason": "Record the remediation scope, test evidence, and CI blockers."
+        },
+        {
+          "path": "README.md",
+          "reason": "Document Android CI testing and failure artifact behavior."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record cross-platform CI and debug artifact fixes."
+        }
+      ],
+      "evidence": [
+        {
+          "command": "gh run view 49431138236",
+          "result": "Docs gate and Android APK assembly passed; Python tests failed on Linux and Windows due platform-specific test executables."
+        },
+        {
+          "command": "gh run view 49431138135",
+          "result": "Debug Smoke generation failed on test status and both artifact upload steps were skipped."
+        },
+        {
+          "command": ".\\.venv\\Scripts\\python.exe -m pytest -q tests\\test_apktool_adapter.py tests\\test_release_manifest.py tests\\test_canonical_structure.py",
+          "result": "22 passed, 1 skipped across the two fixed test cases and workflow regression checks."
+        },
+        {
+          "command": ".\\gradlew.bat :android-shell:testDebugUnitTest",
+          "result": "Not runnable locally because the Android SDK is not configured; GitHub validation is pending."
         }
       ]
     }

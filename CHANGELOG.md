@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Cross-Platform CI and Failure Artifacts** (2026-12-15): Fixed Python test assumptions that used a Windows-only interpreter path and Linux-only `/bin/false`, added Android JVM unit tests to the Android CI gate, and made Debug Smoke uploads run after failed checks so diagnostic output is retained.
 - **Commit-Scoped Repository Inventory and Status Reconciliation** (2026-12-14): Added tracked-file and build/test inventory, a source-checked component dependency graph, and a runtime architecture map. Reconciled canonical status to `9f51a0b`, labeled the older audit historical, and recorded repository-index/decomposition limits, the current Android CI test gap, and open implementation findings without promoting historical or heuristic evidence to acceptance.
 - **Transformation Execution Checklist** (2026-12-14): Added a commit-scoped checklist for the full audit and implementation, recording verified Python results, the missing Android SDK blocker, the verifier-only completion fix, and the exact next Phase Zero task. Updated repository instructions to keep software and live acceptance evidence distinct.
 - **Verifier-only Task Completion** (2026-12-14): Reject transitions to `completed` from non-verifier roles, including operator status updates, while retaining the existing state-transition validation. Regression coverage confirms an operator cannot complete a task from `verifying`; this role guard does not claim independent process/provider acceptance.

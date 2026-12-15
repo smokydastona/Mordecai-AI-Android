@@ -3,7 +3,7 @@
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
 **Latest implementation commit:** `0037d82` (pushed to `origin/main`)  
-**Checklist updated:** 2026-12-14
+**Checklist updated:** 2026-12-15
 
 This checklist tracks execution evidence, not capability claims. `VERIFIED` means
 the stated acceptance check ran successfully; it does not imply live device,
@@ -24,6 +24,13 @@ provider, remote-worker, or release acceptance unless the task says so.
   `9f51a0b66b417aaaa2c69800b2e39c96bf99b099` before this documentation update.
 - Existing untracked `.vscode/settings.json` and the two
   `artifacts/androidharness-plugin/` files remain untouched and unstaged.
+- GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
+  CI run `49431138236` had 2 Linux and 1 Windows Python test failures; Debug
+  Smoke run `49431138135` skipped artifact upload after failure. The root
+  causes are test executable assumptions and missing `if: always()` upload
+  conditions. Targeted local tests after the fixes: **3 passed, 1 skipped**.
+- The pending CI change adds `:android-shell:testDebugUnitTest` before APK
+  assembly; local execution remains blocked by the missing Android SDK.
 - `.\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug`:
   **blocked in this environment** because no Android SDK location is configured.
   This is not a Gradle compilation result. Existing historical Android evidence
@@ -126,6 +133,26 @@ provider, remote-worker, or release acceptance unless the task says so.
   as implemented, tested, executed, independently verified, or externally
   blocked, with evidence paths and no inferred success.
 
+### T0-005 — Restore cross-platform CI and failure artifact collection
+
+- **Priority:** Critical
+- **Affected files:** `tests/test_apktool_adapter.py`,
+  `tests/test_release_manifest.py`, `tests/test_canonical_structure.py`,
+  `.github/workflows/ci.yml`, `.github/workflows/debug-smoke.yml`,
+  `.github/copilot-instructions.md`, and connected docs
+- **Dependencies:** T0-002, T0-003
+- **Estimated effort:** Small
+- **Current status:** IN_PROGRESS
+- **Implementation evidence:** CI run `49431138236` failed because tests used a
+  Linux-only `/bin/false` executable and a Windows-only venv path. Debug Smoke
+  run `49431138135` skipped its artifact upload. The fixtures and workflow
+  configuration have been corrected in the working tree.
+- **Test evidence:** Targeted Windows tests pass (**3 passed, 1 skipped**).
+  Full GitHub Linux/Windows and Android JVM test results are pending.
+- **Definition of done:** Python test matrix is green on Linux and Windows,
+  Android JVM tests run before APK assembly, and Debug Smoke uploads captured
+  logs even when a test or build fails.
+
 ## Phase 1 — Coding Engine
 
 ### T1-001 — Restrict completion transitions to verifier role
@@ -191,6 +218,7 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Next Execution Task
 
-Continue T0-004: classify advertised capabilities and findings against the
-current inventory, then prioritize and fix software findings. Do not mark the
-audit complete from historical reports or compile/test evidence alone.
+Finish T0-005 by validating the complete GitHub matrix and failure artifact
+collection, then continue T0-004 to classify advertised capabilities and fix
+software findings. Do not mark the audit complete from historical reports or
+compile/test evidence alone.

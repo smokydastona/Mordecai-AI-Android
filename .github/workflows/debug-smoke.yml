@@ -72,13 +72,15 @@ jobs:
           if [ "$gradle_status" -ne 0 ]; then exit "$gradle_status"; fi
 
       - name: Upload debug bundle
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: mordecai-debug-bundle
           path: debug-bundle/
-          if-no-files-found: error
+          if-no-files-found: warn
 
       - name: Upload Android shell APK
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: mordecai-android-shell-debug-apk

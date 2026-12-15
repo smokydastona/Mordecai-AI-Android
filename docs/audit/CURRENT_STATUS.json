@@ -3,7 +3,7 @@
   "baseline": {
     "branch": "main",
     "head": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
-    "as_of": "2026-12-14",
+    "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
     "source_changes_since_audit": "documentation_only"
   },
@@ -21,15 +21,27 @@
       "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
       "result": "Documentation sync check passed after inventory and current-status updates."
     },
+    "github_ci_on_audited_source": {
+      "status": "FAILED",
+      "run_id": "49431138236",
+      "head": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
+      "result": "Docs gate and Android APK assembly passed. Python tests had two Linux failures and one Windows failure caused by platform-specific test executable paths; fixes are pending CI rerun."
+    },
+    "debug_smoke_on_audited_source": {
+      "status": "FAILED",
+      "run_id": "49431138135",
+      "head": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
+      "result": "The output bundle was generated, but artifact upload was skipped after the failing step because upload steps lacked if: always(). Workflow fix is pending rerun."
+    },
     "android_gradle": {
       "status": "BLOCKED",
       "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
       "result": "Could not start because no Android SDK location is configured; this is not a build or test result."
     },
     "android_unit_test_ci": {
-      "status": "NOT_RUN_BY_WORKFLOW",
+      "status": "NOT_RUN_BY_WORKFLOW_ON_AUDITED_SOURCE",
       "workflow": ".github/workflows/ci.yml",
-      "result": "The Android job assembles the debug APK but does not invoke :android-shell:testDebugUnitTest."
+      "result": "The audited workflow assembled the debug APK but did not invoke :android-shell:testDebugUnitTest; a pending workflow change adds the test task."
     },
     "android_instrumentation": {
       "status": "NOT_RUN",
