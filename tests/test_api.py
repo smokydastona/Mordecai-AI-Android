@@ -247,7 +247,7 @@ def test_chat_surfaces_unimplemented_selected_provider(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
     routing = client.post(
         "/api/local-models/routing",
-        json={"preference": "user-selected", "selected_profile": "llama.cpp-qwen2.5-3b"},
+        json={"preference": "user-selected", "selected_profile": "llamafile-gemma-3-1b"},
     )
     assert routing.status_code == 200
     assert routing.json()["ok"] is True
@@ -256,6 +256,21 @@ def test_chat_surfaces_unimplemented_selected_provider(tmp_path, monkeypatch):
 
     assert response.status_code == 503
     assert "no implemented chat adapter" in response.json()["detail"]["error"]["message"]
+
+
+def test_chat_surfaces_missing_selected_llama_runtime(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+    routing = client.post(
+        "/api/local-models/routing",
+        json={"preference": "user-selected", "selected_profile": "llama.cpp-qwen2.5-3b"},
+    )
+    assert routing.status_code == 200
+    monkeypatch.setattr("mordecai_core.provider_contracts.shutil.which", lambda _: None)
+
+    response = client.post("/api/chat", json={"message": "hello", "mode": "chat"})
+
+    assert response.status_code == 503
+    assert "llama-cli is not available" in response.json()["detail"]["error"]["message"]
 
 
 def test_chat_session_ids_keep_separate_history(tmp_path, monkeypatch):

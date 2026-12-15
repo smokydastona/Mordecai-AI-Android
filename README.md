@@ -186,6 +186,7 @@ decisions, and honest limitations: [docs/advanced-engineering.md](docs/advanced-
 
 - Coding writes require `MORDECAI_ENABLE_CODING_WRITES=true`; the default is false.
 - Ollama configuration is explicitly declared in `Settings` with `MORDECAI_OLLAMA_BASE_URL` and `MORDECAI_OLLAMA_MODEL` support.
+- Local `llama.cpp` inference runs only after its profile is selected and requires `llama-cli` on `PATH` plus the GGUF file in the models directory. The one-shot command runs offline; `MORDECAI_LOCAL_MODEL_TIMEOUT_SECONDS` (default `300`) and `MORDECAI_LOCAL_MODEL_MAX_OUTPUT_TOKENS` (default `512`) bound execution.
 
 ## Reliability and Security
 
@@ -370,12 +371,12 @@ What exists in the repository today is a local model registry and integration su
 
 - `mordecai-cloud` uses the configured OpenAI-compatible backend and downloads nothing onto the phone by itself
 - `ollama-local` routes chat to an Ollama-managed local model if you install Ollama separately. Chat and model discovery accept only a loopback IP endpoint; this local transport does not use environment proxies or follow redirects. When this profile is explicitly selected, unavailable Ollama service or model errors are surfaced instead of silently returning a rule-based answer.
-- `llama.cpp-qwen2.5-3b` expects a `Qwen2.5-3B-Instruct-Q4_K_M.gguf` file under Mordecai's models directory and a `llama.cpp` CLI such as `llama-cli`
+- `llama.cpp-qwen2.5-3b` routes to a one-shot `llama-cli` chat adapter when selected. It requires `Qwen2.5-3B-Instruct-Q4_K_M.gguf` under Mordecai's models directory and `llama-cli` on `PATH`; the process is run offline with bounded runtime, token generation, and captured output. Missing runtime/model and process failures are surfaced rather than replaced with rule-based output.
 - `llamafile-gemma-3-1b` expects a `gemma-3-1b-it-Q4_K_M.llamafile` executable model under Mordecai's models directory
 - `whisper-cli` expects the Whisper CLI and whatever Whisper checkpoint you choose to download separately
 - `piper-tts` expects a Piper voice model and config that you place under the models directory or reference directly
 
-The `llama.cpp-qwen2.5-3b` profile remains a local CLI integration, not a chat provider adapter. Selecting it for chat fails explicitly until that execution path is implemented; it is never reported as genuine local inference merely because its model file is installed.
+The `llama.cpp-qwen2.5-3b` chat adapter is implemented, but live inference has not been accepted on a supported host/device. Code and mocked-process tests are not proof that the installed CLI and model work together on the target hardware.
 
 The runtime now includes a managed `phone-starter` local model bundle that installs:
 

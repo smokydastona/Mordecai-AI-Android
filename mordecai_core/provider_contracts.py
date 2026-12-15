@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import json
+import os
+import shutil
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Callable, Protocol
 from urllib.parse import urlsplit
 
@@ -215,6 +219,148 @@ class OllamaProvider:
         if not isinstance(content, str) or not content:
             raise ProviderError("malformed-response", "response contained no message content")
         return ProviderResult(provider=self.name, content=content)
+
+
+class LlamaCppProvider:
+    name = "llama.cpp"
+    model_filename = "Qwen2.5-3B-Instruct-Q4_K_M.gguf"
+    capabilities = ProviderCapabilities(
+        streaming=False,
+        vision=False,
+        tool_calling=False,
+        max_context=8192,
+        local=True,
+    )
+    diagnostic_limit_bytes = 64 * 1024
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+
+    async def chat(self, request: ProviderRequest) -> ProviderResult:
+        binary = shutil.which("llama-cli")
+        if not binary:
+            raise ProviderError("not-installed", "llama-cli is not available on PATH")
+        if self.settings.models_dir is None:
+            raise ProviderError("model-unavailable", "Mordecai models directory is not configured")
+
+        model_directory = Path(self.settings.models_dir).resolve()
+        try:
+            model_path = (model_directory / self.model_filename).resolve(strict=True)
+            model_path.relative_to(model_directory)
+        except (OSError, ValueError) as exc:
+            raise ProviderError(
+                "model-unavailable",
+                f"local GGUF model is unavailable under {model_directory}",
+            ) from exc
+        if not model_path.is_file():
+            raise ProviderError("model-unavailable", "local GGUF model path is not a regular file")
+
+        environment = os.environ.copy()
+        for key in list(environment):
+            if key.startswith("LLAMA_ARG_") or key == "HF_TOKEN":
+                environment.pop(key, None)
+
+        system_prompt = request.system_prompt
+        if request.context:
+            system_prompt = f"{system_prompt}\n\nContext:\n{request.context}"
+        command = [
+            str(Path(binary).resolve()),
+            "--offline",
+            "--model",
+            str(model_path),
+            "--ctx-size",
+            str(self.capabilities.max_context),
+            "--predict",
+            str(self.settings.local_model_max_output_tokens),
+            "--conversation",
+            "--single-turn",
+            "--system-prompt",
+            system_prompt,
+            "--prompt",
+            request.message,
+            "--no-display-prompt",
+            "--simple-io",
+            "--color",
+            "off",
+            "--log-disable",
+            "--no-show-timings",
+        ]
+        try:
+            process = await asyncio.create_subprocess_exec(
+                *command,
+                stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                cwd=str(model_directory),
+                env=environment,
+            )
+        except OSError as exc:
+            raise ProviderError("process-unavailable", f"could not start llama-cli: {type(exc).__name__}") from exc
+
+        if process.stdout is None or process.stderr is None:
+            process.kill()
+            await process.wait()
+            raise ProviderError("process-failed", "llama-cli output streams could not be captured")
+
+        stdout_task = asyncio.create_task(
+            self._read_bounded(process.stdout, max(1, self.settings.max_response_bytes))
+        )
+        stderr_task = asyncio.create_task(
+            self._read_bounded(process.stderr, self.diagnostic_limit_bytes)
+        )
+        try:
+            await asyncio.wait_for(process.wait(), timeout=self.settings.local_model_timeout_seconds)
+        except asyncio.TimeoutError as exc:
+            await self._terminate(process)
+            await asyncio.gather(stdout_task, stderr_task)
+            raise ProviderError(
+                "timeout",
+                f"llama-cli did not finish within {self.settings.local_model_timeout_seconds} seconds",
+            ) from exc
+        except asyncio.CancelledError:
+            await self._terminate(process)
+            await asyncio.gather(stdout_task, stderr_task)
+            raise
+
+        (stdout, output_too_large), (stderr, _) = await asyncio.gather(stdout_task, stderr_task)
+        if output_too_large:
+            raise ProviderError(
+                "response-too-large",
+                f"llama-cli output exceeded {self.settings.max_response_bytes} bytes",
+            )
+        if process.returncode != 0:
+            detail = stderr.decode("utf-8", errors="replace").strip()
+            if not detail:
+                detail = f"llama-cli exited with status {process.returncode}"
+            raise ProviderError("process-failed", detail[:4096])
+        try:
+            content = stdout.decode("utf-8").strip()
+        except UnicodeDecodeError as exc:
+            raise ProviderError("malformed-response", "llama-cli returned non-UTF-8 output") from exc
+        if not content:
+            raise ProviderError("malformed-response", "llama-cli returned no message content")
+        return ProviderResult(provider=self.name, content=content)
+
+    @staticmethod
+    async def _read_bounded(stream: asyncio.StreamReader, limit: int) -> tuple[bytes, bool]:
+        retained = bytearray()
+        exceeded = False
+        while chunk := await stream.read(65536):
+            remaining = limit + 1 - len(retained)
+            if remaining > 0:
+                retained.extend(chunk[:remaining])
+            if len(retained) > limit:
+                exceeded = True
+        return bytes(retained), exceeded
+
+    @staticmethod
+    async def _terminate(process: asyncio.subprocess.Process) -> None:
+        if process.returncode is None:
+            try:
+                process.kill()
+            except ProcessLookupError:
+                pass
+        await process.wait()
 
 
 class RuleBasedProvider:

@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     max_log_entries: int = 500
     proxy_timeout_seconds: float = 20.0
     max_response_bytes: int = 10_000_000
+    local_model_timeout_seconds: float = Field(default=300.0, gt=0, le=3600)
+    local_model_max_output_tokens: int = Field(default=512, gt=0, le=8192)
     service_host: str = "127.0.0.1"
     service_port: int = 8000
     mode: str = "mode-a"

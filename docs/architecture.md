@@ -81,6 +81,7 @@ The policy engine additionally enforces:
 ### 8. Model and Voice Layer
 
 - **Cloud and local model routing** — `ProviderCatalog.choose()` with `ProviderRequirements` (`min_context_window`, `prefer_local`, `requires_streaming`, `requires_vision`, `requires_tool_calling`).
+- **Selected local chat** — Ollama uses the loopback-only transport; the selected `llama.cpp` profile runs a fixed `llama-cli` one-shot command against the managed local GGUF file in offline mode, with execution-time, generation-token, and output-byte bounds. It does not expose model output as tool execution.
 - **Local model discovery** — `LocalModelService` exposes `GET /api/local-models/catalog` with profiles, assets, bundles. Downloads are explicit opt-in; every redirect target validated against outbound allowlist before bytes written.
 - **Voice operations** — explicit fail-loud when required binaries/model assets are missing.
 

@@ -10,7 +10,7 @@ from mordecai.models import ProviderHealthRecord
 
 from mordecai.config import Settings
 from mordecai_core.events import EventBus
-from mordecai_core.provider_contracts import OllamaProvider, OpenAICompatibleProvider, ProviderCatalog, ProviderError, ProviderRequest, ProviderRequirements, RuleBasedProvider
+from mordecai_core.provider_contracts import LlamaCppProvider, OllamaProvider, OpenAICompatibleProvider, ProviderCatalog, ProviderError, ProviderRequest, ProviderRequirements, RuleBasedProvider
 from mordecai.proxy import SafeHttpClient
 from mordecai.engineering.routing import ollama_profile, openai_compatible_profile, probe_provider
 from mordecai.provider_pool import ProviderKeyPool
@@ -38,6 +38,7 @@ class ProviderRouter:
                 RuleBasedProvider(),
                 OpenAICompatibleProvider(settings, proxy, key_resolver=self.key_pool),
                 OllamaProvider(settings),
+                LlamaCppProvider(settings),
             ]
         )
         self._recent_decisions: list[dict[str, Any]] = []

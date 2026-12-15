@@ -60,15 +60,18 @@ tasks T1-002 and T1-003.
 
 Provider catalogs, health probes, model metadata, and routing preferences are
 capability/discovery surfaces, not inference evidence. The chat router includes
-rule-based, OpenAI-compatible, and Ollama providers. Ollama chat and discovery
-are restricted to numeric loopback endpoints; the dedicated local transport
-does not use environment proxies or follow redirects. Explicitly selected
-providers fail visibly when unavailable, and a selected `llama.cpp` CLI profile
-is rejected because no chat adapter exists. Automatic/local-only fallback to
-rule-based chat remains recorded and the reply identifies its actual provider.
-No live Ollama inference has been accepted; genuine local inference,
-authorized live cloud inference, cancellation, and fallback acceptance remain
-open.
+rule-based, OpenAI-compatible, Ollama, and `llama.cpp` providers. Ollama chat
+and discovery are restricted to numeric loopback endpoints; the dedicated
+local transport does not use environment proxies or follow redirects. The
+selected `llama.cpp` profile runs `llama-cli` with the managed GGUF path, offline
+mode, a single conversational turn, a bounded generation-token count, a
+configurable timeout, and bounded stdout/stderr capture. The process receives
+no `LLAMA_ARG_*` overrides or `HF_TOKEN`; no model is downloaded or service
+started implicitly. Explicitly selected providers fail visibly when
+unavailable, and automatic/local-only fallback to rule-based chat remains
+recorded with the actual responder named. Live Ollama or `llama.cpp` inference
+has not been accepted; genuine local inference, authorized live cloud
+inference, cancellation, and fallback acceptance remain open.
 
 The shared safe HTTP client rejects prohibited private/loopback destinations.
 Ollama local inference uses a separate, deliberately scoped loopback-only

@@ -25,6 +25,13 @@ def test_settings_preserve_custom_state_dir_when_provided(tmp_path):
     assert settings.data_dir == custom_state.resolve()
 
 
+def test_local_model_execution_limits_are_configurable():
+    settings = Settings(local_model_timeout_seconds=600, local_model_max_output_tokens=1024)
+
+    assert settings.local_model_timeout_seconds == 600
+    assert settings.local_model_max_output_tokens == 1024
+
+
 def test_watchdog_falls_back_without_psutil(monkeypatch, tmp_path):
     from mordecai import watchdog as watchdog_module
 
