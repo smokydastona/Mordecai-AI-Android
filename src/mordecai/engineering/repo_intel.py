@@ -367,6 +367,7 @@ class RepoIndex:
             packed.append({"file": rel, "score": score, "chars": len(chunk),
                            "symbols": [s.name for s in self.files[rel].symbols],
                            "text_truncated": len(text) > len(chunk),
+                           "text": chunk,
                            "citation": f"[cite:{rel}:1-{end_line}]"})
         return packed
 

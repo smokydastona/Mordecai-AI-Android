@@ -164,6 +164,8 @@ def test_read_only_specialist_tools_are_confined_and_registry_backed(tmp_path):
     loop = CodingAgentLoop(tmp_path)
     expected_tools = {
         "repository_tree",
+        "repository_context",
+        "documentation_search",
         "read_multiple_files",
         "find_references",
         "get_file_metadata",
@@ -231,6 +233,92 @@ def test_read_only_specialist_tools_are_confined_and_registry_backed(tmp_path):
     capabilities_ok, capabilities = loop.execute_tool("get_execution_capabilities", {})
     assert capabilities_ok is True
     assert "strong_isolation_available" in capabilities
+
+
+def test_repository_context_and_documentation_search_are_bounded_reads(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+
+    source_dir = tmp_path / "src"
+    docs_dir = tmp_path / "docs"
+    source_dir.mkdir()
+    docs_dir.mkdir()
+    (source_dir / "engine.py").write_text(
+        "class Engine:\n    def run(self):\n        return 'ready'\n",
+        encoding="utf-8",
+    )
+    (docs_dir / "guide.md").write_text(
+        "Runtime policy is strict (and explicit).\n",
+        encoding="utf-8",
+    )
+    (docs_dir / "bulk.md").write_text(
+        "".join(f"match line {line}\n" for line in range(25)),
+        encoding="utf-8",
+    )
+    loop = CodingAgentLoop(tmp_path)
+
+    context_ok, context = loop.execute_tool(
+        "repository_context",
+        {"query": "Engine run", "budget_chars": 2_000},
+    )
+    assert context_ok is True
+    assert context["context"]
+    assert "class Engine" in context["context"][0]["text"]
+    assert sum(item["chars"] for item in context["context"]) <= 2_000
+
+    docs_ok, docs = loop.execute_tool(
+        "documentation_search",
+        {"query": "strict (and explicit)"},
+    )
+    assert docs_ok is True
+    assert docs["results"] == [{
+        "file": "docs/guide.md",
+        "line": 1,
+        "text": "Runtime policy is strict (and explicit).",
+    }]
+    assert docs["files_scanned"] == 2
+    assert docs["truncated"] is False
+
+    literal_ok, literal = loop.execute_tool(
+        "documentation_search",
+        {"query": "strict.*explicit"},
+    )
+    assert literal_ok is True
+    assert literal["results"] == []
+
+    bounded_ok, bounded = loop.execute_tool(
+        "documentation_search",
+        {"query": "match"},
+    )
+    assert bounded_ok is True
+    assert len(bounded["results"]) == 20
+    assert bounded["truncated"] is True
+
+    oversized_query_ok, oversized_query = loop.execute_tool(
+        "documentation_search",
+        {"query": "x" * 201},
+    )
+    assert oversized_query_ok is False
+    assert "exceeds 200 characters" in oversized_query["error"]
+
+    invalid_budget_ok, invalid_budget = loop.execute_tool(
+        "repository_context",
+        {"query": "Engine", "budget_chars": 50_000},
+    )
+    assert invalid_budget_ok is False
+    assert "between 1,000 and 12,000" in invalid_budget["error"]
+
+    (docs_dir / "large.md").write_text(
+        "x" * 64_001 + "\noutside-window\n",
+        encoding="utf-8",
+    )
+    bounded_loop = CodingAgentLoop(tmp_path)
+    large_file_ok, large_file = bounded_loop.execute_tool(
+        "documentation_search",
+        {"query": "outside-window"},
+    )
+    assert large_file_ok is True
+    assert large_file["results"] == []
+    assert large_file["truncated"] is True
 
 
 def test_read_multiple_files_bounds_input_and_content(tmp_path):

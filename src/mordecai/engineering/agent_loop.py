@@ -44,6 +44,11 @@ MAX_MULTIPLE_READ_FILES = 5
 MAX_MULTIPLE_READ_CHARS = 4_000
 MAX_WRITE_CHARS = 100_000
 MAX_TOOL_RESULT_CHARS = 24_000
+MAX_REPOSITORY_CONTEXT_CHARS = 12_000
+MAX_DOCUMENTATION_SEARCH_FILES = 100
+MAX_DOCUMENTATION_SEARCH_RESULTS = 20
+MAX_DOCUMENTATION_SNIPPET_CHARS = 160
+MAX_DOCUMENT_FILE_CHARS = 64_000
 
 _TOOL_HANDLERS = {
     "read_file": "_tool_read_file",
@@ -62,6 +67,8 @@ _TOOL_HANDLERS = {
     "get_file_metadata": "_tool_get_file_metadata",
     "detect_project_type": "_tool_detect_project_type",
     "get_execution_capabilities": "_tool_get_execution_capabilities",
+    "repository_context": "_tool_repository_context",
+    "documentation_search": "_tool_documentation_search",
 }
 
 
@@ -353,6 +360,78 @@ class CodingAgentLoop:
             limit=limit,
         )
         return {"name": name, "references": references}
+
+    def _tool_repository_context(self, args: dict) -> dict:
+        query = args.get("query")
+        if not isinstance(query, str) or not query.strip():
+            raise AgentLoopError("query must be a non-empty string")
+        if len(query) > 500:
+            raise AgentLoopError("query exceeds 500 characters")
+        budget_chars = args.get("budget_chars", 8_000)
+        if (
+            not isinstance(budget_chars, int)
+            or isinstance(budget_chars, bool)
+            or not 1_000 <= budget_chars <= MAX_REPOSITORY_CONTEXT_CHARS
+        ):
+            raise AgentLoopError("budget_chars must be an integer between 1,000 and 12,000")
+        assert self.index is not None
+        context = self.index.select_context(
+            self.workspace,
+            query,
+            budget_chars=budget_chars,
+        )
+        return {"query": query, "context": context}
+
+    def _tool_documentation_search(self, args: dict) -> dict:
+        query = args.get("query")
+        if not isinstance(query, str) or not query.strip():
+            raise AgentLoopError("query must be a non-empty string")
+        if len(query) > 200:
+            raise AgentLoopError("query exceeds 200 characters")
+        query = query.strip()
+
+        assert self.index is not None
+        documentation_suffixes = {".md", ".rst", ".txt", ".adoc"}
+        all_documentation_files = [
+            rel for rel in sorted(self.index.files)
+            if Path(rel).suffix.lower() in documentation_suffixes
+            or Path(rel).name.lower() in {"readme", "readme.md"}
+        ]
+        documentation_files = all_documentation_files[:MAX_DOCUMENTATION_SEARCH_FILES]
+        results: list[dict] = []
+        truncated = len(all_documentation_files) > len(documentation_files)
+        files_scanned = 0
+        for rel in documentation_files:
+            target = self._confine(rel)
+            try:
+                with target.open("r", encoding="utf-8", errors="ignore") as stream:
+                    text = stream.read(MAX_DOCUMENT_FILE_CHARS + 1)
+            except OSError as exc:
+                raise AgentLoopError(f"unable to read documentation file {rel!r}: {exc}") from exc
+            files_scanned += 1
+            if len(text) > MAX_DOCUMENT_FILE_CHARS:
+                truncated = True
+                text = text[:MAX_DOCUMENT_FILE_CHARS]
+            for line_number, line in enumerate(text.splitlines(), start=1):
+                if query.casefold() not in line.casefold():
+                    continue
+                if len(results) >= MAX_DOCUMENTATION_SEARCH_RESULTS:
+                    truncated = True
+                    break
+                results.append({
+                    "file": rel,
+                    "line": line_number,
+                    "text": line.strip()[:MAX_DOCUMENTATION_SNIPPET_CHARS],
+                })
+            if len(results) >= MAX_DOCUMENTATION_SEARCH_RESULTS:
+                break
+
+        return {
+            "query": query,
+            "results": results,
+            "files_scanned": files_scanned,
+            "truncated": truncated,
+        }
 
     def _tool_get_file_metadata(self, args: dict) -> dict:
         rel_path = args.get("path")

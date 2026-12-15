@@ -81,6 +81,7 @@ def test_context_selection_ranks_symbol_match_first(tmp_path):
     idx, _ = build_index(root)
     packed = idx.select_context(root, "fix Engine run behaviour", budget_chars=5000)
     assert packed and packed[0]["file"] == "pkg/core.py"
+    assert "class Engine" in packed[0]["text"]
     total = sum(p["chars"] for p in packed)
     assert total <= 5000
 
