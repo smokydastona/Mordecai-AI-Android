@@ -33,9 +33,9 @@
       "limitation": "AUD-A03 remains partial: registered tools without loop handlers are still not advertised, and approval/audit paths for future write/execute handlers require further review."
     },
     "docs_sync": {
-      "status": "PENDING",
+      "status": "LOCAL_VERIFIED_CI_PENDING",
       "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py --base e172161",
-      "result": "Pending local validation after the current documentation updates; the previous source passed CI runs 49462373076 and 49463437253."
+      "result": "Passed locally after documentation commit 3a19aa2. GitHub CI documentation-sync validation remains pending for current source."
     },
     "github_ci_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",

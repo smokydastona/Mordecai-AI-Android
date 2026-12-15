@@ -959,8 +959,8 @@
           "result": "Requests timed out; syntax validation passed with compileall."
         },
         {
-          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
-          "result": "Pending after current documentation edits."
+          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py --base e172161",
+          "result": "Passed locally after documentation commit 3a19aa2; GitHub CI documentation-sync validation remains pending."
         },
         {
           "command": "GitHub CI and Debug Smoke",
