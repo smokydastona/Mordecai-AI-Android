@@ -1,6 +1,6 @@
 # Runtime Architecture
 
-**Source snapshot:** `3d0096aac66c7bf42e3683109113d3bc4e927120`
+**Source snapshot:** `98e5a0d2567517ae653820d8db391b62bb484f5e`
 **Release verdict:** NOT RELEASE READY. This document distinguishes
 source-implemented behavior from executed and externally accepted behavior.
 
@@ -59,16 +59,20 @@ tasks T1-002 and T1-003.
 ## Provider and model boundaries
 
 Provider catalogs, health probes, model metadata, and routing preferences are
-capability/discovery surfaces, not inference evidence. The audited runtime
-router catalogs rule-based and OpenAI-compatible providers; Ollama discovery
-and probing are separate from chat routing. A selected Ollama/llama profile can
-still resolve to rule-based chat, so configured local-model presence must not be
-reported as real local inference. Genuine local inference, authorized live
-cloud inference, cancellation, and fallback acceptance remain open.
+capability/discovery surfaces, not inference evidence. The chat router includes
+rule-based, OpenAI-compatible, and Ollama providers. Ollama chat and discovery
+are restricted to numeric loopback endpoints; the dedicated local transport
+does not use environment proxies or follow redirects. Explicitly selected
+providers fail visibly when unavailable, and a selected `llama.cpp` CLI profile
+is rejected because no chat adapter exists. Automatic/local-only fallback to
+rule-based chat remains recorded and the reply identifies its actual provider.
+No live Ollama inference has been accepted; genuine local inference,
+authorized live cloud inference, cancellation, and fallback acceptance remain
+open.
 
 The shared safe HTTP client rejects prohibited private/loopback destinations.
-Local inference must not be implemented by weakening or bypassing that network
-policy; it needs a deliberately scoped local transport and separate tests.
+Ollama local inference uses a separate, deliberately scoped loopback-only
+transport; it does not weaken the shared outbound policy.
 
 ## Android execution and UI boundaries
 
@@ -84,11 +88,12 @@ policy; it needs a deliberately scoped local transport and separate tests.
   call site. Its `fullInstallationEnabled` argument is currently unused; the
   managed runtime backend remains blocked. Do not treat the router as proof of
   integrated backend selection.
-- The Files screen's current working-tree change resolves both reads and writes
+- The Files screen resolves both reads and writes
   through `WorkspaceFileResolver`, which checks canonical path components and
   rejects absolute paths, traversal outside the workspace, and symlink escapes.
-  Focused tests cover sibling-prefix collision and symlink escapes; CI execution
-  is pending. This does not claim broader file-surface or device acceptance.
+  Focused tests cover sibling-prefix collision and symlink escapes; they passed
+  in CI run `49437905400`. This does not claim broader file-surface or device
+  acceptance.
 - Android sandbox command execution drains stdout and stderr concurrently into
   independent 10,000,000-byte buffers, waits for the configured process timeout
   before joining output readers, forcibly terminates timed-out commands, and
@@ -99,16 +104,16 @@ policy; it needs a deliberately scoped local transport and separate tests.
 
 These are source-review findings, not claims that a device exploit or live
 incident occurred. Android Gradle validation is currently blocked locally by
-the absent SDK; the current CI workflow assembles the APK but does not run JVM
-unit tests or device instrumentation.
+the absent SDK; CI runs JVM unit tests and assembles the APK, but does not run
+device instrumentation.
 
 ## Operational and release evidence
 
 The repository includes backend tests, Android JVM/instrumentation tests,
 documentation synchronization, Android APK assembly, and Python Linux/Windows
-CI. CI run `49435864285` passed the documentation gate, Linux and Windows Python
+CI. CI run `49437905400` passed the documentation gate, Linux and Windows Python
 jobs, Android JVM tests/APK assembly, and release-asset publication for source
-commit `3d0096a`. Debug Smoke run `49435864361` generated and uploaded the
+commit `98e5a0d`. Debug Smoke run `49437905552` generated and uploaded the
 diagnostic bundle and Android shell APK. Historical emulator/build reports are
 not automatically evidence for the current source commit.
 

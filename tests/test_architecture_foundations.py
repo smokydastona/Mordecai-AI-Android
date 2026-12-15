@@ -207,7 +207,8 @@ def test_provider_router_exposes_catalog_with_multiple_providers(tmp_path):
     proxy = SafeHttpClient(settings, policy, store)
     router = ProviderRouter(settings, proxy)
 
-    assert router.catalog.names() == ["openai-compatible", "rule-based"]
+    assert router.catalog.names() == ["ollama", "openai-compatible", "rule-based"]
+    assert router.catalog.capabilities_matrix()["ollama"]["local"] is True
 
 
 def test_runtime_components_expose_tool_registry_and_provider_catalog():

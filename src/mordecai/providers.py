@@ -10,7 +10,7 @@ from mordecai.models import ProviderHealthRecord
 
 from mordecai.config import Settings
 from mordecai_core.events import EventBus
-from mordecai_core.provider_contracts import OpenAICompatibleProvider, ProviderCatalog, ProviderRequest, ProviderRequirements, RuleBasedProvider
+from mordecai_core.provider_contracts import OllamaProvider, OpenAICompatibleProvider, ProviderCatalog, ProviderError, ProviderRequest, ProviderRequirements, RuleBasedProvider
 from mordecai.proxy import SafeHttpClient
 from mordecai.engineering.routing import ollama_profile, openai_compatible_profile, probe_provider
 from mordecai.provider_pool import ProviderKeyPool
@@ -37,6 +37,7 @@ class ProviderRouter:
             [
                 RuleBasedProvider(),
                 OpenAICompatibleProvider(settings, proxy, key_resolver=self.key_pool),
+                OllamaProvider(settings),
             ]
         )
         self._recent_decisions: list[dict[str, Any]] = []
@@ -50,13 +51,26 @@ class ProviderRouter:
             min_context_window=min(max(len(system_prompt) + len(message) + len(context), 0), 128000),
         )
         preferred_provider = self._preferred_provider_name()
-        try:
-            provider = self.catalog.choose(requirements, preferred_name=preferred_provider)
-        except KeyError:
-            provider = self.catalog.get("rule-based")
-            self._record_decision(provider.name, "fallback", requirements)
-        else:
+        if self.settings.model_routing_preference == "user-selected":
+            try:
+                provider = self.catalog.get(preferred_provider)
+            except KeyError as exc:
+                detail = f"Selected chat provider '{preferred_provider}' has no implemented chat adapter."
+                self._record_decision(preferred_provider, "unavailable", requirements, error=detail)
+                raise ProviderError("provider-unavailable", detail) from exc
+            if not self.catalog.supports(preferred_provider, requirements):
+                detail = f"Selected chat provider '{preferred_provider}' does not satisfy the request capabilities."
+                self._record_decision(preferred_provider, "unavailable", requirements, error=detail)
+                raise ProviderError("provider-capability-unavailable", detail)
             self._record_decision(provider.name, "selected", requirements)
+        else:
+            try:
+                provider = self.catalog.choose(requirements, preferred_name=preferred_provider)
+            except KeyError:
+                provider = self.catalog.get("rule-based")
+                self._record_decision(provider.name, "fallback", requirements)
+            else:
+                self._record_decision(provider.name, "selected", requirements)
         try:
             result = await provider.chat(request)
         except asyncio.CancelledError:
@@ -66,6 +80,11 @@ class ProviderRouter:
         except Exception as exc:
             if provider.name == "rule-based":
                 raise  # nothing left to fall back to; surface the failure
+            if self.settings.model_routing_preference == "user-selected":
+                classification = getattr(exc, "classification", type(exc).__name__)
+                self._record_decision(provider.name, "failed", requirements,
+                                      error=f"{classification}: {exc}")
+                raise
             # A configured remote provider failed (network, HTTP, malformed
             # payload): degrade to the local rule-based provider and record
             # the classification instead of failing the user's chat turn.
@@ -189,16 +208,19 @@ class ProviderRouter:
 
     def _preferred_provider_name(self) -> str:
         if self.settings.model_routing_preference == "local-only":
-            return "rule-based"
+            return "ollama"
         if self.settings.model_routing_preference == "free":
             if self.settings.openai_api_key:
                 return "rule-based"
             return "rule-based"
         if self.settings.model_routing_preference == "user-selected" and self.settings.selected_model_profile:
-            if self.settings.selected_model_profile.startswith("ollama") or self.settings.selected_model_profile.startswith("llama"):
-                return "rule-based"
-            if self.settings.selected_model_profile == "mordecai-cloud":
-                return "openai-compatible"
+            profiles = {
+                "mordecai-cloud": "openai-compatible",
+                "ollama-local": "ollama",
+                "llama.cpp-qwen2.5-3b": "llama.cpp",
+                "llamafile-gemma-3-1b": "llamafile",
+            }
+            return profiles.get(self.settings.selected_model_profile, self.settings.selected_model_profile)
         required_fields = [self.settings.openai_api_key, self.settings.openai_base_url, self.settings.openai_model]
         if all(required_fields):
             return "openai-compatible"

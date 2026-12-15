@@ -2,7 +2,7 @@
   "schema": "mordecai-transformation-ledger/v1",
   "audit_date": "2026-12-15",
   "starting_baseline_commit": "20f232ef568443e220d6a23f4e272039315e103b",
-  "latest_implementation_commit": "3d0096a",
+  "latest_implementation_commit": "98e5a0d",
   "entries": [
     {
       "id": "T1-001",
@@ -344,7 +344,8 @@
     },
     {
       "id": "T0-007",
-      "status": "IN_PROGRESS",
+      "status": "VERIFIED",
+      "commit": "98e5a0d",
       "reason": "Replace Android Files screen string-prefix checks with component-aware workspace confinement for reads and writes.",
       "files": [
         {
@@ -365,7 +366,7 @@
         },
         {
           "path": "CHANGELOG.md",
-          "reason": "Record the workspace-confinement change and pending CI validation."
+          "reason": "Record workspace confinement and exact CI/Debug Smoke evidence."
         },
         {
           "path": "docs/transformation/RUNTIME_ARCHITECTURE.md",
@@ -373,11 +374,11 @@
         },
         {
           "path": "docs/audit/CURRENT_STATUS.md",
-          "reason": "Keep AUD-A09 tied to the last CI-validated source and call out pending working-tree validation."
+          "reason": "Record the verified source snapshot, focused CI result, and remaining device-acceptance boundary."
         },
         {
           "path": "docs/audit/CURRENT_STATUS.json",
-          "reason": "Record the pending workspace-confinement task without promoting it to verified status."
+          "reason": "Record AUD-A09 as verified in CI and refresh the source inventory."
         },
         {
           "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
@@ -391,11 +392,84 @@
       "evidence": [
         {
           "command": "Workspace diagnostics for MordecaiApp.kt, WorkspaceFileResolver.kt, and WorkspaceFileResolverUnitTest.kt",
-          "result": "No diagnostics; Gradle execution is pending."
+          "result": "No diagnostics were reported for the changed Kotlin source and test."
         },
         {
           "command": ".\\gradlew.bat :android-shell:testDebugUnitTest --tests ai.mordecai.shell.ui.WorkspaceFileResolverUnitTest",
           "result": "Blocked before Gradle evaluation because no Android SDK location is configured."
+        },
+        {
+          "command": "gh run view 49437905400 --job 152179621317 --log",
+          "result": "The Android JVM test task passed, including WorkspaceFileResolverUnitTest; debug APK assembly also passed for source commit 98e5a0d."
+        },
+        {
+          "command": "gh run view 49437905552 --json status,conclusion,jobs",
+          "result": "Debug Smoke completed successfully; diagnostic bundle and Android shell APK upload steps passed."
+        },
+        {
+          "command": "git push origin main",
+          "result": "Commit 98e5a0d pushed successfully."
+        }
+      ]
+    },
+    {
+      "id": "T2-001",
+      "status": "IN_PROGRESS",
+      "reason": "Route explicitly selected Ollama chat to a real local provider, reject remote endpoints, and fail visibly for selected profiles without a chat adapter.",
+      "files": [
+        {
+          "path": "mordecai_core/provider_contracts.py",
+          "reason": "Add the Ollama chat adapter with strict loopback URL validation, disabled environment proxies/redirects, bounded response capture, and classified errors."
+        },
+        {
+          "path": "src/mordecai/providers.py",
+          "reason": "Register Ollama chat, map exact selected profile names, and prevent explicit selections from silently falling back."
+        },
+        {
+          "path": "src/mordecai/engineering/routing.py",
+          "reason": "Restrict Ollama discovery/probing/chat transports to loopback IP literals and avoid proxy environment variables or redirects."
+        },
+        {
+          "path": "src/mordecai/main.py",
+          "reason": "Map provider failures to an explicit 503 API error."
+        },
+        {
+          "path": "tests/test_provider_router.py",
+          "reason": "Cover Ollama request shape, loopback rejection, response limits, exact routing, and explicit-selection failures."
+        },
+        {
+          "path": "tests/test_engineering_routing_workflow.py",
+          "reason": "Verify remote Ollama model discovery is blocked."
+        },
+        {
+          "path": "tests/test_api.py",
+          "reason": "Verify unsupported explicitly selected local chat profiles return a surfaced service error."
+        },
+        {
+          "path": "tests/test_architecture_foundations.py",
+          "reason": "Update provider-catalog expectations and verify Ollama capability registration."
+        }
+      ],
+      "evidence": [
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_provider_router.py tests\\test_engineering_routing_workflow.py tests\\test_api.py",
+          "result": "112 passed, 1 Starlette deprecation warning."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m compileall -q src\\mordecai mordecai_core tests\\test_provider_router.py tests\\test_engineering_routing_workflow.py tests\\test_api.py",
+          "result": "passed."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q",
+          "result": "413 passed, 1 skipped, 1 Starlette deprecation warning."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
+          "result": "passed."
+        },
+        {
+          "command": "Live Ollama inference",
+          "result": "Not run; software tests use a local mock transport and do not claim live model acceptance."
         }
       ]
     }

@@ -28,6 +28,8 @@ Coding tasks now use a canonical persisted state lifecycle with validated transi
 
 The coding-agent loop exposes permission-gated file listing, creation, deletion, symbol lookup, reading, searching, command execution, diff preview and rollback. File changes remain snapshot-backed and workspace-confined.
 
+The Android Files screen applies the same workspace boundary to reads and writes using canonical path-component checks; absolute paths, traversal, and symlink escapes are rejected. The focused JVM regression tests passed in CI run `49437905400`; local Android Gradle validation remains blocked by the missing SDK, and device acceptance is separate.
+
 Provider tool schemas now come from the engineering tool registry, and each specialist is offered only tools with implemented loop handlers allowed by its role and task permissions. Registry entries without a live handler are not advertised to the model.
 
 Engineering task transitions now use one validated lifecycle boundary. Only the verifier role can transition a task to `completed`, so operator status updates cannot bypass the verification path. Task state and API status stay aligned, interrupted work pauses safely, terminal states cannot be restarted by ordinary execution, and duplicate submissions reuse the persisted task. This role guard does not establish independent verifier process/provider acceptance.
@@ -367,11 +369,13 @@ Mordecai does not silently ship a bundled LLM, Whisper checkpoint, Piper voice, 
 What exists in the repository today is a local model registry and integration surface:
 
 - `mordecai-cloud` uses the configured OpenAI-compatible backend and downloads nothing onto the phone by itself
-- `ollama-local` expects an Ollama-managed local chat model if you install Ollama separately
+- `ollama-local` routes chat to an Ollama-managed local model if you install Ollama separately. Chat and model discovery accept only a loopback IP endpoint; this local transport does not use environment proxies or follow redirects. When this profile is explicitly selected, unavailable Ollama service or model errors are surfaced instead of silently returning a rule-based answer.
 - `llama.cpp-qwen2.5-3b` expects a `Qwen2.5-3B-Instruct-Q4_K_M.gguf` file under Mordecai's models directory and a `llama.cpp` CLI such as `llama-cli`
 - `llamafile-gemma-3-1b` expects a `gemma-3-1b-it-Q4_K_M.llamafile` executable model under Mordecai's models directory
 - `whisper-cli` expects the Whisper CLI and whatever Whisper checkpoint you choose to download separately
 - `piper-tts` expects a Piper voice model and config that you place under the models directory or reference directly
+
+The `llama.cpp-qwen2.5-3b` profile remains a local CLI integration, not a chat provider adapter. Selecting it for chat fails explicitly until that execution path is implemented; it is never reported as genuine local inference merely because its model file is installed.
 
 The runtime now includes a managed `phone-starter` local model bundle that installs:
 

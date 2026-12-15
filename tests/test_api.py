@@ -243,6 +243,21 @@ def test_chat_and_status_endpoints(tmp_path, monkeypatch):
     assert "active_routines" in status_response.json()
 
 
+def test_chat_surfaces_unimplemented_selected_provider(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+    routing = client.post(
+        "/api/local-models/routing",
+        json={"preference": "user-selected", "selected_profile": "llama.cpp-qwen2.5-3b"},
+    )
+    assert routing.status_code == 200
+    assert routing.json()["ok"] is True
+
+    response = client.post("/api/chat", json={"message": "hello", "mode": "chat"})
+
+    assert response.status_code == 503
+    assert "no implemented chat adapter" in response.json()["detail"]["error"]["message"]
+
+
 def test_chat_session_ids_keep_separate_history(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
 

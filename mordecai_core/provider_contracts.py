@@ -1,7 +1,12 @@
 from __future__ import annotations
 
+import ipaddress
+import json
 from dataclasses import asdict, dataclass
-from typing import Protocol
+from typing import Callable, Protocol
+from urllib.parse import urlsplit
+
+import httpx
 
 from mordecai.config import Settings
 from mordecai.proxy import SafeHttpClient
@@ -39,7 +44,7 @@ class ProviderRequirements:
 
 
 class ProviderError(RuntimeError):
-    """Classified provider failure the router can fall back on."""
+    """Classified provider failure for routing and visible error reporting."""
 
     def __init__(self, classification: str, detail: str = "") -> None:
         super().__init__(f"{classification}: {detail}")
@@ -74,6 +79,11 @@ class OpenAICompatibleProvider:
         self.key_resolver = key_resolver
 
     async def chat(self, request: ProviderRequest) -> ProviderResult:
+        if not (self.settings.openai_base_url and self.settings.openai_api_key and self.settings.openai_model):
+            raise ProviderError(
+                "not-configured",
+                "OpenAI-compatible chat requires a base URL, API key, and model",
+            )
         payload = {
             "model": self.settings.openai_model,
             "messages": [
@@ -105,6 +115,103 @@ class OpenAICompatibleProvider:
             raise ProviderError(
                 "malformed-response",
                 f"unexpected payload shape from {self.settings.openai_base_url!r}: {type(exc).__name__}") from exc
+        if not isinstance(content, str) or not content:
+            raise ProviderError("malformed-response", "response contained no message content")
+        return ProviderResult(provider=self.name, content=content)
+
+
+class OllamaProvider:
+    name = "ollama"
+    capabilities = ProviderCapabilities(
+        streaming=False,
+        vision=False,
+        tool_calling=False,
+        max_context=32768,
+        local=True,
+    )
+
+    def __init__(
+        self,
+        settings: Settings,
+        client_factory: Callable[[], httpx.AsyncClient] | None = None,
+    ) -> None:
+        self.settings = settings
+        self._client_factory = client_factory or self._default_client_factory
+
+    def _default_client_factory(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(
+            timeout=self.settings.proxy_timeout_seconds,
+            follow_redirects=False,
+            trust_env=False,
+        )
+
+    async def chat(self, request: ProviderRequest) -> ProviderResult:
+        base_url = self.settings.ollama_base_url.rstrip("/")
+        parsed = urlsplit(base_url)
+        try:
+            parsed.port
+        except ValueError as exc:
+            raise ProviderError("local-endpoint-refused", "Ollama endpoint has an invalid port") from exc
+        try:
+            host = ipaddress.ip_address(parsed.hostname or "")
+        except ValueError as exc:
+            raise ProviderError(
+                "local-endpoint-refused",
+                "Ollama chat requires a loopback IP literal; use an allowlisted OpenAI-compatible provider for remote servers",
+            ) from exc
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not host.is_loopback
+            or parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ProviderError(
+                "local-endpoint-refused",
+                "Ollama chat is restricted to a loopback endpoint without URL credentials",
+            )
+
+        model = self.settings.ollama_model or "llama3.1"
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": request.system_prompt},
+                {"role": "system", "content": f"Context:\n{request.context}"},
+                {"role": "user", "content": request.message},
+            ],
+            "stream": False,
+        }
+        headers = dict(self.settings.provider_custom_headers.get("ollama", {}))
+        url = f"{base_url}/api/chat"
+        try:
+            async with self._client_factory() as client:
+                async with client.stream("POST", url, json=payload, headers=headers) as response:
+                    response.raise_for_status()
+                    response_body = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        if len(response_body) + len(chunk) > self.settings.max_response_bytes:
+                            raise ProviderError(
+                                "response-too-large",
+                                f"Ollama response exceeded {self.settings.max_response_bytes} bytes",
+                            )
+                        response_body.extend(chunk)
+        except httpx.HTTPStatusError as exc:
+            raise ProviderError("http-error", f"HTTP {exc.response.status_code}") from exc
+        except httpx.TimeoutException as exc:
+            raise ProviderError("timeout", f"{type(exc).__name__}: {exc}") from exc
+        except httpx.RequestError as exc:
+            raise ProviderError("request-failed", f"{type(exc).__name__}: {exc}") from exc
+
+        try:
+            body = json.loads(response_body)
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise ProviderError("malformed-response", "Ollama returned invalid JSON") from exc
+
+        try:
+            content = body["message"]["content"]
+        except (KeyError, TypeError) as exc:
+            raise ProviderError("malformed-response", "unexpected Ollama response shape") from exc
         if not isinstance(content, str) or not content:
             raise ProviderError("malformed-response", "response contained no message content")
         return ProviderResult(provider=self.name, content=content)
@@ -146,6 +253,10 @@ class ProviderCatalog:
 
     def get(self, name: str) -> AIProvider:
         return self._providers[name]
+
+    def supports(self, name: str, requirements: ProviderRequirements) -> bool:
+        provider = self._providers.get(name)
+        return provider is not None and self._supports(provider.capabilities, requirements)
 
     def capabilities_matrix(self) -> dict[str, dict[str, object]]:
         return {name: asdict(provider.capabilities) for name, provider in sorted(self._providers.items())}

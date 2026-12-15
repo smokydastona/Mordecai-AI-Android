@@ -556,6 +556,32 @@ def test_probe_and_chat_via_fake_transport():
     assert denied.status == "unhealthy" and "auth" in denied.detail
 
 
+def test_direct_ollama_transport_bounds_response(monkeypatch):
+    import urllib.request
+
+    from mordecai.engineering.routing import _direct_transport
+
+    class OversizedResponse:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+        def read(self, size):
+            return b"x" * size
+
+    class Opener:
+        def open(self, request, timeout):
+            return OversizedResponse()
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *handlers: Opener())
+    with pytest.raises(ProviderExecutionError, match="response-too-large"):
+        _direct_transport("GET", "http://127.0.0.1:11434/api/tags", {}, None, 1)
+
+
 def test_discover_models_returns_only_measured_catalog():
     from mordecai.engineering.routing import discover_provider_models
 
@@ -568,6 +594,17 @@ def test_discover_models_returns_only_measured_catalog():
     models = discover_provider_models(ollama, transport=_json_transport(200, {"models": [{"name": "qwen:7b"}]}))
     assert models["status"] == "measured"
     assert models["models"] == ["qwen:7b"]
+
+    remote_ollama = ollama_profile(base_url="http://192.168.1.20:11434", model="qwen")
+    refused = discover_provider_models(remote_ollama, transport=_json_transport(200, {"models": []}))
+    assert refused["status"] == "blocked"
+    assert "local-endpoint-refused" in refused["detail"]
+    invalid_port = discover_provider_models(
+        ollama_profile(base_url="http://127.0.0.1:not-a-port", model="qwen"),
+        transport=_json_transport(200, {"models": []}),
+    )
+    assert invalid_port["status"] == "blocked"
+    assert "invalid-endpoint" in invalid_port["detail"]
 
 
 def test_custom_provider_headers_are_sent_without_logging_values():

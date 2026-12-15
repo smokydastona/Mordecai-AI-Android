@@ -1,23 +1,23 @@
 # Repository Inventory
 
-**Snapshot commit:** `9f51a0b66b417aaaa2c69800b2e39c96bf99b099`
+**Snapshot commit:** `98e5a0d2567517ae653820d8db391b62bb484f5e`
 **Branch:** `main`
-**Date:** 2026-12-14
+**Date:** 2026-12-15
 **Scope:** Tracked repository files at the snapshot commit. Existing untracked
 `.vscode/` and `artifacts/` content is excluded and preserved.
 
 ## Repository size and layout
 
-`git ls-files` reports **404 tracked files**. Counts below are file counts, not
+`git ls-files` reports **410 tracked files**. Counts below are file counts, not
 lines of code. The repository-index and decomposition tools do not produce a
 reliable full-repository LOC total for this mixed `src/` plus multi-package
 layout, so no LOC total is asserted.
 
 | Top-level path | Tracked files | Contents |
 |---|---:|---|
-| `docs/` | 76 | Architecture, operations, audits, design, validation, and historical evidence |
+| `docs/` | 79 | Architecture, operations, audits, design, validation, and historical evidence |
 | `src/` | 75 | FastAPI application, policy, integrations, engineering workflow, and runtime services |
-| `android-shell/` | 72 | Compose Android app, Android services, JVM tests, and instrumentation test |
+| `android-shell/` | 75 | Compose Android app, Android services, JVM tests, and instrumentation test |
 | `tests/` | 49 | Python backend tests |
 | `androidharness-mordecai-plugin/` | 21 | Plugin manifest, skill, MCP diagnostics server, and lifecycle assets |
 | `mordecai_core/` | 18 | Runtime composition, contracts, registry, models, and safety primitives |
@@ -38,8 +38,8 @@ layout, so no LOC total is asserted.
 | Tracked extension | Files |
 |---|---:|
 | `.py` | 163 |
-| `.md` | 100 |
-| `.kt` | 58 |
+| `.md` | 103 |
+| `.kt` | 61 |
 | `.xml` | 13 |
 | `.txt` | 13 |
 | `.json` | 12 |
@@ -76,10 +76,10 @@ are `mordecai`, `mordecai.engineering`, `mordecai_core` and its `tools`,
 - Main libraries include AndroidX, Compose Material 3, Navigation Compose,
   Rosemoe editor, Termux terminal view/emulator, ZXing, and coroutines-test,
   Robolectric, and JUnit for unit tests.
-- CI currently assembles the debug APK but does **not** invoke
-  `:android-shell:testDebugUnitTest`. The eight tracked Android tests comprise
-  seven JVM test files and one instrumentation test file; the instrumentation
-  test is not run by the current CI workflow either.
+- CI runs `:android-shell:testDebugUnitTest` before assembling the debug APK.
+  The ten tracked Android test files comprise nine JVM test files and one
+  instrumentation test file; the instrumentation test is not run by the current
+  CI workflow.
 - Local Gradle validation is blocked in the current environment because no
   Android SDK location is configured. This is not a compile or test result.
 
@@ -101,7 +101,7 @@ are `mordecai`, `mordecai.engineering`, `mordecai_core` and its `tools`,
   route table.
 - The Compose navigation inventory contains **17 destinations**.
 - The Python test directory contains **49 tracked Python test modules**.
-- Android unit and instrumentation test files total **8**.
+- Android unit and instrumentation test files total **10**.
 
 ## Analyzer evidence and limitations
 

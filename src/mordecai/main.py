@@ -36,6 +36,7 @@ from mordecai.engineering.permissions import TaskPermissions
 from mordecai.store import StateStoreError
 from mordecai.voice import VoiceService
 from mordecai.voice_sessions import VoiceSessionService
+from mordecai_core.provider_contracts import ProviderError
 from mordecai_core.tool_registry import RuntimeContext
 
 
@@ -151,6 +152,8 @@ def create_app() -> FastAPI:
             raise
         if isinstance(exc, StateStoreError):
             raise_api_error(500, "StateStoreFailure", str(exc))
+        if isinstance(exc, ProviderError):
+            raise_api_error(503, "ProviderUnavailable", str(exc))
         if isinstance(exc, PermissionError):
             raise_api_error(403, "PermissionDenied", str(exc))
         if isinstance(exc, FileNotFoundError):

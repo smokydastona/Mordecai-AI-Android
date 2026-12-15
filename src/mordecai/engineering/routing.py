@@ -17,6 +17,7 @@ Hard rules (from the mission):
 from __future__ import annotations
 
 import json
+import ipaddress
 import time
 import urllib.error
 import urllib.request
@@ -323,6 +324,12 @@ class ProviderExecutionError(RuntimeError):
 
 # transport(method, url, headers, body|None, timeout_s) -> (status, body)
 Transport = Callable[[str, str, dict, "bytes | None", float], tuple]
+MAX_LOCAL_PROVIDER_RESPONSE_BYTES = 10_000_000
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, file_pointer, code, message, headers, new_url):
+        return None
 
 
 def _urllib_transport(method: str, url: str, headers: dict,
@@ -340,10 +347,26 @@ def _guard_url(provider: str, url: str) -> str:
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         raise ProviderExecutionError(provider, "invalid-endpoint",
                                      f"base_url must be http(s) with a host: {url[:80]!r}")
+    try:
+        parsed.port
+    except ValueError as exc:
+        raise ProviderExecutionError(provider, "invalid-endpoint",
+                                     "base_url contains an invalid port") from exc
     if parsed.username or parsed.password:
         raise ProviderExecutionError(provider, "invalid-endpoint",
                                      "credentials in URL are refused; use the api_key argument")
     host = parsed.hostname.lower()
+    if provider.lower() == "ollama":
+        try:
+            loopback = ipaddress.ip_address(host).is_loopback
+        except ValueError:
+            loopback = False
+        if not loopback:
+            raise ProviderExecutionError(
+                provider,
+                "local-endpoint-refused",
+                "Ollama endpoints must use a loopback IP literal; use an allowlisted OpenAI-compatible provider for remote servers",
+            )
     if host in {"169.254.169.254", "metadata.google.internal", "0.0.0.0"}:
         raise ProviderExecutionError(provider, "ssrf-refused",
                                      "cloud-metadata / unspecified addresses are refused")
@@ -357,9 +380,9 @@ def discover_provider_models(profile: ProviderProfile, *, transport: Callable | 
         return {"provider": profile.name, "status": "measured", "models": ["rule-based"]}
     if not profile.base_url:
         return {"provider": profile.name, "status": "blocked", "models": [], "detail": "no base_url configured"}
-    url = _guard_url(profile.name, _models_url(profile))
     try:
-        status, body = (transport or _urllib_transport)("GET", url, {}, None, timeout_s)
+        url = _guard_url(profile.name, _models_url(profile))
+        status, body = (transport or _provider_transport(profile))("GET", url, {}, None, timeout_s)
     except ProviderExecutionError as exc:
         return {"provider": profile.name, "status": "blocked", "models": [], "detail": f"{exc.classification}: {exc.detail}"}
     except TimeoutError:
@@ -382,6 +405,32 @@ def _models_url(profile: ProviderProfile) -> str:
     if profile.kind == "ollama":
         return f"{base}/api/tags"
     return f"{base}/models" if base.endswith("/v1") else f"{base}/v1/models"
+
+
+def _direct_transport(method: str, url: str, headers: dict,
+                      body: "bytes | None", timeout_s: float) -> tuple:
+    request = urllib.request.Request(url, data=body, headers=headers, method=method)
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        _NoRedirectHandler(),
+    )
+    try:
+        with opener.open(request, timeout=timeout_s) as response:
+            response_body = response.read(MAX_LOCAL_PROVIDER_RESPONSE_BYTES + 1)
+    except urllib.error.HTTPError as exc:
+        response_body = exc.read(MAX_LOCAL_PROVIDER_RESPONSE_BYTES + 1) if exc.fp else b""
+        if len(response_body) > MAX_LOCAL_PROVIDER_RESPONSE_BYTES:
+            raise ProviderExecutionError("ollama", "response-too-large",
+                                         f"response exceeded {MAX_LOCAL_PROVIDER_RESPONSE_BYTES} bytes")
+        return exc.code, response_body
+    if len(response_body) > MAX_LOCAL_PROVIDER_RESPONSE_BYTES:
+        raise ProviderExecutionError("ollama", "response-too-large",
+                                     f"response exceeded {MAX_LOCAL_PROVIDER_RESPONSE_BYTES} bytes")
+    return response.status, response_body
+
+
+def _provider_transport(profile: ProviderProfile) -> Callable:
+    return _direct_transport if profile.kind == "ollama" else _urllib_transport
 
 
 def _chat_url(profile: ProviderProfile) -> str:
@@ -411,10 +460,10 @@ def probe_provider(profile: ProviderProfile, *, transport: Callable | None = Non
         return HealthRecord(profile.name, "healthy", 0.0, detail="local rule-based; no network")
     if not profile.base_url:
         return HealthRecord(profile.name, "unhealthy", None, detail="no base_url configured")
-    url = _guard_url(profile.name, _models_url(profile))
     started = time.time()
     try:
-        status, body = (transport or _urllib_transport)("GET", url, {}, None, timeout_s)
+        url = _guard_url(profile.name, _models_url(profile))
+        status, body = (transport or _provider_transport(profile))("GET", url, {}, None, timeout_s)
     except ProviderExecutionError as exc:
         return HealthRecord(profile.name, "unhealthy", None, detail=f"{exc.classification}: {exc.detail}")
     except TimeoutError:
@@ -465,7 +514,7 @@ def _send_chat(profile: ProviderProfile, messages: list[dict], *,
     headers = {"Content-Type": "application/json", **profile.custom_headers}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"  # sent, never logged/returned
-    send = transport or _urllib_transport
+    send = transport or _provider_transport(profile)
     sleep_fn = sleep or time.sleep
     last: ProviderExecutionError | None = None
     for attempt in range(max_retries + 1):

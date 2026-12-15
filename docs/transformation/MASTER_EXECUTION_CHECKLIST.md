@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `3d0096a` (pushed to `origin/main`)
+**Latest implementation commit:** `98e5a0d` (pushed to `origin/main`)
 
 **Checklist updated:** 2026-12-15
 
@@ -19,10 +19,11 @@ provider, remote-worker, or release acceptance unless the task says so.
 - `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1
   Starlette deprecation warning**, rerun against the audited source snapshot;
   source code was unchanged from the post-`0037d82` run.
-- Source commit `3d0096a` is pushed to `origin/main`. CI run `49435864285`
-  passed the full Linux/Windows Python jobs, Android JVM tests/APK assembly,
-  release publication, and documentation gate. Debug Smoke run `49435864361`
-  completed successfully and uploaded the diagnostics bundle and APK.
+- Source commit `98e5a0d` is pushed to `origin/main`. CI run `49437905400`
+  passed the documentation gate, Linux and Windows Python jobs, Android JVM
+  tests including `WorkspaceFileResolverUnitTest`, APK assembly, and release
+  publication. Debug Smoke run `49437905552` completed successfully and
+  uploaded the diagnostics bundle and APK.
 - Existing untracked `.vscode/settings.json` and the two
   `artifacts/androidharness-plugin/` files remain untouched and unstaged.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
@@ -37,11 +38,11 @@ provider, remote-worker, or release acceptance unless the task says so.
   **blocked** because no Android SDK location is configured; it is not a test
   result. Focused diagnostics for the changed Kotlin source and test report no
   errors. The new bounded-output tests passed in CI.
-- `git push origin main`: commits `0037d82`, `d9d59a1`, and `3d0096a` are
-  pushed; this checklist and ledger record the current evidence.
-- The working-tree Files-screen confinement change has clean Kotlin
-  diagnostics; focused Gradle validation remains blocked locally by the missing
-  Android SDK and is pending CI.
+- `git push origin main`: commits `0037d82`, `d9d59a1`, `3d0096a`, and
+  `98e5a0d` are pushed; this checklist and ledger record the current evidence.
+- The Files-screen confinement fix and focused JVM regression tests passed CI.
+  Local Gradle validation remains blocked by the missing Android SDK; no
+  connected-device acceptance is claimed.
 
 ### Changed-file reasons
 
@@ -197,12 +198,15 @@ provider, remote-worker, or release acceptance unless the task says so.
   and focused Android JVM tests
 - **Dependencies:** T0-006
 - **Estimated effort:** Medium
-- **Current status:** IN_PROGRESS
-- **Implementation evidence:** The working-tree fix routes both file loads and
-  saves through a canonical component-aware resolver and reports path and I/O
-  errors in the screen instead of silently accepting invalid paths.
-- **Test evidence:** Kotlin diagnostics report no errors. Focused Gradle test
-  execution is pending; local Android SDK is unavailable.
+- **Current status:** VERIFIED
+- **Implementation evidence:** Commit `98e5a0d` routes both file loads and saves
+  through a canonical component-aware resolver and reports path and I/O errors
+  in the screen instead of silently accepting invalid paths.
+- **Test evidence:** CI run `49437905400` passed
+  `:android-shell:testDebugUnitTest`, including
+  `WorkspaceFileResolverUnitTest`, and assembled the debug APK. Debug Smoke
+  run `49437905552` uploaded the diagnostic bundle and APK. Local Gradle remains
+  blocked by the missing Android SDK; no connected-device test is claimed.
 - **Definition of done:** A shared resolver rejects absolute paths, traversal,
   symlink escapes, and sibling-prefix collisions for both reads and writes,
   with focused regression tests.
@@ -270,8 +274,36 @@ provider, remote-worker, or release acceptance unless the task says so.
 | 6 — Performance and intelligence | Medium | PENDING | Reproducible benchmarks on representative devices and repository sizes |
 | 7 — Production release | Critical | BLOCKED | Production signing, trusted updater, physical-device matrix, rollback, CI, and independent release review |
 
+### T2-001 — Route selected Ollama chat without misreporting fallback
+
+- **Priority:** High
+- **Affected files:** `mordecai_core/provider_contracts.py`,
+  `src/mordecai/providers.py`, `src/mordecai/engineering/routing.py`,
+  `src/mordecai/main.py`, focused tests, and connected documentation
+- **Dependencies:** T0-003
+- **Estimated effort:** Medium
+- **Current status:** IN_PROGRESS — LOCAL TESTS PASSED, CI PENDING
+- **Implementation evidence:** Added a loopback-only Ollama chat adapter,
+  exact selected-profile routing, bounded responses, no environment proxy or
+  redirect behavior for local chat, bounded model-discovery responses, and
+  explicit errors for unavailable selected adapters.
+  The `llama.cpp` CLI remains unsupported for chat and is surfaced as such.
+- **Test evidence:** Targeted run:
+  `.venv\Scripts\python.exe -m pytest -q tests\test_provider_router.py tests\test_engineering_routing_workflow.py tests\test_api.py`
+  — **112 passed, 1 Starlette deprecation warning**. Compileall passed for
+  touched packages and tests. Full `.venv\Scripts\python.exe -m pytest -q`
+  passed: **413 passed, 1 skipped, 1 Starlette deprecation warning**.
+  Documentation sync and JSON validation passed. CI and live Ollama inference
+  have not run yet.
+- **Definition of done:** Selected Ollama chat makes a real loopback request,
+  unsupported selected profiles fail visibly, remote Ollama endpoints are
+  rejected, invalid ports are rejected, and tests cover API error mapping and
+  bounded response behavior.
+  Live model execution remains a separate acceptance gate.
+
 ## Next Execution Task
 
-Fix Android workspace path confinement in T0-007, then continue T0-004 to
-classify advertised capabilities. Do not mark the audit complete from historical
-reports or compile/test evidence alone.
+Finish T2-001 CI validation, then implement the `llama.cpp` chat adapter and
+execute genuine local-inference acceptance. The Ollama routing slice is
+software-tested, but does not prove a live local model works. Do not mark the
+audit complete from historical reports or compile/test evidence alone.

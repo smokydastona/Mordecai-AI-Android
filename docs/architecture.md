@@ -140,7 +140,7 @@ The discovery layer feeds the local model registry directly for selected phone-s
 - `src/mordecai/self_improvement.py` — sandboxed candidate application with test-gated promotion and backup/rollback.
 - `src/mordecai/config.py` — `Settings` model with `env_prefix="MORDECAI_"`, `env_file=".env"`, `extra="ignore"`; `get_settings()` cached via `lru_cache`.
 - `src/mordecai/store.py` — `StateStore` with per-path locks (`threading.Lock`), atomic file operations via temp-file+rename, all CRUD for conversation, proxy log, candidates, events, backups, tool executions, goals, routines, memory, perception, voice sessions, plans, policy audits, provider health, request latency.
-- `mordecai_core/provider_contracts.py` — `ProviderCatalog`, `ProviderRequirements`, `ProviderCapabilities` dataclasses, `AIProvider` protocol, `OpenAICompatibleProvider`.
+- `mordecai_core/provider_contracts.py` — `ProviderCatalog`, `ProviderRequirements`, `ProviderCapabilities` dataclasses, `AIProvider` protocol, `OpenAICompatibleProvider`, and loopback-only `OllamaProvider`.
 - `mordecai_core/tool_registry.py` — `ToolRegistry`, `ToolExecutionRequest/Result/Error`, `RuntimeContext`, `_run_with_timeout()`.
 - `android-shell/src/main/AndroidManifest.xml` — Android manifest with reviewed permissions, no exported components exposing backend, cleartext traffic restricted to 127.0.0.1.
 
