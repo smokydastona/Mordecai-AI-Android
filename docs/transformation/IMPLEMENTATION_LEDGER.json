@@ -881,6 +881,92 @@
           "result": "Commits 2fce2b3, 8a7ba4d, and 1afe03a pushed successfully."
         }
       ]
+    },
+    {
+      "id": "T1-006",
+      "status": "LOCAL_SOFTWARE_VERIFIED_CI_PENDING",
+      "commit": "c5f2a4e",
+      "reason": "Implement the registered read-only dependency inspector for bounded, explicit manifest formats while preserving file-read authorization, specialist filtering, and transparent errors.",
+      "files": [
+        {
+          "path": "src/mordecai/engineering/agent_loop.py",
+          "reason": "Parse bounded PEP 621, npm, and root requirements manifests; filter by package; report unsupported and unresolved entries without following includes or executing package tools."
+        },
+        {
+          "path": "src/mordecai/engineering/tool_registry.py",
+          "reason": "Align dependency-inspector schemas and advertise it only through the existing analyst/security specialist grants and READ permission."
+        },
+        {
+          "path": "tests/test_engineering_permissions.py",
+          "reason": "Cover supported formats, normalized filtering, analyst/security role scope, read denial, output/manifest limits, malformed/unsupported formats, and unresolved includes/direct URLs."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record implementation and exact local validation without claiming pending CI."
+        },
+        {
+          "path": "README.md",
+          "reason": "Document supported manifest formats and dependency-inspection bounds."
+        },
+        {
+          "path": "docs/CODING_AGENT_ARCHITECTURE.md",
+          "reason": "Document the supported formats, limits, and explicit handling of unsupported/unresolved data."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.md",
+          "reason": "Advance the canonical local status to c5f2a4e while keeping pending CI evidence separate."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.json",
+          "reason": "Record local counts, the supported-tool total, and pending CI/Debug Smoke state."
+        },
+        {
+          "path": "docs/audit/FINDINGS_REGISTER.md",
+          "reason": "Reconcile AUD-A03 to 19 supported tools and retain its partial status."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Track T1-006 evidence and the remaining read-only tool audit."
+        },
+        {
+          "path": "docs/transformation/IMPLEMENTATION_LEDGER.json",
+          "reason": "Persist the T1-006 source files, exact evidence, and acceptance limits."
+        },
+        {
+          "path": "docs/transformation/REPOSITORY_INVENTORY.md",
+          "reason": "Advance the tracked-file snapshot to the source commit."
+        },
+        {
+          "path": "docs/transformation/RUNTIME_ARCHITECTURE.md",
+          "reason": "Document the dependency-inspection tool and its safety bounds."
+        }
+      ],
+      "evidence": [
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_permissions.py tests\\test_engineering_repo_intel.py tests\\test_engineering_routing_workflow.py",
+          "result": "70 passed."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q",
+          "result": "434 passed, 1 skipped, 1 Starlette deprecation warning."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m compileall -q src\\mordecai\\engineering\\agent_loop.py src\\mordecai\\engineering\\tool_registry.py tests\\test_engineering_permissions.py",
+          "result": "passed."
+        },
+        {
+          "command": "Pylance diagnostics for changed Python files",
+          "result": "Requests timed out; syntax validation passed with compileall."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
+          "result": "Pending after current documentation edits."
+        },
+        {
+          "command": "GitHub CI and Debug Smoke",
+          "result": "Pending for source commit c5f2a4e."
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Runtime Architecture
 
-**Source snapshot:** `2fce2b33007c96f09b10a0b21c0a835184925876`
+**Source snapshot:** `c5f2a4ea8cb102b0739c1814e402e62b889c9190`
 **Release verdict:** NOT RELEASE READY. This document distinguishes
 source-implemented behavior from executed and externally accepted behavior.
 
@@ -57,10 +57,12 @@ ranked source context with citations, literal documentation search, literal
 reference search, metadata, project manifests, and sandbox capability
 reporting. Repository context is capped at 12,000 excerpt characters.
 Documentation search scans up to 100 indexed documentation files, reads at
-most 64,000 characters from each, and returns at most 20 snippets. The tools
-are gated by file-read permission. Other registered tools remain hidden until
-their handlers and authorization paths are implemented; AUD-A03 remains
-partial.
+most 64,000 characters from each, and returns at most 20 snippets. Dependency
+inspection parses PEP 621, npm, and root requirements manifests, with a 12-file
+and 256,000-byte-per-file cap; unsupported formats and unresolved entries are
+reported rather than silently interpreted. All tools are gated by file-read
+permission. Other registered tools remain hidden until their handlers and
+authorization paths are implemented; AUD-A03 remains partial.
 
 Every completion path now also requires persisted, task-linked verification
 records with successful execution/build level, zero exit status, no timeout,
