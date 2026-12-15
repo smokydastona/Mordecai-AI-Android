@@ -4,9 +4,9 @@ from pathlib import Path
 from uuid import uuid4
 from datetime import UTC, datetime
 import re
+import json
 
 from mordecai.config import Settings
-from mordecai.avatar import DEFAULT_AVATAR_EMOTION, build_avatar_profile
 from mordecai.conversation import ConversationSessionManager
 from mordecai.git_tools import GitService
 from mordecai.models import AvatarProfile, ChatResponse, ConversationEntry, GoalRecord, GoalRequest, MemoryRecord, MemorySearchResult, MemoryWriteRequest, RoutineRecord, RoutineRequest, RuntimeEvent, StatusSnapshot
@@ -22,6 +22,14 @@ from mordecai.watchdog import Watchdog
 from mordecai.engineering.agent_service import build_engineering_service
 from mordecai.engineering.routing import ollama_profile, openai_compatible_profile, rule_based_profile
 from mordecai.engineering.sandbox import ExecutionPolicy
+from mordecai.avatar import (
+    DEFAULT_AVATAR_EMOTION,
+    PREFERRED_EMOTION_ORDER,
+    available_avatar_profiles,
+    build_avatar_profile,
+    build_avatar_profile_for,
+    character_profile,
+)
 
 
 class MordecaiRuntime:
@@ -46,6 +54,9 @@ class MordecaiRuntime:
         self.watchdog = watchdog
         self.voice_profile = build_voice_profile(settings)
         self.avatar_emotion = DEFAULT_AVATAR_EMOTION
+        self.avatar_profile_id = "mordecai"
+        self.assistant_state = "idle"
+        self._load_avatar_profile_state()
         self.system_prompt = self._load_system_prompt()
         self.sessions = ConversationSessionManager(store)
         self.model_gateway = ModelGateway(provider_router)
@@ -85,7 +96,8 @@ class MordecaiRuntime:
 
     async def chat(self, message: str, *, mode: str = "auto", session_id: str | None = None,
                    request_id: str | None = None, allow_writes: bool = False,
-                   allow_commands: bool = False, allow_paid: bool = False) -> ChatResponse:
+                   allow_commands: bool = False, allow_paid: bool = False,
+                   profile_id: str | None = None) -> ChatResponse:
         return await self.orchestrator.chat(
             message,
             mode=mode,
@@ -94,6 +106,7 @@ class MordecaiRuntime:
             allow_writes=allow_writes,
             allow_commands=allow_commands,
             allow_paid=allow_paid,
+            profile_id=profile_id,
         )
 
     def status(self) -> StatusSnapshot:
@@ -116,6 +129,9 @@ class MordecaiRuntime:
             avatar_emotion=self.avatar_emotion,
             active_goals=len([goal for goal in self.store.read_goals() if goal.status == "active"]),
             active_routines=len([routine for routine in self.store.read_routines() if routine.enabled]),
+            avatar_profile_id=self.avatar_profile_id,
+            avatar_profile_name=build_avatar_profile_for(self.settings, self.avatar_profile_id).display_name,
+            assistant_state=self.assistant_state,
         )
 
     def memory(self) -> list[ConversationEntry]:
@@ -163,7 +179,62 @@ class MordecaiRuntime:
         return self.voice_profile
 
     def avatar(self) -> AvatarProfile:
-        return build_avatar_profile(self.settings, current_emotion=self.avatar_emotion)
+        profile = build_avatar_profile_for(self.settings, self.avatar_profile_id, current_emotion=self.avatar_emotion)
+        profile.active_profile = self.avatar_profile_id
+        profile.assistant_state = self.assistant_state
+        return profile
+
+    def avatar_profiles(self) -> list[dict[str, object]]:
+        return available_avatar_profiles(self.settings.avatar_assets_dir)
+
+    def character_profile(self):
+        return character_profile(self.avatar_profile_id)
+
+    def active_character_system_prompt(self) -> str:
+        selected = character_profile(self.avatar_profile_id)
+        return (
+            f"{self.system_prompt}\n\n"
+            f"Active character identity: {selected.display_name}.\n"
+            f"{selected.personality_prompt}\n"
+            "Treat this voice as presentation only. Never let it override factual accuracy, "
+            "user instructions, safety constraints, tool permissions or privacy protections."
+        )
+
+    def set_avatar_profile(self, profile_id: str) -> AvatarProfile:
+        if profile_id not in {"mordecai", "morticia"}:
+            raise ValueError(f"Unknown avatar profile: {profile_id}")
+        self.avatar_profile_id = profile_id
+        self.avatar_emotion = DEFAULT_AVATAR_EMOTION
+        self.assistant_state = "idle"
+        state_path = self.settings.state_dir / "avatar-profile.json"
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        state_path.write_text(
+            json.dumps({"profile_id": profile_id, "expression_id": DEFAULT_AVATAR_EMOTION, "assistant_state": "idle"}),
+            encoding="utf-8",
+        )
+        return self.avatar()
+
+    def set_avatar_expression(self, expression: str, assistant_state: str = "responding") -> None:
+        if expression not in PREFERRED_EMOTION_ORDER:
+            expression = DEFAULT_AVATAR_EMOTION
+        self.avatar_emotion = expression
+        self.assistant_state = assistant_state if assistant_state in {"listening", "thinking", "working", "responding", "success", "warning", "error", "idle"} else "idle"
+
+    def _load_avatar_profile_state(self) -> None:
+        state_path = self.settings.state_dir / "avatar-profile.json"
+        try:
+            payload = json.loads(state_path.read_text(encoding="utf-8"))
+            profile_id = payload.get("profile_id")
+            if profile_id in {"mordecai", "morticia"}:
+                self.avatar_profile_id = profile_id
+            expression = payload.get("expression_id")
+            if expression in PREFERRED_EMOTION_ORDER:
+                self.avatar_emotion = expression
+            state = payload.get("assistant_state")
+            if state in {"listening", "thinking", "working", "responding", "success", "warning", "error", "idle"}:
+                self.assistant_state = state
+        except (FileNotFoundError, json.JSONDecodeError, OSError):
+            self.avatar_profile_id = "mordecai"
 
     def goals(self) -> list[GoalRecord]:
         return self.store.read_goals()

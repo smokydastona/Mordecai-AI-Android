@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Added the dual-assistant `mordecai` and `morticia` avatar profiles. Mordecai remains the default and its original 12 SVG/embedded-PNG assets are preserved unchanged. Morticia now has a complete 12-expression elderly illustrated asset set, profile-specific chat metadata and persistent Android profile selection.
+
 ### Fixed
 
 - Reject leaf symlinks before resolving coding-agent mutation and snapshot paths, including dangling links; recheck write targets after parent creation.

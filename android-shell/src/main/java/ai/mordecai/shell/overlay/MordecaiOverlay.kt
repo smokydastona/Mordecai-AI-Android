@@ -21,7 +21,7 @@ class MordecaiOverlay(
 ) {
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val rootView: LinearLayout = LinearLayout(context)
-    private val avatarView: WebView = WebView(context)
+    private val avatarView: android.widget.ImageView = android.widget.ImageView(context)
     private val statusTitle: TextView = TextView(context)
     private val statusBody: TextView = TextView(context)
     private val actionButton: Button = Button(context)
@@ -50,8 +50,8 @@ class MordecaiOverlay(
         rootView.setPadding(dp(16), dp(16), dp(16), dp(16))
 
         avatarView.setBackgroundColor(0x00000000)
-        avatarView.isVerticalScrollBarEnabled = false
-        avatarView.isHorizontalScrollBarEnabled = false
+        avatarView.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        avatarView.adjustViewBounds = true
         avatarView.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(96)).apply {
             bottomMargin = dp(8)
         }
@@ -138,20 +138,16 @@ class MordecaiOverlay(
         statusBody.text = message
     }
 
-    fun showReply(reply: String, emotion: String, svg: String?) {
+    fun showReply(reply: String, emotion: String, svg: String?, profileId: String = "mordecai", displayName: String = "Mordecai") {
         show()
-        statusTitle.text = context.getString(R.string.overlay_reply_title, emotion.replace('-', ' '))
+        statusTitle.text = "$displayName · ${emotion.replace('-', ' ')}"
         statusBody.text = reply
-        renderAvatar(svg)
+        renderAvatar(profileId, emotion)
     }
 
-    private fun renderAvatar(svg: String?) {
-        val body = if (svg.isNullOrBlank()) {
-            "<html><body style='margin:0;background:transparent;color:white;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100%;'>Mordecai</body></html>"
-        } else {
-            "<html><body style='margin:0;background:transparent;display:flex;align-items:center;justify-content:center;height:100%;'>$svg</body></html>"
-        }
-        avatarView.loadDataWithBaseURL(null, body, "text/html", "utf-8", null)
+    private fun renderAvatar(profileId: String, emotion: String) {
+        val bitmap = ai.mordecai.shell.ui.AvatarAssetResolver.load(context, profileId, emotion)
+        avatarView.setImageBitmap(bitmap)
     }
 
     private fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).toInt()

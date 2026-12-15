@@ -915,6 +915,24 @@ def test_avatar_endpoint_returns_immutable_frames(tmp_path, monkeypatch):
     assert any(frame["emotion"] == "unimpressed" for frame in payload["frames"])
 
 
+def test_avatar_dual_profiles_and_validation(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    profiles = client.get("/api/avatar/profiles")
+    assert profiles.status_code == 200
+    payload = profiles.json()
+    assert payload["active_profile"] == "mordecai"
+    assert {profile["profile_id"] for profile in payload["profiles"]} == {"mordecai", "morticia"}
+
+    morticia = client.post("/api/avatar/profile", json={"profile_id": "morticia"})
+    assert morticia.status_code == 200
+    assert morticia.json()["profile_id"] == "morticia"
+    assert morticia.json()["display_name"] == "Morticia"
+
+    invalid = client.post("/api/avatar/profile", json={"profile_id": "female"})
+    assert invalid.status_code == 422
+
+
 def test_local_models_endpoint_returns_catalog(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
 

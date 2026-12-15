@@ -12,6 +12,15 @@ That portable installer now provisions `ccache` alongside the Linux `llama.cpp` 
 
 The shipped `start.sh` launcher now waits for the backend `/health` endpoint before declaring success and prints the recent backend log tail if startup fails, so phone-side bootstrap issues surface as concrete runtime errors instead of repeated blind connection failures.
 
+## Dual assistant avatars
+
+The Android chat and accessibility overlay support two independently persisted assistant identities:
+
+- `mordecai` — the original elderly male character and default profile
+- `morticia` — an elderly, silver-haired female counterpart with a dignified, sharp-witted New York character
+
+Both profiles use the same 12-expression vocabulary and lifecycle expression engine. Profile selection does not change providers, credentials, models, permissions or safety policy. Backend discovery and validation are documented in [docs/avatar-dual-profiles.md](docs/avatar-dual-profiles.md).
+
 For the most capable local deployment path, the intended target remains a rooted Android VM or Linux chroot hosting Termux plus `proot-distro` Ubuntu, so Mordecai can run Linux-hosted AI runtimes such as Whisper and Piper while the Android shell supervises the localhost backend.
 
 The backend hardening pass (`5690385`) fixed StateStore truncation of keyed records (memory/goals/routines are no longer dropped), blocked loopback/private/reserved SSRF destinations even when allowlisted, capped streamed proxy responses with a new `max_response_bytes` setting, moved latency recording off the event loop, and locked the Android shell to loopback-only cleartext (`usesCleartextTraffic=false`, `allowBackup=false`). That commit also added the research-only **Unlock Intelligence** subsystem under `src/mordecai/unlock_intel/` (device profiles with per-field source/confidence, capability profiles, contradiction-aware feasibility; it never modifies a device). Mission evidence, defects, and the device test matrix are tracked in `docs/HARNESS_EXECUTION_STATUS.md`, `docs/HARNESS_DEFECT_REGISTER.md`, and `docs/HARNESS_DEVICE_TEST_MATRIX.md`; anything not actually executed there is marked BLOCKED rather than passed. Follow-up CI evidence: the docs-sync repair passed GitHub Actions on `main` (Documentation Sync Gate and Android Shell Build green; backend suite 161/162 on ubuntu+windows), and the single failure — a test that depended on the live GitHub API — was fixed with a hermetic mock transport plus proxy error-event recording in `SafeHttpClient`. The `androidharness-mordecai-plugin/` directory contains the Mordecai Diagnostics plugin for AndroidHarness: a read-only MCP diagnostics server (health, config, providers, live OpenAPI surface, policy audits + executed SSRF probe, logs/latency, repo test state, device/APK inventory, evidence-cited repair plan) plus its skill — designed so no check is ever reported as passed unless it actually ran (see `androidharness-mordecai-plugin/README.md`).

@@ -271,15 +271,40 @@ private fun ChatScreen(ui: AppUiState, viewModel: AppViewModel) {
         if (ui.error != null && ui.error.startsWith("Chat:")) {
             ErrorBanner(ui.error)
         }
+        ChatAssistantHeader(
+            profileId = ui.activeAvatarProfileId,
+            expressionId = ui.avatar.optString("current_emotion").ifBlank { "neutral" },
+            state = ui.avatar.optString("assistant_state").ifBlank { if (ui.loading) "working" else "idle" },
+        )
+        AvatarProfileSelector(
+            activeProfileId = ui.activeAvatarProfileId,
+            profiles = ui.avatarProfiles,
+            onSelect = viewModel::selectAvatarProfile,
+        )
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (ui.chatMessages.isEmpty()) {
                 item { EmptyState("No conversation yet", "Send a message to the existing Mordecai backend.") }
             } else {
-                items(ui.chatMessages) { message ->
+                items(ui.chatMessages, key = { it.messageId }) { message ->
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(message.role.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelLarge)
-                            Text(message.text, modifier = Modifier.padding(top = 4.dp))
+                        Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (message.role == "assistant") {
+                                AssistantAvatar(
+                                    profileId = message.profileId,
+                                    expressionId = message.expressionId,
+                                    sizeDp = 56,
+                                    contentDescription = "${if (message.profileId == "morticia") "Morticia" else "Mordecai"} avatar",
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                val label = if (message.role == "assistant") {
+                                    if (message.profileId == "morticia") "Morticia" else "Mordecai"
+                                } else {
+                                    "You"
+                                }
+                                Text(label, style = MaterialTheme.typography.labelLarge)
+                                Text(message.text, modifier = Modifier.padding(top = 4.dp))
+                            }
                         }
                     }
                 }
@@ -883,9 +908,16 @@ private fun HistoryScreen(ui: AppUiState) {
 @Composable
 private fun SettingsScreen(shell: ShellState, viewModel: AppViewModel) {
     val context = LocalContext.current
+    val ui by viewModel.state.collectAsStateWithLifecycle()
     var localShell by remember(shell) { mutableStateOf(shell) }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StatusCard("Backend", if (shell.backendReachable) "Online" else "Offline", shell.backendStatusText)
+        Text("Assistant identity", style = MaterialTheme.typography.titleMedium)
+        AvatarProfileSelector(
+            activeProfileId = ui.activeAvatarProfileId,
+            profiles = ui.avatarProfiles,
+            onSelect = viewModel::selectAvatarProfile,
+        )
         SettingToggle("Shell service", localShell.shellServiceEnabled) { enabled ->
             viewModel.coordinator.setServiceEnabled(enabled)
             localShell = localShell.copy(shellServiceEnabled = enabled)

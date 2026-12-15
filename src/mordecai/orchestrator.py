@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
-from mordecai.avatar import classify_avatar_emotion
+from mordecai.avatar import select_avatar_expression
 from mordecai.models import ChatResponse
 from mordecai.engineering.permissions import TaskPermissions
 
@@ -18,10 +19,23 @@ class AgentOrchestrator:
 
     async def chat(self, message: str, *, mode: str = "auto", session_id: str | None = None,
                    request_id: str | None = None, allow_writes: bool = False,
-                   allow_commands: bool = False, allow_paid: bool = False) -> ChatResponse:
+                   allow_commands: bool = False, allow_paid: bool = False,
+                   profile_id: str | None = None) -> ChatResponse:
         runtime = self.runtime
+        if profile_id is not None:
+            runtime.set_avatar_profile(profile_id)
         session_id = runtime.sessions.normalize_session_id(session_id)
-        runtime.sessions.append("user", message, session_id=session_id)
+        profile_id = getattr(runtime, "avatar_profile_id", "mordecai")
+        if profile_id == "morticia":
+            session_id = f"morticia:{session_id}"
+        runtime.sessions.append(
+            "user",
+            message,
+            session_id=session_id,
+            profile_id=profile_id,
+            expression_id="neutral",
+            message_id=uuid4().hex,
+        )
         runtime._remember_from_message(message)
         actions: list[str] = []
         lowered = message.lower().strip()
@@ -105,15 +119,42 @@ class AgentOrchestrator:
                     evidence = runtime.engineering.get_task(task_id).to_dict().get("steps", [])
                     reply = self._format_engineering_reply(result)
             else:
-                provider_reply = await runtime.model_gateway.generate(runtime.system_prompt, message, context)
+                system_prompt = (
+                    runtime.active_character_system_prompt()
+                    if hasattr(runtime, "active_character_system_prompt")
+                    else runtime.system_prompt
+                )
+                provider_reply = await runtime.model_gateway.generate(system_prompt, message, context)
                 reply = provider_reply.content
                 provider_name = provider_reply.provider
                 status = "completed"
                 task_id = None
                 evidence = []
 
-        runtime.sessions.append("assistant", reply, session_id=session_id)
-        runtime.avatar_emotion = classify_avatar_emotion(reply, actions)
+        if status in {"failed", "blocked", "cancelled", "error"}:
+            assistant_state = "error"
+        elif actions or status in {"running", "working", "investigating"}:
+            assistant_state = "working"
+        elif status in {"completed", "verified", "passed", "success"}:
+            assistant_state = "success"
+        else:
+            assistant_state = "responding"
+        expression, _reason = select_avatar_expression(
+            assistant_state=assistant_state,
+            result_status=status,
+            reply=reply,
+            actions=actions,
+        )
+        runtime.sessions.append(
+            "assistant",
+            reply,
+            session_id=session_id,
+            profile_id=profile_id,
+            expression_id=expression,
+            message_id=uuid4().hex,
+        )
+        if hasattr(runtime, "set_avatar_expression"):
+            runtime.set_avatar_expression(expression, assistant_state)
         return ChatResponse(
             reply=reply,
             provider=provider_name,
@@ -123,6 +164,9 @@ class AgentOrchestrator:
             status=status,
             task_id=task_id,
             evidence=evidence,
+            profile_id=profile_id,
+            avatar_emotion=expression,
+            assistant_state=assistant_state,
         )
 
     async def _classify_mode(self, message: str, requested_mode: str, context: str) -> str:

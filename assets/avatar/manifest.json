@@ -1,0 +1,153 @@
+{
+  "total_svg_count": 24,
+  "profiles": {
+    "mordecai": [
+      {
+        "expression": "concerned",
+        "path": "avatar/mordecai/concerned.svg",
+        "bytes": 865811,
+        "sha256": "ed7150ffede4fb18459160d2e3b09bf61ec724464576c26a1c06e9525f3a0c6b"
+      },
+      {
+        "expression": "focus",
+        "path": "avatar/mordecai/focus.svg",
+        "bytes": 1391935,
+        "sha256": "03934b3d057a50beaeac80287f2d6c512bfb7d1f8a5fb138bffb0cbf42ee94e0"
+      },
+      {
+        "expression": "happy",
+        "path": "avatar/mordecai/happy.svg",
+        "bytes": 1252551,
+        "sha256": "03e5aa66932398eaa5d00156e19853a1b5a8f3e03ae62256cdd980d457c98be6"
+      },
+      {
+        "expression": "intrigued",
+        "path": "avatar/mordecai/intrigued.svg",
+        "bytes": 1377003,
+        "sha256": "0cafc449e124f205c866346b7b5c5102236aec318960aab0d04a9b7a5d8d9ac8"
+      },
+      {
+        "expression": "laughing",
+        "path": "avatar/mordecai/laughing.svg",
+        "bytes": 1108951,
+        "sha256": "4de263f007930383b545ef5d1d4e0335011ea37b9ee24cbd186e27e1617fedc8"
+      },
+      {
+        "expression": "neutral",
+        "path": "avatar/mordecai/neutral.svg",
+        "bytes": 1039939,
+        "sha256": "166b2555faf23124a51d5ceda48d70d8beef9809750b5186a3fe8644aa930ac1"
+      },
+      {
+        "expression": "proud",
+        "path": "avatar/mordecai/proud.svg",
+        "bytes": 1447479,
+        "sha256": "3632a8246e19c14d476f4efc2efc0ce1c3c56cc15df6969cf7756672d92945ec"
+      },
+      {
+        "expression": "sleep",
+        "path": "avatar/mordecai/sleep.svg",
+        "bytes": 1371383,
+        "sha256": "d78c07a1a35f99680ed0257cdede14970bb19709d739e6502c319980f4762c19"
+      },
+      {
+        "expression": "surprised",
+        "path": "avatar/mordecai/surprised.svg",
+        "bytes": 1290399,
+        "sha256": "86a0e4fedccdfd6bd83ce94e2baf31d4e2a273af24042e08bbb7feaf0d6598fd"
+      },
+      {
+        "expression": "thinking",
+        "path": "avatar/mordecai/thinking.svg",
+        "bytes": 1377599,
+        "sha256": "e4e517d4195b4fb1ac41aa619d3eab7be9fb1f91b532ce83ca707650c2a815e1"
+      },
+      {
+        "expression": "unimpressed",
+        "path": "avatar/mordecai/unimpressed.svg",
+        "bytes": 1400571,
+        "sha256": "7bebdf5f98e12f8d7a3135bfdaf3acef3195e8c81de5d998fddbd6fcf313113b"
+      },
+      {
+        "expression": "wise-smirk",
+        "path": "avatar/mordecai/wise-smirk.svg",
+        "bytes": 1374007,
+        "sha256": "39369aa88081391785192b40af850bee324ca577db283bf41a8d1927e905f662"
+      }
+    ],
+    "morticia": [
+      {
+        "expression": "concerned",
+        "path": "avatar/morticia/concerned.svg",
+        "bytes": 2496133,
+        "sha256": "f48e54665bb24294a36fd1b47bda846eb7c1aeff322dcc7b2e38f327e3fd6a3e"
+      },
+      {
+        "expression": "focus",
+        "path": "avatar/morticia/focus.svg",
+        "bytes": 2634285,
+        "sha256": "d232a70c169d6b7d87f510846b01d7c8dea292aa9c62886fba2740b154c0ffb2"
+      },
+      {
+        "expression": "happy",
+        "path": "avatar/morticia/happy.svg",
+        "bytes": 2483573,
+        "sha256": "cd2dd50117a663b72710ef7b972559612459f31b7b93a6dc25354213c8bdaadf"
+      },
+      {
+        "expression": "intrigued",
+        "path": "avatar/morticia/intrigued.svg",
+        "bytes": 2642141,
+        "sha256": "b7663e01f08f82a14fa30c03bb53b566f3eb51b65b71168a617a84b47c8fd5cf"
+      },
+      {
+        "expression": "laughing",
+        "path": "avatar/morticia/laughing.svg",
+        "bytes": 2553069,
+        "sha256": "c534b8b37c27cc0b1a18cf84c5aa54a08e25190198b1b62ca6532200327a78db"
+      },
+      {
+        "expression": "neutral",
+        "path": "avatar/morticia/neutral.svg",
+        "bytes": 2434277,
+        "sha256": "655f26e6e338eb7b8094d6b0987370e5ee878542ab6ee3d92cbfa4237b909c1a"
+      },
+      {
+        "expression": "proud",
+        "path": "avatar/morticia/proud.svg",
+        "bytes": 2785597,
+        "sha256": "154cdf790f74e75662208ce02d9d877fbab19dc278b3b1ba06fbe4a64072ba1d"
+      },
+      {
+        "expression": "sleep",
+        "path": "avatar/morticia/sleep.svg",
+        "bytes": 2569717,
+        "sha256": "273341f6585a84311b77434837ac38993501bc46348fae94f1ffb0ab64f08d0f"
+      },
+      {
+        "expression": "surprised",
+        "path": "avatar/morticia/surprised.svg",
+        "bytes": 2491269,
+        "sha256": "45d46d2e75e9d65cbd194c94d1e0fd73ce76133758449c1c65f7858355314cdd"
+      },
+      {
+        "expression": "thinking",
+        "path": "avatar/morticia/thinking.svg",
+        "bytes": 2607933,
+        "sha256": "65972b546ab9f6c8ef7228486ff0fc405ae22fc467f10cacd9b3fd4d9524981b"
+      },
+      {
+        "expression": "unimpressed",
+        "path": "avatar/morticia/unimpressed.svg",
+        "bytes": 2512781,
+        "sha256": "370f7f4bda7e6162e4d0349c844eac55da161a0def942d89c8f1f510deab1533"
+      },
+      {
+        "expression": "wise-smirk",
+        "path": "avatar/morticia/wise-smirk.svg",
+        "bytes": 3586421,
+        "sha256": "d1231bae00212520d24ca943888814ae6ef42a834ce633ca159961774116b944"
+      }
+    ]
+  }
+}

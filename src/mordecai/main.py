@@ -19,7 +19,7 @@ from mordecai.config import ensure_state_dirs, get_settings
 from mordecai.bootstrap import build_runtime
 from mordecai.dashboard import render_dashboard
 from mordecai.local_models import LocalModelService
-from mordecai.models import AgentPlanRequest, AndroidActionRequest, AndroidPerceptionIngestRequest, ApiErrorResponse, ChatRequest, FetchRequest, GithubSearchRequest, GitBackupRequest, GoalRequest, ImprovementRequest, LocalModelActionRequest, LocalModelInstallRequest, LocalModelRoutingRequest, MemorySearchRequest, MemoryWriteRequest, RequestLatencyRecord, RoutineRequest, RuntimeFailure, ToolExecutionApiRequest, ToolExecutionApiResponse, VoiceSessionEventRequest, VoiceSessionStartRequest, VoiceSynthesizeRequest, VoiceTranscribeRequest, WebSearchRequest
+from mordecai.models import AgentPlanRequest, AndroidActionRequest, AndroidPerceptionIngestRequest, ApiErrorResponse, AvatarProfileSelectionRequest, ChatRequest, FetchRequest, GithubSearchRequest, GitBackupRequest, GoalRequest, ImprovementRequest, LocalModelActionRequest, LocalModelInstallRequest, LocalModelRoutingRequest, MemorySearchRequest, MemoryWriteRequest, RequestLatencyRecord, RoutineRequest, RuntimeFailure, ToolExecutionApiRequest, ToolExecutionApiResponse, VoiceSessionEventRequest, VoiceSessionStartRequest, VoiceSynthesizeRequest, VoiceTranscribeRequest, WebSearchRequest
 from mordecai.perception import PerceptionService
 from mordecai.planner import PlannerService
 from mordecai.runtime_contracts import provider_registry_snapshot, tool_manifest_snapshot
@@ -930,6 +930,20 @@ def create_app() -> FastAPI:
     async def avatar() -> dict[str, object]:
         return runtime.avatar().model_dump(mode="json")
 
+    @app.get("/api/avatar/profiles")
+    async def avatar_profiles() -> dict[str, object]:
+        return {
+            "active_profile": runtime.avatar_profile_id,
+            "profiles": runtime.avatar_profiles(),
+        }
+
+    @app.post("/api/avatar/profile")
+    async def select_avatar_profile(request: AvatarProfileSelectionRequest) -> dict[str, object]:
+        try:
+            return runtime.set_avatar_profile(request.profile_id).model_dump(mode="json")
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     @app.get("/api/local-models")
     async def local_models_catalog() -> dict[str, object]:
         return app.state.local_models.catalog_snapshot().model_dump(mode="json")
@@ -965,6 +979,7 @@ def create_app() -> FastAPI:
                 allow_writes=request.allow_writes,
                 allow_commands=request.allow_commands,
                 allow_paid=request.allow_paid,
+                profile_id=request.profile_id,
             )
         except Exception as exc:  # pragma: no cover - surfaced for API clients
             raise_mapped_exception(exc)

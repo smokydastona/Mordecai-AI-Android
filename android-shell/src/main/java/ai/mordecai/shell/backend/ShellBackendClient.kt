@@ -14,7 +14,15 @@ class ShellBackendClient(
     data class HealthSnapshot(val reachable: Boolean, val status: String)
     data class ChatSnapshot(val ok: Boolean, val reply: String, val provider: String, val error: String? = null)
     data class RuntimeStatusSnapshot(val ok: Boolean, val provider: String?, val appName: String?, val error: String? = null)
-    data class AvatarSnapshot(val ok: Boolean, val emotion: String, val svg: String?, val error: String? = null)
+    data class AvatarSnapshot(
+        val ok: Boolean,
+        val emotion: String,
+        val svg: String?,
+        val profileId: String = "mordecai",
+        val displayName: String = "Mordecai",
+        val assistantState: String = "idle",
+        val error: String? = null,
+    )
     data class VoiceSessionSnapshot(val ok: Boolean, val sessionId: String?, val status: String?, val lastResponse: String?, val error: String? = null)
     data class VoiceEventSnapshot(val ok: Boolean, val sessionId: String?, val status: String?, val lastResponse: String?, val planResponse: String?, val error: String? = null)
 
@@ -97,7 +105,7 @@ class ShellBackendClient(
                 ?.use { it.readText() }
                 .orEmpty()
             if (connection.responseCode !in 200..299) {
-                return@withContext AvatarSnapshot(false, "neutral", null, body.ifBlank { "Avatar request failed." })
+                return@withContext AvatarSnapshot(false, "neutral", null, error = body.ifBlank { "Avatar request failed." })
             }
             val payload = JSONObject(body)
             val emotion = payload.optString("current_emotion", "neutral")
@@ -110,9 +118,16 @@ class ShellBackendClient(
                     break
                 }
             }
-            AvatarSnapshot(true, emotion, svg)
+            AvatarSnapshot(
+                ok = true,
+                emotion = emotion,
+                svg = svg,
+                profileId = payload.optString("profile_id").ifBlank { "mordecai" },
+                displayName = payload.optString("display_name").ifBlank { "Mordecai" },
+                assistantState = payload.optString("assistant_state").ifBlank { "idle" },
+            )
         } catch (error: Exception) {
-            AvatarSnapshot(false, "neutral", null, error.message ?: "Backend unavailable")
+            AvatarSnapshot(false, "neutral", null, error = error.message ?: "Backend unavailable")
         }
     }
 

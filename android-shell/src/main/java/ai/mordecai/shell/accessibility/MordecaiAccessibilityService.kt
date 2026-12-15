@@ -161,6 +161,8 @@ class MordecaiAccessibilityService : AccessibilityService() {
                         reply = spokenReply,
                         emotion = avatar.emotion,
                         svg = avatar.svg,
+                        profileId = avatar.profileId,
+                        displayName = avatar.displayName,
                     )
                 }
             },

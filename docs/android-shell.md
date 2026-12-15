@@ -32,6 +32,7 @@ The Android shell is the native app layer that supervises the portable Termux-ba
 - `MordecaiTileService` gives the shell a quick-settings entrypoint for voice command activation
 - `MordecaiAccessibilityService` exposes a lock-screen-safe accessibility overlay, can own voice command capture when accessibility mode is enabled, and now streams continuous perception snapshots to the backend from active windows and notification events
 - `MordecaiOverlay` renders avatar feedback and backend replies through `TYPE_ACCESSIBILITY_OVERLAY` as a compact top-corner card instead of a full-width panel so the phone remains usable underneath it
+- The chat and overlay can render `mordecai` or `morticia` locally from cached PNG assets; expression transitions are crossfades and profile selection persists in `mordecai-shell-prefs`
 - the overlay now includes a restricted local action set for safe navigation gestures and can resolve matching voice commands locally before escalating to backend chat
 
 ## Runtime Contract

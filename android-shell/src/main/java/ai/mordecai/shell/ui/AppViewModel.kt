@@ -15,8 +15,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
+import android.content.Context
 
-data class ChatMessage(val role: String, val text: String)
+data class ChatMessage(
+    val messageId: String,
+    val role: String,
+    val text: String,
+    val profileId: String = "mordecai",
+    val expressionId: String = "neutral",
+    val timestamp: Long = System.currentTimeMillis(),
+)
 
 data class AppUiState(
     val loading: Boolean = true,
@@ -49,6 +58,9 @@ data class AppUiState(
     val gitStatus: JSONObject = JSONObject(),
     val chatMessages: List<ChatMessage> = emptyList(),
     val chatDraft: String = "",
+    val activeAvatarProfileId: String = "mordecai",
+    val avatarProfiles: JSONArray = JSONArray(),
+    val avatar: JSONObject = JSONObject(),
     val codeActionOutput: String = "",
     val updateWarning: String? = null,
 )
@@ -58,8 +70,14 @@ class AppViewModel(
     val coordinator: ShellCoordinator,
     private val repository: ShellRepository,
 ) : AndroidViewModel(application) {
+    private val prefs = application.getSharedPreferences("mordecai-shell-prefs", Context.MODE_PRIVATE)
+    private val activeProfilePref = "assistant_avatar_profile"
+    private val chatHistoryPref = "assistant_chat_history"
     private val _state = MutableStateFlow(
-        AppUiState(),
+        AppUiState(
+            activeAvatarProfileId = prefs.getString(activeProfilePref, "mordecai") ?: "mordecai",
+            chatMessages = loadChatHistory(),
+        ),
     )
     val state: StateFlow<AppUiState> = _state.asStateFlow()
     val shellState: StateFlow<ShellState> = coordinator.state
@@ -94,6 +112,14 @@ class AppViewModel(
             }
             load("Health", { repository.health() }) { _state.value = _state.value.copy(health = it) }
             load("Status", { repository.status() }) { _state.value = _state.value.copy(status = it) }
+            load("Avatar", { repository.avatar() }) { _state.value = _state.value.copy(avatar = it) }
+            load("Avatar profiles", { repository.avatarProfiles() }) {
+                val active = it.optString("active_profile").ifBlank { _state.value.activeAvatarProfileId }
+                _state.value = _state.value.copy(
+                    avatarProfiles = it.optJSONArray("profiles") ?: JSONArray(),
+                    activeAvatarProfileId = active,
+                )
+            }
             load("Provider registry", { repository.providerRegistry() }) { _state.value = _state.value.copy(providerRegistry = it) }
             load("Provider health", { repository.providerHealth() }) { _state.value = _state.value.copy(providerHealth = it) }
             load("Provider parity", { repository.providerParity() }) { _state.value = _state.value.copy(providerParity = it) }
@@ -209,19 +235,37 @@ class AppViewModel(
     fun sendChat() {
         val message = _state.value.chatDraft.trim()
         if (message.isEmpty()) return
-        val updated = _state.value.chatMessages + ChatMessage("user", message)
+        val profileId = _state.value.activeAvatarProfileId
+        val updated = _state.value.chatMessages + ChatMessage(
+            messageId = UUID.randomUUID().toString(),
+            role = "user",
+            text = message,
+            profileId = profileId,
+            expressionId = "neutral",
+        )
         _state.value = _state.value.copy(chatMessages = updated, chatDraft = "", loading = true)
+        persistChatHistory(updated)
         viewModelScope.launch {
             try {
-                val response = repository.chat(message)
+                val response = repository.chat(message, profileId, "$profileId-chat")
                 val reply = response.optString("reply").ifBlank { "Backend returned no reply." }
                 val provider = response.optString("provider").ifBlank { null }
                 val text = if (provider == null) reply else "$reply\n\nProvider: $provider"
+                val returnedProfile = response.optString("profile_id").ifBlank { profileId }
+                val expression = response.optString("avatar_emotion").ifBlank { "neutral" }
+                val messages = _state.value.chatMessages + ChatMessage(
+                    messageId = response.optString("task_id").ifBlank { UUID.randomUUID().toString() },
+                    role = "assistant",
+                    text = text,
+                    profileId = returnedProfile,
+                    expressionId = expression,
+                )
                 _state.value = _state.value.copy(
-                    chatMessages = _state.value.chatMessages + ChatMessage("assistant", text),
+                    chatMessages = messages,
                     loading = false,
                     error = null,
                 )
+                persistChatHistory(messages)
             } catch (error: Exception) {
                 _state.value = _state.value.copy(
                     loading = false,
@@ -266,6 +310,64 @@ class AppViewModel(
                     error = "Code: ${error.message ?: "request failed"}",
                 )
             }
+        }
+    }
+
+    fun selectAvatarProfile(profileId: String) {
+        if (profileId !in setOf("mordecai", "morticia")) return
+        viewModelScope.launch {
+            try {
+                val result = repository.selectAvatarProfile(profileId)
+                val selected = result.optString("profile_id").ifBlank { profileId }
+                prefs.edit().putString(activeProfilePref, selected).apply()
+                _state.value = _state.value.copy(
+                    activeAvatarProfileId = selected,
+                    avatar = result,
+                    error = null,
+                )
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(error = "Avatar profile: ${error.message ?: "selection failed"}")
+            }
+        }
+    }
+
+    private fun persistChatHistory(messages: List<ChatMessage>) {
+        val payload = JSONArray()
+        messages.takeLast(200).forEach { message ->
+            payload.put(
+                JSONObject()
+                    .put("message_id", message.messageId)
+                    .put("role", message.role)
+                    .put("text", message.text)
+                    .put("profile_id", message.profileId.ifBlank { "mordecai" })
+                    .put("expression_id", message.expressionId.ifBlank { "neutral" })
+                    .put("timestamp", message.timestamp),
+            )
+        }
+        prefs.edit().putString(chatHistoryPref, payload.toString()).apply()
+    }
+
+    private fun loadChatHistory(): List<ChatMessage> {
+        val raw = prefs.getString(chatHistoryPref, null) ?: return emptyList()
+        return try {
+            val payload = JSONArray(raw)
+            buildList {
+                for (index in 0 until payload.length()) {
+                    val item = payload.optJSONObject(index) ?: continue
+                    add(
+                        ChatMessage(
+                            messageId = item.optString("message_id").ifBlank { UUID.randomUUID().toString() },
+                            role = item.optString("role"),
+                            text = item.optString("text"),
+                            profileId = item.optString("profile_id").ifBlank { "mordecai" },
+                            expressionId = item.optString("expression_id").ifBlank { "neutral" },
+                            timestamp = item.optLong("timestamp", System.currentTimeMillis()),
+                        ),
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
         }
     }
 

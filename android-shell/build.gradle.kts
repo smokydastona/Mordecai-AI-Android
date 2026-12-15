@@ -21,6 +21,15 @@ fun escapedBuildConfigString(value: String): String = value
     .replace("\"", "\\\"")
     .replace("\n", "\\n")
 
+val validateAvatarAssets = tasks.register<Exec>("validateAvatarAssets") {
+    workingDir(rootProject.projectDir)
+    commandLine("python", "scripts/check_avatar_assets.py")
+}
+
+tasks.named("preBuild") {
+    dependsOn(validateAvatarAssets)
+}
+
 android {
     namespace = "ai.mordecai.shell"
     compileSdk = 35

@@ -10,9 +10,26 @@ class ConversationSessionManager:
     def __init__(self, store: StateStore) -> None:
         self.store = store
 
-    def append(self, role: str, content: str, session_id: str | None = None) -> None:
+    def append(
+        self,
+        role: str,
+        content: str,
+        session_id: str | None = None,
+        profile_id: str = "mordecai",
+        expression_id: str = "neutral",
+        message_id: str | None = None,
+    ) -> None:
         key = self.normalize_session_id(session_id)
-        self.store.append_conversation(ConversationEntry(role=role, content=content, session_id=key))
+        self.store.append_conversation(
+            ConversationEntry(
+                role=role,
+                content=content,
+                session_id=key,
+                profile_id=profile_id,
+                expression_id=expression_id,
+                message_id=message_id,
+            )
+        )
 
     def history(self, session_id: str | None = None) -> list[ConversationEntry]:
         key = self.normalize_session_id(session_id)

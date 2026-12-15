@@ -31,15 +31,26 @@ class ApkIntegrityVerifier(private val context: Context) {
             info.versionCode.toLong()
         }
 
-        val signingInfo = info.signingInfo
-            ?: return Result.Invalid("signing certificate unavailable")
-        val signerCertificates = signingInfo.apkContentsSigners
-        if (signerCertificates.size != 1) {
-            return Result.Invalid("APK must contain exactly one signing certificate")
-        }
-        val cert = signerCertificates[0]
-        val certSha = MessageDigest.getInstance("SHA-256").digest(cert.toByteArray()).joinToString("") {
+        val certSha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signingInfo = info.signingInfo
+                ?: return Result.Invalid("signing certificate unavailable")
+            val signerCertificates = signingInfo.apkContentsSigners
+            if (signerCertificates.size != 1) {
+                return Result.Invalid("APK must contain exactly one signing certificate")
+            }
+            signerCertificates[0].toByteArray()
+        } else {
+            @Suppress("DEPRECATION")
+            val signatures = info.signatures
+                ?: return Result.Invalid("signing certificate unavailable")
+            if (signatures.size != 1) {
+                return Result.Invalid("APK must contain exactly one signing certificate")
+            }
+            signatures[0].toByteArray()
+        }.let { certBytes ->
+            MessageDigest.getInstance("SHA-256").digest(certBytes).joinToString("") {
             "%02x".format(it.toInt() and 0xff)
+            }
         }
         val mismatch = manifest.mismatchFor(sha, packageName, code, info.versionName ?: "", certSha)
         if (mismatch != null) return Result.Invalid(mismatch)

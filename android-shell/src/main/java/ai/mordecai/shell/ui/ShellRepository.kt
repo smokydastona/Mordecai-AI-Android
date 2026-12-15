@@ -7,7 +7,10 @@ import org.json.JSONObject
 interface ShellRepository {
     suspend fun health(): JSONObject
     suspend fun status(): JSONObject
-    suspend fun chat(message: String): JSONObject
+    suspend fun chat(message: String, profileId: String? = null, sessionId: String? = null): JSONObject
+    suspend fun avatar(): JSONObject
+    suspend fun avatarProfiles(): JSONObject
+    suspend fun selectAvatarProfile(profileId: String): JSONObject
     suspend fun providerRegistry(): JSONObject
     suspend fun providerHealth(): JSONArray
     suspend fun providerParity(): JSONObject
@@ -50,8 +53,16 @@ class HttpShellRepository(
 ) : ShellRepository {
     override suspend fun health(): JSONObject = client.getJson("/health")
     override suspend fun status(): JSONObject = client.getJson("/api/status")
-    override suspend fun chat(message: String): JSONObject =
-        client.postJsonSnapshot("/api/chat", JSONObject().put("message", message))
+    override suspend fun chat(message: String, profileId: String?, sessionId: String?): JSONObject {
+        val payload = JSONObject().put("message", message)
+        if (!profileId.isNullOrBlank()) payload.put("profile_id", profileId)
+        if (!sessionId.isNullOrBlank()) payload.put("session_id", sessionId)
+        return client.postJsonSnapshot("/api/chat", payload)
+    }
+    override suspend fun avatar(): JSONObject = client.getJson("/api/avatar")
+    override suspend fun avatarProfiles(): JSONObject = client.getJson("/api/avatar/profiles")
+    override suspend fun selectAvatarProfile(profileId: String): JSONObject =
+        client.postJsonSnapshot("/api/avatar/profile", JSONObject().put("profile_id", profileId))
     override suspend fun providerRegistry(): JSONObject = client.getJson("/api/runtime/provider-registry")
     override suspend fun providerHealth(): JSONArray = client.getJsonArray("/api/runtime/provider-health")
     override suspend fun providerParity(): JSONObject = client.getJson("/api/runtime/provider-parity")

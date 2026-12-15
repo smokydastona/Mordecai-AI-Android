@@ -22,6 +22,7 @@ class ChatTurnOptions(BaseModel, frozen=True):
 
 class ChatRequest(ChatTurnOptions):
     message: str = Field(min_length=1)
+    profile_id: str | None = None
 
 
 class ChatResponse(BaseModel):
@@ -33,6 +34,9 @@ class ChatResponse(BaseModel):
     status: str = "completed"
     task_id: str | None = None
     evidence: list[dict[str, Any]] = Field(default_factory=list)
+    profile_id: str = "mordecai"
+    avatar_emotion: str = "neutral"
+    assistant_state: str = "idle"
 
 
 class ConversationEntry(BaseModel):
@@ -40,6 +44,9 @@ class ConversationEntry(BaseModel):
     content: str
     session_id: str = "default"
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    message_id: str | None = None
+    profile_id: str = "mordecai"
+    expression_id: str = "neutral"
 
 
 class MemoryRecord(BaseModel):
@@ -314,6 +321,9 @@ class StatusSnapshot(BaseModel):
     avatar_emotion: str
     active_goals: int = 0
     active_routines: int = 0
+    avatar_profile_id: str = "mordecai"
+    avatar_profile_name: str = "Mordecai"
+    assistant_state: str = "idle"
 
 
 class GithubSearchRequest(BaseModel):
@@ -492,6 +502,33 @@ class AvatarProfile(BaseModel):
     immutable_style: bool
     current_emotion: str
     frames: list[AvatarFrame] = Field(default_factory=list)
+    profile_id: str = "mordecai"
+    display_name: str = "Mordecai"
+    description: str = "Original Mordecai assistant"
+    visual_style_id: str = "warm-old-man-vector"
+    default_emotion: str = "neutral"
+    available_emotions: list[str] = Field(default_factory=list)
+    asset_version: str = "1"
+    asset_status: str = "validated"
+    active_profile: str = "mordecai"
+    assistant_state: str = "idle"
+
+
+class AvatarProfileSelectionRequest(BaseModel):
+    profile_id: str = Field(pattern=r"^(mordecai|morticia)$")
+
+
+class CharacterProfile(BaseModel):
+    profile_id: str
+    display_name: str
+    personality_prompt: str
+    speech_style: str
+    catchphrases: list[str] = Field(default_factory=list)
+    strengths: list[str] = Field(default_factory=list)
+    flaws: list[str] = Field(default_factory=list)
+    hobbies: list[str] = Field(default_factory=list)
+    avatar_directory: str
+    default_expression: str = "neutral"
 
 
 class LocalModelProfileSnapshot(BaseModel):
