@@ -57,8 +57,16 @@ prior records, and completion requires every record in the current attempt to
 pass; test collection, failed runs, and evidence linked to another task do not
 qualify. Legacy completed checkpoints without valid completion evidence are
 downgraded to blocked and rewritten. These are software-enforced controls;
-independent verifier process/provider identity and process-death acceptance
-remain open. See [MASTER_EXECUTION_CHECKLIST.md](MASTER_EXECUTION_CHECKLIST.md),
+independent verifier process/provider identity remains open under AUD-A04.
+
+Registry startup now detects interrupted execution, testing, repair, review,
+and verification tasks, persists them as paused, and records the recovery
+event. A completed step remains complete after process death; an in-progress
+step is reset to pending only on resume and may replay tool operations. This is
+at-least-once recovery for arbitrary side effects, not exactly-once execution.
+Subprocess-death and scripted-provider end-to-end regression tests cover the
+recovery path and real project verification; live-provider acceptance remains
+open. See [MASTER_EXECUTION_CHECKLIST.md](MASTER_EXECUTION_CHECKLIST.md),
 task T1-003 and finding AUD-A04.
 
 ## Provider and model boundaries

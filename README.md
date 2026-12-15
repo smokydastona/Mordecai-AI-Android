@@ -24,7 +24,7 @@ The runtime package API reports host-visible executables through `/api/v1/packag
 
 Execution isolation now exposes a machine-readable `strongly_isolated` capability predicate and a policy gate that rejects strong-isolation requests under restricted or weak backends. Linux namespace, Windows process/resource and physical Android isolation claims still require host-executed evidence.
 
-Coding tasks now use a canonical persisted state lifecycle with validated transitions and legacy status migration. Existing checkpoints and API status values remain readable, while interrupted executable work transitions to replay-safe paused recovery.
+Coding tasks now use a canonical persisted state lifecycle with validated transitions and legacy status migration. On registry startup, interrupted execution/testing/repair/review/verification tasks are checkpointed as paused and receive a recovery event. Completed steps and evidence are retained; an explicit resume re-drives any in-progress step. That replay is at-least-once for arbitrary tool side effects, not an exactly-once guarantee.
 
 The coding-agent loop exposes permission-gated file listing, creation, deletion, symbol lookup, reading, searching, command execution, diff preview and rollback. File changes remain snapshot-backed and workspace-confined.
 
@@ -32,7 +32,7 @@ The Android Files screen applies the same workspace boundary to reads and writes
 
 Provider tool schemas now come from the engineering tool registry, and each specialist is offered only tools with implemented loop handlers allowed by its role and task permissions. Registry entries without a live handler are not advertised to the model.
 
-Engineering task transitions now use one validated lifecycle boundary. Only the verifier role can transition a task to `completed`, so operator status updates cannot bypass the verification path. Task state and API status stay aligned, interrupted work pauses safely, terminal states cannot be restarted by ordinary execution, and duplicate submissions reuse the persisted task. This role guard does not establish independent verifier process/provider acceptance.
+Engineering task transitions now use one validated lifecycle boundary. Only the verifier role can transition a task to `completed`, so operator status updates cannot bypass the verification path. Task state and API status stay aligned, interrupted work is persisted as paused for explicit resumption, terminal states cannot be restarted by ordinary execution, and duplicate submissions reuse the persisted task. Task event records preserve specialist identity across restart. These software controls do not establish independent verifier process/provider acceptance.
 
 Coding specialists now receive tool permissions from one registry-derived toolset. Read/write/command authorization is enforced before agent-loop dispatch, and verifier identities reject write tools.
 

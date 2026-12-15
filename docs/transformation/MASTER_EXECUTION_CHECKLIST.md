@@ -28,6 +28,14 @@ provider, remote-worker, or release acceptance unless the task says so.
   diagnostics bundle and APK.
 - Existing untracked `.vscode/settings.json` and the two
   `artifacts/androidharness-plugin/` files remain untouched and unstaged.
+- T1-003 local software acceptance: focused
+  `.venv\Scripts\python.exe -m pytest -q tests\test_engineering_routing_workflow.py`
+  — **47 passed**; full `.venv\Scripts\python.exe -m pytest -q` — **429 passed,
+  1 skipped, 1 Starlette deprecation warning**; changed-file compileall passed.
+  A child process exits abruptly after persisting a completed inspection step;
+  a new service recovers the task as paused, resumes implementation without
+  rerunning inspection, and executes compileall/pytest on an unfamiliar Python
+  project. The provider is scripted, so live-provider acceptance is not claimed.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
   CI run `49431138236` had 2 Linux and 1 Windows Python test failures; Debug
   Smoke run `49431138135` skipped artifact upload after failure. The root
@@ -273,11 +281,22 @@ provider, remote-worker, or release acceptance unless the task says so.
   integration-test modules
 - **Dependencies:** T1-002, T0-003
 - **Estimated effort:** Large; refine after architecture review
-- **Current status:** PENDING
-- **Implementation evidence:** Software checkpoint and recovery code exists;
-  this checklist does not treat code inspection as process-death acceptance.
-- **Test evidence:** Current full Python suite passes; real process-death
-  recovery and unfamiliar-project acceptance have not been executed.
+- **Current status:** SOFTWARE AND PROCESS-RESTART REGRESSION VERIFIED LOCALLY; CI AND LIVE-PROVIDER ACCEPTANCE OPEN
+- **Implementation evidence:** Registry and standalone checkpoint loading
+  transition interrupted execution/testing/repair/review/verification to
+  persisted `paused`, record the recovery event, preserve completed work, and
+  re-queue an in-progress step only on resume. Tool events now persist the
+  specialist identity. An interrupted step can replay arbitrary side effects;
+  recovery is at-least-once, not exactly-once.
+- **Test evidence:** `.venv\Scripts\python.exe -m pytest -q
+  tests\test_engineering_routing_workflow.py` — **47 passed**. Full
+  `.venv\Scripts\python.exe -m pytest -q` — **429 passed, 1 skipped, 1
+  warning**. Compileall passed. The subprocess-death test terminates after a
+  completed task step is durably saved, then a restarted service resumes the
+  unfamiliar Python project without rerunning that completed step. Scripted
+  provider tool calls create the implementation/test files; the service's
+  actual Python compileall and pytest verification pass. CI and live-provider
+  acceptance remain open.
 - **Definition of done:** A real task survives process restart, resumes without
   duplicate execution or lost changes, runs project verification, and reports
   reproducible evidence.

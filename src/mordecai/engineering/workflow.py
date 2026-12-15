@@ -235,8 +235,9 @@ class CodingTask:
     def recover_interrupted(self) -> TaskState:
         if self.state in {TaskState.EXECUTING, TaskState.TESTING, TaskState.REPAIRING,
                           TaskState.REVIEWING, TaskState.VERIFYING}:
+            self.paused_at = time.time()
             return self.transition_to(TaskState.PAUSED, role="operator",
-                                      detail="process or worker interruption requires replay-safe recovery")
+                                      detail="interruption persisted; explicit resume is required")
         return self.state
 
     def sync_legacy_state(self) -> TaskState:
@@ -501,6 +502,8 @@ class CodingTask:
         except json.JSONDecodeError as exc:
             raise WorkflowError(f"corrupt task checkpoint {path}: {exc}") from exc
         task = cls.from_dict(data)
+        previous_state = task.state
+        task.recover_interrupted()
         was_completed = (
             isinstance(data, dict)
             and (
@@ -508,7 +511,7 @@ class CodingTask:
                 or data.get("status") == TaskState.COMPLETED.value
             )
         )
-        if was_completed and task.state != TaskState.COMPLETED:
+        if task.state != previous_state or (was_completed and task.state != TaskState.COMPLETED):
             task.save(path)
         return task
 

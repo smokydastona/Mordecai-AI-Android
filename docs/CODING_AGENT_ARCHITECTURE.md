@@ -12,6 +12,8 @@
 
 Engineering tasks use `CodingTask`, `TaskRegistry`, `EngineeringService`, `CodingAgentLoop`, `SandboxRunner`, `RepoIndex`, and evidence/verification models. Tasks persist steps, evidence, execution records, events, and durable file snapshots. Completion requires persisted verification records linked to the task, with successful execution/build evidence, zero exit status, no timeout, and a verifier approval audit entry. Each verification attempt replaces prior records so stale success cannot authorize a later failed run; test collection alone is insufficient. Legacy completed checkpoints without valid evidence are downgraded to blocked. The state machine rejects `completed` transitions from non-verifier roles, including operator status updates; these software controls do not themselves prove a separate verifier process or provider.
 
+On registry startup, interrupted execution, testing, repair, review, or verification tasks are checkpointed as paused and receive a recovery event. Completed steps and evidence are retained; resuming resets only in-progress steps to pending. Such a step may replay tool operations, so recovery is at-least-once for arbitrary side effects and is not an exactly-once guarantee. Task events persist the specialist identity that executed each tool.
+
 ## Execution Boundary
 
 File writes are workspace-confined and require operator configuration. Commands run argv-only through `SandboxRunner`, and namespace isolation status is honest about unavailable backends. Binary file writes are refused.

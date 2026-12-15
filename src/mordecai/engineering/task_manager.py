@@ -36,12 +36,14 @@ class TaskEvent:
     error: Optional[str] = None
     timestamp: float = field(default_factory=time.time)
     event_id: str = field(default_factory=lambda: uuid.uuid4().hex)
+    specialist_identity: Optional[str] = None
 
     def to_dict(self) -> dict:
         return {
             "event_id": self.event_id,
             "task_id": self.task_id,
             "step_id": self.step_id,
+            "specialist_identity": self.specialist_identity,
             "tool": self.tool,
             "result": self.result,
             "finished": self.finished,
@@ -55,6 +57,7 @@ class TaskEvent:
             event_id=str(data.get("event_id") or uuid.uuid4().hex),
             task_id=str(data["task_id"]),
             step_id=data.get("step_id"),
+            specialist_identity=data.get("specialist_identity"),
             tool=data.get("tool"),
             result=data.get("result"),
             finished=bool(data.get("finished", False)),
@@ -136,12 +139,14 @@ class TaskRegistry:
         result: Optional[str] = None,
         finished: bool = False,
         error: Optional[str] = None,
+        specialist_identity: Optional[str] = None,
     ) -> TaskEvent:
         if task_id not in self.tasks:
             raise KeyError(f"Task {task_id} not found")
         event = TaskEvent(
             task_id=task_id,
             step_id=step_id,
+            specialist_identity=specialist_identity,
             tool=tool,
             result=result,
             finished=finished,
@@ -220,9 +225,16 @@ class TaskRegistry:
             if task.task_id != task_id:
                 raise WorkflowError("checkpoint task_id mismatch")
             events = [TaskEvent.from_dict(item) for item in payload.get("events", [])]
+            previous_state = task.state
+            task.recover_interrupted()
             self.tasks[task_id] = task
             self.events[task_id] = events
-            if was_completed and task.state != TaskState.COMPLETED:
+            if task.state != previous_state:
+                self.events[task_id].append(TaskEvent(
+                    task_id=task_id,
+                    result="interrupted task recovered as paused; explicit resume is required",
+                ))
+            if task.state != previous_state or (was_completed and task.state != TaskState.COMPLETED):
                 self.save_checkpoint(task_id)
             return task
         except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError, WorkflowError) as exc:

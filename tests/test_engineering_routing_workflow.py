@@ -172,6 +172,15 @@ def test_completion_requires_successful_persisted_task_linked_execution_evidence
     task.save(checkpoint)
     restored = CodingTask.load(checkpoint)
     assert has_successful_task_verification(restored.task_id, restored.verification_records)
+    assert restored.state == TaskState.PAUSED
+    restored.resume()
+    for state in (
+        TaskState.INSPECTING,
+        TaskState.PLANNING,
+        TaskState.EXECUTING,
+        TaskState.VERIFYING,
+    ):
+        restored.transition_to(state)
     assert restored.transition_to(TaskState.COMPLETED, role="verifier") == TaskState.COMPLETED
 
 
@@ -264,6 +273,234 @@ def test_legacy_task_status_migrates_and_interrupted_task_recovers_paused():
     payload = task.to_dict()
     assert payload["state"] == "paused"
     assert payload["status"] == "paused"
+
+
+def test_process_death_recovery_preserves_completed_steps_and_pauses_in_progress(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    checkpoint_dir = tmp_path / "checkpoints"
+    script = """
+import os
+import sys
+from pathlib import Path
+from mordecai.engineering.task_manager import TaskRegistry
+from mordecai.engineering.workflow import CodingTask, Evidence, TaskState
+
+registry = TaskRegistry(checkpoint_dir=Path(sys.argv[1]))
+task = CodingTask(task_id="process-recovery", goal="survive process death")
+task.add_step("inspect", "Inspect project", "repository_analyst")
+task.add_step("implement", "Implement change", "developer")
+registry.add(task)
+for state in (TaskState.QUEUED, TaskState.INSPECTING, TaskState.PLANNING, TaskState.EXECUTING):
+    task.transition_to(state)
+registry.update_task(task.task_id, task)
+task.attach_evidence("inspect", Evidence("manual_observation", "inspection complete"),
+                     role="repository_analyst")
+task.complete("inspect", role="repository_analyst")
+task.steps[1].status = "in_progress"
+task.steps[1].attempts = 1
+registry.update_task(task.task_id, task)
+os._exit(73)
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script, str(checkpoint_dir)],
+        capture_output=True,
+        text=True,
+        cwd=Path(__file__).resolve().parents[1],
+        check=False,
+    )
+    assert result.returncode == 73, result.stderr
+
+    from mordecai.engineering.task_manager import TaskRegistry
+
+    restarted = TaskRegistry(checkpoint_dir=checkpoint_dir)
+    task = restarted.get_task("process-recovery")
+    assert task is not None
+    assert task.state == TaskState.PAUSED
+    assert task.paused_at is not None
+    assert task.steps[0].status == "completed"
+    assert task.steps[1].status == "in_progress"
+    assert restarted.get_task_events(task.task_id)[-1]["result"] == (
+        "interrupted task recovered as paused; explicit resume is required"
+    )
+
+    assert task.resume() == 1
+    restarted.update_task(task.task_id, task)
+    resumed = TaskRegistry(checkpoint_dir=checkpoint_dir).get_task(task.task_id)
+    assert resumed is not None
+    assert resumed.steps[0].status == "completed"
+    assert resumed.steps[0].attempts == 0
+    assert resumed.steps[1].status == "pending"
+    assert resumed.steps[1].attempts == 1
+
+
+def test_unfamiliar_python_project_completes_through_coding_and_verification(
+    tmp_path, monkeypatch
+):
+    import asyncio
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from mordecai.engineering.agent_service import build_engineering_service
+    from mordecai.engineering.routing import ToolChatResult, openai_compatible_profile
+    from mordecai.engineering.sandbox import ExecutionPolicy
+    from mordecai.engineering.verification import Level
+
+    workspace = tmp_path / "unfamiliar-project"
+    (workspace / "tests").mkdir(parents=True)
+    state_dir = tmp_path / "runtime-state"
+    policy = ExecutionPolicy(
+        workspace=workspace,
+        network_allowed=False,
+        use_namespace_isolation=False,
+    )
+    profile = openai_compatible_profile(
+        base_url="http://127.0.0.1:9/v1",
+        model="scripted-acceptance",
+        tool_calling=True,
+    )
+    child_script = """
+import asyncio
+import os
+import sys
+from pathlib import Path
+from mordecai.engineering.agent_service import build_engineering_service
+from mordecai.engineering.permissions import TaskPermissions
+from mordecai.engineering.routing import ToolChatResult, openai_compatible_profile
+from mordecai.engineering.sandbox import ExecutionPolicy
+from mordecai.engineering.task_manager import TaskRegistry
+
+workspace = Path(sys.argv[1])
+state_dir = Path(sys.argv[2])
+policy = ExecutionPolicy(workspace=workspace, network_allowed=False,
+                         use_namespace_isolation=False)
+profile = openai_compatible_profile(base_url="http://127.0.0.1:9/v1",
+                                    model="scripted-acceptance", tool_calling=True)
+def inspect_only(_profile, _messages, _tools, **_options):
+    return ToolChatResult(content="repository inspected", tool_calls=[])
+
+from mordecai.engineering import agent_loop
+agent_loop.chat_completion_tools = inspect_only
+original_update = TaskRegistry.update_task
+def persist_then_exit(self, task_id, task=None, **kwargs):
+    original_update(self, task_id, task, **kwargs)
+    if task is not None and task.task_id == task_id and task.steps[0].status == "completed":
+        os._exit(74)
+
+TaskRegistry.update_task = persist_then_exit
+service = build_engineering_service(workspace, state_dir, policy, profile=profile,
+                                    allow_file_writes=True)
+task_id = service.create_task(
+    "Add an integer addition helper and a regression test",
+    permissions=TaskPermissions(allow_file_writes=True),
+)
+print(task_id, flush=True)
+asyncio.run(service.run_task(task_id))
+"""
+    child = subprocess.run(
+        [sys.executable, "-c", child_script, str(workspace), str(state_dir)],
+        capture_output=True,
+        text=True,
+        cwd=Path(__file__).resolve().parents[1],
+        check=False,
+    )
+    assert child.returncode == 74, child.stderr
+    task_id = child.stdout.strip()
+
+    service = build_engineering_service(
+        workspace,
+        state_dir,
+        policy,
+        profile=profile,
+        allow_file_writes=True,
+    )
+    recovered_before_resume = service.get_task(task_id)
+    assert recovered_before_resume.state == TaskState.PAUSED
+    assert recovered_before_resume.steps[0].status == "completed"
+    assert recovered_before_resume.steps[0].attempts == 1
+    assert recovered_before_resume.steps[1].status == "pending"
+
+    calls = []
+
+    def scripted_completion(profile, messages, tools, **options):
+        assert profile.model == "scripted-acceptance"
+        assert tools
+        assert options["timeout_s"] > 0
+        prompt = next(message["content"] for message in messages if message["role"] == "user")
+        calls.append(prompt)
+        if "Perform the bounded implementation changes" in prompt:
+            if any(message["role"] == "tool" for message in messages):
+                return ToolChatResult(content="Implementation and regression test added", tool_calls=[])
+            return ToolChatResult(
+                content="",
+                tool_calls=[
+                    {
+                        "id": "write-module",
+                        "name": "write_file",
+                        "arguments": {
+                            "path": "calculator.py",
+                            "content": "def add(left: int, right: int) -> int:\n    return left + right\n",
+                        },
+                    },
+                    {
+                        "id": "write-test",
+                        "name": "write_file",
+                        "arguments": {
+                            "path": "tests/test_calculator.py",
+                            "content": (
+                                "from calculator import add\n\n"
+                                "def test_adds_positive_and_negative_integers():\n"
+                                "    assert add(7, -2) == 5\n"
+                            ),
+                        },
+                    },
+                ],
+            )
+        return ToolChatResult(content="Project inspection complete", tool_calls=[])
+
+    monkeypatch.setattr(
+        "mordecai.engineering.agent_loop.chat_completion_tools",
+        scripted_completion,
+    )
+    result = asyncio.run(service.run_task(task_id))
+    assert result["status"] == "completed"
+    assert (workspace / "calculator.py").is_file()
+    assert (workspace / "tests" / "test_calculator.py").is_file()
+    assert len(calls) == 3
+    assert not any("Inspect the repository and identify relevant files" in call for call in calls)
+    assert sum("Perform the bounded implementation changes" in call for call in calls) == 2
+
+    task = service.get_task(task_id)
+    assert task.has_valid_completion
+    assert all(step.status == "completed" for step in task.steps)
+    assert all(step.attempts == 1 for step in task.steps)
+    tool_events = [
+        event for event in service.get_task_events(task_id)
+        if event["tool"] == "write_file"
+    ]
+    assert len(tool_events) == 2
+    assert all(event["specialist_identity"] for event in tool_events)
+    assert any(
+        record.level == Level.EXECUTION and record.passed and record.exit_code == 0
+        for record in task.verification_records
+    )
+    assert {Level.SYNTAX, Level.EXECUTION}.issubset(
+        {record.level for record in task.verification_records}
+    )
+    assert all(record.passed for record in task.verification_records)
+
+    restarted = build_engineering_service(workspace, state_dir, policy)
+    recovered = restarted.get_task(task_id)
+    assert recovered.state == TaskState.COMPLETED
+    assert recovered.has_valid_completion
+    assert [
+        event["specialist_identity"]
+        for event in restarted.get_task_events(task_id)
+        if event["tool"] == "write_file"
+    ] == [event["specialist_identity"] for event in tool_events]
 
 
 def test_duplicate_submission_is_persistent_and_cancelled_task_stays_cancelled(tmp_path):
