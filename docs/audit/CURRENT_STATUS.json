@@ -2,85 +2,103 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "d842874",
+    "head": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
     "as_of": "2026-12-14",
     "release_decision": "NOT_RELEASE_READY",
-    "worktree": "DIRTY_WITH_PRE_EXISTING_UNCOMMITTED_CHANGES"
+    "source_changes_since_audit": "documentation_only"
   },
   "evidence": {
     "python_pytest": {
       "status": "VERIFIED",
-      "count": 401,
+      "passed": 402,
       "skipped": 1,
       "warning": "1 Starlette deprecation warning",
-      "command": ".venv/Scripts/python.exe -m pytest -q"
+      "command": ".venv\\Scripts\\python.exe -m pytest -q",
+      "source_note": "Run after code commit 0037d82; audited source changes after that run were documentation-only."
     },
     "docs_sync": {
       "status": "VERIFIED",
-      "command": "python scripts/check_docs_sync.py",
-      "result": "Documentation sync check passed after d842874"
-    },
-    "api_route_regressions": {
-      "status": "VERIFIED",
-      "passed": 61,
-      "command": ".venv/Scripts/python.exe -m pytest -q tests/test_api.py"
-    },
-    "coding_agent_tool_contracts": {
-      "status": "VERIFIED",
-      "passed": 45,
-      "command": ".venv/Scripts/python.exe -m pytest -q tests/test_engineering_permissions.py tests/test_engineering_routing_workflow.py"
+      "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
+      "result": "Documentation sync check passed after inventory and current-status updates."
     },
     "android_gradle": {
-      "status": "VERIFIED",
-      "command": "gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
-      "result": "BUILD SUCCESSFUL"
+      "status": "BLOCKED",
+      "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
+      "result": "Could not start because no Android SDK location is configured; this is not a build or test result."
     },
-    "android_api35_emulator": {
-      "status": "VERIFIED_DEVICE_ONLY",
-      "device": "emulator-5554",
-      "api": 35,
-      "abi": "x86_64"
+    "android_unit_test_ci": {
+      "status": "NOT_RUN_BY_WORKFLOW",
+      "workflow": ".github/workflows/ci.yml",
+      "result": "The Android job assembles the debug APK but does not invoke :android-shell:testDebugUnitTest."
     },
-    "apk_identity": {
-      "status": "VERIFIED",
-      "package": "ai.mordecai.shell",
-      "version_name": "0.1.0",
-      "version_code": 1
+    "android_instrumentation": {
+      "status": "NOT_RUN",
+      "test_files": 1,
+      "result": "The current CI workflow does not run connected-device instrumentation tests."
     },
-    "live_backend": "BLOCKED_NOT_RUNNING_AT_AUDIT_POINT"
+    "live_acceptance": {
+      "status": "NOT_RUN_FOR_AUDITED_SNAPSHOT",
+      "scopes": [
+        "Android device",
+        "provider inference",
+        "remote worker",
+        "runtime package",
+        "production release"
+      ]
+    }
   },
   "inventory": {
-    "python_modules": 73,
+    "tracked_files": 404,
+    "python_files": 163,
+    "markdown_files": 100,
+    "kotlin_source_files": 58,
+    "kotlin_gradle_scripts": 3,
     "python_test_modules": 49,
-    "kotlin_source_files": 50,
-    "fastapi_route_declarations": 161,
-    "android_destinations": 17
+    "android_jvm_test_files": 7,
+    "android_instrumentation_test_files": 1,
+    "explicit_fastapi_app_route_decorators_in_main_py": 159,
+    "android_destinations": 17,
+    "repo_index_files": 387,
+    "repo_index_symbols": 2942,
+    "repo_index_parser_limit": "Kotlin parsing and cross-component edges are heuristic.",
+    "decomposition_profile": {
+      "status": "REJECTED_AS_WHOLE_REPOSITORY_MEASURE",
+      "python_loc": 294,
+      "files": 8,
+      "modules": 3,
+      "uncovered_percent": 99,
+      "reason": "The module-discovery boundary does not represent src/mordecai and multiple top-level Python packages."
+    }
   },
   "findings": [
-    {"id": "T001-F01", "status": "BLOCKED", "area": "full_runtime"},
-    {"id": "T001-F02", "status": "BLOCKED", "area": "signed_updater"},
-    {"id": "T001-F03", "status": "BLOCKED", "area": "real_inference"},
-    {"id": "T001-F04", "status": "BLOCKED", "area": "physical_device_matrix"},
-    {"id": "T001-F05", "status": "BLOCKED", "area": "remote_two_machine"},
-    {"id": "T001-F06", "status": "OPEN", "area": "specialist_verification"},
-    {"id": "T001-F07", "status": "OPEN", "area": "destination_workflow"},
-    {"id": "T001-F08", "status": "BLOCKED", "area": "live_backend"},
-    {"id": "AUD-A01", "status": "OPEN", "area": "task_lifecycle"},
+    {"id": "AUD-A01", "status": "OPEN", "area": "completion_evidence"},
     {"id": "AUD-A02", "status": "OPEN", "area": "task_recovery"},
     {"id": "AUD-A03", "status": "PARTIAL", "area": "agent_tool_surface"},
-    {"id": "AUD-A04", "status": "OPEN", "area": "specialist_verifier"},
-    {"id": "AUD-A05", "status": "OPEN", "area": "provider_adapters"},
-    {"id": "AUD-A06", "status": "OPEN", "area": "sandbox_host_acceptance"},
-    {"id": "AUD-A07", "status": "OPEN", "area": "interactive_terminal"}
+    {"id": "AUD-A04", "status": "OPEN", "area": "independent_verifier"},
+    {"id": "AUD-A05", "status": "OPEN", "area": "ollama_chat_routing"},
+    {"id": "AUD-A06", "status": "OPEN", "area": "host_isolation_acceptance"},
+    {"id": "AUD-A07", "status": "OPEN", "area": "interactive_terminal_validation"},
+    {"id": "AUD-A08", "status": "OPEN", "area": "unintegrated_android_execution_router"},
+    {"id": "AUD-A09", "status": "OPEN", "area": "android_workspace_path_confinement"},
+    {"id": "AUD-A10", "status": "OPEN", "area": "android_process_output_and_timeout_bounds"},
+    {"id": "AUD-A11", "status": "OPEN", "area": "android_test_ci"},
+    {"id": "AUD-A12", "status": "PARTIAL", "area": "android_destination_workflows"},
+    {"id": "AUD-A13", "status": "OPEN", "area": "whole_repository_decomposition"}
   ],
-  "remaining_release_gates": [
-    "validated_app_managed_android_runtime",
-    "real_local_and_live_cloud_inference",
-    "trusted_signed_updater",
-    "independent_specialist_verifier",
-    "two_machine_tls_mtls",
-    "physical_android_matrix",
-    "live_androidharness_plugin_manager",
-    "complete_accessibility_and_navigation_acceptance"
-  ]
+  "release_blockers": [
+    "verified_app_managed_android_runtime_package",
+    "genuine_local_inference",
+    "authorized_live_cloud_inference",
+    "production_signing_and_trusted_updater_execution",
+    "independent_specialist_execution_and_verifier",
+    "two_machine_tls_mtls_acceptance",
+    "supported_physical_android_device_matrix",
+    "live_androidharness_plugin_manager_acceptance",
+    "end_to_end_accessibility_acceptance_for_all_destinations"
+  ],
+  "historical_evidence": {
+    "fresh_main_audit_commit": "1f005dc49aab076f003a84e6370ab415efe6790b",
+    "older_current_status_commit": "d842874",
+    "current_acceptance": false
+  }
 }

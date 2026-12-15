@@ -61,6 +61,8 @@ Current implementation evidence and release verdict are consolidated in [docs/au
 
 The active multi-phase transformation checklist, including current execution evidence and the next bounded task, is [docs/transformation/MASTER_EXECUTION_CHECKLIST.md](docs/transformation/MASTER_EXECUTION_CHECKLIST.md).
 
+The commit-scoped source inventory, checked component dependency graph, and runtime architecture are documented in [REPOSITORY_INVENTORY.md](docs/transformation/REPOSITORY_INVENTORY.md), [DEPENDENCY_GRAPH.md](docs/transformation/DEPENDENCY_GRAPH.md), and [RUNTIME_ARCHITECTURE.md](docs/transformation/RUNTIME_ARCHITECTURE.md). These documents distinguish source-checked relationships from heuristic index output and external acceptance evidence.
+
 ## Project hygiene
 
 - `CHANGELOG.md` tracks notable repository changes.

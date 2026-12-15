@@ -17,6 +17,13 @@ provider, remote-worker, or release acceptance unless the task says so.
 - `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1
   Starlette deprecation warning** after the implementation.
 - `.venv\Scripts\python.exe scripts\check_docs_sync.py`: passed.
+- `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1
+  Starlette deprecation warning**, rerun against the audited source snapshot;
+  source code was unchanged from the post-`0037d82` run.
+- `git rev-parse HEAD` and `git rev-parse origin/main`: both
+  `9f51a0b66b417aaaa2c69800b2e39c96bf99b099` before this documentation update.
+- Existing untracked `.vscode/settings.json` and the two
+  `artifacts/androidharness-plugin/` files remain untouched and unstaged.
 - `.\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug`:
   **blocked in this environment** because no Android SDK location is configured.
   This is not a Gradle compilation result. Existing historical Android evidence
@@ -37,6 +44,11 @@ provider, remote-worker, or release acceptance unless the task says so.
 | `.github/copilot-instructions.md` | Require exact evidence and status distinctions in the active transformation checklist. |
 | `docs/transformation/MASTER_EXECUTION_CHECKLIST.md` | Track current evidence, remaining gates, and the next bounded task. |
 | `docs/transformation/IMPLEMENTATION_LEDGER.json` | Provide a machine-readable record of changed files and their reasons. |
+| `docs/audit/CURRENT_STATUS.md` and `.json` | Reconcile canonical evidence and counts to the current source snapshot, explicitly separating historical and blocked gates. |
+| `docs/audit/FRESH_MAIN_AUDIT_2026-12-14.md` | Label the older audit as historical and link to the current canonical status. |
+| `docs/transformation/REPOSITORY_INVENTORY.md` | Record tracked file, manifest, and test inventory with analyzer limitations. |
+| `docs/transformation/DEPENDENCY_GRAPH.md` | Source-check the main runtime/build relationships and distinguish them from heuristic edges. |
+| `docs/transformation/RUNTIME_ARCHITECTURE.md` | Trace request, persistence, provider, coding, and Android execution paths and record open defects. |
 
 ## Phase 0 — Repeatable System Audit
 
@@ -62,12 +74,14 @@ provider, remote-worker, or release acceptance unless the task says so.
   and `docs/transformation/`
 - **Dependencies:** T0-001
 - **Estimated effort:** Medium
-- **Current status:** IN_PROGRESS
-- **Implementation evidence:** Inspection found the current-status document
-  still names `d842874`, the fresh audit names `1f005dc`, and both predate
-  starting baseline `20f232e`.
-- **Test evidence:** Documentation synchronization passed; source-of-truth
-  documents have not yet been reconciled.
+- **Current status:** VERIFIED
+- **Implementation evidence:** Updated `CURRENT_STATUS.md` and its JSON to the
+  audited source commit `9f51a0b66b417aaaa2c69800b2e39c96bf99b099`, refreshed
+  counts and current execution evidence, and labeled the older
+  `1f005dc` report historical.
+- **Test evidence:** Full Python suite **402 passed, 1 skipped**; documentation
+  synchronization passed; ledger JSON parsed successfully. Android validation
+  remains explicitly blocked locally and is not run by the current CI job.
 - **Definition of done:** Current status, machine-readable status, audit
   findings, and checklist refer to the same commit-scoped evidence and preserve
   historical results as historical.
@@ -80,10 +94,16 @@ provider, remote-worker, or release acceptance unless the task says so.
   `docs/transformation/RUNTIME_ARCHITECTURE.md`
 - **Dependencies:** T0-001
 - **Estimated effort:** Large; refine after source inventory
-- **Current status:** PENDING
-- **Implementation evidence:** Existing audit and architecture documents were
-  inspected, but a fresh complete source inventory has not been produced.
-- **Test evidence:** Not run; this is an analysis deliverable.
+- **Current status:** VERIFIED
+- **Implementation evidence:** Added
+  `REPOSITORY_INVENTORY.md`, `DEPENDENCY_GRAPH.md`, and
+  `RUNTIME_ARCHITECTURE.md` at source snapshot `9f51a0b`. The tracked tree has
+  404 files, including 163 Python files, 58 Kotlin files, 49 Python test
+  modules, and 17 Compose destinations. Runtime edges are source-anchored;
+  heuristic index/decomposition limits are explicitly recorded.
+- **Test evidence:** Analysis deliverable; exact tracked-file counts and route
+  and destination source counts were checked. Documentation synchronization
+  passed after the inventory and current-status updates.
 - **Definition of done:** Inventory and architecture claims are source-anchored;
   dependency edges and unsupported-analysis limits are explicit.
 
@@ -171,7 +191,6 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Next Execution Task
 
-Continue T0-002 and T0-003: refresh the canonical current-status evidence from
-the `0037d82` baseline, then produce the source-anchored repository inventory,
-dependency graph, and runtime architecture artifacts. Do not mark the audit
-complete from historical reports or from compile/test evidence alone.
+Continue T0-004: classify advertised capabilities and findings against the
+current inventory, then prioritize and fix software findings. Do not mark the
+audit complete from historical reports or compile/test evidence alone.

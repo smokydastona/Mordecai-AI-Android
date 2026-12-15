@@ -1,5 +1,7 @@
 # Fresh Main Audit — 2026-12-14
 
+> Historical snapshot only: this audit is based on `1f005dc49aab076f003a84e6370ab415efe6790b`, not the current audited source snapshot. Use [CURRENT_STATUS.md](CURRENT_STATUS.md) and [CURRENT_STATUS.json](CURRENT_STATUS.json) for the canonical evidence at `9f51a0b66b417aaaa2c69800b2e39c96bf99b099`.
+
 **Audit commit:** `1f005dc49aab076f003a84e6370ab415efe6790b`
 **Working branch:** `main`
 **Verdict:** NOT RELEASE READY

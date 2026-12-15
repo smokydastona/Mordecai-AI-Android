@@ -1,54 +1,92 @@
 # Mordecai Consolidated Current Status
 
 **Status:** NOT RELEASE READY
-**Canonical source commit:** `d842874`
+**Audited source commit:** `9f51a0b66b417aaaa2c69800b2e39c96bf99b099`
 **Branch:** `main`
 **As of:** 2026-12-14
 
-This file supersedes historical audit counts and branch snapshots. Machine-readable authority: [CURRENT_STATUS.json](CURRENT_STATUS.json).
+This is the canonical evidence summary for the audited source snapshot.
+Machine-readable authority: [CURRENT_STATUS.json](CURRENT_STATUS.json). The
+repository inventory and runtime map are
+[here](../transformation/REPOSITORY_INVENTORY.md),
+[here](../transformation/DEPENDENCY_GRAPH.md), and
+[here](../transformation/RUNTIME_ARCHITECTURE.md). Older audit reports remain
+historical unless explicitly reconciled below.
 
-## Executed Evidence
+## Executed evidence for this source snapshot
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Full Python pytest suite | VERIFIED | 401 passed, 1 skipped, 1 deprecation warning |
-| API route regressions | VERIFIED | 61 passed, 1 deprecation warning |
-| Coding-agent tool contract slice | VERIFIED | 45 passed across permissions and routing/workflow tests |
-| Documentation sync | VERIFIED | `python scripts/check_docs_sync.py` passed after `d842874` |
-| Android unit/APK build | VERIFIED | `:android-shell:testDebugUnitTest :android-shell:assembleDebug` BUILD SUCCESSFUL |
-| Local Android SDK/emulator | VERIFIED | API 35/x86_64 `Mordecai_API35`, `emulator-5554` |
-| APK identity | VERIFIED | `ai.mordecai.shell` 0.1.0 (`versionCode 1`) |
-| Backend live at audit point | BLOCKED | Host backend was stopped; `/health` was not reachable |
+| Full Python pytest suite | VERIFIED | `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1 Starlette deprecation warning**. Re-run after code commit `0037d82`; subsequent source changes in the audited snapshot were documentation-only. |
+| Documentation synchronization | VERIFIED | `.venv\Scripts\python.exe scripts\check_docs_sync.py`: passed after the inventory and current-status documentation changes. |
+| Android JVM unit tests and APK build | BLOCKED LOCALLY | `.\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug` cannot start because this environment has no configured Android SDK. No current-source Gradle result is claimed. |
+| Android unit-test CI | NOT RUN BY CURRENT WORKFLOW | `.github/workflows/ci.yml` assembles the debug APK but does not invoke `:android-shell:testDebugUnitTest`. |
+| Android instrumentation | NOT RUN | One instrumentation test file exists; the current CI workflow does not run connected-device tests. |
+| Live backend/device/provider/release acceptance | NOT RUN FOR THIS SNAPSHOT | Historical results are not carried forward as current evidence. |
+| Tracked-file inventory and route/destination counts | VERIFIED BY SOURCE COUNT | 404 tracked files; 163 `.py`, 58 `.kt`, 49 Python test modules; 159 explicit `@app` decorators in `main.py`; 17 Compose destinations. Scope and counting limitations are documented in the inventory. |
 
-## Implemented and Verified at the Current Audit Point
+The full Python suite was re-run from the Windows workspace. Android Gradle
+validation is an environment blocker, not evidence that Android compilation
+failed or passed. CI currently does not close that gap because it only assembles
+the APK.
 
-- 17 Compose Android destinations.
-- Centralized Compose theme and scrollable navigation drawer.
-- FastAPI runtime/API, policy, repository, engineering and security surfaces.
-- Provider catalog, key pool, health/probe surfaces and rule-based fallback.
-- Durable task registry, patches, snapshots, sandbox runner and verification adapters.
-- Remote-worker loopback protocol, challenge/nonce/auth and persistent task state.
-- Android updater, runtime-provisioning and managed-model infrastructure.
-- AndroidHarness plugin lifecycle policy and diagnostics.
-- Security boundaries, approvals, leases, browser authorization and APKtool confinement.
-- Central encrypted Python credential store, legacy `.env` migration/removal and Android Keystore-backed provider credentials.
-- Machine-readable sandbox capabilities and strong-isolation policy gate.
-- Registry-derived provider tool schemas and per-specialist filtering to implemented coding-loop handlers and effective task grants.
+## Implemented software behavior
 
-## Release-Blocking Status
+- FastAPI backend, policy/proxy boundary, provider and model catalogues,
+  engineering/task APIs, Android/device contracts, voice, repository indexing,
+  and JSON-backed runtime state.
+- Android Compose shell with 17 navigation destinations, encrypted credential
+  storage, device pairing infrastructure, terminal/editor components, and
+  explicit blocked status for the un-packaged full runtime.
+- Coding-agent tool permissions, task lifecycle enforcement, snapshot/rollback,
+  and typed verification records. Commit `0037d82` prevents non-verifier actors
+  from transitioning a task to `completed`.
+- AndroidHarness diagnostics plugin and lifecycle validation that do not mutate
+  an installed host plugin.
+
+These are source and test-scope statements; they do not imply live provider,
+device, runtime-package, remote-worker, or release acceptance.
+
+## Open software findings
+
+| ID | Status | Finding |
+|---|---|---|
+| AUD-A01 | OPEN | Completion still needs a persisted, task-linked successful verification record on every path to `completed`. |
+| AUD-A02 | OPEN | Process-death recovery and no-duplicate execution need end-to-end execution evidence. |
+| AUD-A03 | PARTIAL | The registered tool surface exceeds the implemented coding-loop handlers; only supported handlers are offered to specialists. |
+| AUD-A04 | OPEN | Verifier role checks do not prove an independent verifier process/provider identity. |
+| AUD-A05 | OPEN | Ollama discovery/probing is separate from chat routing; a selected Ollama/llama profile can resolve to rule-based chat rather than real local inference. |
+| AUD-A06 | OPEN | Host isolation claims require executed host-specific evidence. |
+| AUD-A07 | OPEN | Interactive terminal process/output/time-limit behavior needs focused Android and backend validation. |
+| AUD-A08 | OPEN | Android `ExecutionRouter` has no discovered production call site; its full-installation flag is unused. |
+| AUD-A09 | OPEN | Android file confinement uses a canonical-path string prefix instead of path-component containment. |
+| AUD-A10 | OPEN | Android sandbox execution reads output streams before applying timeout/output limits; limits are therefore not effective bounds. |
+| AUD-A11 | OPEN | Android JVM and instrumentation tests are not run by current CI; local Gradle validation is blocked by the missing SDK. |
+| AUD-A12 | PARTIAL | Several Android destinations are status/profile surfaces rather than complete workflows; independent specialist execution and project lifecycle remain incomplete. |
+| AUD-A13 | OPEN | The decomposition helper reports 99% uncovered code for the repository layout; its LOC/module profile is not a valid whole-repository measure. |
+
+Source detail and evidence boundaries are maintained in
+[RUNTIME_ARCHITECTURE.md](../transformation/RUNTIME_ARCHITECTURE.md) and the
+active [transformation checklist](../transformation/MASTER_EXECUTION_CHECKLIST.md).
+
+## Release-blocking gates
 
 | Capability | Status |
 |---|---|
-| App-managed standalone runtime | BLOCKED |
-| Real local inference | BLOCKED |
-| Authorized live cloud inference | BLOCKED |
-| Production signed updater/release | BLOCKED |
-| Independent specialist execution/verifier | OPEN/BLOCKED |
-| Two-machine remote worker TLS/mTLS | BLOCKED |
-| Physical attached-device matrix | BLOCKED |
+| Verified app-managed Android runtime package | BLOCKED |
+| Genuine local inference | BLOCKED |
+| Authorized live cloud inference | NOT ACCEPTED |
+| Production signing and trusted updater execution | BLOCKED |
+| Independent specialist execution/verifier | OPEN / NOT ACCEPTED |
+| Two-machine TLS/mTLS remote worker acceptance | BLOCKED |
+| Supported physical Android-device matrix | BLOCKED |
 | Live AndroidHarness plugin-manager acceptance | BLOCKED |
-| Complete live destination workflow evidence | PARTIAL |
+| End-to-end and accessibility acceptance for all advertised destinations | PARTIAL |
 
-## Historical Documents
+## Historical evidence
 
-The following are historical unless reconciled here or in later commit-scoped evidence: `MASTER_AUDIT.md`, `FINDINGS_REGISTER.md`, `MASTER_EXECUTION_CHECKLIST.md`, `IMPLEMENTATION_ROADMAP.md`, `TEST_EVIDENCE.md`, `NUCLEAR_AUDIT.md`, `IMPLEMENTATION_EVIDENCE.md`, and `RELEASE_READINESS.md`.
+`FRESH_MAIN_AUDIT_2026-12-14.md` records commit `1f005dc`; its build/test and
+live-device results are historical. The earlier status snapshot at `d842874`
+and all audit reports based on older commits are likewise not current acceptance
+for `9f51a0b`. They are preserved as history, not silently discarded or
+promoted.

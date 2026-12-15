@@ -52,7 +52,7 @@
     },
     {
       "id": "T0-CHECKPOINT",
-      "status": "IN_PROGRESS",
+      "status": "VERIFIED",
       "reason": "Record current audit limitations and continue Phase Zero without treating stale or unavailable evidence as current acceptance.",
       "files": [
         {
@@ -84,6 +84,114 @@
         {
           "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
           "result": "blocked: Android SDK location is not configured in this environment"
+        }
+      ]
+    },
+    {
+      "id": "T0-002",
+      "status": "VERIFIED",
+      "source_snapshot": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
+      "reason": "Reconcile canonical audit evidence and make older snapshots unambiguously historical.",
+      "files": [
+        {
+          "path": "docs/audit/CURRENT_STATUS.md",
+          "reason": "Record current-source Python and documentation evidence, Android validation limits, open findings, and release blockers."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.json",
+          "reason": "Provide matching machine-readable baseline, counts, evidence, finding states, and release blockers."
+        },
+        {
+          "path": "docs/audit/FRESH_MAIN_AUDIT_2026-12-14.md",
+          "reason": "Label commit 1f005dc as historical and point readers to the current canonical status."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Record the exact baseline, validation, preserved untracked files, and completed T0-002/T0-003 evidence."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record the source inventory and canonical status reconciliation."
+        },
+        {
+          "path": "README.md",
+          "reason": "Link current source inventory and architecture artifacts."
+        }
+      ],
+      "evidence": [
+        {
+          "command": ".\\.venv\\Scripts\\python.exe -m pytest -q",
+          "result": "402 passed, 1 skipped, 1 Starlette deprecation warning."
+        },
+        {
+          "command": ".\\.venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
+          "result": "passed after documentation changes."
+        },
+        {
+          "command": "python -m json.tool docs\\transformation\\IMPLEMENTATION_LEDGER.json",
+          "result": "passed after all ledger entries and current-status documents were added."
+        },
+        {
+          "command": "git rev-parse HEAD; git rev-parse origin/main",
+          "result": "both 9f51a0b66b417aaaa2c69800b2e39c96bf99b099 before documentation updates."
+        },
+        {
+          "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
+          "result": "blocked because no Android SDK location is configured."
+        }
+      ]
+    },
+    {
+      "id": "T0-003",
+      "status": "VERIFIED",
+      "source_snapshot": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
+      "reason": "Create a source-anchored tracked-file inventory, component dependency graph, and runtime architecture map while documenting the limits of heuristic analysis.",
+      "files": [
+        {
+          "path": "docs/transformation/REPOSITORY_INVENTORY.md",
+          "reason": "Record tracked file counts, package/build/test surfaces, and analysis scope at a commit-scoped baseline."
+        },
+        {
+          "path": "docs/transformation/DEPENDENCY_GRAPH.md",
+          "reason": "Describe source-checked runtime/build relationships and distinguish them from heuristic or incomplete graphs."
+        },
+        {
+          "path": "docs/transformation/RUNTIME_ARCHITECTURE.md",
+          "reason": "Trace startup, API, provider, coding, persistence, Android execution, and current acceptance boundaries."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Record T0-003 evidence and advance the next task to canonical status reconciliation."
+        },
+        {
+          "path": "README.md",
+          "reason": "Link the current inventory, dependency graph, and runtime architecture deliverables."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record the source inventory and architecture documentation checkpoint."
+        }
+      ],
+      "evidence": [
+        {
+          "command": "git ls-files with PowerShell extension and top-level grouping",
+          "result": "404 tracked files; 163 .py, 58 .kt, 49 Python test modules, and 17 Compose destinations."
+        },
+        {
+          "command": "RepoIndex with explicit local-state/build/cache exclusions",
+          "result": "387 files and 2,942 symbols; Kotlin and cross-component dependency extraction are heuristic."
+        },
+        {
+          "command": "Python decomposition profile for repository root",
+          "result": "294 LOC, 8 files, 3 modules, and 99% uncovered; rejected as a whole-repository size estimate."
+        },
+        {
+          "command": "rg -n '@app\\.' src/mordecai/main.py",
+          "result": "159 explicit app route decorators; source count only."
+        },
+        {
+          "command": "Android SDK Gradle validation",
+          "result": "Not executable in current environment because no Android SDK location is configured; not reported as a pass."
         }
       ]
     }
