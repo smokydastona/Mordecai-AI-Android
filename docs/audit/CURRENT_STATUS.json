@@ -2,19 +2,19 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "0b522f74f5a3a5b2612442e947dc9771ef618b10",
+    "head": "2fce2b33007c96f09b10a0b21c0a835184925876",
     "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
-    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, loopback-only Ollama chat routing, offline selected llama.cpp CLI chat routing, persisted task-linked verification evidence required for completion, process-death task recovery with scripted end-to-end project verification, and six registry-backed read-only coding tools"
+    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, loopback-only Ollama chat routing, offline selected llama.cpp CLI chat routing, persisted task-linked verification evidence required for completion, process-death task recovery with scripted end-to-end project verification, and eight registry-backed read-only coding tools"
   },
   "evidence": {
     "python_pytest": {
       "status": "VERIFIED",
-      "passed": 431,
+      "passed": 432,
       "skipped": 1,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv\\Scripts\\python.exe -m pytest -q",
-      "source_note": "Local run on 0b522f7: 431 passed, 1 skipped, 1 Starlette deprecation warning. Linux and Windows Python 3.12 CI jobs in run 49454548218 each reported 432 passed and 1 warning."
+      "source_note": "Local run on 2fce2b3: 432 passed, 1 skipped, 1 Starlette deprecation warning. The previous source 0b522f7 passed Linux and Windows Python 3.12 CI in run 49454548218, each reporting 432 passed and 1 warning."
     },
     "task_recovery": {
       "status": "PARTIAL",
@@ -25,17 +25,17 @@
       "limitation": "Live-provider acceptance is not claimed. Resumed in-progress steps may replay arbitrary tool side effects; recovery is at-least-once, not exactly-once."
     },
     "engineering_tool_surface": {
-      "status": "PARTIAL",
-      "focused_command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_permissions.py tests\\test_engineering_routing_workflow.py",
-      "focused_result": "56 passed. Six read-only handlers are registered with input/output schemas, workspace confinement or bounded result behavior, and file-read permission checks. Tests verify specialist advertisement, denied read permissions, literal reference handling, and traversal rejection.",
-      "ci_run_id": "49454548218",
-      "ci_result": "All jobs passed for source 0b522f7: docs sync, Linux/Windows Python 3.12 tests (432 passed, 1 warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication. Debug Smoke run 49454548128 uploaded diagnostics and APK.",
+      "status": "LOCAL_SOFTWARE_VERIFIED_CI_PENDING",
+      "focused_command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_repo_intel.py tests\\test_engineering_permissions.py tests\\test_engineering_routing_workflow.py",
+      "focused_result": "68 passed. Two additional read-only handlers are registered with input/output schemas; relevance-ranked source context and literal documentation search are bounded, and file-read permission/specialist filters remain enforced. The previous source 0b522f7 had 16 supported loop tools; current source 2fce2b3 has 18.",
+      "ci_run_id": null,
+      "ci_result": "Pending CI and Debug Smoke for source 2fce2b3. The previous source 0b522f7 passed all CI jobs in run 49454548218; Debug Smoke run 49454548128 uploaded diagnostics and APK.",
       "limitation": "AUD-A03 remains partial: registered tools without loop handlers are still not advertised, and approval/audit paths for future write/execute handlers require further review."
     },
     "docs_sync": {
-      "status": "VERIFIED",
+      "status": "PENDING",
       "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
-      "result": "Documentation synchronization passed locally and in GitHub CI run 49454548218 on 0b522f7."
+      "result": "Pending local validation after the current documentation updates; the previous source passed in GitHub CI run 49454548218."
     },
     "github_ci_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -62,10 +62,16 @@
       "result": "Prior source snapshot: docs sync, Linux/Windows Python 3.12 jobs (Linux 428 passed, 1 warning), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and release publication passed."
     },
     "github_ci_current_source": {
+      "status": "PENDING",
+      "run_id": null,
+      "head": "2fce2b33007c96f09b10a0b21c0a835184925876",
+      "result": "No CI run yet for this local source snapshot."
+    },
+    "github_ci_latest_completed_source": {
       "status": "VERIFIED",
-      "run_id": "49449581429",
-      "head": "9a0f6fd7af8437be46e188cd488421225880e0d7",
-      "result": "Documentation sync; Linux and Windows Python 3.12 jobs (430 passed and 1 warning each); source/wheel builds; smoke import/app creation; Android JVM tests/APK assembly; and Android release-asset publication passed."
+      "run_id": "49454548218",
+      "head": "0b522f74f5a3a5b2612442e947dc9771ef618b10",
+      "result": "Documentation sync, Linux and Windows Python 3.12 tests (432 passed and 1 warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android release-asset publication passed."
     },
     "debug_smoke_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -92,10 +98,16 @@
       "result": "Prior source snapshot: Debug Smoke generated and uploaded the diagnostic bundle and Android shell APK."
     },
     "debug_smoke_current_source": {
+      "status": "PENDING",
+      "run_id": null,
+      "head": "2fce2b33007c96f09b10a0b21c0a835184925876",
+      "result": "No Debug Smoke run yet for this local source snapshot."
+    },
+    "debug_smoke_latest_completed_source": {
       "status": "VERIFIED",
-      "run_id": "49449581423",
-      "head": "9a0f6fd7af8437be46e188cd488421225880e0d7",
-      "result": "Debug Smoke completed successfully; diagnostic bundle and Android shell APK were generated and uploaded."
+      "run_id": "49454548128",
+      "head": "0b522f74f5a3a5b2612442e947dc9771ef618b10",
+      "result": "Debug Smoke uploaded the diagnostic bundle and Android shell APK."
     },
     "android_gradle": {
       "status": "BLOCKED_LOCALLY",

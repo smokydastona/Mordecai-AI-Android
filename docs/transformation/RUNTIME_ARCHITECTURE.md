@@ -1,6 +1,6 @@
 # Runtime Architecture
 
-**Source snapshot:** `0b522f74f5a3a5b2612442e947dc9771ef618b10`
+**Source snapshot:** `2fce2b33007c96f09b10a0b21c0a835184925876`
 **Release verdict:** NOT RELEASE READY. This document distinguishes
 source-implemented behavior from executed and externally accepted behavior.
 
@@ -52,10 +52,15 @@ operator transitions to `completed`.
 
 Provider tools derive from registered schemas and are filtered by specialist
 role and task permissions. The current loop includes bounded, workspace-
-confined read-only tools for repository trees, multi-file reads, literal
+confined read-only tools for repository trees, multi-file reads, relevance-
+ranked source context with citations, literal documentation search, literal
 reference search, metadata, project manifests, and sandbox capability
-reporting. Other registered tools remain hidden until their handlers and
-authorization paths are implemented; AUD-A03 remains partial.
+reporting. Repository context is capped at 12,000 excerpt characters.
+Documentation search scans up to 100 indexed documentation files, reads at
+most 64,000 characters from each, and returns at most 20 snippets. The tools
+are gated by file-read permission. Other registered tools remain hidden until
+their handlers and authorization paths are implemented; AUD-A03 remains
+partial.
 
 Every completion path now also requires persisted, task-linked verification
 records with successful execution/build level, zero exit status, no timeout,

@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `0b522f7` (pushed to `origin/main`)
+**Latest implementation commit:** `2fce2b3` (local; CI and push pending)
 
 **Checklist updated:** 2026-12-15
 
@@ -55,6 +55,16 @@ provider, remote-worker, or release acceptance unless the task says so.
   assembly, and rolling release publication. Debug Smoke run `49454548128`
   uploaded the diagnostic bundle and APK. This records software acceptance,
   not live-provider or full AUD-A03 acceptance.
+- T1-005 local software validation: focused
+  `.venv\Scripts\python.exe -m pytest -q tests\test_engineering_repo_intel.py tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py`
+  — **68 passed**; full suite — **432 passed, 1 skipped, 1 Starlette
+  deprecation warning**. Changed-file compileall and `git diff --check` passed.
+  Pylance diagnostics timed out and could not be collected.
+- Source commit `2fce2b3` adds bounded relevance-ranked source context and
+  literal documentation search, and fixes `RepoIndex.select_context()` to
+  include the excerpts its API/CLI contract already anticipates. The new
+  read-only tools remain role- and file-read-permission-filtered; AUD-A03 is
+  partial. CI and push are pending.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
   CI run `49431138236` had 2 Linux and 1 Windows Python test failures; Debug
   Smoke run `49431138135` skipped artifact upload after failure. The root
@@ -402,14 +412,41 @@ provider, remote-worker, or release acceptance unless the task says so.
   bounded; invalid inputs surface explicit errors; unsupported tools remain
   hidden.
 
+### T1-005 — Implement repository-context and documentation-search tools
+
+- **Priority:** High
+- **Affected files:** `src/mordecai/engineering/agent_loop.py`,
+  `src/mordecai/engineering/repo_intel.py`,
+  `src/mordecai/engineering/tool_registry.py`,
+  focused engineering tests, and connected documentation
+- **Dependencies:** T1-001, T1-002, T1-003, T1-004
+- **Current status:** LOCAL SOFTWARE VERIFIED; CI AND PUSH PENDING
+- **Implementation evidence:** Added a bounded, relevance-ranked repository
+  context handler with cited source excerpts and a case-insensitive literal
+  documentation search. Documentation scanning is capped at 100 indexed files,
+  64,000 characters per file, and 20 result snippets. Tool descriptors,
+  specialist sets, and read-permission enforcement are aligned. Fixed the
+  existing context packer to return its excerpt text as already expected by the
+  CLI/API. Unsupported handlers remain unadvertised.
+- **Local test evidence:** Focused engineering tests **68 passed**; full suite
+  **432 passed, 1 skipped, 1 Starlette deprecation warning**; changed-file
+  compileall and `git diff --check` passed. Pylance diagnostic requests timed
+  out; no Pylance result is claimed.
+- **Definition of done:** Both tools are offered only to eligible specialists
+  with read permission; output matches descriptor schemas; source context and
+  documentation reads are bounded; search is literal; truncation and invalid
+  input are explicit; validation, documentation sync, and CI pass.
+
 ## Next Execution Task
 
-Continue AUD-A03 in bounded increments. Compare remaining registered tools
-against concrete handlers, permission gates, approval and audit behavior;
-keep unsupported tools hidden. This slice does not complete the entire tool
-surface. T1-003's subprocess-restart acceptance remains software-only; live
-provider behavior and exactly-once handling of arbitrary in-progress side
-effects remain open. Genuine local inference remains blocked until an operator
-provisions a supported runtime and model; this Windows host has neither Ollama
-nor `llama-cli`/the GGUF file, and no model was downloaded. Do not mark the
-audit complete from historical reports or compile/test evidence alone.
+After CI validates and T1-005 is pushed, continue AUD-A03 by reviewing
+`inspect_dependencies` and the remaining registered read-only handlers against
+their actual input formats, boundedness, permission gates, and output
+contracts. Keep unsupported tools hidden; this slice does not complete the
+entire tool surface. T1-003's subprocess-restart acceptance remains
+software-only; live-provider behavior and exactly-once handling of arbitrary
+in-progress side effects remain open. Genuine local inference remains blocked
+until an operator provisions a supported runtime and model; this Windows host
+has neither Ollama nor `llama-cli`/the GGUF file, and no model was downloaded.
+Do not mark the audit complete from historical reports or compile/test evidence
+alone.

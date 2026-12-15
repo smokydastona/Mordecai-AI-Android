@@ -779,6 +779,100 @@
           "result": "Commit 0b522f7 pushed successfully."
         }
       ]
+    },
+    {
+      "id": "T1-005",
+      "status": "LOCAL_SOFTWARE_VERIFIED_CI_PENDING",
+      "commit": "2fce2b3",
+      "reason": "Implement the registered repository_context and documentation_search tools without weakening workspace confinement, specialist filtering, read permission grants, or result bounds; repair the context packer's missing excerpt payload.",
+      "files": [
+        {
+          "path": "src/mordecai/engineering/agent_loop.py",
+          "reason": "Add capped repository-context retrieval and case-insensitive literal documentation search with explicit truncation and read failures."
+        },
+        {
+          "path": "src/mordecai/engineering/repo_intel.py",
+          "reason": "Return the selected source excerpt text that the existing API and CLI contracts already expect."
+        },
+        {
+          "path": "src/mordecai/engineering/tool_registry.py",
+          "reason": "Align tool schemas, read permissions, and specialist allowlists with the new handlers."
+        },
+        {
+          "path": "tests/test_engineering_permissions.py",
+          "reason": "Verify bounded excerpts, literal documentation matching, result/file/input caps, explicit truncation, and schema/permission filtering."
+        },
+        {
+          "path": "tests/test_engineering_repo_intel.py",
+          "reason": "Verify selected repository context includes the bounded source excerpt."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record implementation and exact local validation evidence without claiming pending CI."
+        },
+        {
+          "path": "README.md",
+          "reason": "Document the expanded read-only coding-agent context and documentation-search limits."
+        },
+        {
+          "path": "docs/CODING_AGENT_ARCHITECTURE.md",
+          "reason": "Describe new handler boundaries, budgets, citations, and read permission requirements."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.md",
+          "reason": "Advance canonical source evidence to 2fce2b3 and keep CI, Debug Smoke, and AUD-A03 status accurate."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.json",
+          "reason": "Record local test results, current source, and pending CI/Debug Smoke evidence."
+        },
+        {
+          "path": "docs/audit/FINDINGS_REGISTER.md",
+          "reason": "Reconcile AUD-A03 from 16 to 18 supported tools while retaining partial status."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Record T1-005 evidence and identify the next bounded AUD-A03 review."
+        },
+        {
+          "path": "docs/transformation/IMPLEMENTATION_LEDGER.json",
+          "reason": "Persist T1-005 implementation files, exact evidence, and acceptance limits."
+        },
+        {
+          "path": "docs/transformation/REPOSITORY_INVENTORY.md",
+          "reason": "Advance the tracked-file snapshot reference to the source commit."
+        },
+        {
+          "path": "docs/transformation/RUNTIME_ARCHITECTURE.md",
+          "reason": "Document the source-context and documentation-search tool contracts at the new source snapshot."
+        }
+      ],
+      "evidence": [
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_repo_intel.py tests\\test_engineering_permissions.py tests\\test_engineering_routing_workflow.py",
+          "result": "68 passed."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q",
+          "result": "432 passed, 1 skipped, 1 Starlette deprecation warning."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m compileall -q src\\mordecai\\engineering\\agent_loop.py src\\mordecai\\engineering\\repo_intel.py src\\mordecai\\engineering\\tool_registry.py tests\\test_engineering_permissions.py tests\\test_engineering_repo_intel.py",
+          "result": "passed."
+        },
+        {
+          "command": "Pylance diagnostics for changed Python files",
+          "result": "Requests timed out; no Pylance diagnostic result is claimed."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
+          "result": "Pending after current documentation edits."
+        },
+        {
+          "command": "GitHub CI and Debug Smoke",
+          "result": "Pending for source commit 2fce2b3."
+        }
+      ]
     }
   ]
 }
