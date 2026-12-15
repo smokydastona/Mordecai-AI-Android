@@ -1,6 +1,6 @@
 # Mordecai Test Evidence
 
-**Source baseline:** `2772066` (tool-registry evidence below includes uncommitted working-tree changes)
+**Source commit:** `bc90b5f`
 **Evidence date:** 2026-12-14
 
 ## Executed
@@ -9,7 +9,7 @@
 |---|---|---|
 | Python suite | `.venv/Scripts/python.exe -m pytest -q` | 400 passed, 1 skipped, 1 warning |
 | Registry-derived agent tool contracts | `.venv/Scripts/python.exe -m pytest -q tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py` | 45 passed |
-| Documentation sync before README/doc reconciliation | `python scripts/check_docs_sync.py` | FAILED: README.md missing from the prior implementation commit's documentation set; rerun after the follow-up commit |
+| Documentation sync | `python scripts/check_docs_sync.py` | PASS after `bc90b5f` |
 | Focused sandbox/API slice | `pytest tests/test_engineering_knowledge_sandbox.py tests/test_engineering_routing_workflow.py tests/test_api.py` | 111 passed |
 | Task lifecycle slice | `pytest tests/test_engineering_routing_workflow.py tests/test_engineering_permissions.py tests/test_engineering_verification.py tests/test_api.py` | 112 passed |
 | Coding agent tool slice | `pytest tests/test_engineering_permissions.py tests/test_engineering_routing_workflow.py tests/test_patch_engine.py tests/test_snapshot_store.py` | 49 passed |

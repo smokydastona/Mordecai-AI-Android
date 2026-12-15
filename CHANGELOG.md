@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Transformation Evidence Reconciliation** (2026-12-14): Advanced the canonical audit baseline to `bc90b5f`, recorded the post-commit result of 400 passed / 1 skipped and a passing documentation sync check, and marked the broader coding-tool registry work partial until remaining handlers and descriptor enforcement are implemented.
 - **Registry-Derived Agent Tool Contracts** (2026-12-14): Generate coding-loop provider schemas from registered tool descriptors, dispatch only through the loop's explicit handler map, and filter each specialist's advertised and recorded permissions to implemented handlers and task grants. Added required argument schemas and regression coverage; the broader registry still includes tools without agent-loop handlers, which remain unavailable to specialists.
 - **Full Repository Transformation Audit** (2026-12-14): Reconciled the baseline to commit `178dbe7`, added architecture/security/release maps and an evidence-backed machine-readable transformation registry. Confirmed task-lifecycle, agent-tool, specialist-verifier, provider-adapter, sandbox, terminal and live-workflow gaps without inflating release readiness.
 - **Execution Isolation Capability Gate** (2026-12-14): Added the machine-readable `strongly_isolated` ExecutionCapabilities predicate, `require_strong_isolation` policy enforcement and focused weak-backend denial tests. Restricted Windows/Termux/fallback backends remain explicitly non-strong; real Linux namespace and Windows/physical isolation acceptance remains required.

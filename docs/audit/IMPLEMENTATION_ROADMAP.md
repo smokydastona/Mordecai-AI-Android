@@ -1,6 +1,6 @@
 # Mordecai Implementation Roadmap
 
-**Source baseline:** `2772066` (registry-alignment verification is from the uncommitted working tree)
+**Source commit:** `bc90b5f`
 **Status:** NOT RELEASE READY
 
 ## Dependency Order

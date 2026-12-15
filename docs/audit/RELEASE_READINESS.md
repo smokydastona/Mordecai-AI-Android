@@ -1,6 +1,6 @@
 # Mordecai Release Readiness
 
-**Source baseline:** `2772066` (registry-alignment changes are verified in the working tree, not yet committed)
+**Source commit:** `bc90b5f`
 **Decision:** NOT RELEASE READY
 
 ## Gate Summary

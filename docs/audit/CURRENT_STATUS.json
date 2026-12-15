@@ -2,10 +2,10 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "2772066",
+    "head": "bc90b5f",
     "as_of": "2026-12-14",
     "release_decision": "NOT_RELEASE_READY",
-    "worktree": "DIRTY_WITH_PRE_EXISTING_AND_TRANSFORMATION_CHANGES"
+    "worktree": "DIRTY_WITH_PRE_EXISTING_UNCOMMITTED_CHANGES"
   },
   "evidence": {
     "python_pytest": {
@@ -16,12 +16,12 @@
       "command": ".venv/Scripts/python.exe -m pytest -q"
     },
     "docs_sync": {
-      "status": "PENDING",
+      "status": "VERIFIED",
       "command": "python scripts/check_docs_sync.py",
-      "result": "Previous check failed before README/doc reconciliation; rerun after documentation commit"
+      "result": "Documentation sync check passed after bc90b5f"
     },
     "coding_agent_tool_contracts": {
-      "status": "VERIFIED_WORKING_TREE",
+      "status": "VERIFIED",
       "passed": 45,
       "command": ".venv/Scripts/python.exe -m pytest -q tests/test_engineering_permissions.py tests/test_engineering_routing_workflow.py"
     },

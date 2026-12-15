@@ -1,6 +1,6 @@
 # Mordecai Findings Register
 
-**Source baseline:** `2772066` (tool-registry evidence below includes uncommitted working-tree changes)
+**Source commit:** `bc90b5f`
 **Audit date:** 2026-12-14
 **Verdict:** NOT RELEASE READY
 
