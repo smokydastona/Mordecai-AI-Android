@@ -15,6 +15,7 @@ The Android shell is the native app layer that supervises the portable Termux-ba
 ## Current Implementation
 
 - `android-shell/` is a standalone Android application module built with Kotlin and Gradle
+- the launcher icon is sourced from `assets/icon.png`, packaged as `res/mipmap-nodpi/ic_launcher.png`, and used for both the application and round launcher icon; the existing vector remains assigned to the quick-settings tile and notification
 - `MainActivity` launches the Compose app and keeps `ShellCoordinator` startup supervision active; install/start/stop/update/runtime controls remain available through the coordinator and Settings compatibility surfaces
 - Compose destinations use real backend APIs: chat, status/provider/local-model catalogs, engineering tasks, repository summary, Gradle/APK/ADB diagnostics, tool manifest, plugin diagnostics and persisted history
 - `SettingsActivity` now provides a permissions/status summary card, permission review actions, shell toggles, backend URL and wake-phrase configuration, and AI routing controls for cloud and local OpenAI-compatible endpoints
