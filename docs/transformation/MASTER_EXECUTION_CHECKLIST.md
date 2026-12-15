@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest verified committed baseline:** `1b405d2` (CI `49633529978` and Debug Smoke `49633529912` passed). Subsequent worktree changes are not covered by those runs.
+**Latest verified committed baseline:** `cd98156` (CI `49635339678` and Debug Smoke `49635341313` passed). Subsequent worktree changes are not covered by those runs.
 
 **Checklist updated:** 2026-12-15
 
@@ -12,6 +12,9 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Current Evidence Checkpoint
 
+- Coding-agent write/create/delete/rollback and snapshot operations now reject leaf symlinks before resolution, including dangling links, and writes recheck the resolved path after parent creation. Six simulated-link regressions failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q -rs tests\test_snapshot_store.py tests\test_engineering_routing_workflow.py tests\test_engineering_permissions.py tests\test_engineering_verification.py` — **95 passed, 5 skipped**; all skips require Windows symlink privileges. Editor diagnostics report no issues in the changed Python files. Contained parent symlinks remain allowed and these checks do not eliminate filesystem races.
+- Local full `.\.venv\Scripts\python.exe -m pytest -q -rs` on this implementation — **529 passed, 9 skipped, 1 warning**; eight skips require Windows symlink privileges and one requires OpenSSL Ed25519 tooling. A further write-target-change regression was added while the full run was in progress and passed in the focused run above.
+- Committed baseline `cd98156`: CI `49635339678` passed documentation sync, Linux/Windows Python jobs, Android JVM tests/APK assembly, and release publication; Debug Smoke `49635341313` passed. This is software-only evidence.
 - Coding-agent diff previews now recheck snapshot targets, rejecting outside-workspace and in-workspace redirection; two simulated target-change cases failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q -rs tests\test_engineering_routing_workflow.py tests\test_engineering_permissions.py tests\test_engineering_repo_intel.py tests\test_engineering_verification.py` — **106 passed, 2 skipped**. Both skips require Windows symlink privileges; no concurrent replacement race was tested or eliminated. Editor diagnostics report no issues in the changed Python files.
 - Committed baseline `1b405d2`: CI `49633529978` passed documentation sync, Linux/Windows Python jobs, Android JVM tests/APK assembly, and release publication; Debug Smoke `49633529912` passed. This is software-only evidence.
 - The separate context engine now uses the same workspace and 512,000-byte read checks as indexed search, resolves relative changed-file inputs from the workspace, and surfaces read failures. Three regression cases failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q -rs tests\test_engineering_repo_intel.py tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py tests\test_external_integration_patterns.py` — **93 passed, 1 skipped** (Windows symlink privileges). Editor diagnostics report no issues in the changed Python files. Resolve/open races and physical-device acceptance remain unverified.

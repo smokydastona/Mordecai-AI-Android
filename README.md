@@ -40,6 +40,7 @@ Multi-file inspection reads at most 16,001 bytes per file and documentation sear
 Indexed source search and repository-context selection re-resolve indexed paths within the workspace and reject files that have grown beyond 512,000 bytes. Read failures are surfaced rather than silently omitted. These path checks are not race-free against concurrent filesystem replacement.
 The separate context engine applies the same checks to symbol snippets and changed-file paths; relative changed-file paths are resolved from the workspace.
 Coding-agent diff previews recheck that each snapshot still resolves to its original workspace path before reading it; this check does not eliminate concurrent filesystem replacement races.
+Coding-agent file mutations and snapshot operations reject leaf symlinks before resolution, including dangling links. Workspace-contained parent symlinks remain allowed; these checks are not race-free against concurrent filesystem replacement.
 
 The Android Files screen applies the same workspace boundary to reads and writes using canonical path-component checks; absolute paths, traversal, and symlink escapes are rejected. Files are loaded explicitly after the initial workspace load, avoiding replacement of editor text while changing the filename. The focused JVM regression tests passed in CI run `49437905400`; a later local Android test/build passed using a JAXB override, while device acceptance remains separate.
 

@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Reject leaf symlinks before resolving coding-agent mutation and snapshot paths, including dangling links; recheck write targets after parent creation.
 - Recheck snapshot targets before coding-agent diff previews and reject targets redirected inside or outside the workspace.
 - Confine and bound the separate context engine's snippet reads, resolve relative changed-file paths against the workspace, and surface read failures.
 - Recheck indexed search and context paths against the workspace and reject files larger than the index limit when they are read; filesystem replacement races remain outside this check's guarantee.

@@ -45,7 +45,10 @@ class SnapshotStore:
         return self.state_dir / task_id
 
     def _confine(self, task_id: str, path: Path | str) -> tuple[Path, str]:
-        target = (self.workspace / str(path)).resolve() if not Path(path).is_absolute() else Path(path).resolve()
+        candidate = self.workspace / path
+        if candidate.is_symlink():
+            raise SnapshotError("refusing symlink snapshot target")
+        target = candidate.resolve()
         if target != self.workspace and self.workspace not in target.parents:
             raise SnapshotError("snapshot path escapes workspace")
         rel = target.relative_to(self.workspace).as_posix()
@@ -77,8 +80,6 @@ class SnapshotStore:
 
     def capture_before_write(self, task_id: str, path: Path | str) -> OriginalSnapshot:
         target, rel = self._confine(task_id, path)
-        if target.is_symlink():
-            raise SnapshotError("refusing symlink snapshot target")
         if target.exists() and not target.is_file():
             raise SnapshotError("snapshot target is not a regular file")
 

@@ -206,6 +206,12 @@ class CodingAgentLoop:
             raise AgentLoopError(f"path escapes workspace: {rel_path[:120]!r}")
         return target
 
+    def _confine_mutation(self, rel_path: str) -> Path:
+        target = self._confine(rel_path)
+        if (self.workspace / rel_path).is_symlink():
+            raise AgentLoopError("refusing symlink target")
+        return target
+
     # -- tools -------------------------------------------------------------
     def execute_tool(self, name: str, args: dict) -> tuple[bool, dict]:
         """Execute one tool call; returns (ok, payload). Never raises for
@@ -286,9 +292,8 @@ class CodingAgentLoop:
             raise AgentLoopError("content must be a string")
         if len(content) > MAX_WRITE_CHARS:
             raise AgentLoopError(f"content exceeds {MAX_WRITE_CHARS} chars")
-        target = self._confine(str(args.get("path") or ""))
-        if target.is_symlink():
-            raise AgentLoopError("refusing symlink target")
+        rel = str(args.get("path") or "")
+        target = self._confine_mutation(rel)
         if target.exists() and not target.is_file():
             raise AgentLoopError("target is not a regular file")
         if target.is_file():
@@ -310,7 +315,8 @@ class CodingAgentLoop:
             raise AgentLoopError(str(exc))
         target.parent.mkdir(parents=True, exist_ok=True)
         # Re-check after mkdir: a symlinked parent may redirect out.
-        self._confine(str(args.get("path") or ""))
+        if self._confine_mutation(rel) != target:
+            raise AgentLoopError("write target changed")
         tmp = target.with_name(target.name + ".mordecai-write.tmp")
         tmp.write_text(content, encoding="utf-8", newline="")
         tmp.replace(target)
@@ -771,7 +777,7 @@ class CodingAgentLoop:
         rel = str(args.get("path") or "").strip()
         if not rel:
             raise AgentLoopError("path is required")
-        target = self._confine(rel)
+        target = self._confine_mutation(rel)
         if target.exists():
             raise AgentLoopError("create_file refuses existing files")
         return self._tool_write_file(args)
@@ -782,9 +788,7 @@ class CodingAgentLoop:
         rel = str(args.get("path") or "").strip()
         if not rel:
             raise AgentLoopError("path is required")
-        target = self._confine(rel)
-        if target.is_symlink():
-            raise AgentLoopError("refusing symlink target")
+        target = self._confine_mutation(rel)
         if not target.is_file():
             raise AgentLoopError("target is not a regular file")
         original_bytes = target.read_bytes()
@@ -831,7 +835,7 @@ class CodingAgentLoop:
         rel = str(args.get("path") or "").strip()
         if not rel:
             raise AgentLoopError("path is required")
-        target = self._confine(rel)
+        target = self._confine_mutation(rel)
         try:
             self.snapshot_store.rollback_file(self._snapshot_task_id, target)
         except SnapshotError as exc:
