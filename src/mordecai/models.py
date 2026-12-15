@@ -512,6 +512,8 @@ class AvatarProfile(BaseModel):
     asset_status: str = "validated"
     active_profile: str = "mordecai"
     assistant_state: str = "idle"
+    sprite_manifest_path: str | None = None
+    sprite_frame_counts: dict[str, int] = Field(default_factory=dict)
 
 
 class AvatarProfileSelectionRequest(BaseModel):

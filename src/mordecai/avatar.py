@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import binascii
 import re
+import json
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -54,6 +55,34 @@ PROFILE_REGISTRY = {
         "default_emotion": "neutral",
     },
 }
+
+SPRITE_FRAME_COUNTS = {
+    "neutral": 4,
+    "proud": 4,
+    "concerned": 4,
+    "unimpressed": 4,
+    "sleep": 4,
+    "happy": 6,
+    "intrigued": 6,
+    "thinking": 6,
+    "wise-smirk": 6,
+    "laughing": 8,
+    "surprised": 8,
+    "focus": 6,
+}
+
+
+def _sprite_frame_counts(assets_dir: Path) -> dict[str, int]:
+    manifest_path = assets_dir / "sprite-manifest.json"
+    try:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+        counts = payload.get("frame_counts")
+        if isinstance(counts, dict):
+            return {emotion: int(counts[emotion]) for emotion in PREFERRED_EMOTION_ORDER if emotion in counts}
+    except (FileNotFoundError, json.JSONDecodeError, OSError, TypeError, ValueError):
+        pass
+    return dict(SPRITE_FRAME_COUNTS)
+
 
 CHARACTER_REGISTRY = {
     "mordecai": {
@@ -216,6 +245,8 @@ def build_avatar_profile_for(
             asset_status="incomplete",
             active_profile=profile_id,
             assistant_state="idle",
+            sprite_manifest_path=None,
+            sprite_frame_counts={},
         )
 
     root = profile_asset_root(settings.avatar_assets_dir, profile_id)
@@ -247,6 +278,8 @@ def build_avatar_profile_for(
         asset_status=asset_status,
         active_profile=profile_id,
         assistant_state="idle",
+        sprite_manifest_path=(settings.avatar_assets_dir / "sprite-manifest.json").as_posix(),
+        sprite_frame_counts=_sprite_frame_counts(settings.avatar_assets_dir),
     )
 
 

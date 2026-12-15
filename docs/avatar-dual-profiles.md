@@ -86,3 +86,13 @@ The legacy flat SVG wrappers under `assets/avatar/*.svg` were removed. Productio
 Mordecai was regenerated from the original elderly neighborhood-man identity with a consistent newsboy cap, brown jacket, heavy-browed face and corrected expression distinctions. Morticia was regenerated as Mordecai's compact, sturdy, working-class neighborhood counterpart with practical gray/dark hair, leopard-print blouse, oversized cardigan, gold jewelry, sharp eyes and bold expression reads.
 
 Morticia's `surprised` frame is the canonical character reference. Every other Morticia expression preserves its silver curly hair, reading glasses, oversized sunglasses pushed into the hair, gold earrings, gold necklace, leopard-print blouse, burgundy cardigan, face proportions, head scale and framing.
+
+## Micro-animation sprite sheets
+
+Each profile ships horizontal 256x256 sprite sheets for local 4/6/8-frame micro-animation:
+
+- 4 frames: neutral, proud, concerned, unimpressed, sleep
+- 6 frames: happy, intrigued, thinking, focus, wise-smirk
+- 8 frames: laughing, surprised
+
+Chat and the accessibility overlay cache sheets in memory, crop stable frame regions, and advance at 180 ms. Android reduced-motion settings use one static frame. Morticia-specific micro-effects include magical sparkles/runes/glow/dream wisps. Mordecai-specific micro-effects include glasses adjustments, proud posture and restrained unimpressed gestures.

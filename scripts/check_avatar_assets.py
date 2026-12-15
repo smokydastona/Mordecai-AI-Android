@@ -76,6 +76,25 @@ def validate(root: Path) -> list[str]:
             failures.append(f"duplicate production artwork: {previous} and {asset.as_posix()}")
         else:
             hashes[digest] = asset.as_posix()
+    counts = {
+        "neutral": 4, "proud": 4, "concerned": 4, "unimpressed": 4, "sleep": 4,
+        "happy": 6, "intrigued": 6, "thinking": 6, "wise-smirk": 6, "laughing": 8,
+        "surprised": 8, "focus": 6,
+    }
+    for profile in PROFILES:
+        for expression, frame_count in counts.items():
+            sheet = root / "sprites" / profile / f"{expression}.png"
+            if not sheet.is_file():
+                failures.append(f"sprite sheet missing: {profile}/{expression}.png")
+                continue
+            try:
+                with Image.open(sheet) as image:
+                    if image.size != (256 * frame_count, 256):
+                        failures.append(
+                            f"sprite sheet size invalid: {profile}/{expression}.png={image.size}"
+                        )
+            except Exception as exc:
+                failures.append(f"sprite sheet malformed: {profile}/{expression}.png: {exc}")
     return failures
 
 

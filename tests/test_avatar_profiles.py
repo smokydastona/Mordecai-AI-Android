@@ -56,6 +56,18 @@ def test_expression_priority_verified_success():
     assert reason == "verified-successful-completion"
 
 
+def test_sprite_manifest_and_frame_counts_exist():
+    import json
+    manifest = json.loads((Path("assets/avatar/sprite-manifest.json")).read_text(encoding="utf-8"))
+    assert manifest["frame_size"] == 256
+    assert manifest["layout"] == "horizontal"
+    assert set(manifest["profiles"]) == {"mordecai", "morticia"}
+    assert manifest["frame_counts"]["laughing"] == 8
+    assert manifest["frame_counts"]["surprised"] == 8
+    assert manifest["frame_counts"]["neutral"] == 4
+    assert len(manifest["profiles"]["morticia"]) == 12
+
+
 def test_character_personality_profiles_are_distinct_and_complete():
     mordecai = character_profile("mordecai")
     morticia = character_profile("morticia")

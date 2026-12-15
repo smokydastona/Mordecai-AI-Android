@@ -11,6 +11,10 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import ai.mordecai.shell.R
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import ai.mordecai.shell.ui.AvatarAssetResolver
 import kotlin.math.max
 import kotlin.math.min
 
@@ -27,6 +31,8 @@ class MordecaiOverlay(
     private val actionButton: Button = Button(context)
     private val actionsRow: LinearLayout = LinearLayout(context)
     private var attached = false
+    private val spriteHandler = Handler(Looper.getMainLooper())
+    private var spriteRunnable: Runnable? = null
     private val overlayWidth = max(dp(220), min(dp(320), context.resources.displayMetrics.widthPixels - dp(24)))
 
     private val layoutParams = WindowManager.LayoutParams(
@@ -128,6 +134,8 @@ class MordecaiOverlay(
         if (!attached) {
             return
         }
+        spriteRunnable?.let(spriteHandler::removeCallbacks)
+        spriteRunnable = null
         windowManager.removeView(rootView)
         attached = false
     }
@@ -146,8 +154,28 @@ class MordecaiOverlay(
     }
 
     private fun renderAvatar(profileId: String, emotion: String) {
-        val bitmap = ai.mordecai.shell.ui.AvatarAssetResolver.load(context, profileId, emotion)
-        avatarView.setImageBitmap(bitmap)
+        spriteRunnable?.let(spriteHandler::removeCallbacks)
+        val count = AvatarAssetResolver.spriteFrameCounts[emotion] ?: 4
+        val motionScale = runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        }.getOrDefault(1f)
+        if (motionScale <= 0f) {
+            avatarView.setImageBitmap(AvatarAssetResolver.loadSpriteFrame(context, profileId, emotion, 0))
+            spriteRunnable = null
+            return
+        }
+        var frame = 0
+        val runnable = object : Runnable {
+            override fun run() {
+                avatarView.setImageBitmap(
+                    AvatarAssetResolver.loadSpriteFrame(context, profileId, emotion, frame),
+                )
+                frame = (frame + 1) % count
+                spriteHandler.postDelayed(this, 180L)
+            }
+        }
+        spriteRunnable = runnable
+        spriteHandler.post(runnable)
     }
 
     private fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).toInt()
