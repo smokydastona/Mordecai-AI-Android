@@ -74,3 +74,11 @@ def test_validator_catches_violations(tmp_path):
     errors = validate_catalogue(cat)
     assert any("unverified" in e for e in errors)
     assert any("correlation" == "" for e in errors) is False  # sanity: no crash above
+
+
+def test_catalogue_search_is_local_bounded_and_filterable():
+    cat = load_catalogue()
+    result = cat.search("ollama", category="runtime", offline_only=True, limit=10)
+    assert len(result) <= 10
+    if result:
+        assert all(r.offline_capable for r in result)

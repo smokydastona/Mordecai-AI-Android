@@ -12,6 +12,18 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Current Evidence Checkpoint
 
+- Agentic ecosystem/Maarifa software integration slice: bounded catalogue
+  search, fail-closed skill scanning, dashboard HTML escaping and bounded
+  request-ID correlation were implemented. Focused
+  `.venv\Scripts\python.exe -m pytest -q tests\test_skill_registry.py tests\test_engineering_catalogue.py tests\test_api.py`
+  — **80 passed**. This is software-only evidence; no upstream catalog entry
+  is installed or marked licensed solely by external metadata, and no live
+  Maarifa server, RAG provider or Android UI acceptance is claimed.
+- Final local software validation after the agentic ecosystem/Maarifa slice:
+  `.venv\Scripts\python.exe -m pytest -q` — **517 passed, 4 skipped, 1
+  Starlette deprecation warning**. Documentation sync, compileall and
+  `git diff --check` passed.
+
 - Nine-repository software integration slice: retrieval abstention/evidence,
   identity API-key/grant/audit primitives, bounded email normalization,
   explicit-head Git policy, durable approvals and foreground/no-auto-execute

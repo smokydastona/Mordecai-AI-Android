@@ -588,6 +588,16 @@ def render_dashboard() -> str:
     let latestProxyFilter = {};
     let selectedPlanId = '';
 
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[character]);
+    }
+
     function summarizePerception(snapshot) {
       if (!snapshot || Object.keys(snapshot).length === 0) {
         return { status: 'No perception snapshot yet.' };
@@ -685,14 +695,14 @@ def render_dashboard() -> str:
       latestCapabilities = capabilities;
 
       document.getElementById('metrics').innerHTML = `
-        <div class="metric"><div class="label">Provider</div><div class="value">${status.provider}</div></div>
+        <div class="metric"><div class="label">Provider</div><div class="value">${escapeHtml(status.provider)}</div></div>
         <div class="metric"><div class="label">CPU</div><div class="value">${status.cpu_percent.toFixed(1)}%</div></div>
         <div class="metric"><div class="label">Memory</div><div class="value">${status.memory_mb.toFixed(1)} MB</div></div>
         <div class="metric"><div class="label">Pending</div><div class="value">${status.pending_candidates}</div></div>
         <div class="metric"><div class="label">Goals</div><div class="value">${status.active_goals}</div></div>
         <div class="metric"><div class="label">Routines</div><div class="value">${status.active_routines}</div></div>`;
 
-      document.getElementById('wake-words').innerHTML = status.wake_words.map(word => `<span class="tag">${word}</span>`).join('');
+      document.getElementById('wake-words').innerHTML = status.wake_words.map(word => `<span class="tag">${escapeHtml(word)}</span>`).join('');
       const currentFrame = avatar.frames.find(frame => frame.emotion === avatar.current_emotion) || avatar.frames[0];
       document.getElementById('avatar-frame').innerHTML = currentFrame ? currentFrame.svg : '';
       document.getElementById('avatar-meta').textContent = `${avatar.style} | emotion=${avatar.current_emotion} | immutable assets=${avatar.immutable_assets}`;
@@ -740,7 +750,7 @@ def render_dashboard() -> str:
       const planSelect = document.getElementById('planner-history-select');
       const sortedPlans = (planHistory || []).slice().reverse();
       const currentPlan = selectedPlanId;
-      planSelect.innerHTML = sortedPlans.map(plan => `<option value="${plan.plan_id}">${plan.goal} | ${plan.executed ? 'executed' : 'planned'} | ${plan.plan_id}</option>`).join('');
+      planSelect.innerHTML = sortedPlans.map(plan => `<option value="${escapeHtml(plan.plan_id)}">${escapeHtml(plan.goal)} | ${plan.executed ? 'executed' : 'planned'} | ${escapeHtml(plan.plan_id)}</option>`).join('');
       if (currentPlan && sortedPlans.some(plan => plan.plan_id === currentPlan)) {
         planSelect.value = currentPlan;
       }
@@ -770,7 +780,7 @@ def render_dashboard() -> str:
       const currentBundle = bundleSelect.value;
       bundleSelect.innerHTML = (localModels.bundles || []).map(bundle => {
         const status = `${bundle.installed_assets}/${bundle.total_assets}`;
-        return `<option value="${bundle.bundle_id}">${bundle.display_name} (${status})</option>`;
+        return `<option value="${escapeHtml(bundle.bundle_id)}">${escapeHtml(bundle.display_name)} (${status})</option>`;
       }).join('');
       if (currentBundle && (localModels.bundles || []).some(bundle => bundle.bundle_id === currentBundle)) {
         bundleSelect.value = currentBundle;
@@ -789,44 +799,44 @@ def render_dashboard() -> str:
       }
       document.getElementById('trace').innerHTML = trace.events.slice(-8).reverse().map(event => `
         <div class="trace-item">
-          <div class="trace-head"><strong>${event.name}</strong><span>${new Date(event.created_at).toLocaleTimeString()}</span></div>
-          <div class="trace-meta">${JSON.stringify(event.payload)}</div>
+          <div class="trace-head"><strong>${escapeHtml(event.name)}</strong><span>${escapeHtml(new Date(event.created_at).toLocaleTimeString())}</span></div>
+          <div class="trace-meta">${escapeHtml(JSON.stringify(event.payload))}</div>
         </div>
       `).join('') || '<div class="trace-item">No trace events yet.</div>';
 
       const providerCards = Object.entries(capabilities.providers).map(([name, value]) => `
         <div class="cap-card">
-          <strong>${name}</strong>
-          <pre>${JSON.stringify(value, null, 2)}</pre>
+          <strong>${escapeHtml(name)}</strong>
+          <pre>${escapeHtml(JSON.stringify(value, null, 2))}</pre>
         </div>
       `).join('');
       const toolCards = capabilities.tools.map(tool => `
         <div class="cap-card">
-          <strong>${tool.tool}</strong>
-          <div class="trace-meta">risk=${tool.risk_level} | confirm=${tool.confirmation_policy} | sandbox=${tool.sandbox_profile}</div>
-          <pre>${JSON.stringify(tool, null, 2)}</pre>
+          <strong>${escapeHtml(tool.tool)}</strong>
+          <div class="trace-meta">risk=${escapeHtml(tool.risk_level)} | confirm=${escapeHtml(tool.confirmation_policy)} | sandbox=${escapeHtml(tool.sandbox_profile)}</div>
+          <pre>${escapeHtml(JSON.stringify(tool, null, 2))}</pre>
         </div>
       `).join('');
       document.getElementById('capabilities').innerHTML = providerCards + toolCards;
       document.getElementById('timelines').textContent = JSON.stringify(timelines.slice(-12), null, 2);
       document.getElementById('execution-history').innerHTML = trace.executions.slice(-8).reverse().map(record => `
         <div class="trace-item">
-          <div class="trace-head"><strong>${record.tool_name}</strong><span>${record.status}</span></div>
+          <div class="trace-head"><strong>${escapeHtml(record.tool_name)}</strong><span>${escapeHtml(record.status)}</span></div>
           <div class="trace-meta">attempts=${record.attempts} | duration=${record.duration_ms.toFixed(2)}ms</div>
-          <pre>${JSON.stringify(record, null, 2)}</pre>
+          <pre>${escapeHtml(JSON.stringify(record, null, 2))}</pre>
         </div>
       `).join('') || '<div class="trace-item">No recorded tool executions yet.</div>';
 
       const toolSelect = document.getElementById('tool-name');
       const currentTool = toolSelect.value;
-      toolSelect.innerHTML = capabilities.tools.map(tool => `<option value="${tool.tool}">${tool.tool}</option>`).join('');
+      toolSelect.innerHTML = capabilities.tools.map(tool => `<option value="${escapeHtml(tool.tool)}">${escapeHtml(tool.tool)}</option>`).join('');
       if (currentTool && capabilities.tools.some(tool => tool.tool === currentTool)) {
         toolSelect.value = currentTool;
       }
 
       const sessionSelect = document.getElementById('voice-session-select');
       const currentSession = sessionSelect.value;
-      sessionSelect.innerHTML = (voiceSessions || []).map(session => `<option value="${session.session_id}">${session.label} | ${session.status} | ${session.session_id}</option>`).join('');
+      sessionSelect.innerHTML = (voiceSessions || []).map(session => `<option value="${escapeHtml(session.session_id)}">${escapeHtml(session.label)} | ${escapeHtml(session.status)} | ${escapeHtml(session.session_id)}</option>`).join('');
       if (currentSession && (voiceSessions || []).some(session => session.session_id === currentSession)) {
         sessionSelect.value = currentSession;
       }

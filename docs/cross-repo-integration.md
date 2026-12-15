@@ -1,5 +1,28 @@
 # Cross-Repository Integration Analysis
 
+## Agentic ecosystem and Maarifa integration (2026-12-15)
+
+The source snapshots of `tech-anupam/awesome-agentic-ecosystem` and
+`BrianBett125/Maarifa` were reviewed. Mordecai now applies policy-compatible
+machine-catalog and supply-chain principles:
+
+- `/api/engineering/catalogue` supports bounded local text/category/disposition/
+  license/Android/offline filtering without live discovery or installation;
+- `SkillRegistry` rejects skill bodies/descriptions that exceed fail-closed
+  bounds or contain null bytes, policy-bypass, secret-exfiltration,
+  destructive-command or prompt-injection patterns;
+- dynamic dashboard values use HTML escaping rather than interpolating
+  untrusted API strings directly;
+- `X-Mordecai-Request-ID` is accepted only when bounded and normalized,
+  preserving request-ID correlation without using it as identity or policy
+  authority.
+
+Maarifa's implementation evidence and catalog patterns informed state,
+audit, normalization, eval, focus, and rendering boundaries. Its Django/
+PostgreSQL/Redis/Celery/HTRPC stack, browser-private drafts, PWA/offline
+claims, hosted-provider roadmap, vector-RAG placeholders and agent
+tool-execution design were not adopted.
+
 ## Nine-repository policy-compatible integration (2026-12-15)
 
 The current source snapshots of `driftframestudios/code-to-score`,

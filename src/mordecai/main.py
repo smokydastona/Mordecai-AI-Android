@@ -113,7 +113,14 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def record_request_latency(request: Request, call_next):
-        request_id = uuid4().hex[:12]
+        supplied_request_id = request.headers.get("X-Mordecai-Request-ID", "").strip()
+        request_id = (
+            supplied_request_id
+            if len(supplied_request_id) >= 12
+            and len(supplied_request_id) <= 128
+            and supplied_request_id.replace("-", "").replace("_", "").isalnum()
+            else uuid4().hex[:12]
+        )
         started = perf_counter()
         status_code = 500
         try:
@@ -1152,18 +1159,26 @@ def create_app() -> FastAPI:
     # -- Advanced engineering subsystem (Phase 1-10; stdlib-only, read-only APIs) --
     @app.get("/api/engineering/catalogue")
     async def engineering_catalogue(
+        q: str | None = Query(default=None),
         disposition: str | None = Query(default=None),
         category: str | None = Query(default=None),
+        license_status: str | None = Query(default=None),
+        android_compatibility: str | None = Query(default=None),
+        offline_only: bool = Query(default=False),
         limit: int = Query(default=250, ge=1, le=500),
     ) -> dict[str, object]:
         from mordecai.engineering.catalogue import load_catalogue
 
         cat = load_catalogue()
-        items = cat.resources
-        if disposition:
-            items = cat.by_disposition(disposition)
-        if category:
-            items = cat.by_category(category)
+        items = cat.search(
+            q or "",
+            disposition=disposition,
+            category=category,
+            license_status=license_status,
+            android_compatibility=android_compatibility,
+            offline_only=offline_only,
+            limit=limit,
+        )
         return {"count": len(items), "resources": [r.to_dict() for r in items[:limit]]}
 
     @app.get("/api/engineering/catalogue/validate")

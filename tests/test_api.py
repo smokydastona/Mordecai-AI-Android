@@ -218,6 +218,7 @@ def test_dashboard_renders_bundle_details_and_approval_toggle(tmp_path, monkeypa
     assert "approvalSelect.disabled = true;" in response.text
     assert 'id="voice-transcribe-provider"' in response.text
     assert "fetch('/api/voice/transcribe'" in response.text
+    assert "function escapeHtml(value)" in response.text
     assert 'id="perception-latest"' in response.text
     assert 'id="planner-goal"' in response.text
     assert 'id="planner-history"' in response.text
@@ -1614,6 +1615,18 @@ def test_upstream_integration_api_routes(tmp_path, monkeypatch):
     assert identity.status_code == 200
     assert identity.json()["secret"].startswith("mdk_")
     assert "warning" in identity.json()
+
+
+def test_engineering_catalogue_search_filters_and_limits(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+    response = client.get(
+        "/api/engineering/catalogue",
+        params={"q": "ollama", "offline_only": "true", "limit": "5"},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["count"] <= 5
+    assert all(resource["offline_capable"] for resource in payload["resources"])
 
 
 def test_runtime_trace_includes_persisted_tool_execution_history(tmp_path, monkeypatch):

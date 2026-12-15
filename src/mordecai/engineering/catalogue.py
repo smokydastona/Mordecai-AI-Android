@@ -94,6 +94,46 @@ class Catalogue:
     def direct_integration_candidates(self) -> list[Resource]:
         return [r for r in self.resources if r.disposition == "direct_integration"]
 
+    def search(
+        self,
+        query: str = "",
+        *,
+        category: str | None = None,
+        disposition: str | None = None,
+        license_status: str | None = None,
+        android_compatibility: str | None = None,
+        offline_only: bool = False,
+        limit: int = 100,
+    ) -> list[Resource]:
+        """Search the locally verified catalog without network discovery."""
+        needle = query.strip().lower()
+        limit = max(1, min(limit, 500))
+        results: list[Resource] = []
+        for resource in sorted(self.resources, key=lambda item: item.name.lower()):
+            if category and resource.category.lower() != category.lower():
+                continue
+            if disposition and resource.disposition != disposition:
+                continue
+            if license_status and resource.license_status != license_status:
+                continue
+            if android_compatibility and resource.android_compatibility != android_compatibility:
+                continue
+            if offline_only and not resource.offline_capable:
+                continue
+            haystack = " ".join((
+                resource.name,
+                resource.category,
+                resource.techniques,
+                resource.mordecai_integration,
+                resource.security_considerations,
+            )).lower()
+            if needle and needle not in haystack:
+                continue
+            results.append(resource)
+            if len(results) >= limit:
+                break
+        return results
+
 
 def default_catalogue_path() -> Path:
     return Path(__file__).with_name("resources.json")

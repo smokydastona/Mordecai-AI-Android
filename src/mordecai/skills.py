@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from mordecai.skill_security import scan_skill
 
 
 @dataclass(frozen=True)
@@ -13,6 +14,7 @@ class Skill:
     source: str
     root: Path
     enabled: bool = True
+    security_reasons: tuple[str, ...] = ()
 
     def asset_path(self, relative: str) -> Path | None:
         if not relative or "\x00" in relative:
@@ -67,7 +69,10 @@ class SkillRegistry:
                 source=source,
                 root=skill_dir,
                 enabled=True,
+                security_reasons=scan_skill(name.lower(), description, body).reasons,
             )
+            if not scan_skill(name.lower(), description, body).safe:
+                continue
             discovered[skill.name] = skill
         return discovered
 
