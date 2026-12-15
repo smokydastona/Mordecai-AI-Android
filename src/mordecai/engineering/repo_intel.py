@@ -57,7 +57,7 @@ def detect_language(path: Path) -> str:
     return LANGUAGE_BY_SUFFIX.get(path.suffix.lower(), "text")
 
 
-def _read_indexed_file(root: Path, rel: str) -> str:
+def _read_indexed_file(root: Path, rel: str | Path, *, errors: str = "ignore") -> str:
     workspace = root.resolve()
     target = (workspace / rel).resolve()
     if not target.is_relative_to(workspace):
@@ -66,7 +66,7 @@ def _read_indexed_file(root: Path, rel: str) -> str:
         data = stream.read(MAX_INDEXED_FILE_BYTES + 1)
     if len(data) > MAX_INDEXED_FILE_BYTES:
         raise OSError(f"indexed file exceeds {MAX_INDEXED_FILE_BYTES} bytes: {rel!r}")
-    return data.decode("utf-8", errors="ignore").replace("\r\n", "\n").replace("\r", "\n")
+    return data.decode("utf-8", errors=errors).replace("\r\n", "\n").replace("\r", "\n")
 
 
 def probe_tools() -> dict[str, str | None]:

@@ -203,6 +203,52 @@ def test_context_engine_reads_real_repo_index(tmp_path):
     assert all(item.token_estimate > 0 for item in items)
 
 
+def test_context_engine_reads_relative_changed_file_from_workspace(tmp_path):
+    from mordecai.engineering.context_engine import ContextEngine
+
+    root = tmp_path / "workspace"
+    root.mkdir()
+    (root / "inside.py").write_text("inside = True\n", encoding="utf-8")
+    idx, _ = build_index(root)
+    engine = ContextEngine(idx)
+
+    items = engine.select_context("unmatched", changed_files=[Path("inside.py")])
+    assert items[0].file_path == root / "inside.py"
+    assert items[0].snippet == "inside = True"
+
+
+def test_context_engine_rejects_external_changed_file(tmp_path):
+    from mordecai.engineering.context_engine import ContextEngine
+
+    root = tmp_path / "workspace"
+    root.mkdir()
+    outside = tmp_path / "outside.py"
+    outside.write_text("secret = True\n", encoding="utf-8")
+    idx, _ = build_index(root)
+    with pytest.raises(PermissionError, match="escapes workspace"):
+        ContextEngine(idx).select_context("unmatched", changed_files=[outside])
+
+
+def test_context_engine_reports_missing_changed_file(tmp_path):
+    from mordecai.engineering.context_engine import ContextEngine
+
+    idx, _ = build_index(tmp_path)
+    with pytest.raises(FileNotFoundError):
+        ContextEngine(idx).select_context("unmatched", changed_files=[Path("missing.py")])
+
+
+def test_context_engine_rejects_file_growth_after_indexing(tmp_path):
+    from mordecai.engineering.context_engine import ContextEngine
+
+    source = tmp_path / "engine.py"
+    source.write_text("class Engine:\n    pass\n", encoding="utf-8")
+    idx, _ = build_index(tmp_path)
+    source.write_bytes(b"x" * 512_001)
+
+    with pytest.raises(OSError, match="exceeds"):
+        ContextEngine(idx).select_context("Engine")
+
+
 def test_real_repo_indexes(tmp_path):
     # Smoke: this repository itself must index without error.
     idx, stats = build_index(Path("."))

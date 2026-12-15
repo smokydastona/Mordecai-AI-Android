@@ -18,7 +18,7 @@ from pathlib import Path
 import re
 from typing import Any, Dict, Iterable, List, Optional, Protocol, Set
 
-from mordecai.engineering.repo_intel import RepoIndex
+from mordecai.engineering.repo_intel import RepoIndex, _read_indexed_file
 
 
 @dataclass
@@ -74,7 +74,7 @@ class ContextEngine:
         5. Budget enforcement and trimming
         """
         candidates: List[ContextItem] = []
-        root = Path(self.repo_index.root)
+        root = Path(self.repo_index.root).resolve()
 
         # 1. Direct symbol matches (heuristic: search index for query tokens)
         query_tokens = {token for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", query.lower())}
@@ -119,9 +119,10 @@ class ContextEngine:
         # 4. Recently modified/hot files
         if changed_files:
             for changed_file in changed_files[:5]:
+                candidate_path = root / changed_file
                 candidates.append(ContextItem(
-                    file_path=changed_file,
-                    snippet=self._extract_snippet(changed_file),
+                    file_path=candidate_path,
+                    snippet=self._extract_snippet(candidate_path),
                     relevance_score=0.6,
                 ))
         for rel in self.repo_index.git_hot_files[:5]:
@@ -161,20 +162,15 @@ class ContextEngine:
 
     def _extract_snippet(self, file_path: Path, symbol: Optional[str] = None) -> str:
         """Return a bounded snippet around the symbol or file start."""
-        try:
-            text = file_path.read_text(encoding="utf-8", errors="replace")
-            if symbol:
-                # Find the line containing the symbol
-                lines = text.splitlines()
-                for i, line in enumerate(lines):
-                    if symbol in line:
-                        start = max(0, i - 5)
-                        end = min(len(lines), i + 15)
-                        return "\n".join(lines[start:end])
-            # Fallback: first 50 lines
-            return "\n".join(text.splitlines()[:50])
-        except Exception:
-            return ""
+        text = _read_indexed_file(Path(self.repo_index.root), file_path, errors="replace")
+        if symbol:
+            lines = text.splitlines()
+            for i, line in enumerate(lines):
+                if symbol in line:
+                    start = max(0, i - 5)
+                    end = min(len(lines), i + 15)
+                    return "\n".join(lines[start:end])
+        return "\n".join(text.splitlines()[:50])
 
     def _apply_budget(self, items: List[ContextItem]) -> List[ContextItem]:
         """Trim items to fit within token budget."""

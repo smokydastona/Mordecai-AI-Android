@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Confine and bound the separate context engine's snippet reads, resolve relative changed-file paths against the workspace, and surface read failures.
 - Recheck indexed search and context paths against the workspace and reject files larger than the index limit when they are read; filesystem replacement races remain outside this check's guarantee.
 - Bound multi-file inspection and documentation search by input bytes before decoding malformed UTF-8, and report incomplete scans.
 - Bound coding-agent single-file inspection to 80,001 input bytes before decoding, including malformed UTF-8, and report when input was truncated.

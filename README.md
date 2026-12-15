@@ -38,6 +38,7 @@ Single-file inspection reads at most 80,001 bytes and returns at most 20,000 dec
 Multi-file inspection reads at most 16,001 bytes per file and documentation search at most 256,001 bytes per file; their existing character limits still apply. Incomplete reads are reported as truncated.
 
 Indexed source search and repository-context selection re-resolve indexed paths within the workspace and reject files that have grown beyond 512,000 bytes. Read failures are surfaced rather than silently omitted. These path checks are not race-free against concurrent filesystem replacement.
+The separate context engine applies the same checks to symbol snippets and changed-file paths; relative changed-file paths are resolved from the workspace.
 
 The Android Files screen applies the same workspace boundary to reads and writes using canonical path-component checks; absolute paths, traversal, and symlink escapes are rejected. Files are loaded explicitly after the initial workspace load, avoiding replacement of editor text while changing the filename. The focused JVM regression tests passed in CI run `49437905400`; a later local Android test/build passed using a JAXB override, while device acceptance remains separate.
 
