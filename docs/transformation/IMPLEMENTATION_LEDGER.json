@@ -2,7 +2,7 @@
   "schema": "mordecai-transformation-ledger/v1",
   "audit_date": "2026-12-15",
   "starting_baseline_commit": "20f232ef568443e220d6a23f4e272039315e103b",
-  "latest_implementation_commit": "70999aa",
+  "latest_implementation_commit": "9a0f6fd",
   "entries": [
     {
       "id": "T1-001",
@@ -137,6 +137,92 @@
         {
           "command": "gh run view 49447206219 --json conclusion,headSha,jobs",
           "result": "Debug Smoke passed; diagnostic bundle and Android shell APK were generated and uploaded."
+        }
+      ]
+    },
+    {
+      "id": "T1-003",
+      "status": "PARTIAL",
+      "commit": "9a0f6fd",
+      "reason": "Implement and CI-validate checkpoint recovery after process death. The scripted-provider acceptance resumes an unfamiliar Python project and verifies it, but live-provider acceptance and exactly-once behavior for arbitrary in-progress side effects remain open.",
+      "files": [
+        {
+          "path": "src/mordecai/engineering/workflow.py",
+          "reason": "Mark interrupted execution/testing/repair/review/verification tasks paused during checkpoint loading, persist the pause timestamp, and re-queue in-progress steps only when resumed."
+        },
+        {
+          "path": "src/mordecai/engineering/task_manager.py",
+          "reason": "Recover interrupted registry checkpoints, persist a visible recovery event, and serialize specialist identity in backward-compatible task events."
+        },
+        {
+          "path": "tests/test_engineering_routing_workflow.py",
+          "reason": "Exercise abrupt child-process termination, registry/service restart, preserved completed work, resumed unfamiliar-project implementation, tool event identity, and real Python compileall/pytest verification."
+        },
+        {
+          "path": "README.md",
+          "reason": "Document persisted recovery and the at-least-once side-effect limitation."
+        },
+        {
+          "path": "docs/CODING_AGENT_ARCHITECTURE.md",
+          "reason": "Describe registry startup recovery, event identity, and replay semantics."
+        },
+        {
+          "path": "docs/transformation/RUNTIME_ARCHITECTURE.md",
+          "reason": "Record process-restart regression evidence and distinguish it from live-provider acceptance."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Track T1-003 implementation, process-death test, CI validation, and remaining acceptance limits."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.md",
+          "reason": "Advance audited source evidence and mark task recovery partial without claiming exactly-once side effects."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.json",
+          "reason": "Record current commit, test counts, CI/Debug Smoke runs, and the task-recovery limitation."
+        },
+        {
+          "path": "docs/transformation/REPOSITORY_INVENTORY.md",
+          "reason": "Advance the inventory snapshot to the tested source commit."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record implementation and local/CI acceptance evidence."
+        }
+      ],
+      "evidence": [
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_routing_workflow.py tests\\test_engineering_verification.py",
+          "result": "61 passed."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m pytest -q",
+          "result": "429 passed, 1 skipped, 1 Starlette deprecation warning."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe -m compileall -q src\\mordecai\\engineering\\workflow.py src\\mordecai\\engineering\\task_manager.py tests\\test_engineering_routing_workflow.py",
+          "result": "passed."
+        },
+        {
+          "command": "Pylance diagnostics for changed Python files",
+          "result": "No errors; only pre-existing unused-symbol warnings."
+        },
+        {
+          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
+          "result": "passed locally and in CI run 49449581429."
+        },
+        {
+          "command": "gh run view 49449581429 --json conclusion,headSha,jobs",
+          "result": "All jobs passed for source commit 9a0f6fd: docs sync, Linux/Windows Python 3.12 tests (430 passed and 1 warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication."
+        },
+        {
+          "command": "gh run view 49449581423 --json conclusion,headSha,jobs",
+          "result": "Debug Smoke passed; diagnostic bundle and Android shell APK were generated and uploaded."
+        },
+        {
+          "command": "git push origin main",
+          "result": "Commit 9a0f6fd pushed successfully."
         }
       ]
     },

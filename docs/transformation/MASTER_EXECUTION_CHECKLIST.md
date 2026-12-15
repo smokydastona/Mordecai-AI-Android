@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `70999aa` (pushed to `origin/main`)
+**Latest implementation commit:** `9a0f6fd` (pushed to `origin/main`)
 
 **Checklist updated:** 2026-12-15
 
@@ -36,6 +36,13 @@ provider, remote-worker, or release acceptance unless the task says so.
   a new service recovers the task as paused, resumes implementation without
   rerunning inspection, and executes compileall/pytest on an unfamiliar Python
   project. The provider is scripted, so live-provider acceptance is not claimed.
+- Source commit `9a0f6fd` is pushed to `origin/main`. CI run `49449581429`
+  passed documentation sync, Linux and Windows Python 3.12 tests (**430 passed,
+  1 warning each**), source/wheel builds, smoke import/app creation, Android
+  JVM tests/APK assembly, and rolling release publication. Debug Smoke run
+  `49449581423` uploaded the diagnostic bundle and APK. The complete local
+  suite passed **429 tests, 1 skipped, 1 warning**; focused recovery/verification
+  tests passed **61**.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
   CI run `49431138236` had 2 Linux and 1 Windows Python test failures; Debug
   Smoke run `49431138135` skipped artifact upload after failure. The root
@@ -50,7 +57,8 @@ provider, remote-worker, or release acceptance unless the task says so.
   errors. The new bounded-output tests passed in CI.
 - `git push origin main`: commits `0037d82`, `d9d59a1`, `3d0096a`,
   `98e5a0d`, `a2819e2`, `0b7f60f`, `6c371d5`, `6e547d5`, and `70999aa` are
-  pushed; this checklist and ledger record the current evidence.
+  pushed, as are `651970e` and `9a0f6fd`; this checklist and ledger record the
+  current evidence.
 - The Files-screen confinement fix and focused JVM regression tests passed CI.
   Local Gradle validation remains blocked by the missing Android SDK; no
   connected-device acceptance is claimed.
@@ -281,7 +289,7 @@ provider, remote-worker, or release acceptance unless the task says so.
   integration-test modules
 - **Dependencies:** T1-002, T0-003
 - **Estimated effort:** Large; refine after architecture review
-- **Current status:** SOFTWARE AND PROCESS-RESTART REGRESSION VERIFIED LOCALLY; CI AND LIVE-PROVIDER ACCEPTANCE OPEN
+- **Current status:** SOFTWARE AND CI VERIFIED; LIVE-PROVIDER ACCEPTANCE OPEN
 - **Implementation evidence:** Registry and standalone checkpoint loading
   transition interrupted execution/testing/repair/review/verification to
   persisted `paused`, record the recovery event, preserve completed work, and
@@ -295,8 +303,13 @@ provider, remote-worker, or release acceptance unless the task says so.
   completed task step is durably saved, then a restarted service resumes the
   unfamiliar Python project without rerunning that completed step. Scripted
   provider tool calls create the implementation/test files; the service's
-  actual Python compileall and pytest verification pass. CI and live-provider
-  acceptance remain open.
+  actual Python compileall and pytest verification pass. Focused workflow and
+  verification tests passed **61**. CI run `49449581429` passed all jobs,
+  including Linux/Windows Python tests (430 passed and 1 warning each), package
+  builds, Android JVM/APK, and release publication; Debug Smoke run
+  `49449581423` uploaded diagnostics and APK. Live-provider acceptance remains
+  open. An interrupted in-progress step may replay arbitrary tool side effects;
+  no exactly-once claim is made.
 - **Definition of done:** A real task survives process restart, resumes without
   duplicate execution or lost changes, runs project verification, and reports
   reproducible evidence.
@@ -348,9 +361,13 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Next Execution Task
 
-Continue T1-003 to validate durable task recovery and end-to-end coding
-acceptance. Genuine local-inference acceptance remains blocked until an
-operator provisions a supported runtime/model; this Windows host has neither
-Ollama nor `llama-cli`/the GGUF file, and no model was downloaded.
+Continue with AUD-A03: inspect the remaining engineering tool descriptors and
+add missing coding-loop handlers in bounded increments, keeping unsupported
+tools hidden until their permission and audit paths are implemented. T1-003's
+subprocess-restart and scripted-provider software acceptance passed locally
+and in CI, but live-provider acceptance and exactly-once handling of arbitrary
+in-progress side effects remain open. Genuine local inference remains blocked
+until an operator provisions a supported runtime and model; this Windows host
+has neither Ollama nor `llama-cli`/the GGUF file, and no model was downloaded.
 Do not mark the audit complete from historical reports or compile/test
 evidence alone.
