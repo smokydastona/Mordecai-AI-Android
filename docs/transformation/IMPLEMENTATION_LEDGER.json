@@ -1092,7 +1092,7 @@
     },
     {
       "id": "T1-007",
-      "status": "LOCAL_SOFTWARE_AND_DOCS_VERIFIED_CI_PENDING",
+      "status": "LOCAL_AND_CI_VERIFIED_PUSHED",
       "commit": "7aa0562",
       "reason": "Implement bounded read-only Git inspection through the sandbox and correct output truncation reporting without weakening policy, permission, or specialist boundaries.",
       "files": [
@@ -1134,7 +1134,7 @@
         },
         {
           "path": "docs/audit/CURRENT_STATUS.json",
-          "reason": "Record commit-scoped test results, supported-tool count, and pending CI state."
+          "reason": "Record commit-scoped test results, supported-tool count, and CI/Debug Smoke evidence."
         },
         {
           "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
@@ -1180,7 +1180,11 @@
         },
         {
           "command": "GitHub Actions CI and Debug Smoke for commit 7aa0562",
-          "result": "Pending push and execution."
+          "result": "CI run 49477788587 passed on containing validation head 63496e5: docs sync, Linux/Windows Python 3.12 tests (441 passed and 1 warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication. Debug Smoke run 49477788466 generated and uploaded the diagnostics bundle and APK."
+        },
+        {
+          "command": "git push origin main",
+          "result": "Commits 7aa0562, 44038c6, and 63496e5 pushed successfully."
         }
       ]
     }

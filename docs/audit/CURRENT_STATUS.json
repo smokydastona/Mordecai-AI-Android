@@ -2,19 +2,19 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "7aa056278a764627a259a412384b05dfb6b67279",
+    "head": "63496e5b772440aabe669de16cace90b69b57deb",
     "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
     "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, loopback-only Ollama chat routing, offline selected llama.cpp CLI chat routing, persisted task-linked verification evidence required for completion, process-death task recovery with scripted end-to-end project verification, thirteen registry-backed read-only coding tools including bounded dependency and Git inspection, correction to sandbox output-truncation reporting, and a canonical Maven Central endpoint for Robolectric runtime artifacts"
   },
   "evidence": {
     "python_pytest": {
-      "status": "LOCAL_VERIFIED_CI_PENDING",
+      "status": "LOCAL_AND_CI_VERIFIED",
       "passed": 440,
       "skipped": 1,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv\\Scripts\\python.exe -m pytest -q",
-      "source_note": "Local run on 7aa0562: 440 passed, 1 skipped, 1 Starlette deprecation warning. CI has not yet run on this source; run 49469878115 on fd4bb50 is prior-snapshot evidence only."
+      "source_note": "Local run on source commit 7aa0562: 440 passed, 1 skipped, 1 Starlette deprecation warning. CI run 49477788587 on containing validation head 63496e5 reported 441 passed and 1 warning on both Linux and Windows."
     },
     "task_recovery": {
       "status": "PARTIAL",
@@ -25,17 +25,17 @@
       "limitation": "Live-provider acceptance is not claimed. Resumed in-progress steps may replay arbitrary tool side effects; recovery is at-least-once, not exactly-once."
     },
     "engineering_tool_surface": {
-      "status": "LOCAL_VERIFIED_CI_PENDING",
+      "status": "LOCAL_AND_CI_VERIFIED",
       "focused_command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_permissions.py tests\\test_engineering_knowledge_sandbox.py",
       "focused_result": "32 passed. Four bounded, fixed-argument Git handlers bring the loop to 23 supported tools. Outputs are bounded, network is disabled, global/system Git configuration and optional index locks are suppressed, and role/file-read permission and sandbox allowlist checks remain enforced.",
-      "ci_run_id": null,
-      "ci_result": "No CI or Debug Smoke run has validated source 7aa0562 yet. Previous CI run 49469878115 and Debug Smoke run 49469878155 passed on fd4bb50 only.",
+      "ci_run_id": "49477788587",
+      "ci_result": "CI run 49477788587 passed on containing validation head 63496e5: docs sync, Linux/Windows Python 3.12 tests (441 passed and 1 warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication. Debug Smoke run 49477788466 generated and uploaded the diagnostics bundle and APK.",
       "limitation": "AUD-A03 remains partial: registered tools without loop handlers are still not advertised, and approval/audit paths for future write/execute handlers require further review. Pylance diagnostics timed out."
     },
     "docs_sync": {
-      "status": "LOCAL_VERIFIED_CI_PENDING",
+      "status": "LOCAL_AND_CI_VERIFIED",
       "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py --base e1262b6",
-      "result": "Passed locally after documentation commit 44038c6. CI docs-sync validation for the current source is pending."
+      "result": "Passed locally after documentation commit 44038c6 and in CI run 49477788587 on validation head 63496e5."
     },
     "github_ci_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -68,10 +68,10 @@
       "result": "All jobs passed: docs sync, Linux/Windows Python 3.12 tests (435 passed and 1 Starlette deprecation warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android rolling release publication. The preceding run 49468105644 exposed HTTP 429 from Robolectric's default repo1.maven.org runtime-artifact host; commit fd4bb50 configures repo.maven.apache.org."
     },
     "github_ci_current_source": {
-      "status": "PENDING",
-      "run_id": null,
-      "head": "7aa056278a764627a259a412384b05dfb6b67279",
-      "result": "No GitHub Actions run has validated this source yet."
+      "status": "VERIFIED",
+      "run_id": "49477788587",
+      "head": "63496e5b772440aabe669de16cace90b69b57deb",
+      "result": "All jobs passed: docs sync, Linux/Windows Python 3.12 tests (441 passed and 1 warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android rolling release publication."
     },
     "debug_smoke_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
@@ -104,21 +104,21 @@
       "result": "Generated and uploaded the diagnostic bundle and Android shell APK successfully."
     },
     "debug_smoke_current_source": {
-      "status": "PENDING",
-      "run_id": null,
-      "head": "7aa056278a764627a259a412384b05dfb6b67279",
-      "result": "No Debug Smoke run has validated this source yet."
+      "status": "VERIFIED",
+      "run_id": "49477788466",
+      "head": "63496e5b772440aabe669de16cace90b69b57deb",
+      "result": "Generated and uploaded the diagnostic bundle and Android shell APK successfully."
     },
     "android_gradle": {
-      "status": "CURRENT_CI_PENDING; LOCAL_SDK_UNAVAILABLE",
+      "status": "VERIFIED_IN_CI; BLOCKED_LOCALLY",
       "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
-      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in prior CI run 49469878115 for head fd4bb50; current-head validation is pending."
+      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in CI run 49477788587 for validation head 63496e5."
     },
     "android_unit_test_ci": {
-      "status": "VERIFIED_ON_PREVIOUS_SOURCE; CURRENT_CI_PENDING",
+      "status": "VERIFIED_IN_CI",
       "workflow": ".github/workflows/ci.yml",
-      "run_id": "49469878115",
-      "result": "The workflow ran :android-shell:testDebugUnitTest before debug APK assembly on fd4bb50; current-head validation is pending."
+      "run_id": "49477788587",
+      "result": "The workflow ran :android-shell:testDebugUnitTest before debug APK assembly on validation head 63496e5; tests passed."
     },
     "android_instrumentation": {
       "status": "NOT_RUN",
