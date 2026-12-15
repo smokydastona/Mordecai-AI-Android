@@ -138,6 +138,12 @@ def test_specialist_tool_identity_excludes_unimplemented_loop_tools():
     assert "read_file" in verifier_tools
     assert "write_file" not in verifier_tools
     assert "run_tests" not in verifier_tools
+    assert "inspect_dependencies" not in verifier_tools
+
+    analyst_tools = available_coding_tool_ids(specialist_tools("repository_analyst"))
+    security_tools = available_coding_tool_ids(specialist_tools("security_reviewer"))
+    assert "inspect_dependencies" in analyst_tools
+    assert "inspect_dependencies" in security_tools
 
     granted_developer_tools = available_coding_tool_ids(
         specialist_tools("developer"),
@@ -170,6 +176,7 @@ def test_read_only_specialist_tools_are_confined_and_registry_backed(tmp_path):
         "find_references",
         "get_file_metadata",
         "detect_project_type",
+        "inspect_dependencies",
         "get_execution_capabilities",
     }
     registry = default_tool_registry()
@@ -319,6 +326,132 @@ def test_repository_context_and_documentation_search_are_bounded_reads(tmp_path)
     assert large_file_ok is True
     assert large_file["results"] == []
     assert large_file["truncated"] is True
+
+
+def test_dependency_inspection_reads_supported_manifests_and_filters_packages(tmp_path):
+    import json
+
+    (tmp_path / "pyproject.toml").write_text(
+        "[project]\n"
+        "dependencies = ['fastapi>=0.115', 'httpx==0.28']\n"
+        "[project.optional-dependencies]\n"
+        "dev = ['pytest>=8.3']\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "package.json").write_text(
+        json.dumps({
+            "dependencies": {"react": "^19.0.0"},
+            "devDependencies": {"vitest": "^3.0.0"},
+        }),
+        encoding="utf-8",
+    )
+    (tmp_path / "requirements-dev.txt").write_text(
+        "uvicorn>=0.32\n-r ../private.txt\n"
+        "git+https://example.invalid/repo.git#egg=external\n",
+        encoding="utf-8",
+    )
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+
+    loop = CodingAgentLoop(tmp_path)
+    all_ok, all_result = loop.execute_tool("inspect_dependencies", {})
+    assert all_ok is True
+    assert all_result["dependency_count"] == 6
+    assert {item["name"] for item in all_result["dependencies"]} == {
+        "fastapi", "httpx", "pytest", "react", "vitest", "uvicorn",
+    }
+    assert all_result["unsupported_manifests"] == []
+    assert all_result["unresolved_entries"] == [{
+        "file": "requirements-dev.txt",
+        "line": 2,
+        "text": "-r ../private.txt",
+    }, {
+        "file": "requirements-dev.txt",
+        "line": 3,
+        "text": "git+https://example.invalid/repo.git#egg=external",
+    }]
+
+    filtered_ok, filtered = loop.execute_tool(
+        "inspect_dependencies",
+        {"package": "FASTAPI"},
+    )
+    assert filtered_ok is True
+    assert filtered["dependencies"] == [{
+        "name": "fastapi",
+        "requirement": "fastapi>=0.115",
+        "requirement_truncated": False,
+        "source": "pyproject.toml",
+        "group": "runtime",
+    }]
+    read_disabled_loop = CodingAgentLoop(
+        tmp_path,
+        permissions=TaskPermissions(allow_file_reads=False),
+    )
+    denied_ok, denied = read_disabled_loop.execute_tool("inspect_dependencies", {})
+    assert denied_ok is False
+    assert "allow_file_reads=False" in denied["error"]
+
+
+def test_dependency_inspection_reports_truncation_and_invalid_manifests(tmp_path):
+    import json
+
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+
+    dependencies = ", ".join(f"'package-{index}>=1'" for index in range(201))
+    (tmp_path / "pyproject.toml").write_text(
+        f"[project]\ndependencies = [{dependencies}]\n",
+        encoding="utf-8",
+    )
+    loop = CodingAgentLoop(tmp_path)
+    ok, result = loop.execute_tool("inspect_dependencies", {})
+    assert ok is True
+    assert result["dependency_count"] == 201
+    assert len(result["dependencies"]) == 20
+    assert result["truncated"] is True
+
+    malformed_root = tmp_path / "malformed"
+    malformed_root.mkdir()
+    (malformed_root / "pyproject.toml").write_text(
+        "[project\ninvalid",
+        encoding="utf-8",
+    )
+    malformed_loop = CodingAgentLoop(malformed_root)
+    malformed_ok, malformed = malformed_loop.execute_tool("inspect_dependencies", {})
+    assert malformed_ok is False
+    assert "invalid pyproject.toml" in malformed["error"]
+
+    unsupported_root = tmp_path / "unsupported"
+    unsupported_root.mkdir()
+    (unsupported_root / "pom.xml").write_text("<project />", encoding="utf-8")
+    unsupported_loop = CodingAgentLoop(unsupported_root)
+    unsupported_ok, unsupported = unsupported_loop.execute_tool("inspect_dependencies", {})
+    assert unsupported_ok is False
+    assert "Detected unsupported manifests: pom.xml" in unsupported["error"]
+
+    oversized_root = tmp_path / "oversized"
+    oversized_root.mkdir()
+    (oversized_root / "package.json").write_text(
+        " " * 256_001,
+        encoding="utf-8",
+    )
+    oversized_loop = CodingAgentLoop(oversized_root)
+    oversized_ok, oversized = oversized_loop.execute_tool("inspect_dependencies", {})
+    assert oversized_ok is False
+    assert "exceeds 256000 bytes" in oversized["error"]
+
+    unicode_root = tmp_path / "unicode"
+    unicode_root.mkdir()
+    (unicode_root / "package.json").write_text(
+        json.dumps(
+            {"dependencies": {f"pkg-{index}": "é" * 1_000 for index in range(20)}},
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    unicode_loop = CodingAgentLoop(unicode_root)
+    unicode_ok, unicode_result = unicode_loop.execute_tool("inspect_dependencies", {})
+    assert unicode_ok is True
+    assert unicode_result["truncated"] is True
+    assert len(json.dumps(unicode_result)) <= 24_000
 
 
 def test_read_multiple_files_bounds_input_and_content(tmp_path):

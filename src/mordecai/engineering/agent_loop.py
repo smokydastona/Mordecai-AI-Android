@@ -25,6 +25,7 @@ import hashlib
 import json
 import re
 import time
+import tomllib
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -49,6 +50,11 @@ MAX_DOCUMENTATION_SEARCH_FILES = 100
 MAX_DOCUMENTATION_SEARCH_RESULTS = 20
 MAX_DOCUMENTATION_SNIPPET_CHARS = 160
 MAX_DOCUMENT_FILE_CHARS = 64_000
+MAX_DEPENDENCY_MANIFEST_FILES = 12
+MAX_DEPENDENCY_MANIFEST_BYTES = 256_000
+MAX_DEPENDENCY_RESULTS = 20
+MAX_DEPENDENCY_RESULT_CHARS = 200
+MAX_UNRESOLVED_DEPENDENCY_ENTRIES = 10
 
 _TOOL_HANDLERS = {
     "read_file": "_tool_read_file",
@@ -69,6 +75,7 @@ _TOOL_HANDLERS = {
     "get_execution_capabilities": "_tool_get_execution_capabilities",
     "repository_context": "_tool_repository_context",
     "documentation_search": "_tool_documentation_search",
+    "inspect_dependencies": "_tool_inspect_dependencies",
 }
 
 
@@ -432,6 +439,243 @@ class CodingAgentLoop:
             "files_scanned": files_scanned,
             "truncated": truncated,
         }
+
+    def _tool_inspect_dependencies(self, args: dict) -> dict:
+        package = args.get("package")
+        if package is not None:
+            if not isinstance(package, str) or not package.strip():
+                raise AgentLoopError("package must be a non-empty string when supplied")
+            if len(package) > 200:
+                raise AgentLoopError("package exceeds 200 characters")
+            package = package.strip()
+
+        def normalize_name(name: str) -> str:
+            return re.sub(r"[-_.]+", "-", name).casefold()
+
+        package_filter = normalize_name(package) if package else None
+        dependencies: list[dict] = []
+        unresolved: list[dict] = []
+        manifests: list[dict] = []
+        unsupported: list[dict] = []
+        dependency_count = 0
+        truncated = False
+
+        def add_dependency(name: str, requirement: str, source: str, group: str) -> None:
+            nonlocal dependency_count, truncated
+            normalized = normalize_name(name)
+            if package_filter and normalized != package_filter:
+                return
+            if len(name) > 100:
+                add_unresolved(source, 0, "dependency name exceeds 100 characters")
+                return
+            dependency_count += 1
+            if len(dependencies) >= MAX_DEPENDENCY_RESULTS:
+                truncated = True
+                return
+            clipped_requirement = requirement[:MAX_DEPENDENCY_RESULT_CHARS]
+            requirement_truncated = len(requirement) > len(clipped_requirement)
+            truncated = truncated or requirement_truncated
+            dependencies.append({
+                "name": name,
+                "requirement": clipped_requirement,
+                "requirement_truncated": requirement_truncated,
+                "source": source,
+                "group": group[:100],
+            })
+
+        def add_unresolved(source: str, line: int, text: str) -> None:
+            nonlocal truncated
+            if len(unresolved) >= MAX_UNRESOLVED_DEPENDENCY_ENTRIES:
+                truncated = True
+                return
+            unresolved.append({
+                "file": source,
+                "line": line,
+                "text": text[:MAX_DEPENDENCY_RESULT_CHARS],
+            })
+
+        def read_manifest(rel: str) -> str:
+            target = self._confine(rel)
+            if not target.is_file():
+                raise AgentLoopError(f"dependency manifest is not a file: {rel}")
+            try:
+                with target.open("rb") as stream:
+                    content = stream.read(MAX_DEPENDENCY_MANIFEST_BYTES + 1)
+            except OSError as exc:
+                raise AgentLoopError(f"unable to read dependency manifest {rel!r}: {exc}") from exc
+            if len(content) > MAX_DEPENDENCY_MANIFEST_BYTES:
+                raise AgentLoopError(
+                    f"dependency manifest exceeds {MAX_DEPENDENCY_MANIFEST_BYTES} bytes: {rel}"
+                )
+            try:
+                return content.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise AgentLoopError(f"dependency manifest is not UTF-8: {rel}") from exc
+
+        candidate_files: list[tuple[str, str]] = []
+        for name, manifest_format in (
+            ("pyproject.toml", "pep621"),
+            ("package.json", "npm"),
+        ):
+            target = self.workspace / name
+            if target.exists():
+                candidate_files.append((name, manifest_format))
+        requirement_files = sorted(
+            path.name for path in self.workspace.glob("requirements*.txt")
+            if path.exists()
+        )
+        candidate_files.extend((name, "requirements") for name in requirement_files)
+        if len(candidate_files) > MAX_DEPENDENCY_MANIFEST_FILES:
+            truncated = True
+            candidate_files = candidate_files[:MAX_DEPENDENCY_MANIFEST_FILES]
+
+        for rel, manifest_format in candidate_files:
+            text = read_manifest(rel)
+            if manifest_format == "pep621":
+                try:
+                    document = tomllib.loads(text)
+                except (tomllib.TOMLDecodeError, RecursionError) as exc:
+                    raise AgentLoopError(f"invalid pyproject.toml: {exc}") from exc
+                project = document.get("project")
+                if not isinstance(project, dict):
+                    unsupported.append({
+                        "path": rel,
+                        "reason": "only PEP 621 [project] dependencies are supported",
+                    })
+                    continue
+                runtime = project.get("dependencies", [])
+                if not isinstance(runtime, list) or not all(isinstance(item, str) for item in runtime):
+                    raise AgentLoopError("pyproject.toml project.dependencies must be a string array")
+                optional = project.get("optional-dependencies", {})
+                if not isinstance(optional, dict):
+                    raise AgentLoopError("pyproject.toml project.optional-dependencies must be a table")
+                dynamic = project.get("dynamic", [])
+                if not isinstance(dynamic, list) or not all(isinstance(item, str) for item in dynamic):
+                    raise AgentLoopError("pyproject.toml project.dynamic must be a string array")
+                if "dependencies" in dynamic and runtime:
+                    raise AgentLoopError(
+                        "pyproject.toml cannot declare static and dynamic dependencies together"
+                    )
+                if "dependencies" in dynamic:
+                    add_unresolved(rel, 0, "runtime dependencies are declared dynamically")
+                if "optional-dependencies" in dynamic:
+                    add_unresolved(rel, 0, "optional dependencies are declared dynamically")
+                manifests.append({"path": rel, "format": manifest_format})
+                for requirement in runtime:
+                    match = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)", requirement)
+                    if match:
+                        add_dependency(match.group(1), requirement, rel, "runtime")
+                    else:
+                        add_unresolved(rel, 0, requirement)
+                for group, requirements in sorted(optional.items()):
+                    if not isinstance(group, str) or not isinstance(requirements, list) or not all(
+                        isinstance(item, str) for item in requirements
+                    ):
+                        raise AgentLoopError(
+                            "pyproject.toml optional dependency groups must be string arrays"
+                        )
+                    for requirement in requirements:
+                        match = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)", requirement)
+                        if match:
+                            add_dependency(match.group(1), requirement, rel, group)
+                        else:
+                            add_unresolved(rel, 0, requirement)
+            elif manifest_format == "npm":
+                try:
+                    document = json.loads(text)
+                except (json.JSONDecodeError, RecursionError) as exc:
+                    raise AgentLoopError(f"invalid package.json: {exc}") from exc
+                if not isinstance(document, dict):
+                    raise AgentLoopError("package.json must contain a JSON object")
+                sections = (
+                    ("dependencies", "runtime"),
+                    ("devDependencies", "development"),
+                    ("optionalDependencies", "optional"),
+                    ("peerDependencies", "peer"),
+                )
+                validated_sections: list[tuple[str, dict]] = []
+                for key, group in sections:
+                    section = document.get(key, {})
+                    if not isinstance(section, dict) or not all(
+                        isinstance(name, str) and isinstance(version, str)
+                        for name, version in section.items()
+                    ):
+                        raise AgentLoopError(f"package.json {key} must map package names to strings")
+                    validated_sections.append((group, section))
+                manifests.append({"path": rel, "format": manifest_format})
+                for group, section in validated_sections:
+                    for name, version in sorted(section.items()):
+                        add_dependency(name, f"{name}@{version}", rel, group)
+            else:
+                group_match = re.fullmatch(r"requirements(?:-(.+))?\.txt", rel, re.IGNORECASE)
+                group = group_match.group(1) if group_match and group_match.group(1) else "runtime"
+                manifests.append({"path": rel, "format": manifest_format})
+                for line_number, raw_line in enumerate(text.splitlines(), start=1):
+                    requirement = re.split(r"\s+#", raw_line, maxsplit=1)[0].strip()
+                    if not requirement or requirement.startswith("#"):
+                        continue
+                    if requirement.startswith("-"):
+                        add_unresolved(rel, line_number, requirement)
+                        continue
+                    if (
+                        requirement.startswith((".", "/", "\\"))
+                        or re.match(r"^[A-Za-z]:[\\/]", requirement)
+                        or re.match(
+                            r"^(?:(?:https?|ftp|file):|(?:git|hg|svn|bzr)\+)",
+                            requirement,
+                            re.IGNORECASE,
+                        )
+                    ):
+                        add_unresolved(rel, line_number, requirement)
+                        continue
+                    match = re.match(
+                        r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]+\])?\s*(.*)",
+                        requirement,
+                    )
+                    if match:
+                        add_dependency(match.group(1), requirement, rel, group)
+                    else:
+                        add_unresolved(rel, line_number, requirement)
+
+        unsupported_manifest_names = (
+            "pom.xml", "build.gradle", "build.gradle.kts", "Cargo.toml",
+            "go.mod", "Gemfile", "composer.json",
+        )
+        for name in unsupported_manifest_names:
+            target = self.workspace / name
+            if target.exists() and target.is_file():
+                unsupported.append({"path": name, "reason": "manifest format is not supported"})
+
+        if not manifests:
+            unsupported_names = ", ".join(item["path"] for item in unsupported)
+            detail = f" Detected unsupported manifests: {unsupported_names}." if unsupported_names else ""
+            raise AgentLoopError(
+                "no supported dependency manifests found (PEP 621 pyproject.toml, "
+                f"package.json, or requirements*.txt).{detail}"
+            )
+        result = {
+            "package": package,
+            "dependencies": dependencies,
+            "dependency_count": dependency_count,
+            "manifests": manifests,
+            "unsupported_manifests": unsupported,
+            "unresolved_entries": unresolved,
+            "truncated": truncated,
+        }
+        while len(json.dumps(result)) > MAX_TOOL_RESULT_CHARS:
+            for key in (
+                "dependencies",
+                "unresolved_entries",
+                "manifests",
+                "unsupported_manifests",
+            ):
+                if result[key]:
+                    result[key].pop()
+                    result["truncated"] = True
+                    break
+            else:
+                raise AgentLoopError("dependency inspection metadata exceeds the output limit")
+        return result
 
     def _tool_get_file_metadata(self, args: dict) -> dict:
         rel_path = args.get("path")
