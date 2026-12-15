@@ -487,7 +487,9 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 
 - GitHub Actions now runs cross-platform install, compile, test, and app-smoke checks through `.github/workflows/ci.yml`.
 - GitHub Actions now compiles every shipped Python package surface and builds wheel plus sdist artifacts during CI.
+- Android sandbox commands drain stdout and stderr concurrently into separate 10 MB bounded buffers and enforce the configured process timeout; focused JVM coverage is in `ProcessOutputCaptureUnitTest`.
 - GitHub Actions now also builds the native Android shell debug APK through the checked-in Gradle wrapper and uploads the APK artifact.
+- The Android CI job runs JVM unit tests before APK assembly; Debug Smoke uploads captured diagnostics and the APK even when earlier checks fail.
 - GitHub Actions now also republishes a rolling `android-shell-latest` release asset on pushes to `main`, staging the built APK to a stable `android-shell-debug.apk` filename before publication so the phone installer has a fixed download URL.
 - GitHub Actions now stamps each Android shell build with a monotonic `versionCode` from the workflow run number and a commit-tagged `versionName`, so the phone installer can compare the installed shell app against the downloaded APK reliably across pushes.
 - The Android shell now contains a P0 in-app updater slice: strict `mordecai-release/v1` parsing, stable GitHub release asset discovery, resumable app-private staged downloads, build-time Ed25519 key configuration, SHA-256/package/version/signing-certificate checks, PackageInstaller confirmation, history, and recovery state. It does not invent a production public key or release manifest; no production signed release or physical update acceptance is claimed. Local updater compilation and unit tests pass, while real signed assets and device acceptance remain blocked.

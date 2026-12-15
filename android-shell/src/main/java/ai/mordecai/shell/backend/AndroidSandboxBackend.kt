@@ -5,9 +5,136 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+
+internal const val MAX_OUTPUT_BYTES = 10_000_000
+
+internal class BoundedOutputBuffer {
+    private val buffer = ByteArrayOutputStream()
+
+    @Synchronized
+    fun append(bytes: ByteArray, length: Int) {
+        val remaining = MAX_OUTPUT_BYTES - buffer.size()
+        if (remaining > 0) buffer.write(bytes, 0, minOf(remaining, length))
+    }
+
+    @Synchronized
+    fun snapshot(): ByteArray = buffer.toByteArray()
+}
+
+internal object ProcessOutputCapture {
+    private const val DRAIN_GRACE_MILLIS = 1_000L
+
+    private data class Drain(
+        val thread: Thread,
+        val failure: AtomicReference<IOException?>,
+    )
+
+    fun capture(process: Process, timeoutSeconds: Int): CommandResult {
+        val stdout = BoundedOutputBuffer()
+        val stderr = BoundedOutputBuffer()
+        val stdoutStream = process.inputStream
+        val stderrStream = process.errorStream
+        val stdoutDrain = startDrain("mordecai-command-out", stdoutStream, stdout)
+        val stderrDrain = startDrain("mordecai-command-err", stderrStream, stderr)
+        try {
+            val completed = process.waitFor(timeoutSeconds.toLong(), TimeUnit.SECONDS)
+            val terminatedAfterTimeout = if (completed) {
+                true
+            } else {
+                process.destroyForcibly()
+                process.waitFor(DRAIN_GRACE_MILLIS, TimeUnit.MILLISECONDS)
+            }
+
+            val drainExpired = !joinDrains(listOf(stdoutDrain, stderrDrain))
+            var readersFinished = !drainExpired
+            if (drainExpired) {
+                closeStream(stdoutStream, stdoutDrain.failure)
+                closeStream(stderrStream, stderrDrain.failure)
+                stdoutDrain.thread.interrupt()
+                stderrDrain.thread.interrupt()
+                readersFinished = joinDrains(listOf(stdoutDrain, stderrDrain))
+            }
+
+            val stdoutText = stdout.snapshot().decodeToString()
+            val stderrText = stderr.snapshot().decodeToString()
+            if (!completed) {
+                val detail = if (terminatedAfterTimeout) {
+                    "Command timed out"
+                } else {
+                    "Command timed out; process termination could not be confirmed"
+                }
+                return CommandResult(false, null, stdoutText, detail, "failed")
+            }
+            val captureFailure = stdoutDrain.failure.get() ?: stderrDrain.failure.get()
+            if (captureFailure != null || drainExpired || !readersFinished) {
+                val detail = captureFailure?.message ?: "Output streams did not close after the process exited"
+                val error = if (stderrText.isEmpty()) detail else "$stderrText\n$detail"
+                return CommandResult(false, process.exitValue(), stdoutText, error, "failed")
+            }
+
+            val exit = process.exitValue()
+            return CommandResult(exit == 0, exit, stdoutText, stderrText, if (exit == 0) "completed" else "failed")
+        } catch (interrupted: InterruptedException) {
+            process.destroyForcibly()
+            closeStream(stdoutStream, stdoutDrain.failure)
+            closeStream(stderrStream, stderrDrain.failure)
+            stdoutDrain.thread.interrupt()
+            stderrDrain.thread.interrupt()
+            Thread.currentThread().interrupt()
+            throw interrupted
+        }
+    }
+
+    private fun startDrain(name: String, stream: InputStream, output: BoundedOutputBuffer): Drain {
+        val failure = AtomicReference<IOException?>()
+        val thread = Thread({
+            try {
+                stream.use {
+                    val bytes = ByteArray(4096)
+                    while (true) {
+                        val count = it.read(bytes)
+                        if (count < 0) break
+                        if (count > 0) output.append(bytes, count)
+                    }
+                }
+            } catch (error: IOException) {
+                failure.set(error)
+            }
+        }, name).apply {
+            isDaemon = true
+            start()
+        }
+        return Drain(thread, failure)
+    }
+
+    private fun joinDrains(drains: List<Drain>): Boolean {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(DRAIN_GRACE_MILLIS)
+        drains.forEach { drain ->
+            val remaining = deadline - System.nanoTime()
+            if (remaining > 0) {
+                val millis = TimeUnit.NANOSECONDS.toMillis(remaining)
+                val nanos = (remaining - TimeUnit.MILLISECONDS.toNanos(millis)).toInt()
+                drain.thread.join(millis, nanos)
+            }
+        }
+        return drains.none { it.thread.isAlive }
+    }
+
+    private fun closeStream(stream: InputStream, failure: AtomicReference<IOException?>) {
+        try {
+            stream.close()
+        } catch (error: IOException) {
+            failure.compareAndSet(null, error)
+        }
+    }
+}
 
 class AndroidSandboxBackend(
     private val context: Context,
@@ -15,20 +142,10 @@ class AndroidSandboxBackend(
 ) : ExecutionBackend {
     private data class SessionRuntime(
         val process: Process,
-        val stdout: OutputBuffer,
-        val stderr: OutputBuffer,
+        val stdout: BoundedOutputBuffer,
+        val stderr: BoundedOutputBuffer,
         val cwd: File,
     )
-
-    private class OutputBuffer {
-        private val buffer = ByteArrayOutputStream()
-        @Synchronized fun append(bytes: ByteArray) {
-            val remaining = MAX_OUTPUT - buffer.size()
-            if (remaining <= 0) return
-            buffer.write(bytes, 0, minOf(remaining, bytes.size))
-        }
-        @Synchronized fun snapshot(): ByteArray = buffer.toByteArray()
-    }
 
     private val sessions = ConcurrentHashMap<String, SessionRuntime>()
 
@@ -53,15 +170,7 @@ class AndroidSandboxBackend(
                 request.environment.forEach { (key, value) -> environment()[key] = value }
             }
             .start()
-        val stdout = process.inputStream.readBytes().take(MAX_OUTPUT).toByteArray()
-        val stderr = process.errorStream.readBytes().take(MAX_OUTPUT).toByteArray()
-        val completed = process.waitFor(maxSeconds.toLong(), java.util.concurrent.TimeUnit.SECONDS)
-        if (!completed) {
-            process.destroyForcibly()
-            return@withContext CommandResult(false, null, stdout.decodeToString(), "Command timed out", "failed")
-        }
-        val exit = process.exitValue()
-        CommandResult(exit == 0, exit, stdout.decodeToString(), stderr.decodeToString(), if (exit == 0) "completed" else "failed")
+        ProcessOutputCapture.capture(process, maxSeconds)
     }
 
     override suspend fun createSession(request: TerminalSessionRequest): TerminalSession = withContext(Dispatchers.IO) {
@@ -76,10 +185,10 @@ class AndroidSandboxBackend(
             .redirectErrorStream(false)
             .apply { environment()["TERM"] = "xterm-256color" }
             .start()
-        val stdout = OutputBuffer()
-        val stderr = OutputBuffer()
-        Thread({ process.inputStream.copyTo { stdout.append(it) } }, "mordecai-term-out").start()
-        Thread({ process.errorStream.copyTo { stderr.append(it) } }, "mordecai-term-err").start()
+        val stdout = BoundedOutputBuffer()
+        val stderr = BoundedOutputBuffer()
+        Thread({ process.inputStream.copyTo { bytes, length -> stdout.append(bytes, length) } }, "mordecai-term-out").start()
+        Thread({ process.errorStream.copyTo { bytes, length -> stderr.append(bytes, length) } }, "mordecai-term-err").start()
         val id = UUID.randomUUID().toString()
         sessions[id] = SessionRuntime(process, stdout, stderr, cwd)
         TerminalSession(id, "running", cwd.absolutePath, shell, request.executionProfile, Instant.now().toString())
@@ -127,14 +236,13 @@ class AndroidSandboxBackend(
         return cwd
     }
 
-    private fun java.io.InputStream.copyTo(onBytes: (ByteArray) -> Unit) {
+    private fun java.io.InputStream.copyTo(onBytes: (ByteArray, Int) -> Unit) {
         val buffer = ByteArray(4096)
         var count: Int
-        while (read(buffer).also { count = it } != -1) onBytes(buffer.copyOf(count))
+        while (read(buffer).also { count = it } != -1) onBytes(buffer, count)
     }
 
     private companion object {
         const val SYSTEM_SHELL = "/system/bin/sh"
-        const val MAX_OUTPUT = 10_000_000
     }
 }

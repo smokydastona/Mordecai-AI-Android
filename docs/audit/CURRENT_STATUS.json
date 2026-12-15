@@ -2,10 +2,10 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
+    "head": "d9d59a1",
     "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
-    "source_changes_since_audit": "documentation_only"
+    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, and Android JVM test gate"
   },
   "evidence": {
     "python_pytest": {
@@ -14,34 +14,47 @@
       "skipped": 1,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv\\Scripts\\python.exe -m pytest -q",
-      "source_note": "Run after code commit 0037d82; audited source changes after that run were documentation-only."
+      "source_note": "Local run after 0037d82; Linux and Windows CI jobs passed in run 49434299342 on d9d59a1."
     },
     "docs_sync": {
       "status": "VERIFIED",
       "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
-      "result": "Documentation sync check passed after inventory and current-status updates."
+      "result": "Documentation Sync Gate passed in GitHub CI run 49434299342 on d9d59a1."
     },
-    "github_ci_on_audited_source": {
-      "status": "FAILED",
+    "github_ci_on_pre_fix_source": {
+      "status": "FAILED_HISTORICAL",
       "run_id": "49431138236",
       "head": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
-      "result": "Docs gate and Android APK assembly passed. Python tests had two Linux failures and one Windows failure caused by platform-specific test executable paths; fixes are pending CI rerun."
+      "result": "Docs gate and Android APK assembly passed. Python tests had two Linux failures and one Windows failure caused by platform-specific test executable paths; the subsequent CI commit fixed them."
     },
-    "debug_smoke_on_audited_source": {
-      "status": "FAILED",
+    "github_ci_after_fixes": {
+      "status": "VERIFIED",
+      "run_id": "49434299342",
+      "head": "d9d59a1",
+      "result": "Documentation sync, Linux and Windows Python jobs, Android JVM tests/APK assembly, and Android release-asset publication passed."
+    },
+    "debug_smoke_on_pre_fix_source": {
+      "status": "FAILED_HISTORICAL",
       "run_id": "49431138135",
       "head": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
-      "result": "The output bundle was generated, but artifact upload was skipped after the failing step because upload steps lacked if: always(). Workflow fix is pending rerun."
+      "result": "The output bundle was generated, but artifact upload was skipped after the failing step because upload steps lacked if: always()."
+    },
+    "debug_smoke_after_fixes": {
+      "status": "VERIFIED",
+      "run_id": "49434299176",
+      "head": "d9d59a1",
+      "result": "The diagnostic bundle and Android shell APK were generated and uploaded successfully; failure-path upload conditions are covered by workflow regression checks."
     },
     "android_gradle": {
-      "status": "BLOCKED",
+      "status": "BLOCKED_LOCALLY",
       "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
-      "result": "Could not start because no Android SDK location is configured; this is not a build or test result."
+      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in GitHub CI run 49434299342."
     },
     "android_unit_test_ci": {
-      "status": "NOT_RUN_BY_WORKFLOW_ON_AUDITED_SOURCE",
+      "status": "VERIFIED_IN_CI",
       "workflow": ".github/workflows/ci.yml",
-      "result": "The audited workflow assembled the debug APK but did not invoke :android-shell:testDebugUnitTest; a pending workflow change adds the test task."
+      "run_id": "49434299342",
+      "result": "The workflow ran :android-shell:testDebugUnitTest before debug APK assembly and both passed."
     },
     "android_instrumentation": {
       "status": "NOT_RUN",
@@ -93,7 +106,7 @@
     {"id": "AUD-A08", "status": "OPEN", "area": "unintegrated_android_execution_router"},
     {"id": "AUD-A09", "status": "OPEN", "area": "android_workspace_path_confinement"},
     {"id": "AUD-A10", "status": "OPEN", "area": "android_process_output_and_timeout_bounds"},
-    {"id": "AUD-A11", "status": "OPEN", "area": "android_test_ci"},
+    {"id": "AUD-A11", "status": "PARTIAL", "area": "android_test_ci"},
     {"id": "AUD-A12", "status": "PARTIAL", "area": "android_destination_workflows"},
     {"id": "AUD-A13", "status": "OPEN", "area": "whole_repository_decomposition"}
   ],

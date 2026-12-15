@@ -2,7 +2,8 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `0037d82` (pushed to `origin/main`)  
+**Latest implementation commit:** `d9d59a1` (pushed to `origin/main`)
+
 **Checklist updated:** 2026-12-15
 
 This checklist tracks execution evidence, not capability claims. `VERIFIED` means
@@ -11,33 +12,31 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Current Evidence Checkpoint
 
-- `git status --short --branch` before the implementation slice showed `main`
-  aligned with `origin/main`, plus pre-existing untracked `.vscode/` and
-  `artifacts/`. These files were preserved and not included in the commit.
-- `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1
-  Starlette deprecation warning** after the implementation.
+- `git status --short --branch` before the current implementation slice showed
+  `main` aligned with `origin/main`, plus pre-existing untracked `.vscode/` and
+  `artifacts/`. These files remain preserved and unstaged.
 - `.venv\Scripts\python.exe scripts\check_docs_sync.py`: passed.
 - `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1
   Starlette deprecation warning**, rerun against the audited source snapshot;
   source code was unchanged from the post-`0037d82` run.
-- `git rev-parse HEAD` and `git rev-parse origin/main`: both
-  `9f51a0b66b417aaaa2c69800b2e39c96bf99b099` before this documentation update.
+- `d9d59a1` is the latest pushed source checkpoint; CI run `49434299342` and
+  Debug Smoke run `49434299176` both completed successfully.
 - Existing untracked `.vscode/settings.json` and the two
   `artifacts/androidharness-plugin/` files remain untouched and unstaged.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
   CI run `49431138236` had 2 Linux and 1 Windows Python test failures; Debug
   Smoke run `49431138135` skipped artifact upload after failure. The root
   causes are test executable assumptions and missing `if: always()` upload
-  conditions. Targeted local tests after the fixes: **3 passed, 1 skipped**.
-- The pending CI change adds `:android-shell:testDebugUnitTest` before APK
-  assembly; local execution remains blocked by the missing Android SDK.
-- `.\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug`:
-  **blocked in this environment** because no Android SDK location is configured.
-  This is not a Gradle compilation result. Existing historical Android evidence
-  remains subject to commit-scoped reconciliation.
-- Python diagnostics for the changed workflow and test files: no diagnostics.
-- `git push origin main`: commit `0037d82` pushed successfully. The checklist
-  and ledger are a separate documentation checkpoint.
+  conditions. Remediation run `49434299342` passed the docs gate, Linux and
+  Windows Python jobs, Android JVM tests/APK assembly, and release publication.
+  Debug Smoke run `49434299176` generated and uploaded both the diagnostic
+  bundle and shell APK.
+- Local `.\gradlew.bat :android-shell:testDebugUnitTest --tests ai.mordecai.shell.backend.ProcessOutputCaptureUnitTest` is
+  **blocked** because no Android SDK location is configured; it is not a test
+  result. Focused diagnostics for the changed Kotlin source and test report no
+  errors. The new bounded-output tests are pending a CI run.
+- `git push origin main`: commits `0037d82` and `d9d59a1` are pushed; the
+  checklist and ledger remain current evidence records.
 
 ### Changed-file reasons
 
@@ -56,6 +55,8 @@ provider, remote-worker, or release acceptance unless the task says so.
 | `docs/transformation/REPOSITORY_INVENTORY.md` | Record tracked file, manifest, and test inventory with analyzer limitations. |
 | `docs/transformation/DEPENDENCY_GRAPH.md` | Source-check the main runtime/build relationships and distinguish them from heuristic edges. |
 | `docs/transformation/RUNTIME_ARCHITECTURE.md` | Trace request, persistence, provider, coding, and Android execution paths and record open defects. |
+| `android-shell/src/main/java/ai/mordecai/shell/backend/AndroidSandboxBackend.kt` | Drain command output concurrently into bounded buffers and apply the configured timeout before joining output readers. |
+| `android-shell/src/test/java/ai/mordecai/shell/backend/ProcessOutputCaptureUnitTest.kt` | Cover per-stream output caps, concurrent stdout/stderr draining, and forced termination after timeout. |
 
 ## Phase 0 — Repeatable System Audit
 
@@ -142,16 +143,41 @@ provider, remote-worker, or release acceptance unless the task says so.
   `.github/copilot-instructions.md`, and connected docs
 - **Dependencies:** T0-002, T0-003
 - **Estimated effort:** Small
-- **Current status:** IN_PROGRESS
+- **Current status:** VERIFIED
 - **Implementation evidence:** CI run `49431138236` failed because tests used a
   Linux-only `/bin/false` executable and a Windows-only venv path. Debug Smoke
   run `49431138135` skipped its artifact upload. The fixtures and workflow
   configuration have been corrected in the working tree.
 - **Test evidence:** Targeted Windows tests pass (**3 passed, 1 skipped**).
-  Full GitHub Linux/Windows and Android JVM test results are pending.
+  CI run `49434299342` passed Linux and Windows Python jobs, Android JVM tests
+  and APK assembly; Debug Smoke run `49434299176` uploaded the diagnostic bundle
+  and APK. The workflow's unconditional upload behavior is guarded by
+  `tests/test_canonical_structure.py`.
 - **Definition of done:** Python test matrix is green on Linux and Windows,
   Android JVM tests run before APK assembly, and Debug Smoke uploads captured
   logs even when a test or build fails.
+
+### T0-006 — Bound Android sandbox process output and timeout
+
+- **Priority:** Critical
+- **Affected files:** `android-shell/src/main/java/ai/mordecai/shell/backend/AndroidSandboxBackend.kt`,
+  `android-shell/src/test/java/ai/mordecai/shell/backend/ProcessOutputCaptureUnitTest.kt`,
+  `README.md`, `CHANGELOG.md`, and `docs/transformation/RUNTIME_ARCHITECTURE.md`
+- **Dependencies:** T0-005
+- **Estimated effort:** Medium
+- **Current status:** IN_PROGRESS
+- **Implementation evidence:** The working-tree change concurrently drains stdout
+  and stderr into separate 10 MB buffers, waits on the process timeout before
+  joining readers, forcibly terminates timed-out commands, and surfaces capture
+  failures.
+- **Test evidence:** Focused Kotlin diagnostics report no errors. Local
+  `.\gradlew.bat :android-shell:testDebugUnitTest --tests ai.mordecai.shell.backend.ProcessOutputCaptureUnitTest`
+  is blocked before Gradle evaluation because Android SDK location is missing;
+  CI execution is pending.
+- **Definition of done:** Focused JVM tests pass in CI, streams are drained
+  concurrently without unbounded retention, configured timeouts terminate the
+  command, and all validation results are recorded without claiming device
+  acceptance.
 
 ## Phase 1 — Coding Engine
 
@@ -218,7 +244,6 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Next Execution Task
 
-Finish T0-005 by validating the complete GitHub matrix and failure artifact
-collection, then continue T0-004 to classify advertised capabilities and fix
-software findings. Do not mark the audit complete from historical reports or
-compile/test evidence alone.
+Finish T0-006 by validating the bounded Android process-capture tests in CI.
+Then fix Android workspace path confinement before continuing T0-004. Do not
+mark the audit complete from historical reports or compile/test evidence alone.

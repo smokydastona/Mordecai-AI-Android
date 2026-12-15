@@ -2,7 +2,7 @@
   "schema": "mordecai-transformation-ledger/v1",
   "audit_date": "2026-12-15",
   "starting_baseline_commit": "20f232ef568443e220d6a23f4e272039315e103b",
-  "latest_implementation_commit": "0037d82",
+  "latest_implementation_commit": "d9d59a1",
   "entries": [
     {
       "id": "T1-001",
@@ -197,7 +197,7 @@
     },
     {
       "id": "T0-005",
-      "status": "IN_PROGRESS",
+      "status": "VERIFIED",
       "reason": "Repair cross-platform Python CI fixtures, run Android JVM unit tests in CI, and ensure debug artifacts upload after failures.",
       "files": [
         {
@@ -264,7 +264,68 @@
         },
         {
           "command": ".\\gradlew.bat :android-shell:testDebugUnitTest",
-          "result": "Not runnable locally because the Android SDK is not configured; GitHub validation is pending."
+          "result": "Not runnable locally because the Android SDK is not configured; Android JVM tests passed in GitHub CI run 49434299342."
+        },
+        {
+          "command": "gh run view 49434299342",
+          "result": "Documentation sync, Linux and Windows Python jobs, Android JVM tests/APK assembly, and Android release-asset publication passed on d9d59a1."
+        },
+        {
+          "command": "gh run view 49434299176",
+          "result": "Debug Smoke generated and uploaded the diagnostic bundle and Android shell APK; failure-path upload conditions are covered by workflow regression checks."
+        }
+      ]
+    },
+    {
+      "id": "T0-006",
+      "status": "IN_PROGRESS",
+      "reason": "Bound Android sandbox stdout/stderr capture, enforce command timeouts, and add focused JVM regression tests.",
+      "files": [
+        {
+          "path": "android-shell/src/main/java/ai/mordecai/shell/backend/AndroidSandboxBackend.kt",
+          "reason": "Drain stdout and stderr concurrently into bounded buffers and apply the process timeout before waiting for output readers."
+        },
+        {
+          "path": "android-shell/src/test/java/ai/mordecai/shell/backend/ProcessOutputCaptureUnitTest.kt",
+          "reason": "Verify per-stream output caps, concurrent draining, and forced process termination after timeout."
+        },
+        {
+          "path": "README.md",
+          "reason": "Document bounded Android command output and timeout behavior."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record the process-capture fix and its pending CI validation."
+        },
+        {
+          "path": "docs/transformation/RUNTIME_ARCHITECTURE.md",
+          "reason": "Update the Android process-capture finding while preserving the distinction between pending software validation and device acceptance."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.md",
+          "reason": "Record the last CI-validated source snapshot and keep the new process-capture work explicitly pending."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.json",
+          "reason": "Keep machine-readable Android test CI and unresolved process-capture evidence aligned with the status report."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Mark CI remediation verified and track focused Android process-capture validation."
+        },
+        {
+          "path": "docs/transformation/IMPLEMENTATION_LEDGER.json",
+          "reason": "Record the CI evidence and the new bounded-process-capture task."
+        }
+      ],
+      "evidence": [
+        {
+          "command": "Workspace diagnostics for AndroidSandboxBackend.kt and ProcessOutputCaptureUnitTest.kt",
+          "result": "No diagnostics."
+        },
+        {
+          "command": ".\\gradlew.bat :android-shell:testDebugUnitTest --tests ai.mordecai.shell.backend.ProcessOutputCaptureUnitTest",
+          "result": "Blocked before Gradle evaluation: no Android SDK location is configured; CI validation is pending."
         }
       ]
     }
