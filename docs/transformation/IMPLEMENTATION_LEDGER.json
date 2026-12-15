@@ -979,7 +979,7 @@
     {
       "id": "DIPE-001",
       "status": "SOFTWARE_VERIFIED",
-      "commit": "UNCOMMITTED_WORKTREE",
+      "commit": "e60f171",
       "reason": "Add the integrated Device Intelligence & Privilege Engineering software report, workspace-confined APK structural inspection, Android shell status, and the confidence bug fix while preserving fail-closed mutation boundaries.",
       "files": [
         {
