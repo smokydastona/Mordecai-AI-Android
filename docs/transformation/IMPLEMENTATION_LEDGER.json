@@ -2,7 +2,7 @@
   "schema": "mordecai-transformation-ledger/v1",
   "audit_date": "2026-12-15",
   "starting_baseline_commit": "20f232ef568443e220d6a23f4e272039315e103b",
-  "latest_implementation_commit": "a2819e2",
+  "latest_implementation_commit": "6c371d5",
   "entries": [
     {
       "id": "T1-001",
@@ -415,19 +415,24 @@
     {
       "id": "T2-001",
       "status": "PARTIAL",
-      "reason": "Route explicitly selected Ollama chat to a real local provider, reject remote endpoints, and fail visibly for selected profiles without a chat adapter.",
+      "commit": "6c371d5",
+      "reason": "Route explicitly selected Ollama and llama.cpp chat to real local providers, enforce loopback/offline behavior, and fail visibly for unavailable selected profiles. Live model inference remains unverified.",
       "files": [
         {
           "path": "mordecai_core/provider_contracts.py",
-          "reason": "Add the Ollama chat adapter with strict loopback URL validation, disabled environment proxies/redirects, bounded response capture, and classified errors."
+          "reason": "Add Ollama and llama.cpp chat adapters with strict loopback/offline behavior, bounded output, classified errors, and subprocess timeout/cancellation handling."
         },
         {
           "path": "src/mordecai/providers.py",
-          "reason": "Register Ollama chat, map exact selected profile names, and prevent explicit selections from silently falling back."
+          "reason": "Register local chat providers, map exact selected profile names, and prevent explicit selections from silently falling back."
         },
         {
           "path": "src/mordecai/engineering/routing.py",
-          "reason": "Restrict Ollama discovery/probing/chat transports to loopback IP literals and avoid proxy environment variables or redirects."
+          "reason": "Keep Ollama discovery/probing/chat transports on numeric loopback endpoints without environment proxies or redirects."
+        },
+        {
+          "path": "src/mordecai/config.py",
+          "reason": "Configure bounded local-model timeout and maximum output-token settings."
         },
         {
           "path": "src/mordecai/main.py",
@@ -435,49 +440,73 @@
         },
         {
           "path": "tests/test_provider_router.py",
-          "reason": "Cover Ollama request shape, loopback rejection, response limits, exact routing, and explicit-selection failures."
+          "reason": "Cover local provider command construction, routing, unavailable runtime/model, output limits, failures, timeout, and cancellation."
         },
         {
           "path": "tests/test_engineering_routing_workflow.py",
           "reason": "Verify remote Ollama model discovery is blocked."
         },
         {
+          "path": "tests/test_config.py",
+          "reason": "Cover validation and defaults for local inference bounds."
+        },
+        {
           "path": "tests/test_api.py",
-          "reason": "Verify unsupported explicitly selected local chat profiles return a surfaced service error."
+          "reason": "Verify unavailable explicitly selected local chat profiles return a surfaced service error."
         },
         {
           "path": "tests/test_architecture_foundations.py",
-          "reason": "Update provider-catalog expectations and verify Ollama capability registration."
+          "reason": "Update provider-catalog expectations and verify local chat capability registration."
+        },
+        {
+          "path": ".env.example",
+          "reason": "Document local-model timeout and generation token configuration."
+        },
+        {
+          "path": "README.md",
+          "reason": "Document selected llama.cpp chat behavior and local requirements."
+        },
+        {
+          "path": "docs/architecture.md",
+          "reason": "Document the local provider adapter and execution boundary."
+        },
+        {
+          "path": "docs/transformation/RUNTIME_ARCHITECTURE.md",
+          "reason": "Record provider implementation behavior and evidence boundaries."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record implementation and exact CI/Debug Smoke evidence."
         }
       ],
       "evidence": [
         {
-          "command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_provider_router.py tests\\test_engineering_routing_workflow.py tests\\test_api.py",
-          "result": "112 passed, 1 Starlette deprecation warning."
+          "command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_provider_router.py tests\\test_config.py tests\\test_api.py tests\\test_architecture_foundations.py",
+          "result": "103 passed, 1 warning."
         },
         {
-          "command": ".venv\\Scripts\\python.exe -m compileall -q src\\mordecai mordecai_core tests\\test_provider_router.py tests\\test_engineering_routing_workflow.py tests\\test_api.py",
+          "command": ".venv\\Scripts\\python.exe -m compileall -q src\\mordecai mordecai_core tests\\test_provider_router.py tests\\test_config.py tests\\test_api.py tests\\test_architecture_foundations.py",
           "result": "passed."
         },
         {
           "command": ".venv\\Scripts\\python.exe -m pytest -q",
-          "result": "413 passed, 1 skipped, 1 Starlette deprecation warning."
+          "result": "422 passed, 1 skipped, 1 Starlette deprecation warning."
         },
         {
           "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
-          "result": "passed locally; Documentation Sync Gate passed in CI run 49441315829."
+          "result": "passed locally; Documentation Sync Gate passed in CI run 49444330059."
         },
         {
-          "command": "gh run view 49441315829 --json conclusion,headSha,jobs",
-          "result": "All jobs passed for source commit a2819e2: documentation sync; Linux and Windows Python jobs (Linux pytest: 414 passed, 1 warning); Android JVM tests, debug APK assembly, and rolling release publication."
+          "command": "gh run view 49444330059 --json conclusion,headSha,jobs",
+          "result": "All jobs passed for source commit 6c371d5: documentation sync; Linux and Windows Python jobs (Linux pytest: 423 passed, 1 warning); source/wheel builds; Android JVM tests, debug APK assembly, and rolling release publication."
         },
         {
-          "command": "gh run view 49441315804 --json conclusion,headSha,jobs",
-          "result": "Debug Smoke passed for source commit a2819e2; diagnostic bundle and Android shell APK upload steps succeeded."
+          "command": "gh run view 49444330044 --json conclusion,headSha,jobs",
+          "result": "Debug Smoke passed for source commit 6c371d5; diagnostic bundle and Android shell APK upload steps succeeded."
         },
         {
-          "command": "Live Ollama inference",
-          "result": "Not run; software tests use a local mock transport and do not claim live model acceptance. The llama.cpp CLI profile still has no chat adapter."
+          "command": "Live local inference",
+          "result": "Not run; this host has no Ollama or llama-cli executable and no configured GGUF model. Regression tests do not claim live model acceptance."
         }
       ]
     }

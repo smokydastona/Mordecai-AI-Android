@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `a2819e2` (pushed to `origin/main`)
+**Latest implementation commit:** `6c371d5` (pushed to `origin/main`)
 
 **Checklist updated:** 2026-12-15
 
@@ -15,17 +15,18 @@ provider, remote-worker, or release acceptance unless the task says so.
 - `git status --short --branch` before the current implementation slice showed
   `main` aligned with `origin/main`, plus pre-existing untracked `.vscode/` and
   `artifacts/`. These files remain preserved and unstaged.
-- `.venv\Scripts\python.exe scripts\check_docs_sync.py`: passed.
-- `.venv\Scripts\python.exe -m pytest -q`: **402 passed, 1 skipped, 1
-  Starlette deprecation warning**, rerun against the audited source snapshot;
-  source code was unchanged from the post-`0037d82` run.
-- Source commit `a2819e2` is pushed to `origin/main`. Local
-  `.venv\Scripts\python.exe -m pytest -q` passed **413 tests, 1 skipped, 1
-  Starlette deprecation warning**. CI run `49441315829` passed the
-  documentation gate, Linux and Windows Python jobs (Linux: **414 passed, 1
-  warning**), Android JVM tests including `WorkspaceFileResolverUnitTest`,
-  APK assembly, and release publication. Debug Smoke run `49441315804`
-  completed successfully and uploaded the diagnostics bundle and APK.
+- `.venv\Scripts\python.exe scripts\check_docs_sync.py`: passed after the
+  selected local-model routing documentation updates.
+- Local `.venv\Scripts\python.exe -m pytest -q`: **422 passed, 1 skipped, 1
+  Starlette deprecation warning**; focused provider/API/config tests:
+  **103 passed, 1 warning**. Compileall passed for changed Python packages and
+  tests.
+- Source commit `6c371d5` is pushed to `origin/main`. CI run `49444330059`
+  passed the documentation gate, Linux and Windows Python jobs (Linux:
+  **423 passed, 1 warning**), source/wheel distribution builds, Android JVM
+  tests including `WorkspaceFileResolverUnitTest`, APK assembly, and release
+  publication. Debug Smoke run `49444330044` completed successfully and
+  uploaded the diagnostics bundle and APK.
 - Existing untracked `.vscode/settings.json` and the two
   `artifacts/androidharness-plugin/` files remain untouched and unstaged.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
@@ -41,8 +42,8 @@ provider, remote-worker, or release acceptance unless the task says so.
   result. Focused diagnostics for the changed Kotlin source and test report no
   errors. The new bounded-output tests passed in CI.
 - `git push origin main`: commits `0037d82`, `d9d59a1`, `3d0096a`,
-  `98e5a0d`, and `a2819e2` are pushed; this checklist and ledger record the
-  current evidence.
+  `98e5a0d`, `a2819e2`, `0b7f60f`, and `6c371d5` are pushed; this checklist
+  and ledger record the current evidence.
 - The Files-screen confinement fix and focused JVM regression tests passed CI.
   Local Gradle validation remains blocked by the missing Android SDK; no
   connected-device acceptance is claimed.
@@ -282,7 +283,7 @@ provider, remote-worker, or release acceptance unless the task says so.
 | 6 — Performance and intelligence | Medium | PENDING | Reproducible benchmarks on representative devices and repository sizes |
 | 7 — Production release | Critical | BLOCKED | Production signing, trusted updater, physical-device matrix, rollback, CI, and independent release review |
 
-### T2-001 — Route selected Ollama chat without misreporting fallback
+### T2-001 — Route selected local chat without misreporting fallback
 
 - **Priority:** High
 - **Affected files:** `mordecai_core/provider_contracts.py`,
@@ -290,31 +291,37 @@ provider, remote-worker, or release acceptance unless the task says so.
   `src/mordecai/main.py`, focused tests, and connected documentation
 - **Dependencies:** T0-003
 - **Estimated effort:** Medium
-- **Current status:** SOFTWARE VERIFIED; LIVE INFERENCE ACCEPTANCE OPEN
+- **Current status:** SOFTWARE AND CI VERIFIED; LIVE INFERENCE ACCEPTANCE OPEN
 - **Implementation evidence:** Added a loopback-only Ollama chat adapter,
   exact selected-profile routing, bounded responses, no environment proxy or
   redirect behavior for local chat, bounded model-discovery responses, and
-  explicit errors for unavailable selected adapters.
-  The `llama.cpp` CLI remains unsupported for chat and is surfaced as such.
+  explicit errors for unavailable selected adapters. Added the selected
+  `llama.cpp` adapter using a fixed one-shot offline `llama-cli` command and a
+  confined managed GGUF path, with timeout/cancellation cleanup, bounded
+  stdout/stderr capture, configurable generation tokens, and filtered
+  model-specific environment variables. No model download or persistent
+  service startup is triggered by chat.
 - **Test evidence:** Targeted run:
-  `.venv\Scripts\python.exe -m pytest -q tests\test_provider_router.py tests\test_engineering_routing_workflow.py tests\test_api.py`
-  — **112 passed, 1 Starlette deprecation warning**. Compileall passed for
-  touched packages and tests. Full `.venv\Scripts\python.exe -m pytest -q`
-  passed: **413 passed, 1 skipped, 1 Starlette deprecation warning**.
-  Documentation sync passed. CI run `49441315829` passed the Linux and Windows
-  Python jobs, Android JVM tests/APK assembly, documentation gate, and release
-  publication; Linux pytest reported **414 passed, 1 warning**. Debug Smoke
-  run `49441315804` uploaded the diagnostic bundle and APK. Live Ollama
-  inference has not run.
-- **Definition of done:** Selected Ollama chat makes a real loopback request,
-  unsupported selected profiles fail visibly, remote Ollama endpoints are
-  rejected, invalid ports are rejected, and tests cover API error mapping and
-  bounded response behavior.
+  `.venv\Scripts\python.exe -m pytest -q tests\test_provider_router.py tests\test_config.py tests\test_api.py tests\test_architecture_foundations.py`
+  — **103 passed, 1 Starlette deprecation warning**. Full
+  `.venv\Scripts\python.exe -m pytest -q`: **422 passed, 1 skipped, 1
+  Starlette deprecation warning**. Compileall and documentation sync passed.
+  CI run `49444330059` passed docs sync, Linux/Windows Python jobs (Linux:
+  **423 passed, 1 warning**), source/wheel builds, Android JVM tests/APK
+  assembly, and release publication. Debug Smoke run `49444330044` uploaded
+  the diagnostic bundle and APK. This host has no `ollama`, `llama-cli`, or
+  managed GGUF file, so live inference was not run.
+- **Definition of done:** Selected Ollama chat sends a loopback request;
+  selected `llama.cpp` chat runs only the configured local GGUF through an
+  offline single-turn CLI; unavailable adapters, runtimes, models, and process
+  failures are surfaced; output, token generation, and runtime are bounded.
   Live model execution remains a separate acceptance gate.
 
 ## Next Execution Task
 
-Implement the `llama.cpp` chat adapter and execute genuine local-inference
-acceptance. The Ollama routing slice is software- and CI-verified, but does not
-prove a live local model works. Do not mark the audit complete from historical
-reports or compile/test evidence alone.
+Execute genuine local-inference acceptance after an operator provisions a
+supported local runtime/model; this Windows host currently has neither Ollama
+nor `llama-cli`/the GGUF file, and no model was downloaded. Continue the
+independent coding-engine task T1-002 while preserving local-inference status
+as blocked. Do not mark the audit complete from historical reports or
+compile/test evidence alone.
