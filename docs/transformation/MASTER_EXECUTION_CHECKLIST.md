@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest implementation commit:** `9a0f6fd` (pushed to `origin/main`)
+**Latest implementation commit:** `0b522f7` (pushed to `origin/main`)
 
 **Checklist updated:** 2026-12-15
 
@@ -48,7 +48,13 @@ provider, remote-worker, or release acceptance unless the task says so.
   — **56 passed**; full suite — **431 passed, 1 skipped, 1 Starlette
   deprecation warning**. Changed-file compileall and documentation sync passed.
   Pylance reports no errors in changed files; only pre-existing unused-symbol
-  warnings remain. CI and live-provider acceptance are pending.
+  warnings remain.
+- Source commit `0b522f7` is pushed to `origin/main`. CI run `49454548218`
+  passed docs sync, Linux/Windows Python 3.12 jobs (**432 passed, 1 warning
+  each**), source/wheel builds, smoke import/app creation, Android JVM tests/APK
+  assembly, and rolling release publication. Debug Smoke run `49454548128`
+  uploaded the diagnostic bundle and APK. This records software acceptance,
+  not live-provider or full AUD-A03 acceptance.
 - GitHub Actions on audited source `9f51a0b` exposed failures missed locally:
   CI run `49431138236` had 2 Linux and 1 Windows Python test failures; Debug
   Smoke run `49431138135` skipped artifact upload after failure. The root
@@ -372,7 +378,7 @@ provider, remote-worker, or release acceptance unless the task says so.
   `src/mordecai/engineering/tool_registry.py`,
   `tests/test_engineering_permissions.py`, and connected documentation
 - **Dependencies:** T1-001, T1-002, T1-003
-- **Current status:** LOCAL SOFTWARE VERIFIED; CI validation pending
+- **Current status:** SOFTWARE AND CI VERIFIED; AUD-A03 REMAINS PARTIAL
 - **Implementation evidence:** Added read-only handlers for repository tree,
   bounded multi-file reads, literal reference search, file metadata, project
   type detection, and sandbox capability reporting. Provider descriptors now
@@ -385,6 +391,11 @@ provider, remote-worker, or release acceptance unless the task says so.
   1 Starlette deprecation warning**. Changed-file compileall and documentation
   synchronization passed; Pylance reported no errors and only pre-existing
   unused-symbol warnings.
+- **CI evidence:** Run `49454548218` passed all jobs for `0b522f7`, including
+  docs sync, Linux/Windows Python 3.12 (**432 passed, 1 warning each**), source
+  and wheel builds, smoke import/app creation, Android JVM tests/APK assembly,
+  and rolling release publication. Debug Smoke run `49454548128` uploaded the
+  diagnostic bundle and APK.
 - **Definition of done:** Read-only tools are advertised only to eligible
   specialists with file-read permission; inputs and outputs match descriptors;
   file paths remain workspace-confined; bulk reads and search results are

@@ -1,6 +1,6 @@
 # Runtime Architecture
 
-**Source snapshot:** `70999aafc611346dc6241fee5e14feb1baaaa054`
+**Source snapshot:** `0b522f74f5a3a5b2612442e947dc9771ef618b10`
 **Release verdict:** NOT RELEASE READY. This document distinguishes
 source-implemented behavior from executed and externally accepted behavior.
 
@@ -49,6 +49,13 @@ The coding agent is governed by tool descriptors, task permissions, workspace
 confinement, snapshot/rollback, command execution, and verification records.
 Task transitions use the validated lifecycle; the verifier-role guard prevents
 operator transitions to `completed`.
+
+Provider tools derive from registered schemas and are filtered by specialist
+role and task permissions. The current loop includes bounded, workspace-
+confined read-only tools for repository trees, multi-file reads, literal
+reference search, metadata, project manifests, and sandbox capability
+reporting. Other registered tools remain hidden until their handlers and
+authorization paths are implemented; AUD-A03 remains partial.
 
 Every completion path now also requires persisted, task-linked verification
 records with successful execution/build level, zero exit status, no timeout,

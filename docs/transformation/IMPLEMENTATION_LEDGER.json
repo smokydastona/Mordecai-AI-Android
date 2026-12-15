@@ -2,7 +2,7 @@
   "schema": "mordecai-transformation-ledger/v1",
   "audit_date": "2026-12-15",
   "starting_baseline_commit": "20f232ef568443e220d6a23f4e272039315e103b",
-  "latest_implementation_commit": "9a0f6fd",
+  "latest_implementation_commit": "0b522f7",
   "entries": [
     {
       "id": "T1-001",
@@ -688,7 +688,8 @@
     },
     {
       "id": "T1-004",
-      "status": "LOCAL_VERIFIED_CI_PENDING",
+      "status": "SOFTWARE_AND_CI_VERIFIED",
+      "commit": "0b522f7",
       "reason": "Add a bounded read-only coding-tool slice while keeping provider schemas, workspace confinement, specialist roles, and task read permissions aligned; unsupported tools remain filtered out.",
       "files": [
         {
@@ -717,11 +718,31 @@
         },
         {
           "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
-          "reason": "Track T1-004 local acceptance and continue AUD-A03 without claiming the broader tool surface is complete."
+          "reason": "Track T1-004 local and CI acceptance and continue AUD-A03 without claiming the broader tool surface is complete."
+        },
+        {
+          "path": "docs/audit/FINDINGS_REGISTER.md",
+          "reason": "Reconcile AUD-A03 from ten to sixteen supported loop handlers while retaining the partial status and documenting remaining approval/audit work."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.md",
+          "reason": "Advance the canonical evidence summary to source commit 0b522f7 and record its local/CI acceptance."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.json",
+          "reason": "Record source commit, test counts, CI/Debug Smoke runs, and the still-partial tool-surface finding."
+        },
+        {
+          "path": "docs/transformation/REPOSITORY_INVENTORY.md",
+          "reason": "Advance the commit-scoped inventory snapshot to the tested source commit."
+        },
+        {
+          "path": "docs/transformation/RUNTIME_ARCHITECTURE.md",
+          "reason": "Document the new registry-backed read-only tool slice and update the source snapshot."
         },
         {
           "path": "CHANGELOG.md",
-          "reason": "Record implementation and exact local validation evidence."
+          "reason": "Record exact local and CI acceptance evidence."
         }
       ],
       "evidence": [
@@ -744,6 +765,18 @@
         {
           "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
           "result": "passed."
+        },
+        {
+          "command": "gh run view 49454548218 --json conclusion,headSha,jobs",
+          "result": "All jobs passed for source commit 0b522f7: documentation sync, Linux/Windows Python 3.12 tests (432 passed and 1 warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication."
+        },
+        {
+          "command": "gh run view 49454548128 --json conclusion,headSha,jobs",
+          "result": "Debug Smoke passed for source commit 0b522f7; diagnostic bundle and Android shell APK were uploaded."
+        },
+        {
+          "command": "git push origin main",
+          "result": "Commit 0b522f7 pushed successfully."
         }
       ]
     }

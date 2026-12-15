@@ -1,7 +1,7 @@
 # Mordecai Consolidated Current Status
 
 **Status:** NOT RELEASE READY
-**Audited source commit:** `9a0f6fd7af8437be46e188cd488421225880e0d7`
+**Audited source commit:** `0b522f74f5a3a5b2612442e947dc9771ef618b10`
 **Branch:** `main`
 **As of:** 2026-12-15
 
@@ -19,12 +19,13 @@ historical unless explicitly reconciled below.
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Full Python pytest suite | VERIFIED | Local `.venv\Scripts\python.exe -m pytest -q`: **429 passed, 1 skipped, 1 Starlette deprecation warning**. CI run `49449581429` passed Linux and Windows Python 3.12 jobs; each reported **430 passed, 1 warning** on `9a0f6fd`. |
-| Documentation synchronization | VERIFIED | Documentation Sync Gate passed locally and in CI run `49449581429` on `9a0f6fd`. |
-| Android JVM unit tests and APK build | VERIFIED IN CI; BLOCKED LOCALLY | Android JVM tests and APK assembly passed in CI run `49449581429`. Local Gradle cannot start because this environment has no configured Android SDK. |
-| GitHub CI on audited source | PASSED | Run `49449581429` on `9a0f6fd`: documentation sync, Linux and Windows Python 3.12 jobs, source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android release-asset publication passed. |
-| Debug Smoke on audited source | PASSED | Run `49449581423`: diagnostic bundle and Android shell APK were generated and uploaded successfully. |
-| Android unit-test CI | VERIFIED | `.github/workflows/ci.yml` ran `:android-shell:testDebugUnitTest` before APK assembly in run `49449581429`; the unit tests passed. |
+| Full Python pytest suite | VERIFIED | Local `.venv\Scripts\python.exe -m pytest -q`: **431 passed, 1 skipped, 1 Starlette deprecation warning**. CI run `49454548218` passed Linux and Windows Python 3.12 jobs; each reported **432 passed, 1 warning** on `0b522f7`. |
+| Documentation synchronization | VERIFIED | Documentation Sync Gate passed locally and in CI run `49454548218` on `0b522f7`. |
+| Android JVM unit tests and APK build | VERIFIED IN CI; BLOCKED LOCALLY | Android JVM tests and APK assembly passed in CI run `49454548218`. Local Gradle cannot start because this environment has no configured Android SDK. |
+| GitHub CI on audited source | PASSED | Run `49454548218` on `0b522f7`: documentation sync, Linux and Windows Python 3.12 jobs, source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android release-asset publication passed. |
+| Debug Smoke on audited source | PASSED | Run `49454548128`: diagnostic bundle and Android shell APK were generated and uploaded successfully. |
+| Android unit-test CI | VERIFIED | `.github/workflows/ci.yml` ran `:android-shell:testDebugUnitTest` before APK assembly in run `49454548218`; the unit tests passed. |
+| Coding-agent tool slice | SOFTWARE AND CI VERIFIED; AUD-A03 PARTIAL | Focused permission/workflow tests: **56 passed**. Six read-only handlers are schema-backed and filtered by role/read permission; CI reports 16 supported loop handlers while the remaining registered tools stay unadvertised. |
 | Task process-restart/software acceptance | PARTIAL | Subprocess-death and scripted-provider end-to-end tests passed locally and in CI. The unfamiliar Python project passed actual compileall/pytest verification after a new service resumed without rerunning the completed inspection step. Live-provider acceptance and exactly-once side effects for interrupted steps remain open. |
 | Android instrumentation | NOT RUN | One instrumentation test file exists; the current CI workflow does not run connected-device tests. |
 | Live backend/device/provider/release acceptance | NOT RUN FOR THIS SNAPSHOT | Historical results are not carried forward as current evidence; no local Ollama or `llama-cli` runtime/model is installed, so live inference was not run. |
@@ -33,11 +34,12 @@ historical unless explicitly reconciled below.
 The earlier CI failure on `9f51a0b` was traced to platform-specific test
 fixtures and missing failure-safe artifact upload conditions. The remediation,
 bounded process-capture change, T0-007 workspace-path confinement fix, local
-chat routing, persisted task-completion verification gate, and task
-process-restart recovery passed CI on `9a0f6fd`; Android JVM tests and APK
-assembly also passed. Debug Smoke uploaded its diagnostic bundle and APK. Local
-Gradle remains blocked by the missing Android SDK, no connected-device test is
-claimed, and live local inference has not been run.
+chat routing, persisted task-completion verification gate, task process-restart
+recovery, and bounded read-only coding-tool slice passed CI on `0b522f7`;
+Android JVM tests and APK assembly also passed. Debug Smoke uploaded its
+diagnostic bundle and APK. Local Gradle remains blocked by the missing Android
+SDK, no connected-device test is claimed, and live local inference has not been
+run.
 
 ## Implemented software behavior
 
@@ -54,7 +56,10 @@ claimed, and live local inference has not been run.
   approval evidence on every completion path. Commit `9a0f6fd` recovers
   interrupted work as paused, preserves completed steps, and records
   specialist identities in tool events; arbitrary side effects in a resumed
-  in-progress step remain at-least-once.
+  in-progress step remain at-least-once. Commit `0b522f7` adds bounded,
+  workspace-confined read-only tools for multi-file inspection, literal
+  reference search, metadata, project detection, and sandbox capability
+  reporting; the broader registry remains intentionally partial.
 - Selected `ollama-local` chat uses a loopback-only Ollama adapter; selected
   `llama.cpp-qwen2.5-3b` chat runs an offline, one-shot `llama-cli` process
   against the managed local GGUF path with bounded runtime, generation, and
@@ -72,7 +77,7 @@ device, runtime-package, remote-worker, or release acceptance.
 |---|---|---|
 | AUD-A01 | VERIFIED | Every completion path requires persisted task-linked successful execution/build evidence and verifier approval; failed, timed-out, collection-only, and foreign-task records are rejected. Local/CI regression tests cover restart persistence and stale legacy checkpoints. Separate verifier process/provider identity remains tracked under AUD-A04. |
 | AUD-A02 | PARTIAL | Subprocess-death and scripted-provider end-to-end regressions pass, including actual project verification after restart. Live-provider acceptance remains open, and an interrupted in-progress step can replay arbitrary side effects. |
-| AUD-A03 | PARTIAL | The registered tool surface exceeds the implemented coding-loop handlers; only supported handlers are offered to specialists. |
+| AUD-A03 | PARTIAL | Six read-only handlers expanded the loop to 16 supported tools; specialist and task-read-permission filtering remains fail-closed. Other registered tools remain unimplemented/unadvertised, and approval/audit paths for future write/execute tools still need review. |
 | AUD-A04 | OPEN | Verifier role checks do not prove an independent verifier process/provider identity. |
 | AUD-A05 | PARTIAL | The selected `ollama-local` profile routes to a loopback-only Ollama chat adapter; the selected `llama.cpp` profile runs an offline one-shot CLI against the managed GGUF path. Regression tests and CI pass, but this host has no Ollama or `llama-cli` runtime/model; live local-inference acceptance remains open. |
 | AUD-A06 | OPEN | Host isolation claims require executed host-specific evidence. |

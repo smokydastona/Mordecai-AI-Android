@@ -2,19 +2,19 @@
   "schema": "mordecai-current-status/v1",
   "baseline": {
     "branch": "main",
-    "head": "9a0f6fd7af8437be46e188cd488421225880e0d7",
+    "head": "0b522f74f5a3a5b2612442e947dc9771ef618b10",
     "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
-    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, loopback-only Ollama chat routing, offline selected llama.cpp CLI chat routing, persisted task-linked verification evidence required for completion, and process-death task recovery with scripted end-to-end project verification"
+    "source_changes_since_audit": "cross-platform CI fixes, failure-safe artifact upload, Android JVM test gate, bounded sandbox process capture, component-aware Android workspace path confinement, loopback-only Ollama chat routing, offline selected llama.cpp CLI chat routing, persisted task-linked verification evidence required for completion, process-death task recovery with scripted end-to-end project verification, and six registry-backed read-only coding tools"
   },
   "evidence": {
     "python_pytest": {
       "status": "VERIFIED",
-      "passed": 429,
+      "passed": 431,
       "skipped": 1,
       "warning": "1 Starlette deprecation warning",
       "command": ".venv\\Scripts\\python.exe -m pytest -q",
-      "source_note": "Local run on 9a0f6fd: 429 passed, 1 skipped, 1 Starlette deprecation warning. Linux and Windows Python 3.12 CI jobs in run 49449581429 each reported 430 passed and 1 warning."
+      "source_note": "Local run on 0b522f7: 431 passed, 1 skipped, 1 Starlette deprecation warning. Linux and Windows Python 3.12 CI jobs in run 49454548218 each reported 432 passed and 1 warning."
     },
     "task_recovery": {
       "status": "PARTIAL",
@@ -24,10 +24,18 @@
       "ci_result": "CI passed docs sync, Linux/Windows Python 3.12 tests, source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication. Debug Smoke run 49449581423 uploaded diagnostics and APK.",
       "limitation": "Live-provider acceptance is not claimed. Resumed in-progress steps may replay arbitrary tool side effects; recovery is at-least-once, not exactly-once."
     },
+    "engineering_tool_surface": {
+      "status": "PARTIAL",
+      "focused_command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_permissions.py tests\\test_engineering_routing_workflow.py",
+      "focused_result": "56 passed. Six read-only handlers are registered with input/output schemas, workspace confinement or bounded result behavior, and file-read permission checks. Tests verify specialist advertisement, denied read permissions, literal reference handling, and traversal rejection.",
+      "ci_run_id": "49454548218",
+      "ci_result": "All jobs passed for source 0b522f7: docs sync, Linux/Windows Python 3.12 tests (432 passed, 1 warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication. Debug Smoke run 49454548128 uploaded diagnostics and APK.",
+      "limitation": "AUD-A03 remains partial: registered tools without loop handlers are still not advertised, and approval/audit paths for future write/execute handlers require further review."
+    },
     "docs_sync": {
       "status": "VERIFIED",
       "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
-      "result": "Documentation synchronization passed locally and in GitHub CI run 49449581429 on 9a0f6fd."
+      "result": "Documentation synchronization passed locally and in GitHub CI run 49454548218 on 0b522f7."
     },
     "github_ci_on_pre_fix_source": {
       "status": "FAILED_HISTORICAL",
