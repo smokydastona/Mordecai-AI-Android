@@ -84,6 +84,12 @@
       ]
     }
   },
+  "pending_worktree": {
+    "task": "T0-007",
+    "area": "android_workspace_path_confinement",
+    "status": "PENDING_VALIDATION",
+    "last_ci_validated_head": "3d0096aac66c7bf42e3683109113d3bc4e927120"
+  },
   "inventory": {
     "tracked_files": 408,
     "python_files": 163,

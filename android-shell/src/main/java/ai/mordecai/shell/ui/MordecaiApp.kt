@@ -70,6 +70,8 @@ import ai.mordecai.shell.terminal.MordecaiTerminal
 import ai.mordecai.shell.pairing.DevicePairingManager
 import ai.mordecai.shell.devices.AndroidDeviceCapabilityService
 import java.io.File
+import java.io.IOException
+import java.nio.file.InvalidPathException
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -387,9 +389,22 @@ private fun FilesScreen() {
     }
 
     LaunchedEffect(selectedName) {
-        workspace.mkdirs()
-        val file = File(workspace, selectedName)
-        editorText = if (file.isFile) file.readText() else "# Mordecai Workspace\n"
+        try {
+            ensureWorkspaceDirectory(workspace)
+            val file = WorkspaceFileResolver.resolve(workspace, selectedName)
+            if (file.exists() && !file.isFile) throw IOException("Selected path is not a regular file")
+            editorText = if (file.isFile) file.readText() else "# Mordecai Workspace\n"
+            message = ""
+        } catch (error: SecurityException) {
+            editorText = "# Mordecai Workspace\n"
+            message = error.message ?: "Path escaped workspace"
+        } catch (error: InvalidPathException) {
+            editorText = "# Mordecai Workspace\n"
+            message = "Invalid workspace path"
+        } catch (error: IOException) {
+            editorText = "# Mordecai Workspace\n"
+            message = "Load failed: ${error.message ?: "file unavailable"}"
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -398,16 +413,34 @@ private fun FilesScreen() {
             Button(onClick = { createDocument.launch(selectedName.ifBlank { "mordecai.txt" }) }) { Text("Save as") }
             OutlinedTextField(value = selectedName, onValueChange = { selectedName = it }, modifier = Modifier.weight(1f), label = { Text("Relative file") })
             Button(onClick = {
-                val file = File(workspace, selectedName)
-                if (file.canonicalPath.startsWith(workspace.canonicalPath)) {
-                    file.parentFile?.mkdirs()
+                try {
+                    ensureWorkspaceDirectory(workspace)
+                    val target = WorkspaceFileResolver.resolve(workspace, selectedName)
+                    val parent = target.parentFile ?: throw IOException("Target has no parent directory")
+                    if (!parent.isDirectory && !parent.mkdirs()) {
+                        throw IOException("Unable to create workspace subdirectory")
+                    }
+                    val file = WorkspaceFileResolver.resolve(workspace, selectedName)
                     file.writeText(editorText)
-                    message = "Saved ${file.relativeTo(workspace).path}"
-                } else message = "Path escaped workspace"
+                    val relativePath = workspace.canonicalFile.toPath().relativize(file.toPath())
+                    message = "Saved $relativePath"
+                } catch (error: SecurityException) {
+                    message = error.message ?: "Path escaped workspace"
+                } catch (error: InvalidPathException) {
+                    message = "Invalid workspace path"
+                } catch (error: IOException) {
+                    message = "Save failed: ${error.message ?: "file unavailable"}"
+                }
             }) { Text("Save") }
         }
         if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodySmall)
         MordecaiEditor(text = editorText, modifier = Modifier.fillMaxSize().weight(1f), onTextChanged = { editorText = it })
+    }
+}
+
+private fun ensureWorkspaceDirectory(workspace: File) {
+    if (!workspace.isDirectory && !workspace.mkdirs()) {
+        throw IOException("Workspace directory is unavailable")
     }
 }
 

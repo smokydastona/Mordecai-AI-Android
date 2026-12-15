@@ -344,19 +344,60 @@
     },
     {
       "id": "T0-007",
-      "status": "PENDING",
+      "status": "IN_PROGRESS",
       "reason": "Replace Android Files screen string-prefix checks with component-aware workspace confinement for reads and writes.",
       "files": [
         {
           "path": "android-shell/src/main/java/ai/mordecai/shell/ui/MordecaiApp.kt",
-          "reason": "Resolve and validate requested paths against the canonical workspace root."
+          "reason": "Use the shared canonical resolver for both file loads and saves, and surface path and I/O errors."
         },
         {
-          "path": "android-shell/src/test/java/ai/mordecai/shell/ui",
-          "reason": "Cover normal in-workspace access, traversal, symlink escape, and sibling-prefix collision."
+          "path": "android-shell/src/main/java/ai/mordecai/shell/ui/WorkspaceFileResolver.kt",
+          "reason": "Enforce component-aware containment and reject absolute, traversal, and symlink-escape paths."
+        },
+        {
+          "path": "android-shell/src/test/java/ai/mordecai/shell/ui/WorkspaceFileResolverUnitTest.kt",
+          "reason": "Cover in-workspace paths, parent traversal, sibling-prefix collision, absolute paths, and symlink escape."
+        },
+        {
+          "path": "README.md",
+          "reason": "Document canonical path confinement for the Android Files screen."
+        },
+        {
+          "path": "CHANGELOG.md",
+          "reason": "Record the workspace-confinement change and pending CI validation."
+        },
+        {
+          "path": "docs/transformation/RUNTIME_ARCHITECTURE.md",
+          "reason": "Update the Android Files-screen path-confinement finding and validation boundary."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.md",
+          "reason": "Keep AUD-A09 tied to the last CI-validated source and call out pending working-tree validation."
+        },
+        {
+          "path": "docs/audit/CURRENT_STATUS.json",
+          "reason": "Record the pending workspace-confinement task without promoting it to verified status."
+        },
+        {
+          "path": "docs/transformation/MASTER_EXECUTION_CHECKLIST.md",
+          "reason": "Track T0-007 implementation and focused validation."
+        },
+        {
+          "path": "docs/transformation/IMPLEMENTATION_LEDGER.json",
+          "reason": "Record T0-007 scope and evidence."
         }
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "command": "Workspace diagnostics for MordecaiApp.kt, WorkspaceFileResolver.kt, and WorkspaceFileResolverUnitTest.kt",
+          "result": "No diagnostics; Gradle execution is pending."
+        },
+        {
+          "command": ".\\gradlew.bat :android-shell:testDebugUnitTest --tests ai.mordecai.shell.ui.WorkspaceFileResolverUnitTest",
+          "result": "Blocked before Gradle evaluation because no Android SDK location is configured."
+        }
+      ]
     }
   ]
 }

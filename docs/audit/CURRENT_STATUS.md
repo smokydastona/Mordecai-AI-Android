@@ -33,7 +33,9 @@ The earlier CI failure on `9f51a0b` was traced to platform-specific test
 fixtures and missing failure-safe artifact upload conditions. The remediation
 and bounded process-capture changes passed CI on `3d0096a`, including Android
 JVM tests and APK assembly. The local Android SDK remains unavailable, and no
-connected-device test is claimed.
+connected-device test is claimed. The working tree also contains the T0-007
+workspace-path confinement fix, which is not part of this source snapshot and
+is awaiting focused CI validation.
 
 ## Implemented software behavior
 

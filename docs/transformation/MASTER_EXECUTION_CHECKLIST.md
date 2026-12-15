@@ -39,6 +39,9 @@ provider, remote-worker, or release acceptance unless the task says so.
   errors. The new bounded-output tests passed in CI.
 - `git push origin main`: commits `0037d82`, `d9d59a1`, and `3d0096a` are
   pushed; this checklist and ledger record the current evidence.
+- The working-tree Files-screen confinement change has clean Kotlin
+  diagnostics; focused Gradle validation remains blocked locally by the missing
+  Android SDK and is pending CI.
 
 ### Changed-file reasons
 
@@ -59,6 +62,9 @@ provider, remote-worker, or release acceptance unless the task says so.
 | `docs/transformation/RUNTIME_ARCHITECTURE.md` | Trace request, persistence, provider, coding, and Android execution paths and record open defects. |
 | `android-shell/src/main/java/ai/mordecai/shell/backend/AndroidSandboxBackend.kt` | Drain command output concurrently into bounded buffers and apply the configured timeout before joining output readers. |
 | `android-shell/src/test/java/ai/mordecai/shell/backend/ProcessOutputCaptureUnitTest.kt` | Cover per-stream output caps, concurrent stdout/stderr draining, and forced termination after timeout. |
+| `android-shell/src/main/java/ai/mordecai/shell/ui/MordecaiApp.kt` | Use the canonical workspace resolver for both file loads and saves and surface invalid-path/I/O failures. |
+| `android-shell/src/main/java/ai/mordecai/shell/ui/WorkspaceFileResolver.kt` | Reject absolute paths, normalized escapes, sibling-prefix collisions, and canonical paths outside the workspace. |
+| `android-shell/src/test/java/ai/mordecai/shell/ui/WorkspaceFileResolverUnitTest.kt` | Cover normalized in-workspace paths, parent traversal, sibling-prefix collisions, absolute paths, and symlink escapes. |
 
 ## Phase 0 — Repeatable System Audit
 
@@ -183,6 +189,24 @@ provider, remote-worker, or release acceptance unless the task says so.
   command, and all validation results are recorded without claiming device
   acceptance.
 
+### T0-007 — Enforce component-aware Android workspace confinement
+
+- **Priority:** Critical
+- **Affected files:** `android-shell/src/main/java/ai/mordecai/shell/ui/MordecaiApp.kt`,
+  `android-shell/src/main/java/ai/mordecai/shell/ui/WorkspaceFileResolver.kt`,
+  and focused Android JVM tests
+- **Dependencies:** T0-006
+- **Estimated effort:** Medium
+- **Current status:** IN_PROGRESS
+- **Implementation evidence:** The working-tree fix routes both file loads and
+  saves through a canonical component-aware resolver and reports path and I/O
+  errors in the screen instead of silently accepting invalid paths.
+- **Test evidence:** Kotlin diagnostics report no errors. Focused Gradle test
+  execution is pending; local Android SDK is unavailable.
+- **Definition of done:** A shared resolver rejects absolute paths, traversal,
+  symlink escapes, and sibling-prefix collisions for both reads and writes,
+  with focused regression tests.
+
 ## Phase 1 — Coding Engine
 
 ### T1-001 — Restrict completion transitions to verifier role
@@ -236,21 +260,6 @@ provider, remote-worker, or release acceptance unless the task says so.
   reproducible evidence.
 
 ## Remaining Transformation Phases
-
-### T0-007 — Enforce component-aware Android workspace confinement
-
-- **Priority:** Critical
-- **Affected files:** `android-shell/src/main/java/ai/mordecai/shell/ui/MordecaiApp.kt`
-  and focused Android JVM tests
-- **Dependencies:** T0-006
-- **Estimated effort:** Medium
-- **Current status:** PENDING
-- **Implementation evidence:** The Files screen uses canonical-path string
-  prefix checks, which can accept sibling paths with a shared prefix.
-- **Test evidence:** Not run.
-- **Definition of done:** A shared resolver rejects traversal and sibling-prefix
-  escapes for both reads and writes, with tests for in-workspace, parent
-  traversal, symlink, and prefix-collision cases.
 
 | Phase | Priority | Status | Exit evidence required |
 |---|---|---|---|

@@ -84,10 +84,11 @@ policy; it needs a deliberately scoped local transport and separate tests.
   call site. Its `fullInstallationEnabled` argument is currently unused; the
   managed runtime backend remains blocked. Do not treat the router as proof of
   integrated backend selection.
-- The Files screen confines local writes using a canonical-path string prefix.
-  That check is not path-component-aware and can accept sibling paths sharing
-  the workspace prefix; this requires a path-confinement fix and regression
-  coverage before the file surface is accepted.
+- The Files screen's current working-tree change resolves both reads and writes
+  through `WorkspaceFileResolver`, which checks canonical path components and
+  rejects absolute paths, traversal outside the workspace, and symlink escapes.
+  Focused tests cover sibling-prefix collision and symlink escapes; CI execution
+  is pending. This does not claim broader file-surface or device acceptance.
 - Android sandbox command execution drains stdout and stderr concurrently into
   independent 10,000,000-byte buffers, waits for the configured process timeout
   before joining output readers, forcibly terminates timed-out commands, and
