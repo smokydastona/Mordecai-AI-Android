@@ -6,7 +6,7 @@
   },
   "baseline": {
     "branch": "main",
-    "head": "b70d936ad113a42ba2698558f9f1550df7eabe53",
+    "head": "703160515557be92ef834bb3bd29ba1b39485e4d",
     "as_of": "2026-12-15",
     "release_decision": "NOT_RELEASE_READY",
     "source_changes_since_audit": "The detailed audit below describes the earlier 63496e5 snapshot; later scoped software evidence is recorded in the transformation checklist and has not been comprehensively re-audited."
@@ -14,15 +14,27 @@
   "evidence": {
     "github_ci_current_source": {
       "status": "VERIFIED",
-      "run_id": "49616945818",
-      "head": "b70d936ad113a42ba2698558f9f1550df7eabe53",
+      "run_id": "49620488579",
+      "head": "703160515557be92ef834bb3bd29ba1b39485e4d",
       "result": "CI passed, including Linux and Windows Python jobs, Android JVM tests and APK assembly. Later worktree changes and live acceptance are not covered."
     },
     "debug_smoke_current_source": {
       "status": "VERIFIED",
+      "run_id": "49620488758",
+      "head": "703160515557be92ef834bb3bd29ba1b39485e4d",
+      "result": "Debug Smoke passed on this committed baseline; later worktree changes and live acceptance are not covered."
+    },
+    "github_ci_b70d936": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49616945818",
+      "head": "b70d936ad113a42ba2698558f9f1550df7eabe53",
+      "result": "CI passed including Linux/Windows Python jobs, Android JVM tests, APK assembly and release publication."
+    },
+    "debug_smoke_b70d936": {
+      "status": "VERIFIED_HISTORICAL",
       "run_id": "49616945842",
       "head": "b70d936ad113a42ba2698558f9f1550df7eabe53",
-      "result": "Debug Smoke passed on this committed baseline; later worktree changes and live acceptance are not covered."
+      "result": "Debug Smoke passed."
     },
     "github_ci_2f4c385": {
       "status": "VERIFIED_HISTORICAL",

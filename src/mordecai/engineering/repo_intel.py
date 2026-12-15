@@ -29,6 +29,7 @@ from pathlib import Path
 
 SKIP_DIRS = {".git", "__pycache__", "node_modules", "build", ".gradle", "dist", ".venv", "venv", ".harness"}
 SKIP_SUFFIXES = {".pyc", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".apk", ".jar", ".so", ".gguf", ".bin", ".lock"}
+MAX_INDEXED_FILE_BYTES = 512_000
 
 LANGUAGE_BY_SUFFIX = {
     ".py": "python", ".kt": "kotlin", ".kts": "kotlin", ".java": "java",
@@ -54,6 +55,18 @@ def detect_language(path: Path) -> str:
     if path.name in {"Dockerfile", "Makefile"}:
         return path.name.lower()
     return LANGUAGE_BY_SUFFIX.get(path.suffix.lower(), "text")
+
+
+def _read_indexed_file(root: Path, rel: str) -> str:
+    workspace = root.resolve()
+    target = (workspace / rel).resolve()
+    if not target.is_relative_to(workspace):
+        raise PermissionError(f"indexed path escapes workspace: {rel!r}")
+    with target.open("rb") as stream:
+        data = stream.read(MAX_INDEXED_FILE_BYTES + 1)
+    if len(data) > MAX_INDEXED_FILE_BYTES:
+        raise OSError(f"indexed file exceeds {MAX_INDEXED_FILE_BYTES} bytes: {rel!r}")
+    return data.decode("utf-8", errors="ignore").replace("\r\n", "\n").replace("\r", "\n")
 
 
 def probe_tools() -> dict[str, str | None]:
@@ -315,10 +328,7 @@ class RepoIndex:
             raise ValueError(f"bad regex: {exc}") from exc
         hits: list[dict] = []
         for rel in sorted(self.files):
-            try:
-                lines = (root / rel).read_text(encoding="utf-8", errors="ignore").splitlines()
-            except OSError:
-                continue
+            lines = _read_indexed_file(root, rel).splitlines()
             for i, line in enumerate(lines, 1):
                 if rx.search(line):
                     hits.append({"file": rel, "line": i, "text": line.strip()[:200]})
@@ -355,12 +365,9 @@ class RepoIndex:
         for score, rel in scored:
             if used >= budget_chars:
                 break
-            try:
-                text = (root / rel).read_text(encoding="utf-8", errors="ignore")
-            except OSError:
-                continue
             if score == 0:
                 continue  # relevance-gated: no match, no context padding
+            text = _read_indexed_file(root, rel)
             chunk = text[: max(0, budget_chars - used)]
             end_line = max(1, len(chunk.splitlines()))
             used += len(chunk)
@@ -534,7 +541,7 @@ def _iter_source_files(root: Path, exclude: set[Path] | None = None) -> list[Pat
             continue
         if path.suffix.lower() in SKIP_SUFFIXES:
             continue
-        if path.stat().st_size > 512_000:
+        if path.stat().st_size > MAX_INDEXED_FILE_BYTES:
             continue
         out.append(path)
     return out

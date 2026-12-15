@@ -2,7 +2,7 @@
 
 **Status:** IN PROGRESS — NOT RELEASE READY  
 **Starting baseline:** `20f232ef568443e220d6a23f4e272039315e103b`  
-**Latest verified committed baseline:** `b70d936` (CI `49616945818` and Debug Smoke `49616945842` passed). Subsequent worktree changes are not covered by those runs.
+**Latest verified committed baseline:** `7031605` (CI `49620488579` and Debug Smoke `49620488758` passed). Subsequent worktree changes are not covered by those runs.
 
 **Checklist updated:** 2026-12-15
 
@@ -12,6 +12,8 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 ## Current Evidence Checkpoint
 
+- Repository-index search, reference search, and context now re-resolve indexed paths within the workspace and reject files exceeding 512,000 bytes at read time. Three path-escape and two post-index growth cases failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q -rs tests\test_engineering_repo_intel.py tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py tests\test_external_integration_patterns.py` — **89 passed, 1 skipped**; full `.\.venv\Scripts\python.exe -m pytest -q -rs` — **504 passed, 4 skipped, 1 warning**. Three skips require Windows symlink privileges and one requires OpenSSL Ed25519 tooling. A simulated resolved-target change passed, but neither a Windows symlink nor concurrent replacement was verified. The resolve/open sequence is not race-free; index construction and other context readers have separate paths. Editor diagnostics report no issues in the changed Python files.
+- Committed baseline `7031605`: CI `49620488579` passed documentation sync, Linux/Windows Python jobs, Android JVM tests/APK assembly, and release publication. Debug Smoke `49620488758` passed. This does not establish live acceptance.
 - Multi-file inspection and documentation search now bound bytes before UTF-8 decoding. Two malformed-input regression cases failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py` — **68 passed**; editor diagnostics report no issues in the changed Python files. Repository-index search and context have separate read paths and are not covered by these bounds.
 - Committed baseline `b70d936`: CI `49616945818` passed documentation sync, Linux/Windows Python jobs, Android JVM tests/APK assembly, and release publication. Debug Smoke `49616945842` passed. This does not establish live acceptance.
 - Coding-agent single-file reads now cap bytes before decoding, including malformed UTF-8; one regression failed before the fix. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py` — **66 passed**; full `.\.venv\Scripts\python.exe -m pytest -q -rs` — **495 passed, 3 skipped, 1 warning**. Two skips require Windows symlink privileges and one requires OpenSSL Ed25519 tooling. Editor diagnostics report no issues in the two touched Python files. AUD-A03 remains partial; this does not establish a bound for every coding-agent tool.

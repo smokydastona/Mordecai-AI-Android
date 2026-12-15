@@ -37,6 +37,8 @@ The coding-agent loop exposes registry-backed, permission-gated repository trees
 Single-file inspection reads at most 80,001 bytes and returns at most 20,000 decoded characters. Its truncation flag also reports unexamined input, including malformed UTF-8 that would otherwise be discarded during decoding.
 Multi-file inspection reads at most 16,001 bytes per file and documentation search at most 256,001 bytes per file; their existing character limits still apply. Incomplete reads are reported as truncated.
 
+Indexed source search and repository-context selection re-resolve indexed paths within the workspace and reject files that have grown beyond 512,000 bytes. Read failures are surfaced rather than silently omitted. These path checks are not race-free against concurrent filesystem replacement.
+
 The Android Files screen applies the same workspace boundary to reads and writes using canonical path-component checks; absolute paths, traversal, and symlink escapes are rejected. Files are loaded explicitly after the initial workspace load, avoiding replacement of editor text while changing the filename. The focused JVM regression tests passed in CI run `49437905400`; a later local Android test/build passed using a JAXB override, while device acceptance remains separate.
 
 Provider tool schemas now come from the engineering tool registry, and each specialist is offered only tools with implemented loop handlers allowed by its role and task permissions. Registry entries without a live handler are not advertised to the model.

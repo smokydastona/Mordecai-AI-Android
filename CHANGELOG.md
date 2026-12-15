@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Recheck indexed search and context paths against the workspace and reject files larger than the index limit when they are read; filesystem replacement races remain outside this check's guarantee.
 - Bound multi-file inspection and documentation search by input bytes before decoding malformed UTF-8, and report incomplete scans.
 - Bound coding-agent single-file inspection to 80,001 input bytes before decoding, including malformed UTF-8, and report when input was truncated.
 - Reject decoded APK search and metadata targets resolving outside their project, bound metadata reads, and report read failures instead of silently omitting files.

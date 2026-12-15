@@ -1,6 +1,8 @@
 """Phase 2: repository intelligence on a synthetic fixture repo."""
 from pathlib import Path
 
+import pytest
+
 from mordecai.engineering.repo_intel import build_index, extract_file
 
 
@@ -91,6 +93,103 @@ def test_search_files_finds_line(tmp_path):
     idx, _ = build_index(root)
     hits = idx.search_files(root, r"return 42")
     assert hits and hits[0]["file"] == "pkg/util.py"
+
+
+@pytest.mark.parametrize(
+    ("tool", "args"),
+    [
+        ("search_files", {"pattern": "secret"}),
+        ("find_references", {"name": "secret"}),
+        ("repository_context", {"query": "Engine", "budget_chars": 1000}),
+    ],
+)
+def test_agent_repo_search_and_context_reject_index_path_escape(tmp_path, tool, args):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+    from mordecai.engineering.repo_intel import FileRecord, RepoIndex, Symbol
+
+    root = tmp_path / "workspace"
+    root.mkdir()
+    (tmp_path / "outside.py").write_text("class Engine:\n    secret = 42\n", encoding="utf-8")
+    index = RepoIndex(root=str(root))
+    index.files["../outside.py"] = FileRecord(
+        path="../outside.py", language="python", sha256="", size=30,
+        symbols=[Symbol(name="Engine", kind="class", file="../outside.py", line=1)],
+    )
+    loop = CodingAgentLoop(root, index=index)
+
+    ok, result = loop.execute_tool(tool, args)
+    assert ok is False
+    assert "escapes workspace" in result["error"]
+
+
+@pytest.mark.parametrize(
+    ("tool", "args"),
+    [
+        ("search_files", {"pattern": "secret"}),
+        ("repository_context", {"query": "Engine", "budget_chars": 1000}),
+    ],
+)
+def test_agent_repo_reads_recheck_resolved_target(tmp_path, monkeypatch, tool, args):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+
+    root = tmp_path / "workspace"
+    root.mkdir()
+    source = root / "engine.py"
+    source.write_text("class Engine:\n    pass\n", encoding="utf-8")
+    outside = tmp_path / "outside.py"
+    outside.write_text("secret = 42\n", encoding="utf-8")
+    loop = CodingAgentLoop(root)
+    original_resolve = Path.resolve
+
+    def resolve(path, *args, **kwargs):
+        if path == source:
+            return outside
+        return original_resolve(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", resolve)
+    ok, result = loop.execute_tool(tool, args)
+    assert ok is False
+    assert "escapes workspace" in result["error"]
+
+
+def test_agent_repo_search_rejects_replaced_symlink(tmp_path):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+
+    root = tmp_path / "workspace"
+    root.mkdir()
+    source = root / "engine.py"
+    source.write_text("class Engine:\n    pass\n", encoding="utf-8")
+    outside = tmp_path / "outside.py"
+    outside.write_text("secret = 42\n", encoding="utf-8")
+    loop = CodingAgentLoop(root)
+    source.unlink()
+    try:
+        source.symlink_to(outside)
+    except OSError as exc:
+        pytest.skip(f"file symlinks unavailable: {exc}")
+
+    ok, result = loop.execute_tool("search_files", {"pattern": "secret"})
+    assert ok is False
+    assert "escapes workspace" in result["error"]
+
+
+@pytest.mark.parametrize(
+    ("tool", "args"),
+    [
+        ("search_files", {"pattern": "secret"}),
+        ("repository_context", {"query": "Engine", "budget_chars": 1000}),
+    ],
+)
+def test_agent_repo_reads_reject_files_that_grow_after_indexing(tmp_path, tool, args):
+    from mordecai.engineering.agent_loop import CodingAgentLoop
+    source = tmp_path / "engine.py"
+    source.write_text("class Engine:\n    pass\n", encoding="utf-8")
+    loop = CodingAgentLoop(tmp_path)
+    source.write_bytes(b"x" * 512_001)
+
+    ok, result = loop.execute_tool(tool, args)
+    assert ok is False
+    assert "exceeds" in result["error"]
 
 
 def test_context_engine_reads_real_repo_index(tmp_path):
