@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Package and Credential Status API Hardening** (2026-12-14): Completed the package catalog/status route imports, avoid repeated host executable discovery for catalog architecture, reject non-boolean install approval values, and add API tests for auth, fail-closed unsupported installs, package status, and encrypted credential presence without secret disclosure.
 - **Transformation Evidence Reconciliation** (2026-12-14): Advanced the canonical audit baseline to `bc90b5f`, recorded the post-commit result of 400 passed / 1 skipped and a passing documentation sync check, and marked the broader coding-tool registry work partial until remaining handlers and descriptor enforcement are implemented.
 - **Registry-Derived Agent Tool Contracts** (2026-12-14): Generate coding-loop provider schemas from registered tool descriptors, dispatch only through the loop's explicit handler map, and filter each specialist's advertised and recorded permissions to implemented handlers and task grants. Added required argument schemas and regression coverage; the broader registry still includes tools without agent-loop handlers, which remain unavailable to specialists.
 - **Full Repository Transformation Audit** (2026-12-14): Reconciled the baseline to commit `178dbe7`, added architecture/security/release maps and an evidence-backed machine-readable transformation registry. Confirmed task-lifecycle, agent-tool, specialist-verifier, provider-adapter, sandbox, terminal and live-workflow gaps without inflating release readiness.

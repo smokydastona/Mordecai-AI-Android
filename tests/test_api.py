@@ -102,6 +102,10 @@ def test_plugin_archive_and_credential_status_routes(tmp_path, monkeypatch):
     credential = client.get("/api/runtime/credentials/status")
     assert credential.status_code == 200
     assert credential.json()["plaintext_values_exposed"] is False
+    client.app.state.credential_store.set_secret("openai_api_key", "api-test-secret")
+    credential = client.get("/api/runtime/credentials/status")
+    assert credential.json()["encrypted_store"]["openai_api_key"] is True
+    assert "api-test-secret" not in credential.text
 
 
 def test_skill_and_plugin_runtime_routes(tmp_path, monkeypatch):
@@ -139,6 +143,45 @@ def test_provider_parity_snapshot_is_secret_safe(tmp_path, monkeypatch):
     payload = response.text
     assert "provider_keys" not in payload
     assert "custom_header_providers" in payload
+
+
+def test_package_catalog_route_returns_contract(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+    response = client.get("/api/v1/packages/catalog")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["schema"] == "mordecai-package-catalog/v1"
+    assert "architecture" in payload
+    assert isinstance(payload["packages"], list) and payload["packages"]
+    assert payload["architecture"] == payload["packages"][0]["architecture"]
+    assert all(package["install_supported"] is False for package in payload["packages"])
+
+    unknown = client.get("/api/v1/packages/not-a-catalogued-package")
+    assert unknown.status_code == 200
+    assert unknown.json()["status"] == "unknown"
+    assert unknown.json()["install_supported"] is False
+
+
+def test_package_install_requires_mutation_auth_and_strict_approval(tmp_path, monkeypatch):
+    monkeypatch.setenv("MORDECAI_ENGINEERING_API_TOKEN", "test-runtime-token")
+    client = build_test_client(tmp_path, monkeypatch)
+    endpoint = "/api/v1/packages/not-a-catalogued-package/install"
+
+    unauthorized = client.post(endpoint, json={"approved": True})
+    assert unauthorized.status_code == 401
+
+    headers = {"Authorization": "Bearer test-runtime-token"}
+    malformed = client.post(endpoint, headers=headers, json={"approved": "false"})
+    assert malformed.status_code == 422
+
+    unapproved = client.post(endpoint, headers=headers, json={"approved": False})
+    assert unapproved.status_code == 200
+    assert unapproved.json()["status"] == "approval_required"
+
+    approved = client.post(endpoint, headers=headers, json={"approved": True})
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "blocked"
+    assert approved.json()["package"]["install_supported"] is False
 
 
 def test_health_endpoint(tmp_path, monkeypatch):

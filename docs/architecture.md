@@ -34,6 +34,8 @@ The active FastAPI runtime currently implemented in `src/mordecai/`. This layer 
 - **State storage** — `StateStore` persists all structured records under `state_dir`.
 - **Service wiring** — composes runtime components via `build_runtime()`.
 
+The package catalog endpoints (`GET /api/v1/packages/catalog` and `GET /api/v1/packages/{name}`) report host-visible tools only; they do not install packages. The install route requires the runtime mutation guard and a JSON boolean approval value, then reports approval, availability or blocked status; no compatible app-managed package repository is configured. Credential status exposes encrypted-store presence flags, never credential values.
+
 The runtime distinguishes between short-term conversation state and structured long-term memory records. Categories: preference, project, contact, task, fact, episode. Each has `memory_id`, `category`, `content`, `tags`, `source`, `importance` (1-5), `pinned`, `created_at`, `updated_at`.
 
 Three additional operator-visible state systems make the assistant more agentic:

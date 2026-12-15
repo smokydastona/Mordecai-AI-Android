@@ -1,15 +1,16 @@
 # Mordecai Test Evidence
 
-**Source commit:** `bc90b5f`
+**Source baseline:** `bc90b5f` (current API slice verified in the working tree)
 **Evidence date:** 2026-12-14
 
 ## Executed
 
 | Check | Command | Result |
 |---|---|---|
-| Python suite | `.venv/Scripts/python.exe -m pytest -q` | 400 passed, 1 skipped, 1 warning |
+| Python suite | `.venv/Scripts/python.exe -m pytest -q` | 401 passed, 1 skipped, 1 warning |
+| API route regressions | `.venv/Scripts/python.exe -m pytest -q tests\test_api.py` | 61 passed, 1 warning |
 | Registry-derived agent tool contracts | `.venv/Scripts/python.exe -m pytest -q tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py` | 45 passed |
-| Documentation sync | `python scripts/check_docs_sync.py` | PASS after `bc90b5f` |
+| Documentation sync | `python scripts/check_docs_sync.py` | PASS after `bc90b5f`; rerun after API slice commit |
 | Focused sandbox/API slice | `pytest tests/test_engineering_knowledge_sandbox.py tests/test_engineering_routing_workflow.py tests/test_api.py` | 111 passed |
 | Task lifecycle slice | `pytest tests/test_engineering_routing_workflow.py tests/test_engineering_permissions.py tests/test_engineering_verification.py tests/test_api.py` | 112 passed |
 | Coding agent tool slice | `pytest tests/test_engineering_permissions.py tests/test_engineering_routing_workflow.py tests/test_patch_engine.py tests/test_snapshot_store.py` | 49 passed |

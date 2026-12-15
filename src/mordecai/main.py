@@ -24,6 +24,12 @@ from mordecai.planner import PlannerService
 from mordecai.runtime_contracts import provider_registry_snapshot, tool_manifest_snapshot
 from mordecai.runtime_contract_models import RuntimeHealth, RuntimeInstallRequest, RuntimeInstallResponse, TerminalInputRequest, TerminalResizeRequest, TerminalSessionRequest, TerminalSessionResponse
 from mordecai.runtime_lifecycle import RuntimeLifecycle, TerminalService
+from mordecai.package_catalog import (
+    architecture as package_architecture,
+    package_catalog,
+    package_install_result,
+    package_status,
+)
 from mordecai.device_contract_models import DeviceIdentity, DevicePairApprove, DevicePairChallenge, DevicePairRequest, DevicePairResponse, DevicePairResult
 from mordecai.engineering.worker_auth import WorkerAuthStore, WorkerAuthError, WorkerIdentity
 from mordecai.engineering.permissions import TaskPermissions
@@ -36,6 +42,9 @@ from mordecai_core.tool_registry import RuntimeContext
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title=settings.app_name)
+    from mordecai.credentials import FernetCredentialStore
+    credential_store = FernetCredentialStore(settings.data_dir)
+    app.state.credential_store = credential_store
     from mordecai_core.runtime import get_runtime_components
 
     components = get_runtime_components()
@@ -199,7 +208,11 @@ def create_app() -> FastAPI:
     @app.get("/api/v1/packages/catalog")
     async def package_catalog_v1() -> dict:
         packages = package_catalog()
-        return {"schema": "mordecai-package-catalog/v1", "architecture": package_status("git")["architecture"], "packages": packages}
+        return {
+            "schema": "mordecai-package-catalog/v1",
+            "architecture": package_architecture(),
+            "packages": packages,
+        }
 
     @app.get("/api/v1/packages/{name}")
     async def package_status_v1(name: str) -> dict:
@@ -208,7 +221,9 @@ def create_app() -> FastAPI:
     @app.post("/api/v1/packages/{name}/install")
     async def package_install_v1(request: Request, name: str, payload: dict[str, object] | None = None) -> dict:
         require_runtime_mutation(request)
-        approved = bool((payload or {}).get("approved", False))
+        approved = (payload or {}).get("approved", False)
+        if not isinstance(approved, bool):
+            raise HTTPException(status_code=422, detail="approved must be a boolean")
         return package_install_result(name, approved)
 
     @app.get("/api/v1/runtime/health")
@@ -615,9 +630,14 @@ def create_app() -> FastAPI:
             "philips_hue_application_key",
         )
         configured = {field: getattr(settings, field) is not None and bool(str(getattr(settings, field))) for field in secret_fields}
+        encrypted_store = {
+            field: credential_store.contains(field)
+            for field in (*secret_fields, "provider_keys", "provider_custom_headers")
+        }
         return {
             "contract": "credential-status",
             "backend_secret_fields_configured": configured,
+            "encrypted_store": encrypted_store,
             "plaintext_values_exposed": False,
             "android_keystore_supported": True,
             "android_keystore_physical_test": "BLOCKED",

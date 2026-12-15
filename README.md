@@ -20,6 +20,8 @@ The backend hardening pass (`5690385`) fixed StateStore truncation of keyed reco
 
 The Python backend now has a centralized encrypted credential store backed by Fernet ciphertext in app data, migration from legacy secret `.env` keys, redaction helpers and secret-safe credential status reporting. Android provider credentials remain protected by the existing Android Keystore AES-GCM implementation. Credential rotation, Unicode, shell-metacharacter and ciphertext checks are covered by tests; physical Android Keystore and live secret-leakage acceptance remain external.
 
+The runtime package API reports host-visible executables through `/api/v1/packages/catalog` and `/api/v1/packages/{name}`. This is discovery only: the install route requires runtime mutation authorization and a strict JSON boolean `approved` field, then reports approval/availability/block status without installing anything because no compatible package repository is configured. Credential status reports encrypted-store presence without returning secret values.
+
 Execution isolation now exposes a machine-readable `strongly_isolated` capability predicate and a policy gate that rejects strong-isolation requests under restricted or weak backends. Linux namespace, Windows process/resource and physical Android isolation claims still require host-executed evidence.
 
 Coding tasks now use a canonical persisted state lifecycle with validated transitions and legacy status migration. Existing checkpoints and API status values remain readable, while interrupted executable work transitions to replay-safe paused recovery.
