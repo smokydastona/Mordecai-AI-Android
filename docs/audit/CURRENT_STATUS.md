@@ -21,7 +21,7 @@ historical unless explicitly reconciled below.
 | Gate | Status | Evidence |
 |---|---|---|
 | Full Python pytest suite | LOCAL VERIFIED; CI PENDING | Local `.venv\Scripts\python.exe -m pytest -q` on `2fce2b3`: **432 passed, 1 skipped, 1 Starlette deprecation warning**. The previous source `0b522f7` passed Linux and Windows Python 3.12 CI with **432 passed, 1 warning** each. |
-| Documentation synchronization | PENDING | To be run after this documentation update; the previous source passed in CI run `49454548218`. |
+| Documentation synchronization | VERIFIED LOCALLY; CI PENDING | `.venv\Scripts\python.exe scripts\check_docs_sync.py --base 87755bd` passed for the implementation and documentation commits; the previous source passed the CI gate in run `49454548218`. |
 | Android JVM unit tests and APK build | PREVIOUS SOURCE VERIFIED IN CI; CURRENT CI PENDING | Android JVM tests and APK assembly passed in run `49454548218` on `0b522f7`. Local Gradle cannot start because this environment has no configured Android SDK. |
 | GitHub CI on audited source | PENDING | CI has not yet run for `2fce2b3`; the previous source `0b522f7` passed docs sync, Linux/Windows Python 3.12 tests, source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and release publication. |
 | Debug Smoke on audited source | PENDING | Debug Smoke has not yet run for `2fce2b3`; run `49454548128` passed for previous source `0b522f7`. |

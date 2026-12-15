@@ -59,6 +59,8 @@ provider, remote-worker, or release acceptance unless the task says so.
   `.venv\Scripts\python.exe -m pytest -q tests\test_engineering_repo_intel.py tests\test_engineering_permissions.py tests\test_engineering_routing_workflow.py`
   — **68 passed**; full suite — **432 passed, 1 skipped, 1 Starlette
   deprecation warning**. Changed-file compileall and `git diff --check` passed.
+  Documentation sync passed with
+  `.venv\Scripts\python.exe scripts\check_docs_sync.py --base 87755bd`.
   Pylance diagnostics timed out and could not be collected.
 - Source commit `2fce2b3` adds bounded relevance-ranked source context and
   literal documentation search, and fixes `RepoIndex.select_context()` to

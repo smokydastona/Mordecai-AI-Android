@@ -865,8 +865,8 @@
           "result": "Requests timed out; no Pylance diagnostic result is claimed."
         },
         {
-          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py",
-          "result": "Pending after current documentation edits."
+          "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py --base 87755bd",
+          "result": "passed across the implementation and documentation commits."
         },
         {
           "command": "GitHub CI and Debug Smoke",
