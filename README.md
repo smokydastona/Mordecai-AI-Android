@@ -168,7 +168,11 @@ session-keyed conversation history, fail-closed namespace requirements,
 immutable task snapshots, per-tool MCP validation, worker auth primitives, and
 real Android toolchain discovery/Gradle/APK operations with explicit environment evidence, restart-safe task snapshots, real
 pytest/compile verification evidence, and a hardened AndroidHarness MCP
-transport. Samsung exact-build references are read-only: model/build catalog matches,
+transport. Task completion requires persisted, task-linked successful execution
+or build evidence from the verifier; collection-only, failed, timed-out, and
+foreign-task records do not authorize completion. Legacy completed checkpoints
+without valid evidence are downgraded to blocked with an audit entry. Samsung
+exact-build references are read-only: model/build catalog matches,
 root/bootloader fields remain separate, and no exploit payload or partition mutation
 is executed. Remote-worker pairing and physical-device acceptance remain
 explicitly blocked until their infrastructure is available. Read-only APIs are exposed under `/api/engineering/*`

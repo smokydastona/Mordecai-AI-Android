@@ -50,11 +50,16 @@ confinement, snapshot/rollback, command execution, and verification records.
 Task transitions use the validated lifecycle; the verifier-role guard prevents
 operator transitions to `completed`.
 
-The role guard is not yet a complete completion proof. Persisted successful
-verification evidence is not yet a mandatory invariant on every path to
-`completed`, and separate verifier process/provider identity has not been
-accepted. See [MASTER_EXECUTION_CHECKLIST.md](MASTER_EXECUTION_CHECKLIST.md),
-tasks T1-002 and T1-003.
+Every completion path now also requires persisted, task-linked verification
+records with successful execution/build level, zero exit status, no timeout,
+and a verifier approval audit entry. Each new verification attempt clears the
+prior records, and completion requires every record in the current attempt to
+pass; test collection, failed runs, and evidence linked to another task do not
+qualify. Legacy completed checkpoints without valid completion evidence are
+downgraded to blocked and rewritten. These are software-enforced controls;
+independent verifier process/provider identity and process-death acceptance
+remain open. See [MASTER_EXECUTION_CHECKLIST.md](MASTER_EXECUTION_CHECKLIST.md),
+task T1-003 and finding AUD-A04.
 
 ## Provider and model boundaries
 

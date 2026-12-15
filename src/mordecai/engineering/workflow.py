@@ -26,6 +26,11 @@ from enum import StrEnum
 from pathlib import Path
 
 from mordecai.engineering.permissions import TaskPermissions
+from mordecai.engineering.verification import (
+    VerificationError,
+    VerificationRecord,
+    has_successful_task_verification,
+)
 
 ROLES = {"architect", "repository_analyst", "developer", "debugger", "test_engineer",
          "security_reviewer", "performance_engineer", "android_engineer",
@@ -184,6 +189,7 @@ class CodingTask:
     permissions: TaskPermissions = field(default_factory=TaskPermissions)
     state: TaskState = TaskState.CREATED
     idempotency_key: str = ""
+    verification_records: list[VerificationRecord] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if self.state != TaskState.CREATED:
@@ -204,6 +210,19 @@ class CodingTask:
             raise WorkflowError(f"invalid task transition {self.state.value} -> {target.value}")
         if target == TaskState.COMPLETED and role != "verifier":
             raise WorkflowError("only the verifier may complete a task")
+        if target == TaskState.COMPLETED and not has_successful_task_verification(
+            self.task_id, self.verification_records
+        ):
+            raise WorkflowError(
+                "task completion requires persisted successful task-linked execution evidence"
+            )
+        if target == TaskState.COMPLETED:
+            self._audit(
+                "completion_approved",
+                "",
+                role,
+                "successful task-linked verification evidence present",
+            )
         if target == self.state:
             self.status = target.value
             self._audit("state_transition", "", role, detail or f"{target.value}")
@@ -221,16 +240,36 @@ class CodingTask:
         return self.state
 
     def sync_legacy_state(self) -> TaskState:
-        """Map legacy persisted/API statuses into the canonical state for compatibility."""
-        mapped = LEGACY_TASK_STATUS_MAP.get(str(self.status))
-        if mapped is not None:
-            self.state = mapped
-        else:
-            try:
-                self.state = TaskState(str(self.status))
-            except ValueError:
-                raise WorkflowError(f"unknown task status {self.status!r}")
+        """Keep the legacy status field synchronized with canonical state."""
+        if self.state == TaskState.COMPLETED and not self.has_valid_completion:
+            raise WorkflowError("completed task is missing verifier approval or valid execution evidence")
+        self.status = self.state.value
         return self.state
+
+    @property
+    def has_valid_completion(self) -> bool:
+        return (
+            self.state == TaskState.COMPLETED
+            and has_successful_task_verification(self.task_id, self.verification_records)
+            and any(
+                item.get("event") == "completion_approved"
+                and item.get("role") == "verifier"
+                for item in self.audit
+            )
+        )
+
+    def record_verification(self, record: VerificationRecord) -> None:
+        if self.state != TaskState.VERIFYING:
+            raise WorkflowError("verification evidence can only be recorded while task is verifying")
+        if record.task_id != self.task_id:
+            raise WorkflowError("verification record task_id does not match task")
+        self.verification_records.append(record)
+        self._audit(
+            "verification_recorded",
+            "",
+            record.executor_identity or "verifier",
+            f"{record.level.value}: {record.name}; passed={record.passed}",
+        )
 
     # -- plan construction ----------------------------------------------
     def add_step(self, step_id: str, title: str, role: str,
@@ -346,6 +385,7 @@ class CodingTask:
                 "require_destructive_approval": self.permissions.require_destructive_approval,
             },
             "audit": self.audit,
+            "verification_records": [record.to_dict() for record in self.verification_records],
             "steps": [{"step_id": s.step_id, "title": s.title, "role": s.role,
                        "status": s.status, "verified_by": s.verified_by,
                        "repair_stage": s.repair_stage, "attempts": s.attempts,
@@ -373,9 +413,16 @@ class CodingTask:
             persisted_state = TaskState(str(data.get("state") or ""))
         except ValueError:
             persisted_state = LEGACY_TASK_STATUS_MAP.get(str(data.get("status") or "active"), TaskState.CREATED)
+        try:
+            verification_records = [
+                VerificationRecord.from_dict(item)
+                for item in data.get("verification_records", [])
+            ]
+        except VerificationError as exc:
+            raise WorkflowError(f"invalid persisted verification record: {exc}") from exc
         task = cls(task_id=str(data["task_id"]), goal=str(data["goal"]),
                    repair_mode=bool(data.get("repair_mode", False)),
-                   status=str(data.get("status") or "active"),
+                   status=persisted_state.value,
                    state=persisted_state,
                    max_attempts=int(data.get("max_attempts") or 3),
                    created_at=float(data.get("created_at") or time.time()),
@@ -390,7 +437,8 @@ class CodingTask:
                    started_at=float(data["started_at"]) if data.get("started_at") is not None else None,
                    deadline_at=float(data["deadline_at"]) if data.get("deadline_at") is not None else None,
                    paused_at=float(data["paused_at"]) if data.get("paused_at") is not None else None,
-                   permissions=permissions)
+                   permissions=permissions,
+                   verification_records=verification_records)
         for sd in data.get("steps") or []:
             step = Step(step_id=str(sd["step_id"]), title=str(sd.get("title") or ""),
                         role=str(sd.get("role") or "developer"),
@@ -403,6 +451,15 @@ class CodingTask:
                                            at=float(e.get("at") or 0.0))
                                   for e in (sd.get("evidence") or [])])
             task.steps.append(step)
+        if task.state == TaskState.COMPLETED and not task.has_valid_completion:
+            task.state = TaskState.BLOCKED
+            task.status = TaskState.BLOCKED.value
+            task._audit(
+                "completion_rejected",
+                "",
+                "operator",
+                "persisted completed state lacks successful task-linked execution evidence",
+            )
         return task
 
     def fork(self, new_task_id: str, goal: str | None = None) -> "CodingTask":
@@ -414,6 +471,7 @@ class CodingTask:
         forked.goal = (goal or self.goal).strip() or self.goal
         forked.state = TaskState.CREATED
         forked.status = TaskState.CREATED.value
+        forked.verification_records = []
         forked.branch_name = generate_task_branch_name(new_task_id, forked.goal, forked.repair_mode)
         forked.agent_session_id = new_task_id
         forked.progress = 0
@@ -442,7 +500,17 @@ class CodingTask:
             raise WorkflowError(f"cannot read task checkpoint {path}: {exc}") from exc
         except json.JSONDecodeError as exc:
             raise WorkflowError(f"corrupt task checkpoint {path}: {exc}") from exc
-        return cls.from_dict(data)
+        task = cls.from_dict(data)
+        was_completed = (
+            isinstance(data, dict)
+            and (
+                data.get("state") == TaskState.COMPLETED.value
+                or data.get("status") == TaskState.COMPLETED.value
+            )
+        )
+        if was_completed and task.state != TaskState.COMPLETED:
+            task.save(path)
+        return task
 
     def _audit(self, event: str, step_id: str, role: str, detail: str) -> None:
         self.audit.append({"event": event, "step_id": step_id, "role": role,
@@ -524,6 +592,7 @@ class CodingTask:
                 "steps": len(self.steps)}
 
     def summary(self) -> dict:
+        self.sync_legacy_state()
         return {"task_id": self.task_id, "goal": self.goal, "repair_mode": self.repair_mode,
                 "status": self.status, "title": self.title, "branch_name": self.branch_name,
                 "progress": self.progress, "max_duration_seconds": self.max_duration_seconds,

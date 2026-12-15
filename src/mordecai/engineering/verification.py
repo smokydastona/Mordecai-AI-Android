@@ -8,6 +8,7 @@ conflated (a clean collection run is not a passing suite).
 """
 from __future__ import annotations
 
+import math
 import os
 import re
 import sys
@@ -98,6 +99,89 @@ class VerificationRecord:
         d = dict(self.__dict__)
         d["level"] = self.level.value
         return d
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "VerificationRecord":
+        if not isinstance(data, dict):
+            raise VerificationError("verification record must be an object")
+        try:
+            level = Level(data["level"])
+        except (KeyError, ValueError, TypeError) as exc:
+            raise VerificationError("verification record has an invalid level") from exc
+
+        command = data.get("command")
+        if not isinstance(command, list) or not all(isinstance(part, str) for part in command):
+            command = []
+
+        def optional_time(value: object) -> float | None:
+            if type(value) not in (int, float) or not math.isfinite(value):
+                return None
+            return float(value)
+
+        exit_code = data.get("exit_code")
+        if type(exit_code) is not int:
+            exit_code = None
+        evidence = data.get("evidence")
+        environment = data.get("environment")
+        return cls(
+            level=level,
+            name=str(data.get("name") or ""),
+            passed=data.get("passed") is True,
+            detail=str(data.get("detail") or ""),
+            evidence=evidence if isinstance(evidence, dict) else {},
+            at=float(data.get("at") or time.time()),
+            task_id=str(data.get("task_id") or ""),
+            source_revision=str(data.get("source_revision") or ""),
+            command=command,
+            exit_code=exit_code,
+            started_at=optional_time(data.get("started_at")),
+            ended_at=optional_time(data.get("ended_at")),
+            timeout_status=data.get("timeout_status") is not False,
+            captured_output=str(data.get("captured_output") or ""),
+            redacted_errors=str(data.get("redacted_errors") or ""),
+            executor_identity=str(data.get("executor_identity") or ""),
+            environment=environment if isinstance(environment, dict) else {},
+        )
+
+
+_EXECUTED_VERIFICATION_LEVELS = {
+    Level.EXECUTION,
+    Level.INTEGRATION,
+    Level.BUILD,
+    Level.DEVICE_INSTALL,
+    Level.DEVICE_RUNTIME,
+}
+
+
+def has_successful_task_verification(
+    task_id: str, records: list[VerificationRecord]
+) -> bool:
+    if not task_id or not records:
+        return False
+
+    for record in records:
+        start = record.started_at
+        end = record.ended_at
+        if (
+            record.task_id != task_id
+            or record.passed is not True
+            or type(record.exit_code) is not int
+            or record.exit_code != 0
+            or record.timeout_status is not False
+            or not isinstance(record.command, list)
+            or not record.command
+            or not record.command[0]
+            or any(not isinstance(part, str) for part in record.command)
+            or type(start) not in (int, float)
+            or type(end) not in (int, float)
+            or not math.isfinite(start)
+            or not math.isfinite(end)
+            or end < start
+            or not record.executor_identity.strip()
+        ):
+            return False
+
+    return any(record.level in _EXECUTED_VERIFICATION_LEVELS for record in records)
 
 
 _PYTEST_SUMMARY_RX = re.compile(

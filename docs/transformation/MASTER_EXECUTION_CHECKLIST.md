@@ -247,14 +247,22 @@ provider, remote-worker, or release acceptance unless the task says so.
   `src/mordecai/engineering/agent_service.py`, related tests
 - **Dependencies:** T1-001, T0-003
 - **Estimated effort:** Large; refine after evidence-model audit
-- **Current status:** PENDING
+- **Current status:** SOFTWARE VERIFIED LOCALLY; CI PENDING
 - **Implementation evidence:** The role check closes the operator route only;
-  the model-level state transition does not yet independently bind completion to
-  a persisted successful verification record.
-- **Test evidence:** Not run.
+  completion now additionally requires persisted task-linked verification
+  records, successful execution/build evidence with exit code zero and no
+  timeout, and a verifier approval audit entry. Each verification attempt
+  replaces prior records; legacy completed checkpoints without valid evidence
+  are downgraded to blocked and rewritten.
+- **Test evidence:** `.venv\Scripts\python.exe -m pytest -q
+  tests\test_engineering_routing_workflow.py tests\test_engineering_verification.py`
+  — **59 passed**. Full `.venv\Scripts\python.exe -m pytest -q` — **427 passed,
+  1 skipped, 1 warning**. Changed-file Pylance diagnostics report no errors;
+  compileall passed. Documentation sync and CI validation are pending.
 - **Definition of done:** Every route to `completed` requires task-linked,
   persisted, successful execution evidence, and invalid or missing evidence
-  leaves the task non-completed.
+  leaves the task non-completed; legacy completed state without proof is
+  migrated to a visible blocked state.
 
 ### T1-003 — Prove durable task recovery and end-to-end coding acceptance
 
@@ -321,7 +329,8 @@ provider, remote-worker, or release acceptance unless the task says so.
 
 Execute genuine local-inference acceptance after an operator provisions a
 supported local runtime/model; this Windows host currently has neither Ollama
-nor `llama-cli`/the GGUF file, and no model was downloaded. Continue the
-independent coding-engine task T1-002 while preserving local-inference status
-as blocked. Do not mark the audit complete from historical reports or
-compile/test evidence alone.
+nor `llama-cli`/the GGUF file, and no model was downloaded. Continue T1-003 to
+validate durable task recovery and end-to-end coding acceptance after T1-002
+passes CI. Preserve local-inference status as blocked.
+Do not mark the audit complete from historical reports or compile/test
+evidence alone.

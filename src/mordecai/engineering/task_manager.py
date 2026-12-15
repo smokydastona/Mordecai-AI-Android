@@ -208,12 +208,22 @@ class TaskRegistry:
             version = int(payload.get("checkpoint_version", 0))
             if version != CHECKPOINT_VERSION:
                 raise WorkflowError(f"unsupported checkpoint version {version}")
-            task = CodingTask.from_dict(payload["task"])
+            persisted_task = payload["task"]
+            was_completed = (
+                isinstance(persisted_task, dict)
+                and (
+                    persisted_task.get("state") == TaskState.COMPLETED.value
+                    or persisted_task.get("status") == TaskState.COMPLETED.value
+                )
+            )
+            task = CodingTask.from_dict(persisted_task)
             if task.task_id != task_id:
                 raise WorkflowError("checkpoint task_id mismatch")
             events = [TaskEvent.from_dict(item) for item in payload.get("events", [])]
             self.tasks[task_id] = task
             self.events[task_id] = events
+            if was_completed and task.state != TaskState.COMPLETED:
+                self.save_checkpoint(task_id)
             return task
         except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError, WorkflowError) as exc:
             quarantine = path.with_name(path.name + ".corrupt")

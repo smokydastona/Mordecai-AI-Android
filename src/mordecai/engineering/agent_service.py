@@ -38,7 +38,13 @@ from mordecai.engineering.task_manager import TaskRegistry
 from mordecai.engineering.permissions import GlobalPermissions, TaskPermissions, effective_permissions
 from mordecai.engineering.stop_switch import EngineeringStopSwitch
 from mordecai.engineering.specialist_agents import build_specialist_identity
-from mordecai.engineering.verification import VerificationResult, discover_project_verification
+from mordecai.engineering.verification import (
+    Level,
+    VerificationRecord,
+    VerificationResult,
+    discover_project_verification,
+    has_successful_task_verification,
+)
 from mordecai.engineering.snapshot_store import SnapshotStore, SnapshotError
 from mordecai.engineering.workflow import (
     TaskState,
@@ -134,6 +140,7 @@ class EngineeringService:
         task = self.workflow.get_task(task_id)
         if task is None:
             raise WorkflowError(f"Task {task_id} not found")
+        task.sync_legacy_state()
         if task.status == "completed":
             return {"status": "completed", "task_id": task_id, "result": task.summary()}
         if task.status == "cancelled":
@@ -406,14 +413,14 @@ class EngineeringService:
         task = self.workflow.get_task(task_id)
         if task is None:
             raise WorkflowError(f"Task {task_id} not found")
-        passed = self.verify_task(task_id)
-        checks: list[dict] = []
-        evidence: list[dict] = []
-        if task.steps:
-            verifier_step = next((s for s in reversed(task.steps) if s.role == "verifier"), task.steps[-1])
-            for item in verifier_step.evidence:
-                evidence.append({"kind": item.kind, "summary": item.summary, "detail": item.detail})
-                checks.append({"name": item.summary, "passed": item.kind in {"test_execution", "static_analysis", "build", "benchmark"}})
+        passed = self.verify_task(task_id) and has_successful_task_verification(
+            task_id, task.verification_records
+        )
+        checks = [
+            {"name": record.name, "passed": record.passed}
+            for record in task.verification_records
+        ]
+        evidence = [record.to_dict() for record in task.verification_records]
         blockers = [] if passed else ["independent verification failed or project verification blocked"]
         return VerificationResult(
             task_id=task_id,
@@ -435,6 +442,8 @@ class EngineeringService:
         if task.state == TaskState.INSPECTING:
             transition_task(self.workflow, task, TaskState.PLANNING, "verifier", "verification planning")
         transition_task(self.workflow, task, TaskState.VERIFYING, "verifier", "verification started")
+        task.verification_records.clear()
+        self.workflow.update_task(task_id, task)
         verification_commands = discover_project_verification(self.workspace)
         if not verification_commands:
             transition_task(self.workflow, task, TaskState.BLOCKED, "verifier", "no supported project verification adapter")
@@ -443,9 +452,30 @@ class EngineeringService:
 
         all_passed = True
         for name, argv in verification_commands:
+            started_at = time.time()
+            level = (
+                Level.SYNTAX if name.endswith("syntax")
+                else Level.EXECUTION if "test" in name
+                else Level.BUILD
+            )
             try:
                 result = self.sandbox.run(argv)
             except (SandboxDenied, OSError) as exc:
+                task.record_verification(VerificationRecord(
+                    level=level,
+                    name=name,
+                    passed=False,
+                    detail=f"{type(exc).__name__}: {exc}",
+                    task_id=task_id,
+                    command=list(argv),
+                    started_at=started_at,
+                    ended_at=time.time(),
+                    timeout_status=False,
+                    redacted_errors=str(exc),
+                    executor_identity="verifier",
+                    environment={"platform": sys.platform, "python": sys.version.split()[0]},
+                ))
+                self.workflow.update_task(task_id, task)
                 transition_task(self.workflow, task, TaskState.BLOCKED, "verifier", f"verification blocked for {name}: {exc}")
                 self.workflow.record_error(task_id, f"verification blocked for {name}: {exc}")
                 all_passed = False
@@ -453,13 +483,30 @@ class EngineeringService:
 
             passed = result.exit_code == 0 and not result.timed_out
             all_passed = all_passed and passed
+            ended_at = time.time()
             detail = (
                 f"{name} exit={result.exit_code} timed_out={result.timed_out} "
                 f"stdout={result.stdout[:1000]!r} stderr={result.stderr[:400]!r}"
             )
+            task.record_verification(VerificationRecord(
+                level=level,
+                name=name,
+                passed=passed,
+                detail=detail,
+                task_id=task_id,
+                command=list(argv),
+                exit_code=result.exit_code,
+                started_at=started_at,
+                ended_at=ended_at,
+                timeout_status=result.timed_out,
+                captured_output=result.stdout,
+                redacted_errors=result.stderr,
+                executor_identity="verifier",
+                environment={"platform": sys.platform, "python": sys.version.split()[0]},
+            ))
             if task.steps:
                 verifier_step = next((s for s in reversed(task.steps) if s.role == "verifier"), task.steps[-1])
-                kind = "test_execution" if "test" in name else "build"
+                kind = "test_execution" if level == Level.EXECUTION else "build"
                 task.attach_evidence(verifier_step.step_id, Evidence(
                     kind=kind,
                     summary=f"Project verification: {name}",
@@ -473,8 +520,8 @@ class EngineeringService:
                 finished=passed,
                 error=None if passed else detail,
             )
+            self.workflow.update_task(task_id, task)
 
-        self.workflow.update_task(task_id, task)
         return all_passed
 
 

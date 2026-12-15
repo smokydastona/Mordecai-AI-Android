@@ -1,4 +1,6 @@
 """Phases 3-4: model routing rules + coding workflow evidence gates."""
+import json
+
 import pytest
 
 from mordecai.engineering.routing import (
@@ -10,6 +12,9 @@ from mordecai.engineering.routing import (
 )
 from mordecai.engineering.workflow import (
     REPAIR_CYCLE, CodingTask, Evidence, TaskState, WorkflowError,
+)
+from mordecai.engineering.verification import (
+    Level, VerificationRecord, has_successful_task_verification,
 )
 
 
@@ -94,9 +99,158 @@ def test_only_verifier_can_complete_task():
         task.transition_to(TaskState.COMPLETED, role="operator")
 
     assert task.state == TaskState.VERIFYING
+    task.record_verification(_successful_verification("state-2"))
     assert task.transition_to(TaskState.COMPLETED, role="verifier") == TaskState.COMPLETED
+    restored = CodingTask.from_dict(task.to_dict())
+    assert restored.has_valid_completion
     with pytest.raises(WorkflowError, match="only the verifier may complete a task"):
         task.transition_to(TaskState.COMPLETED, role="operator")
+
+
+def _successful_verification(task_id: str, **overrides) -> VerificationRecord:
+    values = {
+        "level": Level.EXECUTION,
+        "name": "pytest",
+        "passed": True,
+        "task_id": task_id,
+        "command": ["python", "-m", "pytest", "-q"],
+        "exit_code": 0,
+        "started_at": 100.0,
+        "ended_at": 101.0,
+        "timeout_status": False,
+        "executor_identity": "verifier",
+    }
+    values.update(overrides)
+    return VerificationRecord(**values)
+
+
+def _verifying_task(task_id: str) -> CodingTask:
+    task = CodingTask(task_id=task_id, goal="verify task completion")
+    for state in (
+        TaskState.QUEUED,
+        TaskState.INSPECTING,
+        TaskState.PLANNING,
+        TaskState.EXECUTING,
+        TaskState.VERIFYING,
+    ):
+        task.transition_to(state)
+    return task
+
+
+def test_completion_requires_successful_persisted_task_linked_execution_evidence(tmp_path):
+    task = _verifying_task("evidence-task")
+    with pytest.raises(WorkflowError, match="requires persisted successful"):
+        task.transition_to(TaskState.COMPLETED, role="verifier")
+
+    with pytest.raises(WorkflowError, match="task_id does not match"):
+        task.record_verification(_successful_verification("another-task"))
+
+    task.record_verification(_successful_verification("evidence-task", passed=False, exit_code=1))
+    with pytest.raises(WorkflowError, match="requires persisted successful"):
+        task.transition_to(TaskState.COMPLETED, role="verifier")
+
+    task.verification_records = [
+        _successful_verification("evidence-task", level=Level.COLLECTION),
+    ]
+    with pytest.raises(WorkflowError, match="requires persisted successful"):
+        task.transition_to(TaskState.COMPLETED, role="verifier")
+
+    task.verification_records = [
+        _successful_verification("evidence-task", timeout_status=True),
+    ]
+    with pytest.raises(WorkflowError, match="requires persisted successful"):
+        task.transition_to(TaskState.COMPLETED, role="verifier")
+
+    task.verification_records = [
+        _successful_verification("another-task"),
+    ]
+    with pytest.raises(WorkflowError, match="requires persisted successful"):
+        task.transition_to(TaskState.COMPLETED, role="verifier")
+
+    task.verification_records = [_successful_verification("evidence-task")]
+    checkpoint = tmp_path / "task.json"
+    task.save(checkpoint)
+    restored = CodingTask.load(checkpoint)
+    assert has_successful_task_verification(restored.task_id, restored.verification_records)
+    assert restored.transition_to(TaskState.COMPLETED, role="verifier") == TaskState.COMPLETED
+
+
+def test_legacy_completed_checkpoint_without_verification_is_blocked_and_persisted(tmp_path):
+    from mordecai.engineering.task_manager import TaskRegistry
+
+    standalone_checkpoint = tmp_path / "standalone-task.json"
+    standalone_checkpoint.write_text(
+        json.dumps({
+            "task_id": "standalone-task",
+            "goal": "old completion without evidence",
+            "status": "completed",
+            "state": "completed",
+        }),
+        encoding="utf-8",
+    )
+    standalone_task = CodingTask.load(standalone_checkpoint)
+    assert standalone_task.state == TaskState.BLOCKED
+    assert json.loads(standalone_checkpoint.read_text(encoding="utf-8"))["status"] == "blocked"
+
+    checkpoint = tmp_path / "legacy-task.checkpoint.json"
+    checkpoint.write_text(
+        json.dumps({
+            "checkpoint_version": 1,
+            "task": {
+                "task_id": "legacy-task",
+                "goal": "old completion without evidence",
+                "status": "completed",
+                "state": "completed",
+            },
+            "events": [],
+        }),
+        encoding="utf-8",
+    )
+
+    registry = TaskRegistry(checkpoint_dir=tmp_path)
+    task = registry.get_task("legacy-task")
+    assert task is not None
+    assert task.state == TaskState.BLOCKED
+    assert task.status == TaskState.BLOCKED.value
+    persisted = json.loads(checkpoint.read_text(encoding="utf-8"))
+    assert persisted["task"]["state"] == TaskState.BLOCKED.value
+
+
+def test_status_field_cannot_promote_canonical_state_without_transition():
+    task = _verifying_task("status-tamper")
+    task.status = TaskState.COMPLETED.value
+    persisted = task.to_dict()
+    assert persisted["state"] == TaskState.VERIFYING.value
+    assert persisted["status"] == TaskState.VERIFYING.value
+
+
+def test_direct_state_assignment_cannot_persist_completion_without_verifier_approval():
+    task = _verifying_task("state-tamper")
+    task.record_verification(_successful_verification("state-tamper"))
+    task.state = TaskState.COMPLETED
+    task.status = TaskState.COMPLETED.value
+    with pytest.raises(WorkflowError, match="missing verifier approval"):
+        task.to_dict()
+
+
+def test_task_registry_completion_routes_require_verifier_and_persisted_evidence(tmp_path):
+    from mordecai.engineering.task_manager import TaskRegistry
+
+    registry = TaskRegistry(checkpoint_dir=tmp_path)
+    task = _verifying_task("registry-completion")
+    registry.add(task)
+
+    with pytest.raises(WorkflowError, match="only the verifier may complete"):
+        registry.set_status(task.task_id, "completed")
+    with pytest.raises(WorkflowError, match="requires persisted successful"):
+        registry.mark_completed(task.task_id)
+
+    task.record_verification(_successful_verification(task.task_id))
+    registry.update_task(task.task_id, task)
+    registry.mark_completed(task.task_id)
+    restored = TaskRegistry(checkpoint_dir=tmp_path).get_task(task.task_id)
+    assert restored is not None
+    assert restored.has_valid_completion
 
 
 def test_legacy_task_status_migrates_and_interrupted_task_recovers_paused():
@@ -219,6 +373,8 @@ def test_verification_needs_executed_evidence():
 
 def test_verify_task_requires_real_passing_pytest(tmp_path):
     from mordecai.engineering.agent_service import build_engineering_service
+    from mordecai.engineering.verification import Level
+    from mordecai.engineering.workflow import TaskState
 
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "test_ok.py").write_text("def test_ok():\n    assert 1 == 1\n", encoding="utf-8")
@@ -229,9 +385,22 @@ def test_verify_task_requires_real_passing_pytest(tmp_path):
     service = build_engineering_service(tmp_path, tmp_path / "state", policy)
     task_id = service.create_task("verify passing behavior")
     assert service.verify_task(task_id) is True
+    verified_task = service.get_task(task_id)
+    assert verified_task.state == TaskState.VERIFYING
+    assert {record.level for record in verified_task.verification_records} == {
+        Level.SYNTAX,
+        Level.EXECUTION,
+    }
+    assert has_successful_task_verification(task_id, verified_task.verification_records)
+
+    restarted_service = build_engineering_service(tmp_path, tmp_path / "state", policy)
+    restarted_task = restarted_service.get_task(task_id)
+    assert restarted_task is not None
+    assert has_successful_task_verification(task_id, restarted_task.verification_records)
 
     (tmp_path / "tests" / "test_fail.py").write_text("def test_fail():\n    assert False\n", encoding="utf-8")
     assert service.verify_task(task_id) is False
+    assert not has_successful_task_verification(task_id, verified_task.verification_records)
 
 
 def test_full_repair_cycle_reaches_commit_gate():
@@ -315,6 +484,7 @@ def test_task_fork_preserves_completed_evidence_and_resets_running():
     reproduce = next(step for step in forked.steps if step.step_id == "repair-reproduce")
     assert reproduce.status == "verified"
     assert reproduce.evidence[0].kind == "reproduction"
+    assert forked.verification_records == []
 
 
 def test_cancel_blocks_mutation_and_bounds_retries():
