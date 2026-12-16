@@ -23,7 +23,7 @@ Both profiles use the same 12-expression vocabulary and lifecycle expression eng
 
 Morticia's 12-expression set uses `surprised` as the canonical character reference. Every frame preserves the same silver curly hair, reading glasses, sunglasses pushed into the hair, gold earrings and necklace, leopard-print blouse, burgundy cardigan, face proportions, scale and framing.
 
-Both profiles also ship cached horizontal sprite sheets for micro-animation: 4 frames for neutral, proud, concerned, unimpressed and sleep; 6 frames for happy, intrigued, thinking, focus and wise-smirk; 8 frames for laughing and surprised. Compose chat and the accessibility overlay play them locally at restrained timing, with static rendering when reduced motion disables animation.
+Both profiles ship cached horizontal sprite sheets for micro-animation: 8 frames for neutral, proud, concerned, unimpressed and sleep; 12 frames for happy, intrigued, thinking, focus and wise-smirk; 16 frames for laughing and surprised. Every sheet frame is distinct. Compose chat and the accessibility overlay play them locally at restrained 120 ms timing, with static rendering when reduced motion disables animation.
 
 For the most capable local deployment path, the intended target remains a rooted Android VM or Linux chroot hosting Termux plus `proot-distro` Ubuntu, so Mordecai can run Linux-hosted AI runtimes such as Whisper and Piper while the Android shell supervises the localhost backend.
 

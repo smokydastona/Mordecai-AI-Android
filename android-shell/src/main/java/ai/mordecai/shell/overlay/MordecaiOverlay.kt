@@ -155,7 +155,7 @@ class MordecaiOverlay(
 
     private fun renderAvatar(profileId: String, emotion: String) {
         spriteRunnable?.let(spriteHandler::removeCallbacks)
-        val count = AvatarAssetResolver.spriteFrameCounts[emotion] ?: 4
+        val count = AvatarAssetResolver.spriteFrameCounts[emotion] ?: 8
         val motionScale = runCatching {
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
         }.getOrDefault(1f)
@@ -171,7 +171,7 @@ class MordecaiOverlay(
                     AvatarAssetResolver.loadSpriteFrame(context, profileId, emotion, frame),
                 )
                 frame = (frame + 1) % count
-                spriteHandler.postDelayed(this, 180L)
+                spriteHandler.postDelayed(this, 120L)
             }
         }
         spriteRunnable = runnable

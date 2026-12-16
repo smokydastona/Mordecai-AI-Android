@@ -77,9 +77,9 @@ def validate(root: Path) -> list[str]:
         else:
             hashes[digest] = asset.as_posix()
     counts = {
-        "neutral": 4, "proud": 4, "concerned": 4, "unimpressed": 4, "sleep": 4,
-        "happy": 6, "intrigued": 6, "thinking": 6, "wise-smirk": 6, "laughing": 8,
-        "surprised": 8, "focus": 6,
+        "neutral": 8, "proud": 8, "concerned": 8, "unimpressed": 8, "sleep": 8,
+        "happy": 12, "intrigued": 12, "thinking": 12, "wise-smirk": 12, "laughing": 16,
+        "surprised": 16, "focus": 12,
     }
     for profile in PROFILES:
         for expression, frame_count in counts.items():
@@ -92,6 +92,17 @@ def validate(root: Path) -> list[str]:
                     if image.size != (256 * frame_count, 256):
                         failures.append(
                             f"sprite sheet size invalid: {profile}/{expression}.png={image.size}"
+                        )
+                    frame_hashes = set()
+                    for frame in range(frame_count):
+                        frame_bytes = image.crop(
+                            (frame * 256, 0, (frame + 1) * 256, 256)
+                        ).tobytes()
+                        frame_hashes.add(hashlib.sha256(frame_bytes).hexdigest())
+                    if len(frame_hashes) != frame_count:
+                        failures.append(
+                            f"sprite sheet has duplicate frames: {profile}/{expression}.png "
+                            f"{len(frame_hashes)} unique of {frame_count}"
                         )
             except Exception as exc:
                 failures.append(f"sprite sheet malformed: {profile}/{expression}.png: {exc}")

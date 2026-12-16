@@ -11,26 +11,29 @@ from PIL import Image, ImageDraw, ImageEnhance
 
 
 FRAME_COUNTS = {
-    "neutral": 4,
-    "proud": 4,
-    "concerned": 4,
-    "unimpressed": 4,
-    "sleep": 4,
-    "happy": 6,
-    "intrigued": 6,
-    "thinking": 6,
-    "wise-smirk": 6,
-    "laughing": 8,
-    "surprised": 8,
-    "focus": 6,
+    "neutral": 8,
+    "proud": 8,
+    "concerned": 8,
+    "unimpressed": 8,
+    "sleep": 8,
+    "happy": 12,
+    "intrigued": 12,
+    "thinking": 12,
+    "wise-smirk": 12,
+    "laughing": 16,
+    "surprised": 16,
+    "focus": 12,
 }
 FRAME_SIZE = 256
 
 
 def _shifted(base: Image.Image, frame: int, count: int, emotion: str) -> Image.Image:
-    phase = frame * 2 * math.pi / count
-    dx = int(round(math.sin(phase) * (2 if emotion in {"laughing", "proud", "surprised"} else 1)))
-    dy = int(round(math.sin(phase) * 0.75))
+    progress = frame / count
+    phase = progress * 2 * math.pi
+    dx = int(round(math.sin(phase) * (3 if emotion in {"laughing", "proud", "surprised"} else 2)))
+    dy = int(round(math.cos(phase) * (2 if emotion in {"laughing", "sleep", "proud"} else 1)))
+    dx += ((frame * 5) % 3) - 1
+    dy += ((frame * 7) % 3) - 1
     shifted = base.transform(
         base.size,
         Image.Transform.AFFINE,
@@ -38,12 +41,49 @@ def _shifted(base: Image.Image, frame: int, count: int, emotion: str) -> Image.I
         resample=Image.Resampling.BILINEAR,
         fillcolor=(20, 20, 24, 255),
     )
-    return ImageEnhance.Brightness(shifted).enhance(1.0 + 0.018 * math.sin(phase))
+    return ImageEnhance.Brightness(shifted).enhance(1.0 + 0.012 * math.sin(phase) + frame * 0.001)
 
 
 def _draw_profile_effect(draw: ImageDraw.ImageDraw, profile: str, emotion: str, frame: int, count: int) -> None:
-    phase = frame * 2 * math.pi / count
+    progress = frame / count
+    phase = progress * 2 * math.pi
     alpha = int(70 + 70 * ((math.sin(phase) + 1) / 2))
+    blink = emotion in {"neutral", "happy", "thinking", "focus", "concerned", "intrigued", "proud", "unimpressed", "wise-smirk"}
+    blink_phase = (frame % max(4, count // 3)) == 0
+    if blink and blink_phase:
+        draw.line((86, 102, 112, 102), fill=(20, 18, 20, 220), width=3)
+        draw.line((142, 102, 168, 102), fill=(20, 18, 20, 220), width=3)
+
+    brow_lift = int(round(3 * math.sin(phase)))
+    if emotion in {"concerned", "intrigued", "surprised", "unimpressed", "wise-smirk", "thinking"}:
+        draw.line((82, 88 - brow_lift, 112, 84 - brow_lift), fill=(82, 54, 42, 180), width=2)
+        draw.line((142, 84 - brow_lift, 172, 88 - brow_lift), fill=(82, 54, 42, 180), width=2)
+
+    if emotion in {"happy", "laughing", "proud", "wise-smirk"}:
+        mouth_open = int(round(4 * math.sin(phase)))
+        if emotion == "laughing":
+            draw.ellipse((112, 164 - mouth_open, 144, 178 + mouth_open), outline=(70, 34, 34, 230), width=3)
+            draw.line((112, 172, 144, 172), fill=(70, 34, 34, 230), width=2)
+        else:
+            draw.arc((112, 158, 144, 178), 10, 170, fill=(88, 48, 42, 220), width=2)
+
+    if emotion == "surprised":
+        eye_open = int(round(3 * (1 - math.sin(phase))))
+        draw.ellipse((86 - eye_open, 96 - eye_open, 112 + eye_open, 108 + eye_open), outline=(40, 38, 42, 220), width=2)
+        draw.ellipse((144 - eye_open, 96 - eye_open, 170 + eye_open, 108 + eye_open), outline=(40, 38, 42, 220), width=2)
+        draw.ellipse((118, 164, 138, 184), outline=(70, 34, 34, 220), width=3)
+
+    if emotion in {"thinking", "intrigued"}:
+        eye_x = int(round(4 * math.sin(phase)))
+        draw.ellipse((124 + eye_x, 96, 132 + eye_x, 104), fill=(35, 48, 58, 180))
+        draw.ellipse((156 + eye_x, 96, 164 + eye_x, 104), fill=(35, 48, 58, 180))
+
+    if emotion == "sleep":
+        y = int(round(2 * math.sin(phase)))
+        draw.arc((82, 96 + y, 112, 108 + y), 20, 160, fill=(55, 45, 45, 220), width=2)
+        draw.arc((144, 96 + y, 174, 108 + y), 20, 160, fill=(55, 45, 45, 220), width=2)
+        draw.ellipse((198 + int(3 * math.sin(phase)), 42, 210 + int(3 * math.sin(phase)), 54), outline=(190, 210, 255, alpha), width=2)
+
     if profile == "morticia":
         if emotion == "happy":
             draw.ellipse((192, 54, 198, 60), fill=(255, 215, 90, alpha))
@@ -86,6 +126,14 @@ def generate_sprite_sheets(source_root: Path, output_root: Path) -> dict[str, ob
                 _draw_profile_effect(draw, profile, emotion, frame, count)
                 frame_image = Image.alpha_composite(frame_image, overlay)
                 sheet.paste(frame_image, (frame * FRAME_SIZE, 0))
+            frame_hashes = set()
+            for frame in range(count):
+                frame_bytes = sheet.crop((frame * FRAME_SIZE, 0, (frame + 1) * FRAME_SIZE, FRAME_SIZE)).tobytes()
+                frame_hashes.add(hashlib.sha256(frame_bytes).hexdigest())
+            if len(frame_hashes) != count:
+                raise RuntimeError(
+                    f"{profile}/{emotion} has duplicate frames: {len(frame_hashes)} unique of {count}"
+                )
             sheet_path = profile_output / f"{emotion}.png"
             sheet.save(sheet_path, optimize=True)
             profile_entries[emotion] = {

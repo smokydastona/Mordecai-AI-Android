@@ -57,18 +57,18 @@ PROFILE_REGISTRY = {
 }
 
 SPRITE_FRAME_COUNTS = {
-    "neutral": 4,
-    "proud": 4,
-    "concerned": 4,
-    "unimpressed": 4,
-    "sleep": 4,
-    "happy": 6,
-    "intrigued": 6,
-    "thinking": 6,
-    "wise-smirk": 6,
-    "laughing": 8,
-    "surprised": 8,
-    "focus": 6,
+    "neutral": 8,
+    "proud": 8,
+    "concerned": 8,
+    "unimpressed": 8,
+    "sleep": 8,
+    "happy": 12,
+    "intrigued": 12,
+    "thinking": 12,
+    "wise-smirk": 12,
+    "laughing": 16,
+    "surprised": 16,
+    "focus": 12,
 }
 
 

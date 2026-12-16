@@ -89,10 +89,10 @@ Morticia's `surprised` frame is the canonical character reference. Every other M
 
 ## Micro-animation sprite sheets
 
-Each profile ships horizontal 256x256 sprite sheets for local 4/6/8-frame micro-animation:
+Each profile ships horizontal 256x256 sprite sheets for local 8/12/16-frame micro-animation:
 
-- 4 frames: neutral, proud, concerned, unimpressed, sleep
-- 6 frames: happy, intrigued, thinking, focus, wise-smirk
-- 8 frames: laughing, surprised
+- 8 frames: neutral, proud, concerned, unimpressed, sleep
+- 12 frames: happy, intrigued, thinking, focus, wise-smirk
+- 16 frames: laughing, surprised
 
-Chat and the accessibility overlay cache sheets in memory, crop stable frame regions, and advance at 180 ms. Android reduced-motion settings use one static frame. Morticia-specific micro-effects include magical sparkles/runes/glow/dream wisps. Mordecai-specific micro-effects include glasses adjustments, proud posture and restrained unimpressed gestures.
+Chat and the accessibility overlay cache sheets in memory, crop stable frame regions, and advance at 120 ms. Android reduced-motion settings use one static frame. Every frame is generated distinctly and the validator rejects duplicate frame hashes. Morticia-specific micro-effects include magical sparkles/runes/glow/dream wisps. Mordecai-specific micro-effects include glasses adjustments, proud posture and restrained unimpressed gestures.

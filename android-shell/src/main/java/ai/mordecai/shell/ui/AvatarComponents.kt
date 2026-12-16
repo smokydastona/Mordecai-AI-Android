@@ -44,9 +44,9 @@ private val avatarSpriteFrameCache = object : LruCache<String, Bitmap>(96) {}
 
 object AvatarAssetResolver {
     val spriteFrameCounts = mapOf(
-        "neutral" to 4, "proud" to 4, "concerned" to 4, "unimpressed" to 4, "sleep" to 4,
-        "happy" to 6, "intrigued" to 6, "thinking" to 6, "wise-smirk" to 6, "laughing" to 8,
-        "surprised" to 8, "focus" to 6,
+        "neutral" to 8, "proud" to 8, "concerned" to 8, "unimpressed" to 8, "sleep" to 8,
+        "happy" to 12, "intrigued" to 12, "thinking" to 12, "wise-smirk" to 12, "laughing" to 16,
+        "surprised" to 16, "focus" to 12,
     )
 
     fun expressionPath(profileId: String, expressionId: String): String {
@@ -122,7 +122,7 @@ fun AssistantAvatar(
     }
     var frameIndex by remember(profileId, expressionId) { mutableStateOf(0) }
     val frameCount = remember(expressionId) {
-        AvatarAssetResolver.spriteFrameCounts[expressionId] ?: 4
+        AvatarAssetResolver.spriteFrameCounts[expressionId] ?: 8
     }
     LaunchedEffect(profileId, expressionId, animationScale) {
         frameIndex = 0
@@ -134,7 +134,7 @@ fun AssistantAvatar(
                 if (previous == 0L) previous = now
                 elapsed += now - previous
                 previous = now
-                if (elapsed >= 180L) {
+                if (elapsed >= 120L) {
                     elapsed = 0L
                     frameIndex = (frameIndex + 1) % frameCount
                 }

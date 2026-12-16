@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 
 from mordecai.avatar import (
     PREFERRED_EMOTION_ORDER,
@@ -62,10 +63,26 @@ def test_sprite_manifest_and_frame_counts_exist():
     assert manifest["frame_size"] == 256
     assert manifest["layout"] == "horizontal"
     assert set(manifest["profiles"]) == {"mordecai", "morticia"}
-    assert manifest["frame_counts"]["laughing"] == 8
-    assert manifest["frame_counts"]["surprised"] == 8
-    assert manifest["frame_counts"]["neutral"] == 4
+    assert manifest["frame_counts"]["laughing"] == 16
+    assert manifest["frame_counts"]["surprised"] == 16
+    assert manifest["frame_counts"]["neutral"] == 8
+    assert manifest["frame_counts"]["thinking"] == 12
     assert len(manifest["profiles"]["morticia"]) == 12
+
+
+def test_every_sprite_frame_is_distinct():
+    import hashlib
+    from PIL import Image
+    manifest = json.loads((Path("assets/avatar/sprite-manifest.json")).read_text(encoding="utf-8"))
+    for profile in ("mordecai", "morticia"):
+        for expression, count in manifest["frame_counts"].items():
+            sheet_path = Path("assets/avatar/sprites") / profile / f"{expression}.png"
+            with Image.open(sheet_path).convert("RGBA") as sheet:
+                hashes = []
+                for frame in range(count):
+                    frame_bytes = sheet.crop((frame * 256, 0, (frame + 1) * 256, 256)).tobytes()
+                    hashes.append(hashlib.sha256(frame_bytes).hexdigest())
+                assert len(set(hashes)) == count
 
 
 def test_character_personality_profiles_are_distinct_and_complete():
