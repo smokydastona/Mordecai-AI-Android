@@ -2,6 +2,7 @@ package ai.mordecai.shell.coordinator
 
 import ai.mordecai.shell.BackendSupervisor
 import ai.mordecai.shell.MordecaiShellService
+import ai.mordecai.shell.input.InputManager
 import ai.mordecai.shell.RootDetector
 import ai.mordecai.shell.TermuxCommandClient
 import ai.mordecai.shell.accessibility.MordecaiAccessibilityService
@@ -35,6 +36,7 @@ class ShellCoordinator private constructor(
     val backendSupervisor = BackendSupervisor(TermuxCommandClient(appContext)) {
         currentBackendUrl()
     }
+    val inputManager = InputManager(appContext)
 
     private val startupOrchestrator = StartupOrchestrator(prefs, backendSupervisor)
 

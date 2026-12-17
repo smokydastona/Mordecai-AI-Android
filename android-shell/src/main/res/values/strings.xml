@@ -30,6 +30,7 @@
     <string name="summary_model_rule_based">Active model profile: rule-based</string>
     <string name="summary_model_cloud">Active model profile: cloud (%1$s)</string>
     <string name="summary_model_local">Active model profile: local (%1$s)</string>
+    <string name="action_open_termux">Open Termux</string>
     <string name="action_install_runtime">Install runtime</string>
     <string name="action_start_backend">Start backend</string>
     <string name="action_stop_backend">Stop backend</string>

@@ -11,10 +11,12 @@ import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import ai.mordecai.shell.BackendSupervisor
 import ai.mordecai.shell.MordecaiShellService
+import ai.mordecai.shell.input.InputManager
 import ai.mordecai.shell.R
 import ai.mordecai.shell.SpeechCommandProcessor
 import ai.mordecai.shell.SpeechOutput
 import ai.mordecai.shell.coordinator.ShellCoordinator
+import ai.mordecai.shell.input.AccessibilityInputBackend
 import ai.mordecai.shell.overlay.MordecaiOverlay
 import ai.mordecai.shell.state.ShellState
 import ai.mordecai.shell.voice.VoiceSessionController
@@ -26,7 +28,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-class MordecaiAccessibilityService : AccessibilityService() {
+class MordecaiAccessibilityService : AccessibilityService(), AccessibilityInputBackend.AccessibilityServiceHolder {
     private enum class RestrictedAction {
         BACK,
         HOME,
@@ -46,6 +48,10 @@ class MordecaiAccessibilityService : AccessibilityService() {
     private var commandProcessor: SpeechCommandProcessor? = null
     private var lastPerceptionSignature: String? = null
     private var lastPerceptionDispatchAt: Long = 0L
+
+    // AccessibilityInputBackend.AccessibilityServiceHolder implementation
+    override val service: AccessibilityService? get() = this
+    override fun isServiceConnected(): Boolean = true
 
     override fun onCreate() {
         super.onCreate()
@@ -69,6 +75,8 @@ class MordecaiAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        // Register with InputManager so input backends can access this service
+        InputManager.get(this).setAccessibilityService(this)
         syncOverlayVisibility()
         overlay.showStatus(
             title = getString(R.string.overlay_title),
@@ -102,6 +110,8 @@ class MordecaiAccessibilityService : AccessibilityService() {
         overlay.hide()
         speechOutput.shutdown()
         shellCoordinator.clearActiveVoiceSurface(ShellState.ActiveVoiceSurface.ACCESSIBILITY_OVERLAY)
+        // Clear InputManager reference when service is destroyed
+        InputManager.get(this).clearAccessibilityService()
         scope.cancel()
         super.onDestroy()
     }
@@ -389,4 +399,5 @@ class MordecaiAccessibilityService : AccessibilityService() {
             return isEnabled(context)
         }
     }
+
 }

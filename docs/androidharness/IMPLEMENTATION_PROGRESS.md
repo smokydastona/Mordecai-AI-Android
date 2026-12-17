@@ -10,8 +10,8 @@
 | Build status | Not yet tested with new code |
 | Test status | Existing tests pass; no new tests yet |
 | Device validation status | Not yet started |
-| Latest commit SHA | None (no new commits yet) |
-| Latest successful push | None |
+| Latest commit SHA | 69cd504 (merge + audit docs) |
+| Latest successful push | origin/main verified |
 | Known limitations | AccessibilityService is user-gated; MediaProjection requires consent; secure windows blocked |
 | Remaining release blockers | All 13 phases unimplemented |
 
