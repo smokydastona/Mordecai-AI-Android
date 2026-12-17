@@ -1,0 +1,187 @@
+"""Tests for the animation quality validator (scripts/check_avatar_assets.py).
+
+Covers intentional failure cases per Phase 3:
+- repeated identical frames
+- incorrect frame dimensions
+- missing frames / missing files
+- incorrect manifest counts
+- corrupt image data
+- incorrect asset hashes
+- static / nearly static sequences
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+# Make scripts/ importable.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+from check_avatar_assets import (  # noqa: E402
+    EXPRESSIONS,
+    FRAME_SIZE,
+    PROFILES,
+    validate_sequence,
+    validate_manifest,
+)
+
+EXPRESSION_LIST = list(EXPRESSIONS)
+
+
+def _make_sheet(tmp_path: Path, frames, name="sheet.png", size=FRAME_SIZE) -> Path:
+    """Build a horizontal sprite sheet from a list of PIL images."""
+    sheet = Image.new("RGBA", (size * len(frames), size), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        sheet.paste(frame.convert("RGBA"), (i * size, 0), frame.convert("RGBA"))
+    p = tmp_path / name
+    sheet.save(p)
+    return p
+
+
+def _opaque_frame(size=FRAME_SIZE, cx=128, cy=128, r=40):
+    """A small opaque disc (character-ish blob) on a transparent background."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            if (x - cx) ** 2 + (y - cy) ** 2 <= r * r:
+                px[x, y] = (200, 150, 100, 255)
+    return img
+
+
+def _moved_frame(size=FRAME_SIZE, dy=0, r=40):
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    cx, cy = 128, 128 + dy
+    for y in range(size):
+        for x in range(size):
+            if (x - cx) ** 2 + (y - cy) ** 2 <= r * r:
+                px[x, y] = (200, 150, 100, 255)
+    return img
+
+
+def test_repeated_identical_frames_are_static(tmp_path):
+    """A sequence of identical frames is excessively static (no motion)."""
+    frames = [_opaque_frame() for _ in range(16)]
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence(
+        "mordecai",
+        "neutral",
+        sheet,
+        {"sha256": hashlib.sha256(sheet.read_bytes()).hexdigest()},
+    )
+    assert result.checks["file_exists"] is True
+    assert result.checks["decodable"] is True
+    assert result.checks["dimensions"] is True
+    assert result.checks["frame_count"] is True
+    assert result.checks["meaningful_motion"] is False or result.static_sequence is True
+
+
+def test_incorrect_dimensions_rejected(tmp_path):
+    """A sheet with wrong dimensions fails the dimensions check."""
+    frames = [_opaque_frame(size=128) for _ in range(16)]
+    sheet = _make_sheet(tmp_path, frames, size=128)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert result.checks["dimensions"] is False
+
+
+def test_missing_file_rejected(tmp_path):
+    """A missing animation file fails the file_exists check."""
+    missing = tmp_path / "does_not_exist.png"
+    result = validate_sequence("mordecai", "neutral", missing, {})
+    assert result.checks["file_exists"] is False
+
+
+def test_corrupt_image_rejected(tmp_path):
+    """Corrupt image data fails the decodable check."""
+    corrupt = tmp_path / "corrupt.png"
+    corrupt.write_bytes(b"not a png file at all")
+    result = validate_sequence("mordecai", "neutral", corrupt, {})
+    assert result.checks["decodable"] is False
+
+
+def test_incorrect_asset_hash_rejected(tmp_path):
+    """A sha256 that does not match the file fails integrity."""
+    frames = [_opaque_frame() for _ in range(16)]
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {"sha256": "0" * 64})
+    assert result.checks["sha256_integrity"] is False
+
+
+def test_nearly_static_sequence_flagged(tmp_path):
+    """A sequence with almost no movement fails meaningful motion."""
+    frames = [_moved_frame(dy=0) for _ in range(16)]
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert result.checks["meaningful_motion"] is False or result.static_sequence is True
+
+
+def test_moving_sequence_passes_motion(tmp_path):
+    """A sequence with genuine movement passes meaningful motion."""
+    frames = [_moved_frame(dy=offset) for offset in range(-4, 12)]
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert result.checks["meaningful_motion"] is True
+    assert result.static_sequence is False
+
+
+def test_manifest_incorrect_counts_rejected(tmp_path):
+    """Manifest entries with wrong frame counts are rejected."""
+    manifest = {
+        "frame_size": FRAME_SIZE,
+        "frames_per_expression": 16,
+        "layout": "horizontal",
+        "profiles": {
+            "mordecai": {
+                e: {"frames": 8, "frame_size": FRAME_SIZE, "path": f"avatar/sprites/mordecai/{e}.png", "sha256": "x"}
+                for e in EXPRESSION_LIST
+            },
+            "morticia": {
+                e: {"frames": 16, "frame_size": FRAME_SIZE, "path": f"avatar/sprites/morticia/{e}.png", "sha256": "x"}
+                for e in EXPRESSION_LIST
+            },
+        },
+    }
+    mpath = tmp_path / "sprite-manifest.json"
+    mpath.write_text(json.dumps(manifest), encoding="utf-8")
+    _, failures = validate_manifest(mpath)
+    assert any("frames=8" in f for f in failures)
+
+
+def test_manifest_missing_expression_rejected(tmp_path):
+    """A manifest missing an expression is rejected."""
+    manifest = {
+        "frame_size": FRAME_SIZE,
+        "frames_per_expression": 16,
+        "layout": "horizontal",
+        "profiles": {
+            "mordecai": {
+                e: {"frames": 16, "frame_size": FRAME_SIZE, "path": f"avatar/sprites/mordecai/{e}.png", "sha256": "x"}
+                for e in EXPRESSION_LIST
+                if e != "neutral"
+            },
+            "morticia": {
+                e: {"frames": 16, "frame_size": FRAME_SIZE, "path": f"avatar/sprites/morticia/{e}.png", "sha256": "x"}
+                for e in EXPRESSION_LIST
+            },
+        },
+    }
+    mpath = tmp_path / "sprite-manifest.json"
+    mpath.write_text(json.dumps(manifest), encoding="utf-8")
+    _, failures = validate_manifest(mpath)
+    assert any("missing" in f.lower() or "neutral" in f for f in failures)
+
+
+def test_loop_closure_duplicate_is_allowed(tmp_path):
+    """Frame 15 mirroring frame 0 (loop closure) is not flagged as a duplicate."""
+    frames = [_moved_frame(dy=offset) for offset in range(15)]
+    frames.append(frames[0])
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert result.checks["no_duplicates"] is True
+    assert len(result.duplicate_frames) == 0

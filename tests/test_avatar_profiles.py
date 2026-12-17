@@ -62,15 +62,18 @@ def test_sprite_manifest_and_frame_counts_exist():
     manifest = json.loads((Path("assets/avatar/sprite-manifest.json")).read_text(encoding="utf-8"))
     assert manifest["frame_size"] == 256
     assert manifest["layout"] == "horizontal"
+    assert manifest["frames_per_expression"] == 16
+    assert manifest["total_frames"] == 384
     assert set(manifest["profiles"]) == {"mordecai", "morticia"}
-    assert manifest["frame_counts"]["laughing"] == 16
-    assert manifest["frame_counts"]["surprised"] == 16
-    assert manifest["frame_counts"]["neutral"] == 8
-    assert manifest["frame_counts"]["thinking"] == 12
-    assert len(manifest["profiles"]["morticia"]) == 12
+    # Every expression for both characters is exactly 16 frames.
+    for profile in ("mordecai", "morticia"):
+        assert len(manifest["profiles"][profile]) == 12
+        for expression, entry in manifest["profiles"][profile].items():
+            assert entry["frames"] == 16, f"{profile}/{expression} has {entry['frames']} frames"
+            assert entry["frame_size"] == 256
 
 
-def test_every_sprite_frame_is_distinct():
+def test_every_sprite_frame_is_distinct_except_loop_closure():
     import hashlib
     from PIL import Image
     manifest = json.loads((Path("assets/avatar/sprite-manifest.json")).read_text(encoding="utf-8"))
@@ -82,7 +85,10 @@ def test_every_sprite_frame_is_distinct():
                 for frame in range(count):
                     frame_bytes = sheet.crop((frame * 256, 0, (frame + 1) * 256, 256)).tobytes()
                     hashes.append(hashlib.sha256(frame_bytes).hexdigest())
-                assert len(set(hashes)) == count
+                # Frames 0..14 must be distinct; frame 15 mirrors frame 0 for
+                # seamless loop closure (required by the animation spec).
+                assert len(set(hashes[:-1])) == count - 1, f"{profile}/{expression} non-loop frames not distinct"
+                assert hashes[-1] == hashes[0], f"{profile}/{expression} missing loop closure"
 
 
 def test_character_personality_profiles_are_distinct_and_complete():
