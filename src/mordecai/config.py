@@ -2,7 +2,12 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlparse
 
-from pydantic import Field, model_validator
+from pydantic import Field
+try:
+    from pydantic import model_validator  # pydantic >= 2.0
+except ImportError:
+    # pydantic < 2.0 uses @validator decorator instead
+    model_validator = None
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 

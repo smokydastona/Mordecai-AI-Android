@@ -372,11 +372,15 @@ private fun CodingWorkspaceScreen(ui: AppUiState, viewModel: AppViewModel) {
 @Composable
 private fun TerminalScreen() {
     val context = LocalContext.current
-    val workspace = remember { File(context.filesDir, "mordecai/workspace") }
-    workspace.mkdirs()
+    // Persist the last used terminal working directory across sessions so
+    // users return to the same directory when they reopen the terminal.
+    val lastWorkingDir by rememberSaveable { mutableStateOf<String?>(null) }
+    val workspaceDir = if (lastWorkingDir != null) File(lastWorkingDir)
+    else remember { File(context.filesDir, "mordecai/workspace") }
+    workspaceDir.mkdirs()
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-        StatusCard("Execution profile", "Android sandbox", workspace.absolutePath)
-        MordecaiTerminal(modifier = Modifier.fillMaxSize(), workingDirectory = workspace)
+        StatusCard("Execution profile", "Android sandbox", workspaceDir.absolutePath)
+        MordecaiTerminal(modifier = Modifier.fillMaxSize(), workingDirectory = workspaceDir)
     }
 }
 
