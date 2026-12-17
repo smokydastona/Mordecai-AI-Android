@@ -461,7 +461,7 @@ def tool_device(args: dict) -> dict:
     except OSError as exc:
         evidence["checks"]["meminfo_head"] = f"unreadable: {exc}"
 
-    for label, pkg in [("mordecai_shell", "ai.mordecai.shell"), ("termux", "com.termux")]:
+    for label, pkg in [("mordecai_shell", "ai.mordecai.shell")]:
         # pm exits 0 with empty output when absent on many builds; report raw.
         r = _run(["pm", "list", "packages", pkg], timeout=15)
         evidence["checks"][f"pm_{label}"] = {
@@ -1085,7 +1085,7 @@ TOOLS = {
     "mordecai_policy": (tool_policy, "GET /api/policy/audits (+report counts). Optional probe=true executes a real loopback /api/fetch that must be DENIED by SSRF policy."),
     "mordecai_logs": (tool_logs, "GET /api/events, /api/proxy/logs, /api/runtime/latency — recent entries verbatim."),
     "mordecai_repo_tests": (tool_repo_tests, "Local repo: git HEAD/branch/dirty, compileall (CI dirs), pytest --collect-only, optional test_docs_sync run. Missing deps => explicit evidence, not a pass."),
-    "mordecai_device": (tool_device, "This device: getprop values, /proc/meminfo head, pm presence for ai.mordecai.shell & com.termux, debug APK search + aapt2 badging when an APK exists."),
+    "mordecai_device": (tool_device, "This device: getprop values, /proc/meminfo head, pm presence for ai.mordecai.shell, debug APK search + aapt2 badging when an APK exists."),
     "mordecai_repair_plan": (tool_repair_plan, "Runs the decisive checks itself and emits evidence-cited repair recommendations. Unmeasured areas are listed as insufficient evidence — never guessed."),
     "mordecai_engineering_create_task": (tool_engineering_create_task, "Create a persistent Mordecai engineering task through the authenticated backend API."),
     "mordecai_engineering_run_task": (lambda args: tool_engineering_task_action("run", args), "Run a persistent engineering task through the backend."),
