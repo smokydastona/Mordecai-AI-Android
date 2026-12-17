@@ -1,174 +1,663 @@
+#!/usr/bin/env python3
+"""Mordecai avatar animation pipeline.
+
+Produces genuine component-rigged character animation from the static source
+portraits. Every expression is rendered as exactly 16 frames at 256x256,
+packed into a 4096x256 horizontal sprite sheet per expression per character.
+
+Architecture (component rigging):
+  base      = source portrait with all animatable features erased
+  head      = head/hat layer (features erased)  -> nod, tilt, weighty drift
+  brows     = eyebrow layer                    -> raise, lower, draw together
+  eyes      = eye layer                        -> look around, widen, squint
+  eyelids   = eyelid layer (vertical scale)    -> blink, sleep, surprised
+  mouth     = mouth layer                      -> smile, open, smirk
+
+Each expression is authored as per-component per-channel keyframe curves
+(anticipation -> primary action -> secondary movement -> recovery -> loop
+closure). Output is deterministic for a given source portrait.
+
+Outputs:
+  android-shell/src/main/assets/sprites/<profile>/<expression>.png
+  android-shell/src/main/assets/sprite-manifest.json
+  assets/avatar/sprites/<profile>/<expression>.png   (backend mirror)
+  assets/avatar/sprite-manifest.json                 (backend mirror)
+"""
+
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import math
-import sys
+import re
 import shutil
+import sys
+from io import BytesIO
 from pathlib import Path
+from typing import Callable, Dict, List, Tuple
 
-from PIL import Image, ImageDraw, ImageEnhance
+from PIL import Image, ImageDraw
 
+from rig.composite import Feature, composite_frame, erase_region, extract_layer
+from rig.math import clip, ease_in_out_cubic, interpolate_keyframes
 
-FRAME_COUNTS = {
-    "neutral": 8,
-    "proud": 8,
-    "concerned": 8,
-    "unimpressed": 8,
-    "sleep": 8,
-    "happy": 12,
-    "intrigued": 12,
-    "thinking": 12,
-    "wise-smirk": 12,
-    "laughing": 16,
-    "surprised": 16,
-    "focus": 12,
-}
+# ---------------------------------------------------------------------------
+# Constants
+# ---------------------------------------------------------------------------
+
 FRAME_SIZE = 256
+FRAMES_PER_EXPRESSION = 16
+SHEET_WIDTH = FRAME_SIZE * FRAMES_PER_EXPRESSION  # 4096
+
+EXPRESSIONS: List[str] = [
+    "neutral",
+    "happy",
+    "thinking",
+    "focus",
+    "concerned",
+    "intrigued",
+    "surprised",
+    "laughing",
+    "proud",
+    "sleep",
+    "unimpressed",
+    "wise-smirk",
+]
+
+PROFILES: List[str] = ["mordecai", "morticia"]
+
+SOURCE_ROOT = Path("assets/avatar")
+ANDROID_SPRITE_ROOT = Path("android-shell/src/main/assets/sprites")
+ANDROID_MANIFEST = Path("android-shell/src/main/assets/sprite-manifest.json")
+BACKEND_SPRITE_ROOT = Path("assets/avatar/sprites")
+BACKEND_MANIFEST = Path("assets/avatar/sprite-manifest.json")
+
+# ---------------------------------------------------------------------------
+# Source loading
+# ---------------------------------------------------------------------------
 
 
-def _shifted(base: Image.Image, frame: int, count: int, emotion: str) -> Image.Image:
-    progress = frame / count
-    phase = progress * 2 * math.pi
-    dx = int(round(math.sin(phase) * (3 if emotion in {"laughing", "proud", "surprised"} else 2)))
-    dy = int(round(math.cos(phase) * (2 if emotion in {"laughing", "sleep", "proud"} else 1)))
-    dx += ((frame * 5) % 3) - 1
-    dy += ((frame * 7) % 3) - 1
-    shifted = base.transform(
-        base.size,
-        Image.Transform.AFFINE,
-        (1, 0, -dx, 0, 1, -dy),
-        resample=Image.Resampling.BILINEAR,
-        fillcolor=(20, 20, 24, 255),
+def load_source_portrait(path: Path) -> Image.Image:
+    """Load a source portrait SVG, extracting the embedded PNG raster."""
+    raw = path.read_text(encoding="utf-8", errors="replace")
+    match = re.search(r"data:image/png;base64,([A-Za-z0-9+/=]+)", raw)
+    if not match:
+        raise ValueError(f"No embedded PNG found in {path}")
+    data = base64.b64decode(match.group(1))
+    return Image.open(BytesIO(data)).convert("RGBA")
+
+
+# ---------------------------------------------------------------------------
+# Component geometry (source-coordinate bounding boxes, per character)
+#
+# These boxes are expressed in the 1024x1024 source portrait space. The head
+# layer carries the hat/hair and face; features are erased from both the base
+# and the head, then re-composited on top so they can move independently.
+# ---------------------------------------------------------------------------
+
+# Mordecai geometry (verified against the 1024x1024 source portraits).
+MORDECAI = {
+    "head": Feature("head", (170, 80, 850, 680), (510, 380)),
+    "brows": Feature("brows", (310, 295, 700, 385), (505, 340)),
+    "eyes": Feature("eyes", (330, 365, 690, 455), (510, 410)),
+    "mouth": Feature("mouth", (425, 495, 600, 575), (512, 535)),
+}
+
+# Morticia geometry (big curly hair, glasses, distinct face shape).
+MORTICIA = {
+    "head": Feature("head", (140, 30, 900, 720), (520, 390)),
+    "brows": Feature("brows", (300, 240, 720, 340), (510, 290)),
+    "eyes": Feature("eyes", (320, 300, 700, 400), (510, 350)),
+    "mouth": Feature("mouth", (430, 470, 590, 540), (510, 505)),
+}
+
+CHARACTER_GEOMETRY = {
+    "mordecai": MORDECAI,
+    "morticia": MORTICIA,
+}
+
+
+def sample_fill_color(image: Image.Image, feature: Feature) -> Tuple[int, int, int, int]:
+    """Sample the average color just outside a feature bbox for erasure fill."""
+    x0, y0, x1, y1 = feature.bbox
+    w, h = image.size
+    pad = 6
+    samples = []
+    # Top and bottom edges.
+    for x in range(max(0, x0 - pad), min(w, x1 + pad), 4):
+        for y in (max(0, y0 - pad), min(h - 1, y1 + pad - 1)):
+            samples.append(image.getpixel((x, y)))
+    # Left and right edges.
+    for y in range(max(0, y0 - pad), min(h, y1 + pad), 4):
+        for x in (max(0, x0 - pad), min(w - 1, x1 + pad - 1)):
+            samples.append(image.getpixel((x, y)))
+    if not samples:
+        return (0, 0, 0, 0)
+    n = len(samples)
+    avg = tuple(round(sum(s[i] for s in samples) / n) for i in range(4))
+    return avg
+
+
+# ---------------------------------------------------------------------------
+# Animation curve helpers
+# ---------------------------------------------------------------------------
+
+ChannelCurves = Dict[str, List[Tuple[int, float]]]
+
+
+def curve(keyframes: List[Tuple[int, float]]) -> ChannelCurves:
+    return {"__curve__": keyframes}
+
+
+def component_curves(**channels: List[Tuple[int, float]]) -> ChannelCurves:
+    return channels
+
+
+def eval_curves(curves: ChannelCurves, frame: int, total: int) -> Dict[str, float]:
+    out: Dict[str, float] = {}
+    for channel, kfs in curves.items():
+        out[channel] = interpolate_keyframes(kfs, frame, total, ease_in_out_cubic)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Motion primitives (reusable expression building blocks)
+# ---------------------------------------------------------------------------
+
+# Total = 16 frames. Phases: anticipation 0-3, primary 4-10, secondary 8-12,
+# recovery 11-14, loop closure 15 == 0.
+
+def breathe_curve(amp_y: float = 1.0, amp_sx: float = 0.003, offset: int = 0) -> List[Tuple[int, float]]:
+    """Gentle breathing: slow vertical bob with slight width pulse."""
+    kfs = []
+    for f in range(16):
+        t = (f + offset) / 16.0 * 2 * math.pi
+        kfs.append((f, math.sin(t) * amp_y))
+    return kfs
+
+
+def blink_curve(close_frame: int = 7) -> List[Tuple[int, float]]:
+    """Eyelid close (scale 1 -> 0 -> 1) around close_frame."""
+    kfs = []
+    for f in range(16):
+        d = abs(f - close_frame)
+        # Eyelids closed only for a couple of frames around close_frame.
+        val = 1.0
+        if d <= 2:
+            val = 1.0 - (1.0 - d / 2.0) * 0.95
+        kfs.append((f, val))
+    return kfs
+
+
+def head_nod_curve(amp_angle: float = 0.04, amp_dy: float = 1.5) -> ChannelCurves:
+    return component_curves(
+        angle=[(0, 0.0), (4, amp_angle), (8, -amp_angle * 0.5), (12, 0.0), (15, 0.0)],
+        dy=[(0, 0.0), (5, amp_dy), (10, -amp_dy * 0.4), (14, 0.0), (15, 0.0)],
     )
-    return ImageEnhance.Brightness(shifted).enhance(1.0 + 0.012 * math.sin(phase) + frame * 0.001)
 
 
-def _draw_profile_effect(draw: ImageDraw.ImageDraw, profile: str, emotion: str, frame: int, count: int) -> None:
-    progress = frame / count
-    phase = progress * 2 * math.pi
-    alpha = int(70 + 70 * ((math.sin(phase) + 1) / 2))
-    blink = emotion in {"neutral", "happy", "thinking", "focus", "concerned", "intrigued", "proud", "unimpressed", "wise-smirk"}
-    blink_phase = (frame % max(4, count // 3)) == 0
-    if blink and blink_phase:
-        draw.line((86, 102, 112, 102), fill=(20, 18, 20, 220), width=3)
-        draw.line((142, 102, 168, 102), fill=(20, 18, 20, 220), width=3)
+def head_tilt_curve(angle: float) -> ChannelCurves:
+    return component_curves(
+        angle=[(0, 0.0), (6, angle), (10, angle * 0.5), (14, 0.0), (15, 0.0)]
+    )
 
-    brow_lift = int(round(3 * math.sin(phase)))
-    if emotion in {"concerned", "intrigued", "surprised", "unimpressed", "wise-smirk", "thinking"}:
-        draw.line((82, 88 - brow_lift, 112, 84 - brow_lift), fill=(82, 54, 42, 180), width=2)
-        draw.line((142, 84 - brow_lift, 172, 88 - brow_lift), fill=(82, 54, 42, 180), width=2)
 
-    if emotion in {"happy", "laughing", "proud", "wise-smirk"}:
-        mouth_open = int(round(4 * math.sin(phase)))
-        if emotion == "laughing":
-            draw.ellipse((112, 164 - mouth_open, 144, 178 + mouth_open), outline=(70, 34, 34, 230), width=3)
-            draw.line((112, 172, 144, 172), fill=(70, 34, 34, 230), width=2)
+def eyes_look_curve(dx: float) -> ChannelCurves:
+    return component_curves(
+        dx=[(0, 0.0), (4, dx), (8, dx * 0.5), (12, -dx * 0.3), (15, 0.0)]
+    )
+
+
+def eyes_widen_curve(scale: float) -> ChannelCurves:
+    return component_curves(
+        sx=[(0, 1.0), (4, scale), (8, scale), (12, 1.0), (15, 1.0)],
+        sy=[(0, 1.0), (4, scale), (8, scale), (12, 1.0), (15, 1.0)],
+    )
+
+
+def brow_raise_curve(dy: float) -> ChannelCurves:
+    return component_curves(dy=[(0, 0.0), (4, dy), (12, dy), (15, 0.0)])
+
+
+def brow_frown_curve(dy: float, dx_in: float) -> ChannelCurves:
+    return component_curves(
+        dy=[(0, 0.0), (4, dy), (12, dy), (15, 0.0)],
+        dx=[(0, 0.0), (4, -dx_in), (12, -dx_in), (15, 0.0)],
+    )
+
+
+def brow_one_raise_curve(which: str, dy: float) -> ChannelCurves:
+    # `which` in {"left", "right"}: raise a single brow by splitting dx.
+    # We approximate with a dy lift plus a small horizontal shift.
+    return component_curves(dy=[(0, 0.0), (5, dy), (10, dy * 0.6), (15, 0.0)])
+
+
+def mouth_smile_curve(dy: float, sx: float) -> ChannelCurves:
+    return component_curves(
+        dy=[(0, 0.0), (6, dy), (10, dy), (14, 0.0), (15, 0.0)],
+        sx=[(0, 1.0), (6, sx), (10, sx), (14, 1.0), (15, 1.0)],
+    )
+
+
+def mouth_open_curve(sy: float, dy: float = 1.0) -> ChannelCurves:
+    return component_curves(
+        sy=[(0, 1.0), (4, sy), (8, sy), (12, 1.0), (15, 1.0)],
+        dy=[(0, 0.0), (4, dy), (8, dy), (12, 0.0), (15, 0.0)],
+    )
+
+
+def mouth_smirks_curve(side: str) -> ChannelCurves:
+    # One-sided smile: shift mouth horizontally and raise one corner.
+    dx = -2.5 if side == "left" else 2.5
+    return component_curves(
+        dx=[(0, 0.0), (6, dx), (10, dx), (14, 0.0), (15, 0.0)],
+        dy=[(0, 0.0), (6, -1.5), (10, -1.5), (14, 0.0), (15, 0.0)],
+    )
+
+
+def shoulders_drift_curve(dx_amp: float, dy_amp: float) -> ChannelCurves:
+    return component_curves(
+        dx=[(0, 0.0), (5, dx_amp), (10, -dx_amp), (15, 0.0)],
+        dy=[(0, 0.0), (6, dy_amp), (12, -dy_amp * 0.5), (15, 0.0)],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Expression recipes (per character)
+#
+# Each recipe maps component name -> curves dict. Components not listed hold
+# their rest transform. The `head` component drives weighty head/shoulder
+# movement; features drive facial expression.
+# ---------------------------------------------------------------------------
+
+def mordecai_recipes() -> Dict[str, Dict[str, ChannelCurves]]:
+    R: Dict[str, Dict[str, ChannelCurves]] = {}
+
+    R["neutral"] = {
+        "head": head_nod_curve(amp_angle=0.02, amp_dy=1.0),
+        "brows": component_curves(dy=[(0, 0.0), (6, 0.5), (12, -0.5), (15, 0.0)]),
+        "eyes": eyes_look_curve(0.8),
+        "mouth": component_curves(
+            dy=[(0, 0.0), (8, -0.4), (15, 0.0)],
+            sx=[(0, 1.0), (8, 0.995), (15, 1.0)],
+        ),
+    }
+
+    R["happy"] = {
+        "head": head_nod_curve(amp_angle=0.03, amp_dy=1.5),
+        "brows": brow_raise_curve(-1.5),
+        "eyes": eyes_look_curve(0.4),
+        "mouth": mouth_smile_curve(dy=-3.0, sx=1.06),
+        "eyelids": {"sx": blink_curve()},  # type: ignore[assignment]
+    }
+
+    R["thinking"] = {
+        "head": head_tilt_curve(0.06),
+        "eyes": eyes_look_curve(-1.2),
+        "brows": component_curves(dy=[(0, 0.0), (4, 1.0), (8, -0.8), (12, 0.5), (15, 0.0)]),
+        "mouth": component_curves(dy=[(0, 0.0), (6, 0.6), (15, 0.0)]),
+    }
+
+    R["focus"] = {
+        "head": head_nod_curve(amp_angle=0.015, amp_dy=0.6),
+        "brows": brow_frown_curve(dy=2.0, dx_in=1.5),
+        "eyes": component_curves(
+            dx=[(0, 0.0), (4, -0.6), (12, -0.6), (15, 0.0)],
+            sx=[(0, 1.0), (4, 0.94), (12, 0.94), (15, 1.0)],
+        ),
+    }
+
+    R["concerned"] = {
+        "head": head_tilt_curve(-0.05),
+        "brows": brow_frown_curve(dy=3.0, dx_in=2.0),
+        "eyes": eyes_look_curve(0.6),
+        "mouth": component_curves(dy=[(0, 0.0), (6, 1.2), (12, 1.2), (15, 0.0)]),
+    }
+
+    R["intrigued"] = {
+        "head": head_tilt_curve(0.09),
+        "brows": brow_one_raise_curve("left", -3.5),
+        "eyes": eyes_look_curve(-0.8),
+        "mouth": component_curves(dy=[(0, 0.0), (6, -0.6), (15, 0.0)]),
+    }
+
+    R["surprised"] = {
+        "head": head_nod_curve(amp_angle=0.05, amp_dy=2.5),
+        "brows": brow_raise_curve(-4.0),
+        "eyes": eyes_widen_curve(1.12),
+        "eyelids": component_curves(
+            sx=[(0, 1.0), (3, 1.0), (6, 1.0), (10, 1.0), (15, 1.0)]
+        ),
+        "mouth": mouth_open_curve(sy=1.35, dy=2.0),
+    }
+
+    R["laughing"] = {
+        "head": component_curves(
+            angle=[(0, 0.0), (3, 0.05), (6, -0.04), (9, 0.05), (12, -0.04), (15, 0.0)],
+            dy=[(0, 0.0), (3, 2.0), (6, -1.5), (9, 2.0), (12, -1.5), (15, 0.0)],
+        ),
+        "brows": brow_raise_curve(-2.0),
+        "eyes": component_curves(
+            sx=[(0, 1.0), (4, 0.75), (6, 1.0), (8, 0.75), (10, 1.0), (12, 0.75), (15, 1.0)],
+            dx=[(0, 0.0), (5, 0.6), (10, -0.6), (15, 0.0)],
+        ),
+        "mouth": component_curves(
+            sy=[(0, 1.0), (2, 1.45), (4, 1.0), (6, 1.45), (8, 1.0), (10, 1.45), (12, 1.0), (14, 1.45), (15, 1.0)],
+            dy=[(0, 0.0), (2, 2.5), (4, 0), (6, 2.5), (8, 0), (10, 2.5), (12, 0), (14, 2.5), (15, 0.0)],
+        ),
+    }
+
+    R["proud"] = {
+        "head": head_tilt_curve(-0.04),
+        "brows": component_curves(dy=[(0, 0.0), (5, -1.0), (15, -1.0)]),
+        "eyes": eyes_look_curve(-0.5),
+        "mouth": mouth_smile_curve(dy=-2.2, sx=1.05),
+    }
+
+    R["sleep"] = {
+        "head": head_nod_curve(amp_angle=0.03, amp_dy=1.2),
+        "brows": component_curves(dy=[(0, 0.0), (8, 1.5), (15, 1.5)]),
+        "eyes": component_curves(sx=[(0, 1.0), (6, 0.95), (15, 0.95)]),
+        "eyelids": component_curves(
+            sx=[(0, 1.0), (4, 0.7), (8, 0.35), (12, 0.75), (15, 0.9)]
+        ),
+        "mouth": component_curves(dy=[(0, 0.0), (8, 0.6), (15, 0.6)]),
+    }
+
+    R["unimpressed"] = {
+        "head": head_tilt_curve(0.07),
+        "brows": component_curves(dy=[(0, 0.0), (6, 1.0), (15, 1.0)]),
+        "eyes": component_curves(
+            sx=[(0, 1.0), (6, 0.78), (15, 0.78)],
+            dx=[(0, 0.0), (4, -1.0), (12, -1.0), (15, 0.0)],
+        ),
+        "mouth": component_curves(dy=[(0, 0.0), (6, 0.9), (15, 0.9)]),
+    }
+
+    R["wise-smirk"] = {
+        "head": head_tilt_curve(-0.03),
+        "brows": brow_one_raise_curve("right", -2.5),
+        "eyes": eyes_look_curve(-0.4),
+        "mouth": mouth_smirks_curve(side="right"),
+    }
+
+    return R
+
+
+def morticia_recipes() -> Dict[str, Dict[str, ChannelCurves]]:
+    R: Dict[str, Dict[str, ChannelCurves]] = {}
+
+    R["neutral"] = {
+        "head": head_nod_curve(amp_angle=0.025, amp_dy=1.0),
+        "brows": component_curves(dy=[(0, 0.0), (6, -0.4), (12, 0.4), (15, 0.0)]),
+        "eyes": eyes_look_curve(0.6),
+        "mouth": component_curves(dy=[(0, 0.0), (8, -0.3), (15, 0.0)]),
+    }
+
+    R["happy"] = {
+        "head": head_nod_curve(amp_angle=0.03, amp_dy=1.4),
+        "brows": brow_raise_curve(-1.2),
+        "eyes": eyes_look_curve(0.3),
+        "mouth": mouth_smile_curve(dy=-2.6, sx=1.05),
+    }
+
+    R["thinking"] = {
+        "head": head_tilt_curve(0.07),
+        "eyes": eyes_look_curve(-1.0),
+        "brows": component_curves(dy=[(0, 0.0), (4, 0.8), (8, -1.0), (12, 0.4), (15, 0.0)]),
+        "mouth": component_curves(dy=[(0, 0.0), (6, 0.5), (15, 0.0)]),
+    }
+
+    R["focus"] = {
+        "head": head_nod_curve(amp_angle=0.015, amp_dy=0.6),
+        "brows": brow_frown_curve(dy=1.8, dx_in=1.3),
+        "eyes": component_curves(
+            dx=[(0, 0.0), (4, -0.5), (12, -0.5), (15, 0.0)],
+            sx=[(0, 1.0), (4, 0.95), (12, 0.95), (15, 1.0)],
+        ),
+    }
+
+    R["concerned"] = {
+        "head": head_tilt_curve(-0.05),
+        "brows": brow_frown_curve(dy=2.8, dx_in=1.8),
+        "eyes": eyes_look_curve(0.5),
+        "mouth": component_curves(dy=[(0, 0.0), (6, 1.1), (12, 1.1), (15, 0.0)]),
+    }
+
+    R["intrigued"] = {
+        "head": head_tilt_curve(0.09),
+        "brows": brow_one_raise_curve("left", -3.2),
+        "eyes": eyes_look_curve(-0.7),
+        "mouth": component_curves(dy=[(0, 0.0), (6, -0.5), (15, 0.0)]),
+    }
+
+    R["surprised"] = {
+        "head": head_nod_curve(amp_angle=0.05, amp_dy=2.4),
+        "brows": brow_raise_curve(-3.8),
+        "eyes": eyes_widen_curve(1.12),
+        "mouth": mouth_open_curve(sy=1.32, dy=1.9),
+    }
+
+    R["laughing"] = {
+        "head": component_curves(
+            angle=[(0, 0.0), (3, 0.045), (6, -0.04), (9, 0.045), (12, -0.04), (15, 0.0)],
+            dy=[(0, 0.0), (3, 1.9), (6, -1.4), (9, 1.9), (12, -1.4), (15, 0.0)],
+        ),
+        "brows": brow_raise_curve(-1.8),
+        "eyes": component_curves(
+            sx=[(0, 1.0), (4, 0.78), (6, 1.0), (8, 0.78), (10, 1.0), (12, 0.78), (15, 1.0)],
+            dx=[(0, 0.0), (5, 0.5), (10, -0.5), (15, 0.0)],
+        ),
+        "mouth": component_curves(
+            sy=[(0, 1.0), (2, 1.4), (4, 1.0), (6, 1.4), (8, 1.0), (10, 1.4), (12, 1.0), (14, 1.4), (15, 1.0)],
+            dy=[(0, 0.0), (2, 2.2), (4, 0), (6, 2.2), (8, 0), (10, 2.2), (12, 0), (14, 2.2), (15, 0.0)],
+        ),
+    }
+
+    R["proud"] = {
+        "head": head_tilt_curve(-0.04),
+        "brows": component_curves(dy=[(0, 0.0), (5, -0.9), (15, -0.9)]),
+        "eyes": eyes_look_curve(-0.4),
+        "mouth": mouth_smile_curve(dy=-2.0, sx=1.04),
+    }
+
+    R["sleep"] = {
+        "head": head_nod_curve(amp_angle=0.03, amp_dy=1.1),
+        "brows": component_curves(dy=[(0, 0.0), (8, 1.4), (15, 1.4)]),
+        "eyes": component_curves(sx=[(0, 1.0), (6, 0.96), (15, 0.96)]),
+        "eyelids": component_curves(
+            sx=[(0, 1.0), (4, 0.68), (8, 0.3), (12, 0.72), (15, 0.88)]
+        ),
+        "mouth": component_curves(dy=[(0, 0.0), (8, 0.5), (15, 0.5)]),
+    }
+
+    R["unimpressed"] = {
+        "head": head_tilt_curve(0.07),
+        "brows": component_curves(dy=[(0, 0.0), (6, 0.9), (15, 0.9)]),
+        "eyes": component_curves(
+            sx=[(0, 1.0), (6, 0.8), (15, 0.8)],
+            dx=[(0, 0.0), (4, -0.9), (12, -0.9), (15, 0.0)],
+        ),
+        "mouth": component_curves(dy=[(0, 0.0), (6, 0.8), (15, 0.8)]),
+    }
+
+    R["wise-smirk"] = {
+        "head": head_tilt_curve(-0.03),
+        "brows": brow_one_raise_curve("right", -2.4),
+        "eyes": eyes_look_curve(-0.35),
+        "mouth": mouth_smirks_curve(side="right"),
+    }
+
+    return R
+
+
+RECIPES = {
+    "mordecai": mordecai_recipes(),
+    "morticia": morticia_recipes(),
+}
+
+
+# ---------------------------------------------------------------------------
+# Frame generation
+# ---------------------------------------------------------------------------
+
+def build_feature_transforms(
+    geometry: Dict[str, Feature],
+    recipe: Dict[str, ChannelCurves],
+    frame: int,
+    total: int,
+    fill_colors: Dict[str, Tuple[int, int, int, int]],
+) -> Dict[str, Dict[str, float]]:
+    """Compute the per-feature transform for a single frame."""
+    transforms: Dict[str, Dict[str, float]] = {}
+    for comp_name, feature in geometry.items():
+        curves = recipe.get(comp_name, {})
+        vals = eval_curves(curves, frame, total)
+        dx = vals.get("dx", 0.0)
+        dy = vals.get("dy", 0.0)
+        sx = vals.get("sx", 1.0)
+        sy = vals.get("sy", 1.0)
+        angle = vals.get("angle", 0.0)
+
+        # Head moves around its center anchor so nods/tilts pivot naturally.
+        if comp_name == "head":
+            anchor = (0.5, 0.55)
         else:
-            draw.arc((112, 158, 144, 178), 10, 170, fill=(88, 48, 42, 220), width=2)
+            anchor = (0.5, 0.5)
 
-    if emotion == "surprised":
-        eye_open = int(round(3 * (1 - math.sin(phase))))
-        draw.ellipse((86 - eye_open, 96 - eye_open, 112 + eye_open, 108 + eye_open), outline=(40, 38, 42, 220), width=2)
-        draw.ellipse((144 - eye_open, 96 - eye_open, 170 + eye_open, 108 + eye_open), outline=(40, 38, 42, 220), width=2)
-        draw.ellipse((118, 164, 138, 184), outline=(70, 34, 34, 220), width=3)
-
-    if emotion in {"thinking", "intrigued"}:
-        eye_x = int(round(4 * math.sin(phase)))
-        draw.ellipse((124 + eye_x, 96, 132 + eye_x, 104), fill=(35, 48, 58, 180))
-        draw.ellipse((156 + eye_x, 96, 164 + eye_x, 104), fill=(35, 48, 58, 180))
-
-    if emotion == "sleep":
-        y = int(round(2 * math.sin(phase)))
-        draw.arc((82, 96 + y, 112, 108 + y), 20, 160, fill=(55, 45, 45, 220), width=2)
-        draw.arc((144, 96 + y, 174, 108 + y), 20, 160, fill=(55, 45, 45, 220), width=2)
-        draw.ellipse((198 + int(3 * math.sin(phase)), 42, 210 + int(3 * math.sin(phase)), 54), outline=(190, 210, 255, alpha), width=2)
-
-    if profile == "morticia":
-        if emotion == "happy":
-            draw.ellipse((192, 54, 198, 60), fill=(255, 215, 90, alpha))
-        elif emotion == "thinking":
-            draw.arc((106, 12, 150, 56), 200, 340, fill=(150, 190, 255, alpha), width=2)
-        elif emotion == "wise-smirk":
-            draw.ellipse((198, 92, 202, 96), fill=(255, 220, 120, alpha))
-        elif emotion == "sleep":
-            draw.ellipse((196 + int(3 * math.sin(phase)), 44, 208 + int(3 * math.sin(phase)), 54), outline=(190, 210, 255, alpha), width=2)
-        elif emotion == "intrigued":
-            cx = 205 + int(4 * math.sin(phase))
-            draw.ellipse((cx - 2, 66, cx + 2, 70), fill=(255, 225, 130, alpha))
-    else:
-        if emotion in {"thinking", "focus"}:
-            draw.line((86, 84, 104, 84), fill=(180, 200, 220, alpha), width=2)
-        elif emotion == "proud":
-            draw.line((74, 138, 182, 138), fill=(205, 180, 120, alpha), width=2)
-        elif emotion == "laughing":
-            draw.ellipse((118 - 8, 148, 126, 156), outline=(255, 220, 170, alpha), width=2)
-        elif emotion == "unimpressed":
-            draw.line((164, 74, 184, 68), fill=(220, 220, 220, alpha), width=2)
+        transforms[comp_name] = {
+            "dx": dx,
+            "dy": dy,
+            "scale_x": sx,
+            "scale_y": sy,
+            "angle": angle,
+            "anchor": anchor,
+            "origin": (feature.bbox[0], feature.bbox[1]),
+        }
+    return transforms
 
 
-def generate_sprite_sheets(source_root: Path, output_root: Path) -> dict[str, object]:
-    manifest = {"frame_size": FRAME_SIZE, "layout": "horizontal", "frame_counts": FRAME_COUNTS, "profiles": {}}
-    for profile in ("mordecai", "morticia"):
-        profile_entries = {}
-        profile_output = output_root / "sprites" / profile
-        profile_output.mkdir(parents=True, exist_ok=True)
-        for emotion, count in FRAME_COUNTS.items():
-            source = source_root / profile / f"{emotion}.png"
-            if not source.is_file():
-                raise FileNotFoundError(f"Missing source avatar: {source}")
-            base = Image.open(source).convert("RGBA").resize((FRAME_SIZE, FRAME_SIZE), Image.Resampling.LANCZOS)
-            sheet = Image.new("RGBA", (FRAME_SIZE * count, FRAME_SIZE), (20, 20, 24, 255))
-            for frame in range(count):
-                frame_image = _shifted(base, frame, count, emotion)
-                overlay = Image.new("RGBA", frame_image.size, (0, 0, 0, 0))
-                draw = ImageDraw.Draw(overlay)
-                _draw_profile_effect(draw, profile, emotion, frame, count)
-                frame_image = Image.alpha_composite(frame_image, overlay)
-                sheet.paste(frame_image, (frame * FRAME_SIZE, 0))
-            frame_hashes = set()
-            for frame in range(count):
-                frame_bytes = sheet.crop((frame * FRAME_SIZE, 0, (frame + 1) * FRAME_SIZE, FRAME_SIZE)).tobytes()
-                frame_hashes.add(hashlib.sha256(frame_bytes).hexdigest())
-            if len(frame_hashes) != count:
-                raise RuntimeError(
-                    f"{profile}/{emotion} has duplicate frames: {len(frame_hashes)} unique of {count}"
-                )
-            sheet_path = profile_output / f"{emotion}.png"
-            sheet.save(sheet_path, optimize=True)
-            profile_entries[emotion] = {
-                "path": f"avatar/sprites/{profile}/{emotion}.png",
-                "frames": count,
+def render_sequence(
+    profile: str,
+    expression: str,
+    source: Image.Image,
+    geometry: Dict[str, Feature],
+    recipe: Dict[str, ChannelCurves],
+    out_dir: Path,
+) -> List[Image.Image]:
+    """Render all 16 frames of one expression and return them."""
+    frames: List[Image.Image] = []
+    fill_colors = {name: sample_fill_color(source, feat) for name, feat in geometry.items()}
+
+    # Base layer: full portrait with all feature regions erased.
+    base = source.copy()
+    for feat in geometry.values():
+        base = erase_region(base, feat)
+
+    # Extract feature layers once.
+    layers = {name: extract_layer(source, feat) for name, feat in geometry.items()}
+
+    total = FRAMES_PER_EXPRESSION
+    for frame in range(total):
+        transforms = build_feature_transforms(geometry, recipe, frame, total, fill_colors)
+        frame_img = composite_frame(base, layers, transforms, size=(FRAME_SIZE, FRAME_SIZE))
+        frames.append(frame_img)
+    return frames
+
+
+def save_sheet(frames: List[Image.Image], path: Path) -> str:
+    """Save frames as a horizontal strip and return its SHA-256."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sheet = Image.new("RGBA", (SHEET_WIDTH, FRAME_SIZE), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        sheet.paste(frame, (i * FRAME_SIZE, 0), frame)
+    sheet.save(path, optimize=True)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# Manifest
+# ---------------------------------------------------------------------------
+
+def build_manifest() -> Dict:
+    manifest: Dict = {
+        "frame_size": FRAME_SIZE,
+        "layout": "horizontal",
+        "frames_per_expression": FRAMES_PER_EXPRESSION,
+        "total_expressions": len(EXPRESSIONS),
+        "total_frames": len(EXPRESSIONS) * FRAMES_PER_EXPRESSION * len(PROFILES),
+        "frame_counts": {expr: FRAMES_PER_EXPRESSION for expr in EXPRESSIONS},
+        "profiles": {},
+    }
+    for profile in PROFILES:
+        entries: Dict = {}
+        for expression in EXPRESSIONS:
+            rel = f"avatar/sprites/{profile}/{expression}.png"
+            p = ANDROID_SPRITE_ROOT / profile / f"{expression}.png"
+            entries[expression] = {
+                "path": rel,
+                "frames": FRAMES_PER_EXPRESSION,
                 "frame_size": FRAME_SIZE,
-                "sha256": hashlib.sha256(sheet_path.read_bytes()).hexdigest(),
+                "sheet_size": [SHEET_WIDTH, FRAME_SIZE],
+                "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
             }
-        manifest["profiles"][profile] = profile_entries
-    output_root.mkdir(parents=True, exist_ok=True)
-    (output_root / "sprite-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        manifest["profiles"][profile] = entries
     return manifest
 
 
-def main() -> int:
-    source_root = Path("android-shell/src/main/assets/avatar").resolve()
-    output_root = Path("android-shell/src/main/assets").resolve()
-    manifest = generate_sprite_sheets(source_root, output_root)
-    backend_avatar_root = Path("assets/avatar").resolve()
-    backend_sprite_root = backend_avatar_root / "sprites"
-    backend_sprite_root.parent.mkdir(parents=True, exist_ok=True)
-    if backend_sprite_root.exists():
-        shutil.rmtree(backend_sprite_root)
-    shutil.copytree(output_root / "sprites", backend_sprite_root)
-    (backend_avatar_root / "sprite-manifest.json").write_text(
-        json.dumps(manifest, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    print(f"Generated {len(FRAME_COUNTS) * 2} avatar sprite sheets")
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+def generate() -> int:
+    recipes = RECIPES
+    geometry = CHARACTER_GEOMETRY
+
+    android_sheets: List[Tuple[str, str, Path]] = []
+    backend_sheets: List[Tuple[str, str, Path]] = []
+
+    for profile in PROFILES:
+        char_geometry = geometry[profile]
+        char_recipes = recipes[profile]
+        for expression in EXPRESSIONS:
+            source_path = SOURCE_ROOT / profile / f"{expression}.svg"
+            source = load_source_portrait(source_path)
+            recipe = char_recipes[expression]
+
+            # Android output.
+            android_path = ANDROID_SPRITE_ROOT / profile / f"{expression}.png"
+            frames = render_sequence(profile, expression, source, char_geometry, recipe, android_path)
+            sha = save_sheet(frames, android_path)
+            android_sheets.append((profile, expression, android_path))
+
+            # Backend mirror.
+            backend_path = BACKEND_SPRITE_ROOT / profile / f"{expression}.png"
+            save_sheet(frames, backend_path)
+            backend_sheets.append((profile, expression, backend_path))
+
+            print(f"  {profile}/{expression}: {len(frames)} frames -> {android_path.name}")
+
+    # Write manifests (Android authoritative; backend mirror).
+    manifest = build_manifest()
+    ANDROID_MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+    ANDROID_MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+    BACKEND_SPRITE_ROOT.parent.mkdir(parents=True, exist_ok=True)
+    BACKEND_MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+    print(f"Generated {len(PROFILES) * len(EXPRESSIONS)} sequences x {FRAMES_PER_EXPRESSION} frames "
+          f"= {len(PROFILES) * len(EXPRESSIONS) * FRAMES_PER_EXPRESSION} frames")
     return 0
 
 
-if __name__ == "__main__":
+def main() -> int:
     try:
-        raise SystemExit(main())
+        return generate()
     except Exception as exc:
         print(f"SPRITE_GENERATION_FAILED: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

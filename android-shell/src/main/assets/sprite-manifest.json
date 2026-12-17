@@ -1,167 +1,266 @@
 {
   "frame_size": 256,
   "layout": "horizontal",
+  "frames_per_expression": 16,
+  "total_expressions": 12,
+  "total_frames": 384,
   "frame_counts": {
-    "neutral": 8,
-    "proud": 8,
-    "concerned": 8,
-    "unimpressed": 8,
-    "sleep": 8,
-    "happy": 12,
-    "intrigued": 12,
-    "thinking": 12,
-    "wise-smirk": 12,
-    "laughing": 16,
+    "neutral": 16,
+    "happy": 16,
+    "thinking": 16,
+    "focus": 16,
+    "concerned": 16,
+    "intrigued": 16,
     "surprised": 16,
-    "focus": 12
+    "laughing": 16,
+    "proud": 16,
+    "sleep": 16,
+    "unimpressed": 16,
+    "wise-smirk": 16
   },
   "profiles": {
     "mordecai": {
       "neutral": {
         "path": "avatar/sprites/mordecai/neutral.png",
-        "frames": 8,
+        "frames": 16,
         "frame_size": 256,
-        "sha256": "b8aa0c25761befe1fba3cb3b87b2b1635a1ade5f98c2d626c881622fe39d4a0c"
-      },
-      "proud": {
-        "path": "avatar/sprites/mordecai/proud.png",
-        "frames": 8,
-        "frame_size": 256,
-        "sha256": "9372c8f117db2c2b7d7aae2c7bd9e947046c24aaee7254908941b614df02db14"
-      },
-      "concerned": {
-        "path": "avatar/sprites/mordecai/concerned.png",
-        "frames": 8,
-        "frame_size": 256,
-        "sha256": "d994206acff88c85b9bc3349eb7b85668f10f48bcbb6fa06d648cc0931066576"
-      },
-      "unimpressed": {
-        "path": "avatar/sprites/mordecai/unimpressed.png",
-        "frames": 8,
-        "frame_size": 256,
-        "sha256": "7472a03228a9a78d4b36b3d86248ea32c902cf0b56a8a8afe24737c6e5372117"
-      },
-      "sleep": {
-        "path": "avatar/sprites/mordecai/sleep.png",
-        "frames": 8,
-        "frame_size": 256,
-        "sha256": "2d904426d4aab94990289df1bd1475f13f6807fea98053f2c2c616219b493895"
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "958b2ba0922f432508ae6bf099f1cb779b68f7ed23a8778b49538fdf2af5e5b2"
       },
       "happy": {
         "path": "avatar/sprites/mordecai/happy.png",
-        "frames": 12,
+        "frames": 16,
         "frame_size": 256,
-        "sha256": "7436899b33706856cee52e9e71d7869695b889ff64d506b5df3c96b185182d42"
-      },
-      "intrigued": {
-        "path": "avatar/sprites/mordecai/intrigued.png",
-        "frames": 12,
-        "frame_size": 256,
-        "sha256": "fd967aa3a7b21a5b34f0bb1e58edcc612198e1cdaf9f75b5de62075cf0149b21"
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "2df1417c46ff1140a270a26a320b03bbdb9871f05bbee55ea825bf4ff71bbf6f"
       },
       "thinking": {
         "path": "avatar/sprites/mordecai/thinking.png",
-        "frames": 12,
-        "frame_size": 256,
-        "sha256": "21891e5ca0aa18208ef7d8cf70bde6f9dbc097b39293271d531bcf7e32637846"
-      },
-      "wise-smirk": {
-        "path": "avatar/sprites/mordecai/wise-smirk.png",
-        "frames": 12,
-        "frame_size": 256,
-        "sha256": "d5409d2cb38e7eb2fc64e9e65e2530bbce6bd183ba4c1bcffe7301353e53f714"
-      },
-      "laughing": {
-        "path": "avatar/sprites/mordecai/laughing.png",
         "frames": 16,
         "frame_size": 256,
-        "sha256": "8f853e733a9a4a0d9c9854877e7134928812b8c88cd5e0017a893df6ee542c3d"
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "509828ba109769935c9e10b2c561f8b5fe869c4bd3c55556734890dc4498f44b"
+      },
+      "focus": {
+        "path": "avatar/sprites/mordecai/focus.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "37abf045f439187ab3f29c9f6411be085538d80bedad44a763502b884f670403"
+      },
+      "concerned": {
+        "path": "avatar/sprites/mordecai/concerned.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "4e06d6c7aa72f92ea9a4d115dd044c747eadfebafeb03d4a30089be85b33b9ef"
+      },
+      "intrigued": {
+        "path": "avatar/sprites/mordecai/intrigued.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "faa52b662cfe6703bc407f69a2541fac67e5aee35d795a94f73cec81db9ef8ff"
       },
       "surprised": {
         "path": "avatar/sprites/mordecai/surprised.png",
         "frames": 16,
         "frame_size": 256,
-        "sha256": "a9b134ea86680c3914e46f1c49297f0c242ea6af3aab120c4ace6efa8925c297"
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "b877d3a26b45213b61aea7cac266f6e5988ae1fa089da3b8a8e37c2c07c1658f"
       },
-      "focus": {
-        "path": "avatar/sprites/mordecai/focus.png",
-        "frames": 12,
+      "laughing": {
+        "path": "avatar/sprites/mordecai/laughing.png",
+        "frames": 16,
         "frame_size": 256,
-        "sha256": "374e4ad72e8734c24c65850b3a047c5cf37618b29dae0f50f72ca225c8db3275"
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "f5f0cba3833405d913111dda57e2c9ddc42e3b537a2a93ade6e9ebb845d3911a"
+      },
+      "proud": {
+        "path": "avatar/sprites/mordecai/proud.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "6d4875bacbafeec56c5542447fc2338100bb4dfb3b47fe06ab73560bd4ff59ae"
+      },
+      "sleep": {
+        "path": "avatar/sprites/mordecai/sleep.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "cd5ab26e5911e4a8e73bfd50604a6a65730bc65cf48a726e410e71e5079224c7"
+      },
+      "unimpressed": {
+        "path": "avatar/sprites/mordecai/unimpressed.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "85ab74280a7cb408cd2ffe2d93b4f0e242adb59b0c374d5f5230f5470ecd721d"
+      },
+      "wise-smirk": {
+        "path": "avatar/sprites/mordecai/wise-smirk.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "74675ac12798c02562acfab256d9c3abc2b8d8175c98daaba96049db56966877"
       }
     },
     "morticia": {
       "neutral": {
         "path": "avatar/sprites/morticia/neutral.png",
-        "frames": 8,
+        "frames": 16,
         "frame_size": 256,
-        "sha256": "d05130d5253c40eaa3cb021519aeefc4a56729c58388bbe170e907fed7a6a0e1"
-      },
-      "proud": {
-        "path": "avatar/sprites/morticia/proud.png",
-        "frames": 8,
-        "frame_size": 256,
-        "sha256": "a99de27f59da44f63189fb9de49efeab3b3718c2f3a84f036c9a1c678177b619"
-      },
-      "concerned": {
-        "path": "avatar/sprites/morticia/concerned.png",
-        "frames": 8,
-        "frame_size": 256,
-        "sha256": "2dd4ac4e92667fa6875ffd5c0f18a048c5c37a16a6748d4bb1c68a4d4ec111e9"
-      },
-      "unimpressed": {
-        "path": "avatar/sprites/morticia/unimpressed.png",
-        "frames": 8,
-        "frame_size": 256,
-        "sha256": "f8aba93470f6540d5c9872f2c6f2f3b5551e37fef5b08ae8e525752ddee1c491"
-      },
-      "sleep": {
-        "path": "avatar/sprites/morticia/sleep.png",
-        "frames": 8,
-        "frame_size": 256,
-        "sha256": "512c3fbe5e523f0219aaa5f0a04ee26c2d0bbbb69ed990fed7daefbfeb595692"
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "9ae814604a382075a795c8da0eec44724c1ec9643138bfd45dd68ba1868e1b30"
       },
       "happy": {
         "path": "avatar/sprites/morticia/happy.png",
-        "frames": 12,
+        "frames": 16,
         "frame_size": 256,
-        "sha256": "2704ecd7c2015cc0016aa920161b69080abf72a1e31cc9ba56c7585996ccb1da"
-      },
-      "intrigued": {
-        "path": "avatar/sprites/morticia/intrigued.png",
-        "frames": 12,
-        "frame_size": 256,
-        "sha256": "4b5525d9680ab0aa96d7e306ba0af45888c7c98717d34f9ed2509fdeb497b44d"
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "a3094856b2c3ce636b2eebb19851c94c4925549d73eea569636fc97874fd8c18"
       },
       "thinking": {
         "path": "avatar/sprites/morticia/thinking.png",
-        "frames": 12,
-        "frame_size": 256,
-        "sha256": "848d8b0730cb37c33f31c4f67038511f8647cd001f66d21a7a262dede05ec616"
-      },
-      "wise-smirk": {
-        "path": "avatar/sprites/morticia/wise-smirk.png",
-        "frames": 12,
-        "frame_size": 256,
-        "sha256": "a115feb67a54d5d3794b7a9703d93a7180950c2208d2e4de62ae2777297fc0e6"
-      },
-      "laughing": {
-        "path": "avatar/sprites/morticia/laughing.png",
         "frames": 16,
         "frame_size": 256,
-        "sha256": "080776591bed62f7edb464040d60b1691e023590d80612a82c4b3bd56255a120"
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "107b01e4097eea9c665ade30cc11ab1922ad440cd1f3d1a36b2898756fd2c658"
+      },
+      "focus": {
+        "path": "avatar/sprites/morticia/focus.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "93a213983509311d4d4005f2e06226169c64f5a20382b4532bc6d83184bc6fa5"
+      },
+      "concerned": {
+        "path": "avatar/sprites/morticia/concerned.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "afede8824b9d0f67e0d99e6403ffac4094a3f36074be5f5ed3ec1f53edf8d9e7"
+      },
+      "intrigued": {
+        "path": "avatar/sprites/morticia/intrigued.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "ff8207057c57f74597693edc11c3d005d1133e541e7e15d003aeb43e1a3b1837"
       },
       "surprised": {
         "path": "avatar/sprites/morticia/surprised.png",
         "frames": 16,
         "frame_size": 256,
-        "sha256": "184d85a614bc940e8701ada8e0f0928b75f3160eec344f7e0b0f23e6d223d0c7"
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "ce202e035756ab1ea389edd02216252cfbf44b806cb1579c532feac057c04809"
       },
-      "focus": {
-        "path": "avatar/sprites/morticia/focus.png",
-        "frames": 12,
+      "laughing": {
+        "path": "avatar/sprites/morticia/laughing.png",
+        "frames": 16,
         "frame_size": 256,
-        "sha256": "b5d8f8411c0c226e69e85af773297478297a4045f232b14e3a5271c1339a5a03"
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "bd033311e7de110bf8c24947b741db29b97add2d84e33a30b51cd10c516edbaf"
+      },
+      "proud": {
+        "path": "avatar/sprites/morticia/proud.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "5d57b0f479aec10a1f55a9162a7d980330c1821d08bed13990ff88d060e35d52"
+      },
+      "sleep": {
+        "path": "avatar/sprites/morticia/sleep.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "0e9573e8e49f24112945f077ac6ab63e2b0d7cbc0d2e7b4411f0f88f29a2f8ed"
+      },
+      "unimpressed": {
+        "path": "avatar/sprites/morticia/unimpressed.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "ea61100b3f8e0ca32d2763fe1e518066d0c0ae8010d6adaf503fc84b5798bb31"
+      },
+      "wise-smirk": {
+        "path": "avatar/sprites/morticia/wise-smirk.png",
+        "frames": 16,
+        "frame_size": 256,
+        "sheet_size": [
+          4096,
+          256
+        ],
+        "sha256": "5e47ce5216bfb7c671275b8c11ba67825788c78b91139ccb1d127241421ef1f8"
       }
     }
   }
