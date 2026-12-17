@@ -221,7 +221,22 @@ class ProviderRouter:
                 "llama.cpp-qwen2.5-3b": "llama.cpp",
                 "llamafile-gemma-3-1b": "llamafile",
             }
-            return profiles.get(self.settings.selected_model_profile, self.settings.selected_model_profile)
+            selected = profiles.get(self.settings.selected_model_profile, self.settings.selected_model_profile)
+            if selected == "openai-compatible":
+                required_fields = [self.settings.openai_api_key, self.settings.openai_base_url, self.settings.openai_model]
+                if all(required_fields):
+                    return "openai-compatible"
+                missing = []
+                if not self.settings.openai_api_key:
+                    missing.append("openai_api_key")
+                if not self.settings.openai_base_url:
+                    missing.append("openai_base_url")
+                if not self.settings.openai_model:
+                    missing.append("openai_model")
+                import sys
+                print(f"Warning: OpenAI config incomplete (missing: {', '.join(missing)}). Using rule-based provider instead.", file=sys.stderr)
+                return "rule-based"
+            return selected
         required_fields = [self.settings.openai_api_key, self.settings.openai_base_url, self.settings.openai_model]
         if all(required_fields):
             return "openai-compatible"
