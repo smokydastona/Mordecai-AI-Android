@@ -5,59 +5,187 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.collection.LruCache
+import androidx.compose animation.core.tween
+import androidx.compose animation.fadeIn
+import androidx.compose animation.fadeOut
+import androidx.compose animation.togetherWith
+import androidx.compose foundation.Image
+import androidx.compose foundation.layout.Arrangement
+import androidx.compose foundation.layout.Column
+import androidx.compose foundation.layout.Row
+import androidx.compose foundation.layout.fillMaxWidth
+import androidx.compose foundation.layout.padding
+import androidx.compose foundation.layout.size
+import androidx.compose foundation.layout.width
+import androidx.compose foundation.layout.widthIn
+import androidx.compose foundation.BorderStroke
+import androidx.compose material3.Card
+import androidx.compose material3.CardDefaults
+import androidx.compose material3.MaterialTheme
+import androidx.compose material3.Text
+import androidx.compose material3.TextButton
+import androidx.compose runtime.Composable
+import androidx.compose runtime.DisposableEffect
+import androidx.compose runtime.remember
+import androidx.compose runtime.LaunchedEffect
+import androidx.compose runtime.mutableStateOf
+import androidx.compose runtime.getValue
+import androidx.compose runtime.setValue
+import androidx.compose ui.Alignment
+import androidx.compose ui.Modifier
+import androidx.compose ui.graphics.asImageBitmap
+import androidx.compose ui.platform.LocalContext
+import androidx.compose ui.unit.dp
+import androidx collection.LruCache
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import org.json.JSONObject
 
-private val avatarBitmapCache = object : LruCache<String, Bitmap>(12) {}
-private val avatarSpriteCache = object : LruCache<String, Bitmap>(24) {}
-private val avatarSpriteFrameCache = object : LruCache<String, Bitmap>(96) {}
+private val avatarSheetCache = object : LruCache<String, Bitmap>(24) {}
+private val avatarFrameCache = object : LruCache<String, Bitmap>(96) {}
+private val avatarBitmapCache = object : LruCache<String, Bitmap>(24) {}
+
+private const val DEFAULT_FRAME_DURATION_MS = 100L
+private const val MIN_FRAME_DURATION_MS = 50L
+
+val ALL_EXPRESSIONS = listOf(
+    "neutral", "happy", "thinking", "focus", "concerned", "intrigued",
+    "surprised", "laughing", "proud", "sleep", "unimpressed", "wise-smirk",
+)
+
+/**
+ * Authoritative animation manifest consumed from `sprite-manifest.json`.
+ *
+ * The manifest (produced by scripts/generate_avatar_sprites.py) is the single
+ * source of truth for frame counts, dimensions, sheet layout and hashing.
+ * The renderer never hardcodes per-expression frame counts.
+ */
+object AvatarAnimationManifest {
+    data class ExpressionInfo(
+        val frames: Int,
+        val frameSize: Int,
+        val sheetWidth: Int,
+        val path: String,
+        val sha256: String?,
+    )
+
+    data class ProfileInfo(
+        val expressions: Map<String, ExpressionInfo>,
+    )
+
+    private var profiles: Map<String, ProfileInfo> = emptyMap()
+    private var loaded = false
+    private var frameSize = 256
+    private var framesPerExpression = 16
+
+    fun load(context: Context) {
+        if (loaded) return
+        try {
+            val json = context.assets.open("sprite-manifest.json").bufferedReader().use { it.readText() }
+            parseJson(json)
+        } catch (_: Exception) {
+            // Manifest unreadable or missing; defaults remain in effect
+        }
+    }
+
+    fun parseJson(json: String) {
+        val root = JSONObject(json)
+        frameSize = root.optInt("frame_size", 256)
+        framesPerExpression = root.optInt("frames_per_expression", 16)
+        val profilesRoot = root.optJSONObject("profiles")
+        if (profilesRoot == null) {
+            profiles = emptyMap()
+            loaded = true
+            return
+        }
+        val map = mutableMapOf<String, ProfileInfo>()
+        for (profile in setOf("mordecai", "morticia")) {
+            val profileRoot = profilesRoot.optJSONObject(profile) ?: continue
+            val expressions = mutableMapOf<String, ExpressionInfo>()
+            for (expression in ALL_EXPRESSIONS) {
+                val entry = profileRoot.optJSONObject(expression) ?: continue
+                expressions[expression] = ExpressionInfo(
+                    frames = entry.optInt("frames", framesPerExpression),
+                    frameSize = entry.optInt("frame_size", frameSize),
+                    sheetWidth = entry.optInt("frames", 16) * frameSize,
+                    path = entry.optString("path", "avatar/sprites/$profile/$expression.png"),
+                    sha256 = entry.optString("sha256", null),
+                )
+            }
+            map[profile] = ProfileInfo(expressions)
+        }
+        profiles = map
+        loaded = true
+    }
+
+    fun frameCount(profileId: String, expressionId: String): Int {
+        val safeProfile = if (profileId == "morticia") "morticia" else "mordecai"
+        val safeExpression = validExpression(expressionId)
+        return profiles[safeProfile]?.expressions?.get(safeExpression)?.frames
+            ?: framesPerExpression
+    }
+
+    fun frameSize(): Int = frameSize
+
+    fun sheetPath(profileId: String, expressionId: String): String {
+        val safeProfile = if (profileId == "morticia") "morticia" else "mordecai"
+        val safeExpression = validExpression(expressionId)
+        return profiles[safeProfile]?.expressions?.get(safeExpression)?.path
+            ?: "sprites/$safeProfile/$safeExpression.png"
+    }
+
+    fun validExpression(expressionId: String): String {
+        return if (expressionId in ALL_EXPRESSIONS) expressionId else "neutral"
+    }
+
+    fun isLoaded(): Boolean = loaded
+
+    fun reset() {
+        loaded = false
+        profiles = emptyMap()
+    }
+}
+
+/**
+ * Maps real assistant states to avatar expressions.
+ *
+ * The backend already supplies `current_emotion`, but the state is used as a
+ * safety net so that error/warning states can never surface a success
+ * expression and so the avatar still reacts when the backend omits emotion.
+ */
+fun expressionForAssistantState(state: String): String = when (state) {
+    "listening", "thinking" -> "thinking"
+    "working" -> "focus"
+    "responding" -> "neutral"
+    "success" -> "proud"
+    "warning", "error" -> "concerned"
+    "idle", null, else -> "neutral"
+}
+
+/**
+ * Resolves the expression to render, prioritising the backend-supplied
+ * emotion while guaranteeing error/warning states are never masked as
+ * positive expressions.
+ */
+fun resolveExpression(
+    backendEmotion: String?,
+    assistantState: String?,
+): String {
+    val state = assistantState ?: "idle"
+    if (state == "error" || state == "warning") return expressionForAssistantState(state)
+    val emotion = backendEmotion?.takeIf { it.isNotBlank() && it != "neutral" }
+    return emotion ?: expressionForAssistantState(state)
+}
 
 object AvatarAssetResolver {
-    val spriteFrameCounts = mapOf(
-        "neutral" to 8, "proud" to 8, "concerned" to 8, "unimpressed" to 8, "sleep" to 8,
-        "happy" to 12, "intrigued" to 12, "thinking" to 12, "wise-smirk" to 12, "laughing" to 16,
-        "surprised" to 16, "focus" to 12,
-    )
+    val spriteFrameCounts: Map<String, Int>
+        get() = ALL_EXPRESSIONS.associateWith { expr ->
+            AvatarAnimationManifest.frameCount("mordecai", expr)
+        }
 
     fun expressionPath(profileId: String, expressionId: String): String {
         val safeProfile = if (profileId == "morticia") "morticia" else "mordecai"
-        val safeExpression = expressionId.takeIf {
-            it in setOf(
-                "neutral", "happy", "thinking", "focus", "concerned",
-                "intrigued", "surprised", "laughing", "proud", "sleep",
-                "unimpressed", "wise-smirk",
-            )
-        } ?: "neutral"
+        val safeExpression = AvatarAnimationManifest.validExpression(expressionId)
         return "avatar/$safeProfile/$safeExpression.png"
     }
 
@@ -75,16 +203,31 @@ object AvatarAssetResolver {
         }
     }
 
-    fun loadSpriteFrame(context: Context, profileId: String, expressionId: String, frame: Int): Bitmap? {
+    fun loadSpriteFrame(
+        context: Context,
+        profileId: String,
+        expressionId: String,
+        frame: Int,
+    ): Bitmap? {
+        AvatarAnimationManifest.load(context)
         val safeProfile = if (profileId == "morticia") "morticia" else "mordecai"
-        val safeExpression = spriteFrameCounts.keys.firstOrNull { it == expressionId } ?: "neutral"
-        val count = spriteFrameCounts[safeExpression] ?: 4
+        val safeExpression = AvatarAnimationManifest.validExpression(expressionId)
+        val count = AvatarAnimationManifest.frameCount(safeProfile, safeExpression)
         val safeFrame = frame.coerceIn(0, count - 1)
         val key = "$safeProfile/$safeExpression/$safeFrame"
-        avatarSpriteFrameCache[key]?.let { return it }
-        val sheetPath = "avatar/sprites/$safeProfile/$safeExpression.png"
-        var sheet = avatarSpriteCache[sheetPath]
-        if (sheet == null) {
+
+        avatarFrameCache[key]?.let { return it }
+
+        val candidatePaths = listOf(
+            AvatarAnimationManifest.sheetPath(safeProfile, safeExpression),
+            "sprites/$safeProfile/$safeExpression.png",
+            "avatar/sprites/$safeProfile/$safeExpression.png",
+        )
+
+        var sheet: Bitmap? = null
+        for (sheetPath in candidatePaths) {
+            sheet = avatarSheetCache[sheetPath]
+            if (sheet != null) break
             sheet = try {
                 context.assets.open(sheetPath).use { stream ->
                     BitmapFactory.decodeStream(stream)
@@ -92,21 +235,46 @@ object AvatarAssetResolver {
             } catch (_: Exception) {
                 null
             }
-            if (sheet != null) avatarSpriteCache.put(sheetPath, sheet)
+            if (sheet != null) {
+                avatarSheetCache.put(sheetPath, sheet)
+                break
+            }
         }
-        if (sheet == null) return load(context, safeProfile, safeExpression)
-        val frameSize = sheet.height
-        if (sheet.width < frameSize * (safeFrame + 1)) return load(context, safeProfile, safeExpression)
+
+        if (sheet == null) {
+            return load(context, safeProfile, safeExpression)
+        }
+        val frameSize = sheet.height.coerceAtLeast(1)
+        if (sheet.width < frameSize * (safeFrame + 1)) {
+            return load(context, safeProfile, safeExpression)
+        }
         return try {
             val cropped = Bitmap.createBitmap(sheet, safeFrame * frameSize, 0, frameSize, frameSize)
-            avatarSpriteFrameCache.put(key, cropped)
+            avatarFrameCache.put(key, cropped)
             cropped
         } catch (_: Exception) {
             load(context, safeProfile, safeExpression)
         }
     }
+
+    fun clearCaches() {
+        avatarSheetCache.evictAll()
+        avatarFrameCache.evictAll()
+        avatarBitmapCache.evictAll()
+    }
 }
 
+/**
+ * Renders an animating avatar from the manifest-driven sprite sheets.
+ *
+ * - Expression-aware playback driven by `expressionId`.
+ * - Smooth crossfade transitions between expressions (AnimatedContent).
+ * - Natural looping via manifest frame count and timing.
+ * - Respects the system animator duration scale (reduced motion).
+ * - Pauses automatically when the composition is disposed (LaunchedEffect).
+ * - Memory-conscious sheet + frame bitmap caching with frame reuse.
+ * - Graceful fallback to single-frame portrait when a sheet is missing.
+ */
 @Composable
 fun AssistantAvatar(
     profileId: String,
@@ -120,32 +288,31 @@ fun AssistantAvatar(
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
         }.getOrDefault(1f)
     }
+
+    AvatarAnimationManifest.load(context)
+    val frameCount = AvatarAnimationManifest.frameCount(profileId, expressionId)
+    val frameDuration = coerceFrameDuration(animationScale)
+
     var frameIndex by remember(profileId, expressionId) { mutableStateOf(0) }
-    val frameCount = remember(expressionId) {
-        AvatarAssetResolver.spriteFrameCounts[expressionId] ?: 8
-    }
-    LaunchedEffect(profileId, expressionId, animationScale) {
+
+    // Loop animation while visible; pauses automatically when the composition leaves
+    LaunchedEffect(profileId, expressionId, animationScale, frameCount) {
         frameIndex = 0
         if (animationScale <= 0f) return@LaunchedEffect
-        var elapsed = 0L
-        var previous = 0L
-        while (true) {
-            withFrameMillis { now ->
-                if (previous == 0L) previous = now
-                elapsed += now - previous
-                previous = now
-                if (elapsed >= 120L) {
-                    elapsed = 0L
-                    frameIndex = (frameIndex + 1) % frameCount
-                }
-            }
+        while (isActive) {
+            delay(frameDuration)
+            frameIndex = (frameIndex + 1) % frameCount
         }
     }
+
     AnimatedContent(
         targetState = expressionId,
         transitionSpec = {
-            if (animationScale <= 0f) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-            else fadeIn(tween(220)) togetherWith fadeOut(tween(220))
+            if (animationScale <= 0f) {
+                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+            } else {
+                fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+            }
         },
         label = "assistant-avatar-expression",
     ) { renderedExpression ->
@@ -169,6 +336,11 @@ fun AssistantAvatar(
             ) {}
         }
     }
+}
+
+private fun coerceFrameDuration(animationScale: Float): Long {
+    val scaled = (DEFAULT_FRAME_DURATION_MS / animationScale.coerceAtLeast(0.1f)).toLong()
+    return scaled.coerceAtLeast(MIN_FRAME_DURATION_MS)
 }
 
 @Composable
@@ -216,16 +388,27 @@ fun AvatarProfileSelector(
 }
 
 @Composable
-fun ChatAssistantHeader(profileId: String, expressionId: String, state: String) {
+fun ChatAssistantHeader(
+    profileId: String,
+    expressionId: String,
+    state: String,
+) {
+    val effectiveExpression = remember(expressionId, state) {
+        resolveExpression(
+            backendEmotion = expressionId.takeIf { it.isNotBlank() },
+            assistantState = state.takeIf { it.isNotBlank() },
+        )
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        AssistantAvatar(profileId, expressionId, 40)
+        AssistantAvatar(profileId, effectiveExpression, 40, "$effectiveExpression avatar")
         Column(modifier = Modifier.weight(1f)) {
             Text(if (profileId == "morticia") "Morticia" else "Mordecai", style = MaterialTheme.typography.labelLarge)
-            Text("Activity: $state · $expressionId", style = MaterialTheme.typography.bodySmall)
+            Text("Activity: $state · $effectiveExpression", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
