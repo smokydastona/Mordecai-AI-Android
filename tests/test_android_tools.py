@@ -76,7 +76,7 @@ def test_real_repository_android_environment_and_project():
     root = Path(".").resolve()
     environment = detect_android_environment(root)
     project = detect_android_project(root)
-    assert environment.platform in {"windows", "linux", "android-termux"}
+    assert environment.platform in {"windows", "linux"}
     assert isinstance(environment.sdk_present, bool)
     assert project.is_android_project is True
     assert project.compile_sdk == "35"

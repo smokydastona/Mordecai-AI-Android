@@ -186,7 +186,7 @@ def test_backend_discovery_reports_authoritative_name(tmp_path, monkeypatch):
     runner = SandboxRunner(policy)
     capabilities = runner.capabilities()
     assert capabilities.backend_name in {
-        "restricted-fallback", "bubblewrap", "nsjail", "windows-restricted", "termux-restricted"
+        "restricted-fallback", "bubblewrap", "nsjail", "windows-restricted"
     }
 
     monkeypatch.setattr(sandbox_mod.shutil, "which", lambda name: "/usr/bin/bwrap" if name == "bwrap" else None)
@@ -293,7 +293,7 @@ def test_execution_capabilities_expose_machine_readable_truth(tmp_path):
     report = runner.capabilities().to_dict()
     assert report["backend_name"] in {
         "restricted-fallback", "bubblewrap", "nsjail",
-        "windows-restricted", "termux-restricted",
+        "windows-restricted",
     }
     assert isinstance(report["strongly_isolated"], bool)
 

@@ -74,11 +74,9 @@ class PolicyEngine:
         r"schtasks",
         r"RECEIVE_BOOT_COMPLETED",
         r"BOOT_COMPLETED",
-        r"TermuxBoot",
         r"Startup",
     ]
     FORBIDDEN_DIFF_PATH_PREFIXES = (
-        ".termux/boot/",
         "init.d/",
         "systemd/",
         "cron.",

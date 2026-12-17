@@ -622,21 +622,21 @@ def test_android_perception_ingest_parses_ui_dump_and_exposes_latest_snapshot(tm
     client = build_test_client(tmp_path, monkeypatch)
     xml = """
     <hierarchy>
-      <node package="com.termux" class="android.widget.TextView" text="Mordecai Console" clickable="false" enabled="true" />
-      <node package="com.termux" class="android.widget.Button" text="Run" clickable="true" enabled="true" resource-id="com.termux:id/run" />
+      <node package="ai.mordecai.shell" class="android.widget.TextView" text="Mordecai Console" clickable="false" enabled="true" />
+      <node package="ai.mordecai.shell" class="android.widget.Button" text="Run" clickable="true" enabled="true" resource-id="ai.mordecai.shell:id/run" />
     </hierarchy>
     """
 
     ingest_response = client.post(
         "/api/android/perception",
-        json={"activity": "TermuxActivity", "ui_dump_xml": xml, "notification_summaries": ["Build finished"]},
+        json={"activity": "MordecaiActivity", "ui_dump_xml": xml, "notification_summaries": ["Build finished"]},
     )
     latest_response = client.get("/api/android/perception/latest")
 
     assert ingest_response.status_code == 200
     assert latest_response.status_code == 200
     payload = latest_response.json()
-    assert payload["app_package"] == "com.termux"
+    assert payload["app_package"] == "ai.mordecai.shell"
     assert "Mordecai Console" in payload["visible_text"]
     assert "Run" in payload["action_labels"]
 
@@ -677,8 +677,8 @@ def test_agent_plan_uses_perception_to_retrieve_relevant_memory_and_execute_git_
         "/api/memory/records",
         json={
             "category": "project",
-            "content": "Termux is used for backend control and local runtime debugging.",
-            "tags": ["termux", "debugging"],
+            "content": "Mordecai shell is used for backend control and local runtime debugging.",
+            "tags": ["mordecai", "debugging"],
             "importance": 4,
         },
     )
@@ -686,7 +686,7 @@ def test_agent_plan_uses_perception_to_retrieve_relevant_memory_and_execute_git_
 
     perception_response = client.post(
         "/api/android/perception",
-        json={"app_package": "com.termux", "screen_title": "Mordecai Console", "visible_text": ["Terminal", "Mordecai Console"]},
+        json={"app_package": "ai.mordecai.shell", "screen_title": "Mordecai Console", "visible_text": ["Terminal", "Mordecai Console"]},
     )
     assert perception_response.status_code == 200
 
@@ -697,8 +697,8 @@ def test_agent_plan_uses_perception_to_retrieve_relevant_memory_and_execute_git_
 
     assert plan_response.status_code == 200
     payload = plan_response.json()
-    assert payload["perception"]["app_package"] == "com.termux"
-    assert any("Termux" in item["record"]["content"] for item in payload["memory_hits"])
+    assert payload["perception"]["app_package"] == "ai.mordecai.shell"
+    assert any("Mordecai shell" in item["record"]["content"] for item in payload["memory_hits"])
     assert any(step["tool_name"] == "git.status" and step["status"] == "completed" for step in payload["steps"])
 
 
@@ -723,14 +723,14 @@ def test_agent_plan_can_select_allowlisted_app_launch_action(tmp_path, monkeypat
 
     response = client.post(
         "/api/agent/plan",
-        json={"goal": "Launch Termux so I can inspect the shell", "auto_execute": False},
+        json={"goal": "Launch Mordecai shell so I can inspect the shell", "auto_execute": False},
     )
 
     assert response.status_code == 200
     payload = response.json()
     android_steps = [step for step in payload["steps"] if step["tool_name"] == "android.control"]
     assert any(step["arguments"]["action"] == "open_app" for step in android_steps)
-    assert any(step["arguments"]["arguments"] == ["com.termux"] for step in android_steps)
+    assert any(step["arguments"]["arguments"] == ["ai.mordecai.shell"] for step in android_steps)
 
 
 def test_home_automation_tools_execute_through_api(tmp_path, monkeypatch):

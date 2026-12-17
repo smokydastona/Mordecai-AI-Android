@@ -37,13 +37,13 @@ from typing import Protocol
 _SECRET_RX = re.compile(
     r"(?i)(api[_-]?key|secret|token|password|passwd|authorization|bearer)\s*[:=]\s*['\"]?[^\s'\"]+"
     r"|sk-[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}")
-# LD_LIBRARY_PATH is load-bearing on Android/Termux-style prefixes (the
+# LD_LIBRARY_PATH is load-bearing on Android-style prefixes (the
 # interpreter itself fails to link without it); secrets-bearing vars are
 # never passed through.
 ENV_PASSTHROUGH = {"PATH", "HOME", "LANG", "LC_ALL", "TERM", "TMPDIR", "TEMP", "TMP",
                    "PYTHONPATH", "PYTHONIOENCODING", "SYSTEMROOT", "WINDIR", "PATHEXT",
                    "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "PROGRAMDATA", "ALLUSERSPROFILE",
-                   "TERMUX_PREFIX", "PREFIX", "LD_LIBRARY_PATH"}
+                   "PREFIX", "LD_LIBRARY_PATH"}
 
 
 def redact(text: str) -> str:
@@ -186,7 +186,7 @@ def isolation_status() -> dict:
     return {
         "tools": tools,
         "namespace_isolation_available": namespace_available,
-        "platform": "windows" if os.name == "nt" else "android-termux" if os.environ.get("TERMUX_VERSION") or os.environ.get("TERMUX_PREFIX") else "linux",
+        "platform": "windows" if os.name == "nt" else "linux",
         "strong_isolation_available": False,
         "note": (f"namespace backend(s) present: {namespace_present}, but current configurations do not "
                  "confine readable host files; strong isolation is unavailable."
@@ -276,26 +276,6 @@ class WindowsRestrictedBackend:
                                      cwd=request.cwd)
 
 
-class TermuxRestrictedBackend:
-    def __init__(self, runner: "SandboxRunner") -> None:
-        self.runner = runner
-
-    def capabilities(self) -> ExecutionCapabilities:
-        return ExecutionCapabilities(
-            filesystem_isolation=False,
-            network_isolation=False,
-            process_isolation=False,
-            resource_limits=resource is not None,
-            process_tree_termination=True,
-            platform="android-termux",
-            backend_name="termux-restricted",
-        )
-
-    def run(self, request: ExecutionRequest) -> ExecutionResult:
-        return self.runner._run_impl(list(request.argv), network=request.network_allowed,
-                                     cwd=request.cwd)
-
-
 def discover_execution_backend(runner: "SandboxRunner") -> ExecutionBackend:
     policy = runner.policy
     if policy.use_namespace_isolation:
@@ -306,8 +286,6 @@ def discover_execution_backend(runner: "SandboxRunner") -> ExecutionBackend:
         return RestrictedFallbackBackend(runner)
     if os.name == "nt":
         return WindowsRestrictedBackend(runner)
-    if os.environ.get("TERMUX_VERSION") or os.environ.get("TERMUX_PREFIX"):
-        return TermuxRestrictedBackend(runner)
     return RestrictedFallbackBackend(runner)
 
 
@@ -321,7 +299,7 @@ class SandboxRunner:
             policy = ExecutionPolicy(workspace=Path(policy).resolve())
         self.policy = policy
         self.audit_path = audit_path
-        self.platform = "windows" if os.name == "nt" else "android-termux" if os.environ.get("TERMUX_VERSION") or os.environ.get("TERMUX_PREFIX") else "linux"
+        self.platform = "windows" if os.name == "nt" else "linux"
         self.backend = discover_execution_backend(self)
 
     def capabilities(self) -> ExecutionCapabilities:

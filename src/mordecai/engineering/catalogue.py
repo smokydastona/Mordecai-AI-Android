@@ -16,7 +16,7 @@ from pathlib import Path
 DISPOSITIONS = {"direct_integration", "selective_adaptation", "research_only", "rejected"}
 PRIORITIES = {"essential", "high", "medium", "later"}
 FOOTPRINTS = {"minimal", "moderate", "heavy"}
-ANDROID_COMPAT = {"native", "termux", "linux_host_only", "none", "unknown"}
+ANDROID_COMPAT = {"native", "linux_host_only", "none", "unknown"}
 REQUIRED_FIELDS = (
     "name", "url", "category", "license", "license_status", "disposition",
     "priority", "android_compatibility", "linux_compatible", "offline_capable",

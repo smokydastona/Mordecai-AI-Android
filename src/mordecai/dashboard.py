@@ -522,7 +522,7 @@ def render_dashboard() -> str:
             </div>
             <div class="field">
               <label for="android-diagnostic-package">Package</label>
-              <input id="android-diagnostic-package" placeholder="com.termux" />
+              <input id="android-diagnostic-package" placeholder="android" />
             </div>
           </div>
           <button id="collect-android-diagnostic">Collect Android Diagnostic</button>

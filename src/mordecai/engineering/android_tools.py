@@ -99,7 +99,7 @@ def detect_android_environment(workspace: Path) -> AndroidEnvironment:
         platform = "windows"
     else:
         gradle_wrapper = str(workspace / "gradlew")
-        platform = "android-termux" if os.environ.get("TERMUX_VERSION") or os.environ.get("TERMUX_PREFIX") else "linux"
+        platform = "linux"
 
     return AndroidEnvironment(platform, java_home, java_executable, java_version,
                               android_home, sdk_present, platforms, build_tools,

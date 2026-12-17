@@ -66,14 +66,14 @@ def test_state_store_searches_structured_memory(tmp_path):
 
 def test_state_store_persists_perception_and_voice_sessions(tmp_path):
     store = StateStore(tmp_path / ".mordecai", 10)
-    snapshot = AndroidPerceptionSnapshot(snapshot_id="snap-1", source="test", app_package="com.termux", visible_text=["Mordecai Console"])
+    snapshot = AndroidPerceptionSnapshot(snapshot_id="snap-1", source="test", app_package="ai.mordecai.shell", visible_text=["Mordecai Console"])
     session = VoiceSessionRecord(session_id="voice-1", status="speaking", last_response="ready")
 
     store.save_perception_snapshot(snapshot)
     store.save_voice_session(session)
 
     assert store.latest_perception() is not None
-    assert store.latest_perception().app_package == "com.termux"
+    assert store.latest_perception().app_package == "ai.mordecai.shell"
     assert store.get_voice_session("voice-1") is not None
     assert store.get_voice_session("voice-1").status == "speaking"
 

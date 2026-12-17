@@ -279,8 +279,6 @@ class PlannerService:
                 return package
         if perception is not None and perception.app_package in allowed_packages and any(token in lowered for token in ("open current app", "reopen app", "launch current app")):
             return perception.app_package
-        if "termux" in lowered and "com.termux" in allowed_packages:
-            return "com.termux"
         return None
 
     def _build_memory_query(self, goal: str, perception) -> str:

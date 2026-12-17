@@ -67,7 +67,7 @@ def test_phase1_installer_defaults_to_models_and_shell_apk():
     assert 'FORCE_REINSTALL="${MORDECAI_FORCE_REINSTALL:-false}"' in installer
     assert 'APK_PACKAGE_NAME="${MORDECAI_APK_PACKAGE_NAME:-ai.mordecai.shell}"' in installer
     assert 'android-shell-latest' in installer
-    assert 'termux-open --content-type application/vnd.android.package-archive' in installer
+    assert 'adb install -r --no-wait' in installer
 
 
 def test_android_shell_build_supports_ci_version_stamping():

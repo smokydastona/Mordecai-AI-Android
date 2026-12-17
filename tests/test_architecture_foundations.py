@@ -318,9 +318,9 @@ def test_planner_executes_android_control_step_with_mocked_runtime(tmp_path):
     perception = PerceptionService(store)
     perception.ingest(
         AndroidPerceptionIngestRequest(
-            app_package="com.termux",
-            screen_title="Termux",
-            visible_text=["Termux"],
+            app_package="ai.mordecai.shell",
+            screen_title="Mordecai",
+            visible_text=["Mordecai"],
         )
     )
 

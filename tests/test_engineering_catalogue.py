@@ -65,7 +65,7 @@ def test_validator_catches_violations(tmp_path):
     path.write_text(json.dumps({"schema_version": 1, "resources": [
         {"name": "Bad", "url": "ftp://x", "category": "c", "license": "MIT",
          "license_status": "unverified", "disposition": "direct_integration",
-         "priority": "essential", "android_compatibility": "termux",
+         "priority": "essential", "android_compatibility": "none",
          "linux_compatible": True, "offline_capable": True, "footprint": "minimal",
          "supported_os": [], "supported_languages": [], "hardware_requirements": "",
          "maintenance": "", "last_checked": "2026-01-01", "security_considerations": "",
