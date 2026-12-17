@@ -85,7 +85,9 @@ fun MordecaiTerminal(
         )
     }
 
-    DisposableEffect(Unit) { onDispose { session.finishIfRunning() } }
+    // Do NOT finish session on disposal - preserve it for future reuse.
+    // The session will be cleaned up explicitly when the app exits or user requests it.
+    DisposableEffect(Unit) { onDispose { /* intentionally not calling session.finishIfRunning() to preserve session */ } }
 
     AndroidView(
         factory = { viewContext -> TerminalView(viewContext, null).apply {
