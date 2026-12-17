@@ -237,6 +237,20 @@ class ProviderRouter:
             print(f"Warning: OpenAI config incomplete (missing: {', '.join(missing)}). Using rule-based provider instead.", file=sys.stderr)
         return "rule-based"
 
+    def missing_openai_fields(self) -> list[str]:
+        """Return list of required OpenAI config fields that are currently unset or empty.
+
+        Callers can use this to display a user-friendly error or guide configuration.
+        """
+        missing: list[str] = []
+        if not self.settings.openai_api_key:
+            missing.append("openai_api_key")
+        if not self.settings.openai_base_url:
+            missing.append("openai_base_url")
+        if not self.settings.openai_model:
+            missing.append("openai_model")
+        return missing
+
     def _record_decision(self, provider_name: str, outcome: str, requirements: ProviderRequirements,
                          *, error: str | None = None) -> None:
         decision = {

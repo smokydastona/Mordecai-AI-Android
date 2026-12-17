@@ -20,7 +20,7 @@ def build_runtime() -> tuple[MordecaiRuntime, SafeHttpClient, GitService, SelfIm
     policy = PolicyEngine(settings)
     policy.attach_store(store)
     proxy = SafeHttpClient(settings, policy, store)
-    git_service = GitService(settings.workspace_dir)
+    git_service = GitService(settings.workspace_dir, allow_push=settings.allow_git_push)
     improvement_manager = SelfImprovementManager(settings, policy, store)
     runtime = MordecaiRuntime(
         settings=settings,

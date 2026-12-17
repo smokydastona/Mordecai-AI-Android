@@ -5,8 +5,9 @@ from pathlib import Path
 
 
 class GitService:
-    def __init__(self, workspace_dir: Path) -> None:
+    def __init__(self, workspace_dir: Path, allow_push: bool = False) -> None:
         self.workspace_dir = workspace_dir
+        self.allow_push = allow_push
 
     def _run(self, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -31,6 +32,8 @@ class GitService:
         }
 
     def backup(self, message: str, push: bool) -> dict[str, object]:
+        if push and not self.allow_push:
+            raise PermissionError("Git push is disabled by configuration. Set allow_git_push=true to enable.")
         add_result = self._run("add", ".")
         if add_result.returncode != 0:
             raise RuntimeError(add_result.stderr.strip() or "git add failed")
