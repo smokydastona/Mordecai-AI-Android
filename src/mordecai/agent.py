@@ -271,9 +271,9 @@ class MordecaiRuntime:
         self.store.append_event(RuntimeEvent(category="routine", detail=f"created:{record.routine_id}"))
         return record
 
-    def _build_context(self, focus_message: str) -> str:
+    def _build_context(self, focus_message: str, session_id: str | None = None) -> str:
         git_state = self.git_service.status()
-        last_messages = self.sessions.history()[-6:]
+        last_messages = self.sessions.history(session_id=session_id)[-6:]
         history = "\n".join(f"{entry.role}: {entry.content}" for entry in last_messages)
         retrieved_memories = self.search_memory(focus_message, limit=4)
         memory_lines = "\n".join(

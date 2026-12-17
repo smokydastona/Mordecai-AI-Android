@@ -39,7 +39,7 @@ class AgentOrchestrator:
         runtime._remember_from_message(message)
         actions: list[str] = []
         lowered = message.lower().strip()
-        context = runtime._build_context(message)
+        context = runtime._build_context(message, session_id=session_id)
 
         if lowered.startswith("override:"):
             reply = "Override acknowledged. Safety and physical-harm constraints remain in force."
