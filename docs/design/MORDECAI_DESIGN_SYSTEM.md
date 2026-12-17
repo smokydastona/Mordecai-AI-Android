@@ -1,152 +1,77 @@
 # Mordecai Design System
 
-**Phase 5 — Handcrafted Visual Design System**
-**Branch:** `main` (only)
-**Repository:** `smokydastona/Mordecai-AI-Android`
+## Art Direction
 
----
+Mordecai uses premium technical instrumentation, refined editorial hierarchy and restrained warm-metal accents. The visual language is designed for long engineering sessions: dark neutral surfaces, compact status information and gold/teal accents that communicate control rather than decoration.
 
-## 1. Art Direction
+## Principles
 
-Mordecai AI’s visual language is inspired by the warmth, craftsmanship, charm and
-personality of carefully made indie games — an original direction that does not
-copy any existing game’s assets, characters, layouts, textures or proprietary artwork.
+- One product, consistent across onboarding, workspace, settings and diagnostics.
+- Information density without visual clutter.
+- Explicit success, warning, error, loading and blocked states.
+- Offline/hostile-environment failure paths remain readable and actionable.
+- Reduced-motion and older-device compatibility take priority over effects.
 
-The result feels like its own original game-inspired world: a cozy workshop or
-neighborhood office belonging to an experienced, slightly grumpy but knowledgeable
-old man (Mordecai) and his grounded, sharp-witted counterpart (Morticia).
+## Color
 
-**Core materials:** warm wood, aged brass, parchment, deep forest green, muted
-botanical accents, warm amber lighting, muted cream text, handcrafted decorative
-details, vintage-inspired typography, subtle illustrated textures.
-
-The existing dark technical identity is preserved but softened into a warmer, more
-inviting environment. Technical readability (code, logs, terminal output,
-diagnostics) is never sacrificed for decoration.
-
----
-
-## 2. Colour Palette
-
-| Role | Hex | Description |
-|---|---|---|
-| Ink / background | `#161B1D` | Deep forest near-black — primary background |
-| Panel | `#2A3330` | Weathered wood — elevated surfaces |
-| Panel Light | `#35403C` | Lighter wood — cards, inputs |
-| Parchment | `#E8DCC8` | Aged parchment — primary text / paper |
-| Cream | `#D8CBBF` | Muted cream — secondary text |
-| Muted | `#8B7D6B` | Dusty sage — muted supporting text |
-| Brass | `#C9A227` | Aged brass — primary accent |
-| Brass Dark | `#8F731E` | Darker brass — primary container |
-| Amber | `#E6B85C` | Warm amber — lighting accents |
-| Forest | `#2C3E2E` | Deep forest green — success |
-| Botanical | `#6B8E5E` | Muted botanical — secondary accents |
-| Copper | `#B45F3E` | Warm copper — error |
-| Sage | `#9CA88F` | Sage green — surface variant |
-| Outline | `#5A635B` | Subtle borders |
-
----
-
-## 3. Typography
-
-| Role | Size | Weight | Style |
-|---|---|---|---|
-| Display (hero titles) | 32 sp | Bold | `MordecaiTypeDisplay` |
-| Screen headings | 24 sp | SemiBold | `MordecaiTypeHeadline` |
-| Section headings | 18 sp | Medium | `MordecaiTypeSection` |
-| Card titles | 16 sp | Medium | `MordecaiTypeSection` (medium variant) |
-| Body | 16 sp | Normal | `MordecaiTypeBody` |
-| Supporting text | 13 sp | Normal | `MordecaiTypeSupporting` |
-| Technical / mono | 14 sp | Normal | `MordecaiTypeMono` |
-
-A vintage-inspired display face pairs with a clean body face and a monospace face
-for code, logs and terminal output. Readability is preserved at all font scales.
-
----
-
-## 4. Shape Tokens
-
-| Token | Radius | Usage |
-|---|---|---|
-| Small | 4 dp | Buttons, chips, small controls |
-| Medium | 8 dp | Cards, inputs, dialogs |
-| Large | 12 dp | Panels, modal sheets |
-| Full | 20 dp | Avatars, hero cards |
-
----
-
-## 5. Components
-
-All components share the same design language:
-
-- **Cards:** weathered wood surfaces with brass outlines, medium rounding.
-- **Buttons:** aged brass fill with ink text; hover/pressed states lighten to amber.
-- **Navigation:** text-labelled drawer entries with brass accent indicators.
-- **Input fields:** parchment text on wood panels, brass focus outlines.
-- **Tabs:** brass underlines on ink surfaces.
-- **Dialogs/sheets:** wood panels with brass dividers, explicit confirmation actions.
-- **Progress indicators:** brass/amber sweeping arcs with warm glow.
-- **Status displays:** forest green (success), botanical (info), copper (error/warning).
-- **Chat bubbles:** wood panels with brass sender indicators; assistant messages include the animated avatar.
-- **Code panels:** ink background with parchment text, botanical syntax highlights.
-- **Empty states:** illustrated wood panels with botanical motifs and warm amber accents.
-- **Loading states:** gentle brass pulse on parchment background.
-- **Error states:** copper-tinted panels with parchment recovery text.
-
----
-
-## 6. Mordecai’s Environment
-
-The application feels like an inhabited workshop:
-
-- Illustrated wooden panels with visible grain and brass corner brackets.
-- Small decorative borders in aged brass.
-- Section dividers as thin brass rules with botanical flourishes.
-- Warm amber lighting accents around active controls.
-- Illustrated empty states: old books, desk lamps, wooden furniture, paper notes,
-  coffee mugs, tools, plants, vintage office objects.
-- Character-themed tooltips on wood-grain cards.
-- Distinctive navigation indicators as brass pins.
-- Custom icons drawn in a warm, handcrafted line style.
-
-Details support the interface; they never compete with functionality.
-
----
-
-## 7. Responsive Support
-
-| Breakpoint | Layout approach |
+| Role | Color |
 |---|---|
-| 320×640 | Stacked controls, single column, bottom input above keyboard |
-| Modern phone | Two-column where appropriate, drawer navigation |
-| Large phone | Expanded cards, wider content area |
-| Tablet | Multi-column grid, persistent side navigation |
-| Portrait | Vertical scrolling |
-| Landscape | Side-by-side panels, reduced vertical scroll |
-| Large font scaling | Token-based spacing scales, no clipped text |
-| Keyboard-open | Bottom sheet inputs pinned above IME |
+| Primary background / Ink | `#0D0F13` |
+| Elevated panel | `#1C1F26` |
+| Primary text / Paper | `#F3EEE3` |
+| Muted text | `#B7AD96` |
+| Primary accent / Gold | `#C59A49` |
+| Secondary accent / Teal | `#66B2A5` |
+| Error | `#D85D63` |
+| Outline variant | `#4A4D50` |
 
-Tested at 320×640, typical modern phone, large phone, tablet, portrait,
-landscape, large font scaling and keyboard-open states.
+## Typography
 
----
+- Screen titles: `headlineMedium` or `titleLarge`
+- Section labels: `labelLarge`
+- Card titles: `titleMedium` / `titleSmall`
+- Body: `bodyMedium`
+- Supporting text: `bodySmall`
+- Technical status: `labelSmall`
 
-## 8. Implementation
+## Components
 
-- `MordecaiTheme.kt` — centralised Compose Material 3 colour scheme, typography and shape tokens.
-- All screens consume tokens from `MordecaiTheme`; no arbitrary colours or dimensions are scattered throughout the application.
-- Reduced-motion support: all animations respect the system animator duration scale and can be disabled entirely.
-- Older and lower-powered devices remain usable; animation is never required for core functionality.
+- `MordecaiTheme`: centralized Compose Material 3 color scheme.
+- Cards: neutral elevated surfaces with restrained spacing.
+- Navigation: text-labelled Material 3 drawer entries in a `LazyColumn`.
+- Buttons: Material 3 primary controls; no decorative controls without actions.
+- Inputs: explicit labels and visible enabled/loading/error state.
+- Status cards: title, primary value and supporting detail.
+- Dialogs/sheets: retain explicit confirmation and reversible actions.
+- Empty/loading/error states: plain-language text and recovery action.
 
----
+## Accessibility
 
-## 9. Current Implementation Review — 2026-12-17
+- Do not remove labels for icon-only controls.
+- Preserve minimum 48dp touch targets for primary actions.
+- Support dynamic font scale and long text wrapping.
+- Preserve contrast; do not rely on color alone for status.
+- Avoid animation where motion-reduction behavior is unavailable.
 
-The Compose shell previously used a restrained dark technical theme (`#0D0F13`
-ink, `#1C1F26` panel, `#C59A49` gold). The warm indie-game overhaul replaces it
-with the palette above, adds dedicated typography scales (including monospace for
-technical content) and shape tokens, and documents the full design system in this
-file.
+## Responsive Layout
 
-The theme is fully implemented in `MordecaiTheme.kt` and is consumed by all
-redesigned screens (Phase 6).
+- Use vertical scrolling for onboarding and the destination drawer.
+- Stack controls on narrow screens.
+- Test at least 320x640, modern 1080p and tablet configurations.
+- Keep bottom input controls above the soft keyboard.
+
+## Current Implementation Review — 2026-12-14
+
+The Compose shell uses one centralized dark Material 3 color scheme and reusable status, empty, and error cards. This provides a consistent base, but does not yet satisfy the full art direction:
+
+- Typography currently relies on Material defaults; there is no dedicated display/code type scale or font configuration.
+- Navigation repeats generic Build, Memory, Home, and Extension icons; there is no distinctive visual motif across screens.
+- No custom screen transition, progress, or success motion system is present in the inspected Compose code. Reduced-motion behavior and animation performance were not tested.
+- Layouts are mostly vertical, but current-run testing at 320x640, dynamic font scaling, landscape, tablet, and keyboard-open states was not possible.
+- The Files controls now use separate, full-width rows rather than placing four controls beside the editor path field. This source change is build-tested but not emulator-verified.
+
+The 2026-12-14 worktree pass was **PARTIAL**: code/build evidence only, not a visual design-quality pass. Its historical screenshots belong to a prior APK/worktree.
+
+### Standalone retry — 2026-12-15
+
+The fresh onboarding viewport on the rebuilt APK now inherits `onBackground` through a `Surface` and starts below the status bar; see `artifacts/api35-onboarding-20261215.png`. This is a visual check, not a measured contrast audit or a post-fix scroll test. The Files editor was observed with a white panel against the dark shell on the earlier retry APK; design consistency remains incomplete.
