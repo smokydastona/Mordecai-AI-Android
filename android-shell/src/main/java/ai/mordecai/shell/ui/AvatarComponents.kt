@@ -41,9 +41,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import org.json.JSONObject
 
-private val avatarSheetCache = object : LruCache<String, Bitmap>(24) {}
-private val avatarFrameCache = object : LruCache<String, Bitmap>(96) {}
-private val avatarBitmapCache = object : LruCache<String, Bitmap>(24) {}
+internal val avatarSheetCache = object : LruCache<String, Bitmap>(24) {}
+internal val avatarFrameCache = object : LruCache<String, Bitmap>(96) {}
+internal val avatarBitmapCache = object : LruCache<String, Bitmap>(24) {}
 
 private const val DEFAULT_FRAME_DURATION_MS = 100L
 private const val MIN_FRAME_DURATION_MS = 50L
@@ -143,6 +143,9 @@ object AvatarAnimationManifest {
     fun reset() {
         loaded = false
         profiles = emptyMap()
+        frameSize = 256
+        framesPerExpression = 16
+        System.out.println("DEBUG: AvatarAnimationManifest reset() called")
     }
 }
 

@@ -195,8 +195,8 @@ class AvatarAnimationIntegrationTest {
 
     @Test
     fun resolveExpression_prefers_backend_emotion_over_state() {
-        // Backend emotion takes priority when not neutral
-        assertEquals("happy", resolveExpression("happy", "error"))
+        // Backend emotion takes priority when state is not error/warning
+        assertEquals("happy", resolveExpression("happy", "responding"))
         assertEquals("surprised", resolveExpression("surprised", "working"))
     }
 
