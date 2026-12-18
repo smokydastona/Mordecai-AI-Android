@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- CI Android JVM Kotlin compile errors now surface as check-run `::error` annotations (lines matching `^e: ` and `error:` in Gradle output), so compile failures are readable without downloading logs.
 - CI Android JVM test step now captures Gradle output to `gradle-test-output.txt` and emits `::error` annotations for failing tests and build errors, so the failing tests are identifiable from check-run annotations.
 - CI Android JVM test failures now emit `::error` annotations with failing test names and Gradle error lines, readable via the Checks API without downloading logs.
 - Fixed four CI test regressions: orchestrator context stub accepts `session_id`; phase-1 installer assertion matches the actual `pm install -r` command; unconfigured user-selected cloud profile now raises `ProviderError` instead of silently degrading; `ai.mordecai.shell` is in the default Android allowlist so the planner emits the `open_app` step.

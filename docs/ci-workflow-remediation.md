@@ -28,3 +28,7 @@ The `Summarize Android shell JVM test failures` step now also emits `::error tit
 ## Android JVM Gradle output capture (2026-12-18)
 
 The `Run Android shell JVM unit tests` step keeps the literal command asserted by `tests/test_canonical_structure.py` while redirecting output to `gradle-test-output.txt`. The following summarize step turns `FAILED`, `What went wrong`, `Execution failed`, `Caused by`, and `Exception` lines into check-run `::error` annotations.
+
+## Kotlin compile error annotations (2026-12-18)
+
+The Android JVM failure summarizer now also emits `::error` annotations for Gradle output lines matching `^e: ` (Kotlin compiler errors) and `error:`, so `:android-shell:compileDebugKotlin` failures identify the offending file and message directly in the Checks API.
