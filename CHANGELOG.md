@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Fixed Android observation tests under Robolectric: replaced Canvas.drawColor/Canvas.drawRect with Bitmap.eraseColor/Bitmap.setPixel in VisualComparator tests, which are more reliable under Robolectric's bitmap implementation.
 - Fixed Android observation tests failing with NullPointerExceptions: `ObservationUnitTest` now runs under `RobolectricTestRunner` so `Bitmap.createBitmap` returns real Bitmaps.
 - Fixed Android shell test override: removed default parameter value from `FakeSupervisor.checkHealth` override (Kotlin forbids defaults in overrides).
 - CI Android JVM failure annotations no longer truncate lines, so full Kotlin compiler error messages are visible in check-run annotations.

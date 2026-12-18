@@ -85,3 +85,7 @@ The Android JVM failure summarizer now emits full Gradle output lines (no 180-ch
 ## Robolectric test runner fix (2026-12-18)
 
 - `android-shell/.../observation/ObservationUnitTest.kt`: added `@RunWith(RobolectricTestRunner::class)` so Android framework classes (Bitmap, Canvas, Paint) work in JVM unit tests. Robolectric 4.14.1 was already a test dependency but was not applied.
+
+## VisualComparator test fixes under Robolectric (2026-12-18)
+
+- `android-shell/.../observation/ObservationUnitTest.kt`: replaced `Canvas.drawColor()` with `Bitmap.eraseColor()` and `Canvas.drawRect()` with `Bitmap.setPixel()` loops. Increased ignore-region test difference from 10x10 (1%, at threshold) to 20x20 (4%, above threshold) so `areIdentical` correctly returns false without the ignore region.

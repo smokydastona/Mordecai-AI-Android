@@ -300,11 +300,9 @@ class ObservationUnitTest {
     fun visualComparator_compareIdenticalImages() {
         val bitmap1 = android.graphics.Bitmap.createBitmap(100, 100, android.graphics.Bitmap.Config.ARGB_8888)
         val bitmap2 = android.graphics.Bitmap.createBitmap(100, 100, android.graphics.Bitmap.Config.ARGB_8888)
-        // Fill both with same color
-        val canvas1 = android.graphics.Canvas(bitmap1)
-        canvas1.drawColor(android.graphics.Color.BLUE)
-        val canvas2 = android.graphics.Canvas(bitmap2)
-        canvas2.drawColor(android.graphics.Color.BLUE)
+        // Fill both with same color using eraseColor (drawColor via Canvas is unreliable under Robolectric)
+        bitmap1.eraseColor(android.graphics.Color.BLUE)
+        bitmap2.eraseColor(android.graphics.Color.BLUE)
 
         val comparator = VisualComparator()
         val result = comparator.compare(bitmap1, bitmap2)
@@ -358,20 +356,21 @@ class ObservationUnitTest {
         val bitmap2 = android.graphics.Bitmap.createBitmap(100, 100, android.graphics.Bitmap.Config.ARGB_8888)
         bitmap1.eraseColor(android.graphics.Color.BLACK)
         bitmap2.eraseColor(android.graphics.Color.BLACK)
-        // Make the top-left region different
-        val canvas = android.graphics.Canvas(bitmap2)
-        val paint = android.graphics.Paint()
-        paint.color = android.graphics.Color.WHITE
-        canvas.drawRect(0f, 0f, 10f, 10f, paint)
+        // Make the top-left region different using setPixel (Canvas.drawRect is unreliable under Robolectric)
+        for (x in 0 until 20) {
+            for (y in 0 until 20) {
+                bitmap2.setPixel(x, y, android.graphics.Color.WHITE)
+            }
+        }
 
         val comparator = VisualComparator()
-        // Without ignore region: should differ
+        // Without ignore region: should differ (400/10000 = 4% > 1% threshold)
         val result1 = comparator.compare(bitmap1, bitmap2)
         assertFalse(result1.areIdentical)
 
         // With ignore region covering the difference: should be identical
         val config = ComparisonConfig(
-            ignoreRegions = listOf(android.graphics.Rect(0, 0, 10, 10)),
+            ignoreRegions = listOf(android.graphics.Rect(0, 0, 20, 20)),
         )
         val result2 = comparator.compare(bitmap1, bitmap2, config)
         assertTrue(result2.areIdentical)

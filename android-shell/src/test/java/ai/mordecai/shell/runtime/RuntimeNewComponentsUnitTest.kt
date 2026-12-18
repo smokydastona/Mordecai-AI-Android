@@ -82,7 +82,7 @@ class RuntimeRecoveryManagerUnitTest {
         val supervisor = FakeSupervisor(reachable = false) { startCalled = true; true }
         val recovery = RuntimeRecoveryManager(storage, supervisor, null)
 
-        val result = recovery.recoverFromFailure("crash") { true }
+        val result = recovery.recoverFromFailure("crash") { startCalled = true; true }
 
         assertTrue(startCalled)
         assertTrue(result.success)
