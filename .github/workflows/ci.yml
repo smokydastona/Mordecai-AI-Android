@@ -74,7 +74,19 @@ jobs:
         run: ./gradlew --version
 
       - name: Run Android shell JVM unit tests
-        run: ./gradlew :android-shell:testDebugUnitTest
+        shell: bash
+        run: |
+          set +e
+          ./gradlew :android-shell:testDebugUnitTest --continue 2>&1 | tee gradle-test-output.txt
+          status=${PIPESTATUS[0]}
+          {
+            echo "## Android shell JVM test failures"
+            echo '```'
+            grep -E 'FAILED|tests completed|What went wrong|Exception|Error' gradle-test-output.txt | head -n 80 || echo "no failure lines"
+            tail -n 40 gradle-test-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
 
       - name: Resolve Android shell version metadata
         id: android_shell_version
@@ -186,9 +198,13 @@ jobs:
           set +e
           python -m pytest -q -rfE --junitxml=artifacts/pytest-junit.xml 2>&1 | tee artifacts/pytest-output.txt
           status=${PIPESTATUS[0]}
-          echo "::group::Failing tests (short summary)"
-          grep -E '^(FAILED|ERROR) ' artifacts/pytest-output.txt || echo "no FAILED/ERROR lines"
-          echo "::endgroup::"
+          {
+            echo "## Python test failures"
+            echo '```'
+            grep -E '^(FAILED|ERROR) ' artifacts/pytest-output.txt || echo "no FAILED/ERROR lines"
+            tail -n 40 artifacts/pytest-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
           exit $status
 
       - name: Smoke import and app creation
