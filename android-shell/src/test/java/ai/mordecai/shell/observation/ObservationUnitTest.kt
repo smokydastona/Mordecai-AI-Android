@@ -137,6 +137,10 @@ class ObservationUnitTest {
         val result = ScreenStateResult(
             state = ScreenState.PERMISSION_PROMPT,
             foregroundPackage = "com.example.app",
+            activityName = null,
+            keyboardVisible = false,
+            hasDialog = false,
+            hasError = false,
             hasPermissionPrompt = true,
             summary = "Permission prompt",
         )
@@ -352,7 +356,10 @@ class ObservationUnitTest {
         bitmap1.eraseColor(android.graphics.Color.BLACK)
         bitmap2.eraseColor(android.graphics.Color.BLACK)
         // Make the top-left region different
-        bitmap2.eraseColor(android.graphics.Color.WHITE, android.graphics.Rect(0, 0, 10, 10))
+        val canvas = android.graphics.Canvas(bitmap2)
+        val paint = android.graphics.Paint()
+        paint.color = android.graphics.Color.WHITE
+        canvas.drawRect(0f, 0f, 10f, 10f, paint)
 
         val comparator = VisualComparator()
         // Without ignore region: should differ

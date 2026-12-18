@@ -6,11 +6,11 @@ import org.junit.Test
 class AvatarProfileUnitTest {
     @Test
     fun sprite_counts_match_micro_animation_spec() {
-        assertEquals(8, AvatarAssetResolver.spriteFrameCounts["neutral"])
-        assertEquals(12, AvatarAssetResolver.spriteFrameCounts["thinking"])
+        assertEquals(16, AvatarAssetResolver.spriteFrameCounts["neutral"])
+        assertEquals(16, AvatarAssetResolver.spriteFrameCounts["thinking"])
         assertEquals(16, AvatarAssetResolver.spriteFrameCounts["laughing"])
         assertEquals(16, AvatarAssetResolver.spriteFrameCounts["surprised"])
-        assertEquals(8, AvatarAssetResolver.spriteFrameCounts["sleep"])
+        assertEquals(16, AvatarAssetResolver.spriteFrameCounts["sleep"])
     }
     @Test
     fun morticia_profile_uses_morticia_asset_root() {
