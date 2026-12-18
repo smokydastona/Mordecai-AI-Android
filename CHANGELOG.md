@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Fixed Android shell test override return type: `FakeSupervisor.checkHealth` now uses fully qualified `RuntimeSupervisor.Health` in the return type to match the base class signature exactly.
 - Fixed Android shell test override return type: `FakeSupervisor.checkHealth` now returns unqualified `Health` (imported from `RuntimeSupervisor`) matching the base class signature.
 - Fixed Android shell test override errors: `FakeSupervisor.checkHealth` now declares the `timeoutMillis` parameter inherited from `RuntimeSupervisor`; `FakeSupervisor.recover` no longer repeats the default parameter value.
 - Fixed Android shell test compilation: `RuntimeSupervisor` and its `checkHealth`/`recover` methods are now `open` so `FakeSupervisor` in `RuntimeNewComponentsUnitTest.kt` can subclass them.

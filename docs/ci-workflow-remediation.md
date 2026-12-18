@@ -65,3 +65,7 @@ The Android JVM failure summarizer now greps case-insensitively for `error`, `ex
 ## Test override return type fix (2026-12-18)
 
 - `android-shell/.../runtime/RuntimeNewComponentsUnitTest.kt`: `FakeSupervisor.checkHealth` now returns imported `Health` type to match `RuntimeSupervisor.checkHealth` signature exactly.
+
+## Test override return type fix (2026-12-18)
+
+- `android-shell/.../runtime/RuntimeNewComponentsUnitTest.kt`: `FakeSupervisor.checkHealth` now uses fully qualified `RuntimeSupervisor.Health` in the return type to match the base class signature exactly.
