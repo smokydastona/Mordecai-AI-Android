@@ -20,7 +20,7 @@ class MordecaiTerminalSessionClient : TerminalSessionClient {
     override fun onTitleChanged(session: TerminalSession) = Unit
     override fun onSessionFinished(session: TerminalSession) = Unit
     override fun onCopyTextToClipboard(session: TerminalSession, text: String) = Unit
-    override fun onPasteTextFromClipboard(session: TerminalSession, text: String) = Unit
+    override fun onPasteTextFromClipboard(session: TerminalSession) = Unit
     override fun onBell(session: TerminalSession) = Unit
     override fun onColorsChanged(session: TerminalSession) = Unit
     override fun onTerminalCursorStateChange(state: Boolean) = Unit
