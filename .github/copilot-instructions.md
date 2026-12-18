@@ -122,6 +122,7 @@ Non-negotiables:
 
 ## CI-first default
 
+- Android JVM failure annotations: ci.yml emits full Gradle/Kotlin error lines (no truncation) as ::error annotations. Read check-run annotations when the Android shell JVM test step fails.
 - CI error annotations: the Android JVM summarizer uses case-insensitive grep for `error`, `exception`, `caused by`, `failed`, `e:`, `unresolved`, `cannot`, `mismatch`, `keyword` in Gradle output.
 - Kotlin compile fix: `ReleaseManifest.kt` uses `optObject` instead of keyword `object`; `RuntimeHealthMonitor.kt` uses `ScheduledFuture<*>`; `Ed25519RuntimeSignatureVerifier.kt` uses `toInt()` for Byte comparison and 1-arg `MessageDigest.update`.
 - Kotlin compile errors: `ci.yml` emits `::error` annotations for `^e: ` lines from `:android-shell:compileDebugKotlin`; read check-run annotations when the Android shell build fails.
