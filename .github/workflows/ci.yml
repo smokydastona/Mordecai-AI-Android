@@ -91,6 +91,11 @@ jobs:
             fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f gradle-test-output.txt ]; then
+            grep -E 'FAILED|What went wrong|Execution failed|Caused by|Exception' gradle-test-output.txt | head -n 40 | while read -r line; do
+              echo "::error title=Android Shell JVM Test failure::${line:0:180}"
+            done
+          fi
 
       - name: Resolve Android shell version metadata
         id: android_shell_version

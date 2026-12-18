@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- CI Android JVM test failures now emit `::error` annotations with failing test names and Gradle error lines, readable via the Checks API without downloading logs.
 - Fixed four CI test regressions: orchestrator context stub accepts `session_id`; phase-1 installer assertion matches the actual `pm install -r` command; unconfigured user-selected cloud profile now raises `ProviderError` instead of silently degrading; `ai.mordecai.shell` is in the default Android allowlist so the planner emits the `open_app` step.
 - Restored the literal `./gradlew :android-shell:testDebugUnitTest` CI step that the canonical-structure test asserts; failing Android JVM test names now go to a separate `if: failure()` job-summary step, which fixed the Python suite failure caused by the earlier rewrite.
 - CI test steps now write failing Python and Android JVM test output to the GitHub job summary, so failures are readable without downloading artifacts.

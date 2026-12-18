@@ -20,3 +20,7 @@ The `Run Android shell JVM unit tests` step must remain the literal `./gradlew :
 - `scripts/proot-setup.sh` installs with `pm install -r`; updated `tests/test_canonical_structure.py` accordingly.
 - `src/mordecai/providers.py` raises `ProviderError` for an unconfigured user-selected cloud profile instead of silently degrading to rule-based.
 - `src/mordecai/config.py` defaults `allowed_android_packages` to include `ai.mordecai.shell` so the planner emits the `android.control open_app` step.
+
+## Android JVM failure annotations (2026-12-18)
+
+The `Summarize Android shell JVM test failures` step now also emits `::error title=Android Shell JVM Test failure::...` workflow commands for `FAILED`, `What went wrong`, `Execution failed`, `Caused by`, and `Exception` lines from the Gradle output. These become check-run annotations readable from the Actions UI and API without downloading the full log.

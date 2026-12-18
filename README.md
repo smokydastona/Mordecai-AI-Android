@@ -533,6 +533,7 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 
 ## CI and debugging
 
+- Android JVM test failures in `ci.yml` now emit `::error` annotations (failing tests and Gradle error lines) readable via the GitHub Checks API.
 - Fixed CI test regressions in `src/mordecai/config.py`, `src/mordecai/orchestrator.py`, `src/mordecai/providers.py`, and two stale test assertions so pytest and the Android JVM suite run green.
 - The Android shell JVM test command stays literal (`./gradlew :android-shell:testDebugUnitTest`); failing test names are summarized to the job summary by a separate `if: failure()` step.
 - CI test steps (`ci.yml`) now write failing Python pytest and Android JVM test lines to the GitHub job summary, so failures are readable without downloading artifacts.
