@@ -533,6 +533,7 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 
 ## CI and debugging
 
+- The Android shell JVM test command stays literal (`./gradlew :android-shell:testDebugUnitTest`); failing test names are summarized to the job summary by a separate `if: failure()` step.
 - CI test steps (`ci.yml`) now write failing Python pytest and Android JVM test lines to the GitHub job summary, so failures are readable without downloading artifacts.
 - The avatar sprite-sheet validator runs in Android `preBuild` and requires Pillow and NumPy, declared in the `dev` extra. Every workflow invoking Gradle must set up Python 3.12 and install `.[dev]` first.
 - Kotlin daemon diagnostics under `.kotlin/` are generated local state and are ignored; do not commit them.

@@ -9,3 +9,7 @@ Acceptance: Docs Sync, Linux/Windows tests, Android JVM tests, avatar validation
 ## Job-summary failure reporting
 
 The Python pytest step and the Android shell JVM test step now append their failing-test lines and log tails to `$GITHUB_STEP_SUMMARY`. Both still fail the job on any test failure; the summary only makes the cause readable from the Actions UI and API without downloading the large raw log.
+
+## Android JVM test step kept literal
+
+The `Run Android shell JVM unit tests` step must remain the literal `./gradlew :android-shell:testDebugUnitTest` because `tests/test_canonical_structure.py` asserts that exact string. Failure summarization lives in a separate `if: failure()` step so the test command itself is unchanged.

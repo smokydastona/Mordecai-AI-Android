@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Restored the literal `./gradlew :android-shell:testDebugUnitTest` CI step that the canonical-structure test asserts; failing Android JVM test names now go to a separate `if: failure()` job-summary step, which fixed the Python suite failure caused by the earlier rewrite.
 - CI test steps now write failing Python and Android JVM test output to the GitHub job summary, so failures are readable without downloading artifacts.
 - CI test step now prints a `FAILED`/`ERROR` summary of failing pytest tests into the job log, so failures are readable without downloading debug artifacts. The step still fails on any test failure.
 - Restored CI setup for the avatar asset validator: Pillow and NumPy added to the `dev` extra, Python provisioned in the Android build job before Gradle, `.kotlin/` ignored and committed daemon logs removed, temporary avatar debug print removed.

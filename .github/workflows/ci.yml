@@ -74,19 +74,23 @@ jobs:
         run: ./gradlew --version
 
       - name: Run Android shell JVM unit tests
+        run: ./gradlew :android-shell:testDebugUnitTest
+
+      - name: Summarize Android shell JVM test failures
+        if: failure()
         shell: bash
         run: |
-          set +e
-          ./gradlew :android-shell:testDebugUnitTest --continue 2>&1 | tee gradle-test-output.txt
-          status=${PIPESTATUS[0]}
           {
             echo "## Android shell JVM test failures"
             echo '```'
-            grep -E 'FAILED|tests completed|What went wrong|Exception|Error' gradle-test-output.txt | head -n 80 || echo "no failure lines"
-            tail -n 40 gradle-test-output.txt
+            if [ -d android-shell/build/test-results/testDebugUnitTest ]; then
+              grep -l -E '<failure' android-shell/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | xargs -r -n1 basename
+              grep -h -A2 '<failure' android-shell/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -n 120
+            else
+              echo "no JUnit results directory found"
+            fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          exit $status
 
       - name: Resolve Android shell version metadata
         id: android_shell_version
