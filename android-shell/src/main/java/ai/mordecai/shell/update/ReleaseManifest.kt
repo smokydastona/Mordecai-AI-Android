@@ -97,7 +97,7 @@ data class ReleaseManifest(
                 throw ManifestException("invalid release channel: $channel")
             }
 
-            val runtimeCompat = root.object("runtimeCompatibility") ?: throw ManifestException("runtimeCompatibility is required")
+            val runtimeCompat = root.`object`("runtimeCompatibility") ?: throw ManifestException("runtimeCompatibility is required")
             val supportedAbis = runtimeCompat.array("supportedAbis")?.let { arr ->
                 (0 until arr.length()).mapNotNull { arr.optString(it) }
             } ?: emptyList()

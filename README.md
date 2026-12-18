@@ -533,6 +533,7 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 
 ## CI and debugging
 
+- Fixed Kotlin compile errors in `ReleaseManifest.kt`, `RuntimeHealthMonitor.kt`, and `Ed25519RuntimeSignatureVerifier.kt` so the Android shell JVM build compiles.
 - Android JVM CI step now emits check-run `::error` annotations for Kotlin compile errors (`^e: ` lines) and Gradle build errors.
 - Android JVM test step in `ci.yml` now captures Gradle output and emits check-run `::error` annotations for failing tests and build errors.
 - Android JVM test failures in `ci.yml` now emit `::error` annotations (failing tests and Gradle error lines) readable via the GitHub Checks API.

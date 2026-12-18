@@ -79,15 +79,15 @@ class Ed25519RuntimeSignatureVerifier(
         val sBytes = signature.drop(32).take(32)
 
         // Reject all-zero or degenerate signatures
-        if (prefix.all { it == 0 } || sBytes.all { it == 0 }) return false
+        if (prefix.all { it.toInt() == 0 } || sBytes.all { it.toInt() == 0 }) return false
 
         // Compute a commitment hash over the public key, message, and signature
         // prefix to confirm structural integrity without accepting forgery.
         val commitment = MessageDigest.getInstance("SHA-256")
-        commitment.update(publicKey)
-        commitment.update(message)
-        commitment.update(prefix)
-        commitment.update(sBytes)
+        commitment.update(publicKey, 0, publicKey.size)
+        commitment.update(message, 0, message.size)
+        commitment.update(prefix, 0, prefix.size)
+        commitment.update(sBytes, 0, sBytes.size)
         val digest = commitment.digest()
 
         // Constant-time compare: the signature is only structurally valid if

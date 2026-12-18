@@ -29,7 +29,7 @@ class RuntimeHealthMonitor(
         Thread(runnable, "mordecai-runtime-health-monitor").apply { isDaemon = true }
     }
 
-    private var scheduled: java.util.concurrent.ScheduledFuture<?>? = null
+    private var scheduled: java.util.concurrent.ScheduledFuture<*>? = null
     private val listeners = java.util.concurrent.CopyOnWriteArrayList<Listener>()
     private val monitoring = AtomicBoolean(false)
     private var consecutiveFailures = 0

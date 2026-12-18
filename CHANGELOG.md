@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Fixed Kotlin compile errors in the Android shell update and runtime modules: `ReleaseManifest` parses `runtimeCompatibility` with a backtick-escaped `object` method, `RuntimeHealthMonitor` uses Kotlin's star projection `ScheduledFuture<*>`, and `Ed25519RuntimeSignatureVerifier` compares `Byte` values with `toInt()` and calls the 3-arg `MessageDigest.update`. The `:android-shell:compileDebugKotlin` task now compiles.
 - CI Android JVM Kotlin compile errors now surface as check-run `::error` annotations (lines matching `^e: ` and `error:` in Gradle output), so compile failures are readable without downloading logs.
 - CI Android JVM test step now captures Gradle output to `gradle-test-output.txt` and emits `::error` annotations for failing tests and build errors, so the failing tests are identifiable from check-run annotations.
 - CI Android JVM test failures now emit `::error` annotations with failing test names and Gradle error lines, readable via the Checks API without downloading logs.

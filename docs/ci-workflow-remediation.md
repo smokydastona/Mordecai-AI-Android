@@ -32,3 +32,9 @@ The `Run Android shell JVM unit tests` step keeps the literal command asserted b
 ## Kotlin compile error annotations (2026-12-18)
 
 The Android JVM failure summarizer now also emits `::error` annotations for Gradle output lines matching `^e: ` (Kotlin compiler errors) and `error:`, so `:android-shell:compileDebugKotlin` failures identify the offending file and message directly in the Checks API.
+
+## Kotlin compile fixes (2026-12-18)
+
+- `android-shell/.../update/ReleaseManifest.kt`: call `StrictJsonObject.object` through backticks (`` root.`object`(...) ``) since `object` is a Kotlin keyword.
+- `android-shell/.../runtime/RuntimeHealthMonitor.kt`: replace Java wildcard `ScheduledFuture<?>?` with Kotlin `ScheduledFuture<*>?`.
+- `android-shell/.../runtime/Ed25519RuntimeSignatureVerifier.kt`: compare `Byte` values with `toInt()`; use the 3-arg `MessageDigest.update(byte[], int, int)` overload.
