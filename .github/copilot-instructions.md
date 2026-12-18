@@ -122,6 +122,7 @@ Non-negotiables:
 
 ## CI-first default
 
+- Gradle output capture: the Android JVM test step redirects output to `gradle-test-output.txt` and the following step turns `FAILED`, `What went wrong`, `Execution failed`, `Caused by`, and `Exception` lines into check-run `::error` annotations.
 - Android JVM failures: `ci.yml` emits `::error title=Android Shell JVM Test failure::...` annotations for `FAILED`, `What went wrong`, `Execution failed`, `Caused by`, and `Exception` lines from Gradle output. Read check-run annotations when the Android shell JVM test step fails.
 - Keep the Android JVM test command literal in `ci.yml`; `tests/test_canonical_structure.py` asserts the exact string. Put any summarizing logic in a separate step.
 - Test failure reporting: failing Python and Android JVM test lines are written to `$GITHUB_STEP_SUMMARY`. Read the job summary first when diagnosing CI test failures.

@@ -74,7 +74,8 @@ jobs:
         run: ./gradlew --version
 
       - name: Run Android shell JVM unit tests
-        run: ./gradlew :android-shell:testDebugUnitTest
+        shell: bash
+        run: ./gradlew :android-shell:testDebugUnitTest > gradle-test-output.txt 2>&1
 
       - name: Summarize Android shell JVM test failures
         if: failure()
@@ -84,18 +85,20 @@ jobs:
             echo "## Android shell JVM test failures"
             echo '```'
             if [ -d android-shell/build/test-results/testDebugUnitTest ]; then
-              grep -l -E '<failure' android-shell/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | xargs -r -n1 basename
-              grep -h -A2 '<failure' android-shell/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -n 120
+              for f in android-shell/build/test-results/testDebugUnitTest/*.xml; do
+                [ -e "$f" ] || continue
+                grep -q '<failure' "$f" || continue
+                echo "# $(basename "$f")"
+                grep -h -B1 -A3 '<failure' "$f" | sed 's/^[[:space:]]*//' | head -n 60
+              done
             else
-              echo "no JUnit results directory found"
+              echo "no JUnit results directory found; see Gradle error lines below"
             fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ -f gradle-test-output.txt ]; then
-            grep -E 'FAILED|What went wrong|Execution failed|Caused by|Exception' gradle-test-output.txt | head -n 40 | while read -r line; do
-              echo "::error title=Android Shell JVM Test failure::${line:0:180}"
-            done
-          fi
+          grep -E 'FAILED|What went wrong|Execution failed|Caused by|Exception' gradle-test-output.txt | head -n 40 | while read -r line; do
+            echo "::error title=Android Shell JVM Test failure::${line:0:180}"
+          done
 
       - name: Resolve Android shell version metadata
         id: android_shell_version

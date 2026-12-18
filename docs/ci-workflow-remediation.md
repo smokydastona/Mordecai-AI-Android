@@ -24,3 +24,7 @@ The `Run Android shell JVM unit tests` step must remain the literal `./gradlew :
 ## Android JVM failure annotations (2026-12-18)
 
 The `Summarize Android shell JVM test failures` step now also emits `::error title=Android Shell JVM Test failure::...` workflow commands for `FAILED`, `What went wrong`, `Execution failed`, `Caused by`, and `Exception` lines from the Gradle output. These become check-run annotations readable from the Actions UI and API without downloading the full log.
+
+## Android JVM Gradle output capture (2026-12-18)
+
+The `Run Android shell JVM unit tests` step keeps the literal command asserted by `tests/test_canonical_structure.py` while redirecting output to `gradle-test-output.txt`. The following summarize step turns `FAILED`, `What went wrong`, `Execution failed`, `Caused by`, and `Exception` lines into check-run `::error` annotations.
