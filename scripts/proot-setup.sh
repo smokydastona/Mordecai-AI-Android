@@ -34,6 +34,7 @@ APK_RELEASE_TAG="${MORDECAI_APK_RELEASE_TAG:-android-shell-latest}"
 APK_ASSET_NAME="${MORDECAI_APK_ASSET_NAME:-android-shell-debug.apk}"
 APK_DOWNLOAD_URL="${MORDECAI_APK_DOWNLOAD_URL:-https://github.com/smokydastona/Mordecai-AI-Android/releases/download/${APK_RELEASE_TAG}/${APK_ASSET_NAME}}"
 APK_PACKAGE_NAME="${MORDECAI_APK_PACKAGE_NAME:-ai.mordecai.shell}"
+APK_EXPECTED_SHA256="${MORDECAI_APK_EXPECTED_SHA256:-}"
 TORCH_CPU_INDEX_URL="${MORDECAI_TORCH_CPU_INDEX_URL:-https://download.pytorch.org/whl/cpu}"
 APK_DOWNLOAD_PATH="${CACHE_DIR}/${APK_ASSET_NAME}"
 TOOLS_BIN_DIR="${TOOLS_DIR}/bin"
@@ -587,12 +588,39 @@ should_install_shell_apk() {
   return 0
 }
 
+verify_apk_sha256() {
+  if [ -z "${APK_EXPECTED_SHA256}" ]; then
+    printf '%s\n' 'No APK_EXPECTED_SHA256 pinned; skipping pinned SHA-256 verification.' >&2
+    return 0
+  fi
+  if [ ! -r "${APK_DOWNLOAD_PATH}" ]; then
+    printf '%s\n' 'Downloaded shell APK is not readable; cannot verify SHA-256.' >&2
+    return 1
+  fi
+  local actual
+  actual="$(apk_sha256 "${APK_DOWNLOAD_PATH}" 2>/dev/null || true)"
+  if [ -z "${actual}" ]; then
+    printf '%s\n' 'Unable to compute SHA-256 of downloaded shell APK.' >&2
+    return 1
+  fi
+  if [ "${actual}" != "${APK_EXPECTED_SHA256}" ]; then
+    printf '%s\n' "Downloaded shell APK SHA-256 mismatch: expected ${APK_EXPECTED_SHA256}, got ${actual}" >&2
+    return 1
+  fi
+  printf '%s\n' "Downloaded shell APK SHA-256 verified against pinned value."
+}
+
 install_shell_apk() {
   if [ "${INSTALL_SHELL_APK}" != "true" ]; then
     return
   fi
 
   download_shell_apk
+
+  verify_apk_sha256 || {
+    printf '%s\n' 'Refusing to install shell APK: pinned SHA-256 verification failed.' >&2
+    return 1
+  }
 
   if ! should_install_shell_apk; then
     return
