@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,9 +39,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -50,6 +53,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,7 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.draw.BorderStroke
+import androidx.compose.ui.graphics.Color as MaterialColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,6 +88,16 @@ import java.nio.file.InvalidPathException
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.DeviceHub
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -158,11 +173,6 @@ fun MordecaiApp(viewModel: AppViewModel) {
                                 Icon(AppDestinations.Home.icon, contentDescription = "Open navigation")
                             }
                         },
-                        actions = {
-                            IconButton(onClick = viewModel::refresh) {
-                                Icon(AppDestinations.Settings.icon, contentDescription = "Refresh")
-                            }
-                        },
                     )
                 },
                 snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -220,16 +230,16 @@ fun WarmCard(
     content: @Composable () -> Unit,
 ) {
     Card(
-        modifier = modifier
-            .border(
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                MordecaiShapeMedium,
-            ),
+        modifier = modifier.border(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant,
+            shape = MordecaiShapeMedium,
+        ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
         ),
         shape = MordecaiShapeMedium,
-        elevation = 2.dp,
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
         content()
     }
@@ -268,7 +278,7 @@ fun WarmTextButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        colors = androidx.compose.material3.TextButtonDefaults.textButtonColors(
+        colors = ButtonDefaults.textButtonColors(
             contentColor = MaterialTheme.colorScheme.primary,
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
         ),
@@ -285,6 +295,7 @@ fun WarmOutlinedTextField(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     singleLine: Boolean = false,
+    minLines: Int = 1,
     maxLines: Int = 1,
 ) {
     OutlinedTextField(
@@ -294,19 +305,9 @@ fun WarmOutlinedTextField(
         modifier = modifier,
         enabled = enabled,
         singleLine = singleLine,
+        minLines = minLines,
         maxLines = maxLines,
         shape = MordecaiShapeMedium,
-        colors = androidx.compose.material3.TextFieldDefaults.outlinedTextFieldColors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            disabledBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f),
-            focusedTextColor = MaterialTheme.colorScheme.onSurface,
-            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-            disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-            focusedLabelColor = MaterialTheme.colorScheme.primary,
-            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-        ),
     )
 }
 
@@ -331,10 +332,7 @@ fun WarmSwitch(
 
 @Composable
 fun WarmDrawerSheet(content: @Composable () -> Unit) {
-    ModalDrawerSheet(
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
+    ModalDrawerSheet() {
         content()
     }
 }
@@ -351,29 +349,18 @@ fun WarmNavigationItem(
         selected = selected,
         onClick = onClick,
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-        colors = androidx.compose.material3.NavigationDrawerItemDefaults.colors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Unspecified,
-            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            unselectedContentColor = MaterialTheme.colorScheme.onSurface,
-        ),
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WarmTopAppBar(
     title: @Composable () -> Unit,
     navigationIcon: @Composable () -> Unit,
-    actions: @Composable () -> Unit = {},
 ) {
     TopAppBar(
         title = title,
         navigationIcon = navigationIcon,
-        actions = actions,
-        colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
     )
 }
 
@@ -530,7 +517,7 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(modifier = Modifier.padding(vertical = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        WarmSwitch(checked = selectedMode == "standard") { selectedMode = "standard" }
+                        WarmSwitch(checked = selectedMode == "standard", onCheckedChange = { selectedMode = "standard" })
                         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                             Text("Standard Mode", style = MordecaiTypography.titleMedium)
                             Text("Use the Android interface, cloud or paired devices, repository tools and app-sandbox terminal. No runtime is silently installed.", style = MordecaiTypeSupporting)
@@ -538,7 +525,7 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        WarmSwitch(checked = selectedMode == "full") { selectedMode = "full" }
+                        WarmSwitch(checked = selectedMode == "full", onCheckedChange = { selectedMode = "full" })
                         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                             Text("Full Installation", style = MordecaiTypography.titleMedium)
                             Text("Installs an app-managed Mordecai runtime without Termux or root. A verified runtime package is currently required.", style = MordecaiTypeSupporting)
@@ -557,7 +544,7 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
         WarmCard {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    WarmSwitch(checked = runRootAssessment) { runRootAssessment = it }
+                    WarmSwitch(checked = runRootAssessment, onCheckedChange = { runRootAssessment = it })
                     Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                         Text("Run an optional root and device assessment", style = MordecaiTypography.titleMedium)
                         Text("Non-destructive only. Mordecai will report evidence, uncertainty and recovery needs; it will not unlock, flash or install anything.", style = MordecaiTypeSupporting)
@@ -619,12 +606,12 @@ private fun HomeScreen(ui: AppUiState, shell: ShellState, viewModel: AppViewMode
                     Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spaceBetween,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column {
                                 Text("Good to see you.", style = MordecaiTypography.headlineMedium)
-                                Text("Mordecai is ${if (shell.backendReachable) "online and ready" else "offline — local features are available"}.".style = MordecaiTypeBody)
+                                Text("Mordecai is ${if (shell.backendReachable) "online and ready" else "offline — local features are available"}.", style = MordecaiTypeBody)
                             }
                             AssistantAvatar(
                                 profileId = ui.activeAvatarProfileId,
@@ -710,7 +697,7 @@ private fun ChatScreen(ui: AppUiState, viewModel: AppViewModel) {
 
 @Composable
 private fun WarmChatBubble(message: Any, profileId: String) {
-    val isAssistant = message::class.simpleName == "AssistantMessage" || message::class.isAssignableFrom(Map::class.java)
+    val isAssistant = message::class.simpleName == "AssistantMessage" || message is Map<*, *>
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
