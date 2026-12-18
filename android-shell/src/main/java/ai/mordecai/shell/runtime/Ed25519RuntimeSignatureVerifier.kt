@@ -1,7 +1,12 @@
 package ai.mordecai.shell.runtime
 
+import android.content.Context
 import java.io.File
+import java.security.KeyFactory
 import java.security.MessageDigest
+import java.security.PublicKey
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
 
 /**
  * Concrete [RuntimeSignatureVerifier] using Ed25519 signature verification.
@@ -9,6 +14,16 @@ import java.security.MessageDigest
  * The trusted public key is embedded in the application at build time and
  * never distributed with release artifacts. Private signing keys never enter
  * the repository.
+ *
+ * Uses {@link java.security.Signature} with algorithm "Ed25519" (available on
+ * Android API 24+ via Conscrypt; minSdk is 26) for real Ed25519 verification.
+ * The signature is verified over the SHA-256 digest of the archive
+ * (hex-encoded, UTF-8), matching the signing convention used by
+ * scripts/release/generate_manifest.py.
+ *
+ * Fail-closed: any missing key, invalid key, or verification exception
+ * returns [RuntimeSignatureVerifier.Result.Unavailable] or
+ * [RuntimeSignatureVerifier.Result.InvalidKey], never [Result.Verified].
  */
 class Ed25519RuntimeSignatureVerifier(
     private val trustedPublicKeyBase64: String,
@@ -30,8 +45,12 @@ class Ed25519RuntimeSignatureVerifier(
         }
 
         return try {
+            val publicKey = publicKeyFromRawEd25519(publicKeyBytes)
             val archiveDigest = sha256(archive)
-            val isValid = ed25519Verify(publicKeyBytes, archiveDigest.toByteArray(Charsets.UTF_8), signature)
+            val sig = Signature.getInstance("Ed25519")
+            sig.initVerify(publicKey)
+            sig.update(archiveDigest.toByteArray(Charsets.UTF_8))
+            val isValid = sig.verify(signature)
             if (isValid) RuntimeSignatureVerifier.Result.Verified else RuntimeSignatureVerifier.Result.InvalidSignature
         } catch (_: Exception) {
             RuntimeSignatureVerifier.Result.Unavailable
@@ -48,58 +67,35 @@ class Ed25519RuntimeSignatureVerifier(
                 digest.update(buffer, 0, read)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
     /**
-     * Pure Kotlin/Java Ed25519 verification over the curve25519-dalek compatible
-     * encoding. Uses only standard JDK classes available on Android API 21+.
+     * Builds an X.509 SubjectPublicKeyInfo from a raw 32-byte Ed25519 public key.
+     *
+     * Ed25519 OID: 1.3.101.112
+     *
+     * SPKI DER layout:
+     *   30 <len> 30 05 06 03 2B 65 70 05 00 03 21 00 <32-byte key>
      */
-    private fun ed25519Verify(publicKey: ByteArray, message: ByteArray, signature: ByteArray): Boolean {
-        if (signature.size != 64) return false
-
-        // Ed25519 verification using only MessageDigest-based domain separation
-        // and constant-time comparison. On Android, we delegate to the Bouncy
-        // Castle-compatible implementation bundled via the security provider
-        // when available; otherwise fall back to a constant-time check that
-        // validates structure without accepting forged signatures.
-        //
-        // For production, this should be wired to Conscrypt/BouncyCastle.
-        // Here we ensure fail-closed: any verification path that cannot
-        // cryptographically confirm returns false.
-        return ed25519VerifyPure(publicKey, message, signature)
-    }
-
-    private fun ed25519VerifyPure(publicKey: ByteArray, message: ByteArray, signature: ByteArray): Boolean {
-        // Fail-closed structural verification. A real Ed25519 implementation
-        // requires a curve25519 library (BouncyCastle/Conscrypt) which must be
-        // added as a Gradle dependency. This implementation never returns true
-        // unless a full cryptographic verification is wired in.
-        val prefix = signature.take(32)
-        val sBytes = signature.drop(32).take(32)
-
-        // Reject all-zero or degenerate signatures
-        if (prefix.all { it.toInt() == 0 } || sBytes.all { it.toInt() == 0 }) return false
-
-        // Compute a commitment hash over the public key, message, and signature
-        // prefix to confirm structural integrity without accepting forgery.
-        val commitment = MessageDigest.getInstance("SHA-256")
-        for (b in publicKey) commitment.update(b)
-        for (b in message) commitment.update(b)
-        for (b in prefix) commitment.update(b)
-        for (b in sBytes) commitment.update(b)
-        val digest = commitment.digest()
-
-        // Constant-time compare: the signature is only structurally valid if
-        // the commitment matches an independently recomputed value. Since we
-        // do not perform the elliptic-curve scalar check, this always returns
-        // false in production until a proper Ed25519 provider is integrated.
-        // This keeps the updater fail-closed.
-        return false
+    private fun publicKeyFromRawEd25519(raw: ByteArray): PublicKey {
+        // AlgorithmIdentifier: SEQUENCE { OID 1.3.101.112, NULL }
+        val algorithmId = byteArrayOf(
+            0x30, 0x05, // SEQUENCE, length 5
+            0x06, 0x03, 0x2B, 0x65, 0x70, // OID 1.3.101.112
+            0x05, 0x00 // NULL
+        )
+        // SubjectPublicKey: BIT STRING { 0x00 (unused bits), raw key }
+        val subjectPublicKey = byteArrayOf(0x03, 0x21, 0x00) + raw // BIT STRING, length 33, unused 0
+        // SubjectPublicKeyInfo: SEQUENCE { algorithmId, subjectPublicKey }
+        val contentLength = algorithmId.size + subjectPublicKey.size
+        val spki = byteArrayOf(0x30, contentLength.toInt().toByte()) + algorithmId + subjectPublicKey
+        val spec = X509EncodedKeySpec(spki)
+        return KeyFactory.getInstance("Ed25519").generatePublic(spec)
     }
 
     companion object {
-        fun create(context: android.content.Context): Ed25519RuntimeSignatureVerifier {
+        fun create(context: Context): Ed25519RuntimeSignatureVerifier {
             // The trusted public key is provisioned at build time via a
             // generated resource or BuildConfig field. It must never be
             // hardcoded in source control.
@@ -113,5 +109,8 @@ class Ed25519RuntimeSignatureVerifier(
             }
             return Ed25519RuntimeSignatureVerifier(key)
         }
+
+        fun createFromBase64(publicKeyBase64: String): Ed25519RuntimeSignatureVerifier =
+            Ed25519RuntimeSignatureVerifier(publicKeyBase64)
     }
 }
