@@ -6,10 +6,8 @@ INSTALL_ROOT="${MORDECAI_INSTALL_ROOT:-$(cd "${SCRIPT_HOME}/.." && pwd)}"
 ENV_FILE="${INSTALL_ROOT}/.env"
 
 if [ -f "${ENV_FILE}" ]; then
-  set -a
   # shellcheck disable=SC1090
   . "${ENV_FILE}"
-  set +a
 fi
 
 INSTALL_ROOT="${MORDECAI_INSTALL_ROOT:-${INSTALL_ROOT}}"
@@ -27,10 +25,9 @@ SERVICE_HOST="${MORDECAI_SERVICE_HOST:-127.0.0.1}"
 SERVICE_PORT="${MORDECAI_SERVICE_PORT:-8000}"
 HEALTH_URL="http://${SERVICE_HOST}:${SERVICE_PORT}/health"
 
-if [ -n "${MORDECAI_OPENAI_API_KEY_B64:-}" ]; then
-  MORDECAI_OPENAI_API_KEY="$(printf '%s' "${MORDECAI_OPENAI_API_KEY_B64}" | base64 -d)"
-  export MORDECAI_OPENAI_API_KEY
-fi
+SERVICE_HOST="${MORDECAI_SERVICE_HOST:-127.0.0.1}"
+SERVICE_PORT="${MORDECAI_SERVICE_PORT:-8000}"
+HEALTH_URL="http://${SERVICE_HOST}:${SERVICE_PORT}/health"
 
 run_in_distro() {
   local command="$1"
@@ -102,8 +99,7 @@ nohup proot-distro login "${PROOT_DISTRO}" --shared-tmp -- /usr/bin/env \
   MORDECAI_ENABLE_ADVANCED_SELF_IMPROVEMENT="${MORDECAI_ENABLE_ADVANCED_SELF_IMPROVEMENT}" \
   MORDECAI_ENABLE_DAEMON_MODE="${MORDECAI_ENABLE_DAEMON_MODE}" \
   MORDECAI_ALLOW_GIT_PUSH="${MORDECAI_ALLOW_GIT_PUSH}" \
-  MORDECAI_OPENAI_API_KEY="${MORDECAI_OPENAI_API_KEY:-}" \
-  PATH="${PATH}" \
+	  PATH="${PATH}" \
   /bin/bash -lc "cd '${BACKEND_DIR}' && '${ENV_DIR}/bin/python' -m mordecai.main" >> "${LOG_FILE}" 2>&1 &
 echo "$!" > "${PID_FILE}"
 

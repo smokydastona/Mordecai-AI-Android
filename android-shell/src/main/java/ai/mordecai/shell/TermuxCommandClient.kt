@@ -59,10 +59,10 @@ class TermuxCommandClient(private val context: Context) {
         val providerArg = b64(defaultProvider)
         val baseUrlArg = b64(normalizedBaseUrl)
         val modelArg = b64(normalizedModel)
-        val apiKeyArg = b64(normalizedApiKey)
         val script = """
-python - "$providerArg" "$baseUrlArg" "$modelArg" <<'PY'
+python - "$providerArg" "$baseUrlArg" "$modelArg" "$normalizedApiKey" <<'PY'
 import base64
+import os
 import sys
 from pathlib import Path
 
@@ -80,16 +80,22 @@ for line in env_path.read_text(encoding="utf-8").splitlines():
     key, value = line.split("=", 1)
     entries[key] = value
 
-provider, base_url, model = (decode(value) for value in sys.argv[1:4])
+provider, base_url, model, api_key = (decode(value) for value in sys.argv[1:5])
 entries["MORDECAI_DEFAULT_PROVIDER"] = provider
 entries["MORDECAI_OPENAI_BASE_URL"] = base_url
 entries["MORDECAI_OPENAI_MODEL"] = model
-entries.pop("MORDECAI_OPENAI_API_KEY", None)
+entries["MORDECAI_OPENAI_API_KEY"] = api_key
 
 env_path.write_text("\n".join(f"{key}={value}" for key, value in entries.items()) + "\n", encoding="utf-8")
+# Keep the runtime env file app-private (mode 600) so the API key is not
+# readable by other users or exposed through a world-readable file.
+try:
+    os.chmod(env_path, 0o600)
+except OSError:
+    pass
 PY
 $INSTALL_ROOT/scripts/stop.sh || true
-MORDECAI_OPENAI_API_KEY_B64="$apiKeyArg" $INSTALL_ROOT/scripts/start.sh
+$INSTALL_ROOT/scripts/start.sh
 """.trimIndent()
         return runBash(script, "Apply AI provider settings")
     }
