@@ -5,6 +5,16 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
+enum class ReleaseChannel {
+    STABLE, BETA, NIGHTLY;
+
+    fun endpoint(owner: String, repository: String): String = when (this) {
+        STABLE -> "https://api.github.com/repos/$owner/$repository/releases/latest"
+        BETA -> "https://api.github.com/repos/$owner/$repository/releases?per_page=10"
+        NIGHTLY -> "https://api.github.com/repos/$owner/$repository/releases?per_page=10"
+    }
+}
+
 class GitHubReleaseClient(
     private val owner: String,
     private val repository: String,
@@ -20,14 +30,30 @@ class GitHubReleaseClient(
 
     data class Asset(val name: String, val downloadUrl: String, val size: Long)
 
-    fun fetchStableRelease(): ReleasePayload {
-        val releaseUrl = "https://api.github.com/repos/$owner/$repository/releases/latest"
-        val release = readJson(releaseUrl)
-        if (release.optBoolean("draft") || release.optBoolean("prerelease")) {
-            throw UpdateException("latest GitHub release is not a stable publication")
+    fun fetchRelease(channel: ReleaseChannel): ReleasePayload {
+        val releaseUrl = channel.endpoint(owner, repository)
+        val releases = readJsonArray(releaseUrl)
+
+        val candidate = when (channel) {
+            ReleaseChannel.STABLE -> {
+                // Latest release must not be draft or prerelease
+                findStableRelease(releases)
+            }
+            ReleaseChannel.BETA -> {
+                // Latest non-draft release, prerelease acceptable
+                findBetaRelease(releases)
+            }
+            ReleaseChannel.NIGHTLY -> {
+                // Any non-draft release
+                findNightlyRelease(releases)
+            }
+        } ?: throw UpdateException("no suitable release found for channel $channel")
+
+        if (candidate.optBoolean("draft", false)) {
+            throw UpdateException("selected GitHub release is a draft")
         }
 
-        val assets = release.optJSONArray("assets") ?: throw UpdateException("stable release has no assets")
+        val assets = candidate.optJSONArray("assets") ?: throw UpdateException("release has no assets")
         val manifestAsset = findAsset(assets, manifestAssetName)
         val signatureAsset = findAsset(assets, signatureAssetName)
         val manifestBytes = downloadBytes(manifestAsset.downloadUrl, 1_000_000)
@@ -38,33 +64,70 @@ class GitHubReleaseClient(
         return ReleasePayload(manifest, manifestBytes, signatureBytes, apkAsset)
     }
 
-    private fun findAsset(assets: JSONArray, name: String): Asset {
-        for (index in 0 until assets.length()) {
-            val item = assets.optJSONObject(index) ?: continue
-            if (item.optString("name") == name) {
-                val downloadUrl = item.optString("browser_download_url")
-                if (downloadUrl.isBlank()) throw UpdateException("asset $name has no download URL")
-                val size = item.optLong("size", -1)
-                if (size < 0) throw UpdateException("asset $name has no valid size")
-                return Asset(name, downloadUrl, size)
+    fun fetchStableRelease(): ReleasePayload = fetchRelease(ReleaseChannel.STABLE)
+
+    private fun findStableRelease(releases: JSONArray): JSONObject? {
+        for (index in 0 until releases.length()) {
+            val item = releases.optJSONObject(index) ?: continue
+            if (!item.optBoolean("draft", false) && !item.optBoolean("prerelease", false)) {
+                return item
             }
         }
-        throw UpdateException("required GitHub asset not found: $name")
+        return null
     }
 
-    private fun readJson(url: String): JSONObject {
-        val text = downloadBytes(url, 2_000_000).toString(Charsets.UTF_8)
+    private fun findBetaRelease(releases: JSONArray): JSONObject? {
+        for (index in 0 until releases.length()) {
+            val item = releases.optJSONObject(index) ?: continue
+            if (!item.optBoolean("draft", false)) {
+                return item
+            }
+        }
+        return null
+    }
+
+    private fun findNightlyRelease(releases: JSONArray): JSONObject? {
+        for (index in 0 until releases.length()) {
+            val item = releases.optJSONObject(index) ?: continue
+            if (!item.optBoolean("draft", false)) {
+                return item
+            }
+        }
+        return null
+    }
+
+    private fun readJsonArray(urlString: String): JSONArray {
+        val bytes = downloadBytes(urlString, 5_000_000)
+        val text = String(bytes, Charsets.UTF_8)
+        return JSONArray(text)
+    }
+
+    private fun readJson(urlString: String): JSONObject {
+        val bytes = downloadBytes(urlString, 5_000_000)
+        val text = String(bytes, Charsets.UTF_8)
         return JSONObject(text)
     }
 
-    private fun downloadBytes(url: String, maximumBytes: Int): ByteArray = downloadBytes(url, maximumBytes, 0)
+    private fun findAsset(assets: JSONArray, name: String): Asset {
+        for (index in 0 until assets.length()) {
+            val item = assets.optJSONObject(index) ?: continue
+            if (item.optString("name", "") == name) {
+                val downloadUrl = item.optString("browser_download_url", "")
+                    .takeIf { it.isNotBlank() }
+                    ?: throw UpdateException("asset $name has no download URL")
+                val size = item.optLong("size", -1L).takeIf { it >= 0 }
+                    ?: throw UpdateException("asset $name has no size")
+                return Asset(name, downloadUrl, size)
+            }
+        }
+        throw UpdateException("asset not found: $name")
+    }
 
-    private fun downloadBytes(url: String, maximumBytes: Int, redirectCount: Int): ByteArray {
-        if (redirectCount > 5) throw UpdateException("too many GitHub redirects")
-        val parsedUrl = URL(url)
+    private fun downloadBytes(urlString: String, maximumBytes: Long, redirectCount: Int = 0): ByteArray {
+        val parsedUrl = URL(urlString)
         if (parsedUrl.protocol != "https" || parsedUrl.host.lowercase() !in setOf(
-                "api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com",
-            )) {
+            "api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com",
+        )) {
             throw UpdateException("GitHub download host is not allowlisted")
         }
         val connection = parsedUrl.openConnection() as HttpURLConnection

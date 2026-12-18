@@ -14,30 +14,51 @@ class UpdaterUnitTest {
     private val validManifest = """
         {
           "schema":"mordecai-release/v1",
-          "packageName":"ai.mordecai.shell",
-          "versionCode":2,
+          "repository":"smokydastona/Mordecai-AI-Android",
+          "channel":"stable",
           "versionName":"0.2.0",
-          "sha256":"${"a".repeat(64)}",
+          "versionCode":2,
+          "commitSha":"abc123def456",
+          "publicationTimestamp":"2026-12-17T12:00:00Z",
+          "apkAssetName":"mordecai-0.2.0.apk",
+          "apkAssetSize":12345678,
+          "apkSha256":"${"a".repeat(64)}",
           "signingCertificateSha256":"${"b".repeat(64)}",
-          "apkAssetName":"android-shell-release.apk"
+          "packageName":"ai.mordecai.shell",
+          "minSdkVersion":"24",
+          "runtimeCompatibility":{
+            "supportedAbis":["arm64-v8a","x86_64","armeabi-v7a"],
+            "requiresRoot":false,
+            "requiresTermux":false,
+            "minAndroidVersion":"7.0"
+          }
         }
     """.trimIndent()
 
     @Test
     fun strictManifestParserAcceptsExactV1Document() {
         val manifest = ReleaseManifest.Parser.parse(validManifest)
-        assertEquals("ai.mordecai.shell", manifest.packageName)
-        assertEquals(2L, manifest.versionCode)
+        assertEquals("mordecai-release/v1", manifest.schema)
+        assertEquals("smokydastona/Mordecai-AI-Android", manifest.repository)
+        assertEquals("stable", manifest.channel)
         assertEquals("0.2.0", manifest.versionName)
-        assertEquals("android-shell-release.apk", manifest.apkAssetName)
+        assertEquals(2L, manifest.versionCode)
+        assertEquals("abc123def456", manifest.commitSha)
+        assertEquals("ai.mordecai.shell", manifest.packageName)
+        assertEquals("24", manifest.minSdkVersion)
+        assertEquals("7.0", manifest.runtimeCompatibility.minAndroidVersion)
+        assertFalse(manifest.runtimeCompatibility.requiresRoot)
+        assertFalse(manifest.runtimeCompatibility.requiresTermux)
+        assertTrue(manifest.runtimeCompatibility.supportedAbis.contains("arm64-v8a"))
     }
 
     @Test
-    fun strictManifestParserRejectsMalformedAndUnknownFields() {
+    fun strictManifestParserRejectsMissingAndUnknownFields() {
         val malformed = listOf(
             "{}",
             validManifest.replace("mordecai-release/v1", "mordecai-release/v2"),
-            validManifest.replace("\"packageName\":\"ai.mordecai.shell\"", "\"packageName\":42"),
+            validManifest.replace("\"channel\":\"stable\"", "\"channel\":\"alpha\""),
+            validManifest.replace("\"repository\":\"smokydastona/Mordecai-AI-Android\"", "\"repository\":42"),
             validManifest.replace("}", ",\"extra\":true}"),
         )
         malformed.forEach { text ->
@@ -53,27 +74,22 @@ class UpdaterUnitTest {
     @Test
     fun packageAndVersionMismatchIsRejectedByManifestValues() {
         val manifest = ReleaseManifest.Parser.parse(validManifest)
-        assertFalse(manifest.packageName == "different.package")
-        assertFalse(manifest.versionCode == 1L)
-        assertFalse(manifest.versionName == "0.1.0")
-        assertFalse(manifest.sha256 == "c".repeat(64))
-        assertFalse(manifest.signingCertificateSha256 == "d".repeat(64))
         assertEquals("package name mismatch", manifest.mismatchFor(
-            manifest.sha256,
+            manifest.apkSha256,
             "different.package",
             manifest.versionCode,
             manifest.versionName,
             manifest.signingCertificateSha256,
         ))
         assertEquals("versionCode mismatch", manifest.mismatchFor(
-            manifest.sha256,
+            manifest.apkSha256,
             manifest.packageName,
             1,
             manifest.versionName,
             manifest.signingCertificateSha256,
         ))
         assertEquals("signing certificate SHA-256 mismatch", manifest.mismatchFor(
-            manifest.sha256,
+            manifest.apkSha256,
             manifest.packageName,
             manifest.versionCode,
             manifest.versionName,

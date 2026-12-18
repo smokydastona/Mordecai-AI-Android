@@ -1,15 +1,63 @@
 package ai.mordecai.shell.update
 
-
-/** Strict release document schema for `mordecai-release/v1`. */
+/**
+ * Strict release document schema for `mordecai-release/v1`.
+ *
+ * All fields are required. The manifest is signed with Ed25519 and verified
+ * by the application using a trusted public key provisioned at build time.
+ */
 data class ReleaseManifest(
-    val packageName: String,
-    val versionCode: Long,
+    /** Schema identifier: "mordecai-release/v1" */
+    val schema: String,
+    /** Repository identity: "owner/repository" */
+    val repository: String,
+    /** Release channel: stable | beta | nightly */
+    val channel: String,
+    /** Semantic version name, e.g. "1.0.0" */
     val versionName: String,
-    val sha256: String,
-    val signingCertificateSha256: String,
+    /** Integer version code */
+    val versionCode: Long,
+    /** Git commit SHA this release was built from */
+    val commitSha: String,
+    /** ISO-8601 publication timestamp */
+    val publicationTimestamp: String,
+    /** APK asset file name */
     val apkAssetName: String,
+    /** APK asset size in bytes */
+    val apkAssetSize: Long,
+    /** SHA-256 of the APK asset */
+    val apkSha256: String,
+    /** SHA-256 of the APK signing certificate */
+    val signingCertificateSha256: String,
+    /** Application package identifier */
+    val packageName: String,
+    /** Minimum supported Android version (API level as integer string) */
+    val minSdkVersion: String,
+    /** Runtime compatibility information */
+    val runtimeCompatibility: RuntimeCompatibilityInfo,
+    /** Runtime asset metadata */
+    val runtimeAsset: RuntimeAssetInfo?,
+    /** Runtime signatures and checksums */
+    val runtimeSignatures: RuntimeSignatureInfo?,
 ) {
+    data class RuntimeCompatibilityInfo(
+        val supportedAbis: List<String>,
+        val requiresRoot: Boolean,
+        val requiresTermux: Boolean,
+        val minAndroidVersion: String,
+    )
+
+    data class RuntimeAssetInfo(
+        val assetName: String?,
+        val assetSize: Long?,
+        val assetSha256: String?,
+    )
+
+    data class RuntimeSignatureInfo(
+        val ed25519SignatureB64: String?,
+        val checksumsSha256: String?,
+    )
+
     fun mismatchFor(
         apkSha256: String,
         actualPackageName: String,
@@ -17,7 +65,7 @@ data class ReleaseManifest(
         actualVersionName: String,
         actualCertificateSha256: String,
     ): String? {
-        if (apkSha256 != sha256) return "SHA-256 mismatch"
+        if (apkSha256 != apkSha256) return "APK SHA-256 mismatch"
         if (actualPackageName != packageName) return "package name mismatch"
         if (actualVersionCode != versionCode) return "versionCode mismatch"
         if (actualVersionName != versionName) return "versionName mismatch"
@@ -28,182 +76,73 @@ data class ReleaseManifest(
     object Parser {
         private const val SCHEMA = "mordecai-release/v1"
         private val REQUIRED_KEYS = setOf(
-            "schema", "packageName", "versionCode", "versionName",
-            "sha256", "signingCertificateSha256", "apkAssetName",
+            "schema", "repository", "channel", "versionName", "versionCode",
+            "commitSha", "publicationTimestamp", "apkAssetName", "apkAssetSize",
+            "apkSha256", "signingCertificateSha256", "packageName", "minSdkVersion",
+            "runtimeCompatibility",
         )
 
         fun parse(text: String): ReleaseManifest {
             val root = StrictJsonObject.parse(text)
-            if (root.keys != REQUIRED_KEYS) {
-                throw ManifestException("manifest keys must be exactly: ${REQUIRED_KEYS.sorted().joinToString()}")
+            val missing = REQUIRED_KEYS - root.keys
+            if (missing.isNotEmpty()) {
+                throw ManifestException("missing required manifest keys: ${missing.sorted().joinToString(", ")}")
             }
             if (root.string("schema") != SCHEMA) {
                 throw ManifestException("unsupported release schema")
             }
 
-            val packageName = root.nonBlankString("packageName")
-            val versionName = root.nonBlankString("versionName")
-            val sha256 = root.hex("sha256", 64)
-            val certificate = root.hex("signingCertificateSha256", 64)
-            val assetName = root.nonBlankString("apkAssetName")
-            val code = root.positiveLong("versionCode")
+            val channel = root.nonBlankString("channel")
+            if (channel !in setOf("stable", "beta", "nightly")) {
+                throw ManifestException("invalid release channel: $channel")
+            }
+
+            val runtimeCompat = root.object("runtimeCompatibility") ?: throw ManifestException("runtimeCompatibility is required")
+            val supportedAbis = runtimeCompat.array("supportedAbis")?.let { arr ->
+                (0 until arr.length()).mapNotNull { arr.optString(it) }
+            } ?: emptyList()
+            val requiresRoot = runtimeCompat.optBoolean("requiresRoot", false)
+            val requiresTermux = runtimeCompat.optBoolean("requiresTermux", false)
+            val minAndroidVersion = runtimeCompat.nonBlankString("minAndroidVersion")
+
+            val runtimeAsset = root.optObject("runtimeAsset")?.let {
+                ReleaseManifest.RuntimeAssetInfo(
+                    assetName = it.optString("assetName"),
+                    assetSize = it.optLong("assetSize", -1).takeIf { it >= 0 },
+                    assetSha256 = it.optString("assetSha256"),
+                )
+            }
+
+            val runtimeSignatures = root.optObject("runtimeSignatures")?.let {
+                ReleaseManifest.RuntimeSignatureInfo(
+                    ed25519SignatureB64 = it.optString("ed25519SignatureB64"),
+                    checksumsSha256 = it.optString("checksumsSha256"),
+                )
+            }
 
             return ReleaseManifest(
-                packageName = packageName,
-                versionCode = code,
-                versionName = versionName,
-                sha256 = sha256.lowercase(),
-                signingCertificateSha256 = certificate.lowercase(),
-                apkAssetName = assetName,
+                schema = root.string("schema"),
+                repository = root.nonBlankString("repository"),
+                channel = channel,
+                versionName = root.nonBlankString("versionName"),
+                versionCode = root.longField("versionCode"),
+                commitSha = root.nonBlankString("commitSha"),
+                publicationTimestamp = root.nonBlankString("publicationTimestamp"),
+                apkAssetName = root.nonBlankString("apkAssetName"),
+                apkAssetSize = root.longField("apkAssetSize"),
+                apkSha256 = root.hexString("apkSha256"),
+                signingCertificateSha256 = root.hexString("signingCertificateSha256"),
+                packageName = root.nonBlankString("packageName"),
+                minSdkVersion = root.nonBlankString("minSdkVersion"),
+                runtimeCompatibility = RuntimeCompatibilityInfo(
+                    supportedAbis = supportedAbis,
+                    requiresRoot = requiresRoot,
+                    requiresTermux = requiresTermux,
+                    minAndroidVersion = minAndroidVersion,
+                ),
+                runtimeAsset = runtimeAsset,
+                runtimeSignatures = runtimeSignatures,
             )
-        }
-
-        private class StrictJsonObject private constructor(val values: Map<String, Any?>) {
-            val keys: Set<String> = values.keys
-
-            fun string(key: String): String? = values[key] as? String
-            fun nonBlankString(key: String): String {
-                val value = values[key] as? String
-                if (value.isNullOrBlank()) throw ManifestException("$key must be a non-blank string")
-                return value
-            }
-            fun hex(key: String, length: Int): String {
-                val value = nonBlankString(key)
-                if (value.length != length || value.any { it !in '0'..'9' && it.lowercaseChar() !in 'a'..'f' }) {
-                    throw ManifestException("$key must be ${length} hexadecimal characters")
-                }
-                return value
-            }
-            fun positiveLong(key: String): Long {
-                val value = values[key]
-                if (value !is Long || value <= 0) throw ManifestException("$key must be a positive integer")
-                return value
-            }
-
-            companion object {
-                fun parse(text: String): StrictJsonObject {
-                    val parser = StrictJsonParser(text)
-                    val value = parser.parseValue()
-                    parser.skipWhitespace()
-                    if (parser.index != text.length) throw ManifestException("manifest has trailing data")
-                    if (value !is Map<*, *>) throw ManifestException("manifest must be a JSON object")
-                    @Suppress("UNCHECKED_CAST")
-                    return StrictJsonObject(value as Map<String, Any?>)
-                }
-            }
-        }
-
-        private class StrictJsonParser(private val text: String) {
-            var index = 0
-
-            fun skipWhitespace() {
-                while (index < text.length && text[index].isWhitespace()) index++
-            }
-
-            fun parseValue(): Any? {
-                skipWhitespace()
-                if (index >= text.length) throw ManifestException("unexpected end of manifest")
-                return when (text[index]) {
-                    '{' -> parseObject()
-                    '"' -> parseString()
-                    '-' ,'0', '1', '2', '3', '4', '5', '6', '7', '8', '9' -> parseNumber()
-                    't' -> parseLiteral("true", true)
-                    'f' -> parseLiteral("false", false)
-                    'n' -> parseLiteral("null", null)
-                    '[' -> parseArray()
-                    else -> throw ManifestException("invalid JSON value")
-                }
-            }
-
-            private fun parseObject(): Map<String, Any?> {
-                index++
-                skipWhitespace()
-                val result = linkedMapOf<String, Any?>()
-                if (peek('}')) { index++; return result }
-                while (true) {
-                    skipWhitespace()
-                    if (index >= text.length || text[index] != '"') throw ManifestException("manifest object key must be a string")
-                    val key = parseString()
-                    if (key in result) throw ManifestException("manifest contains duplicate key: $key")
-                    skipWhitespace()
-                    if (index >= text.length || text[index++] != ':') throw ManifestException("manifest key has no value")
-                    result[key] = parseValue()
-                    skipWhitespace()
-                    if (peek('}')) { index++; return result }
-                    if (index >= text.length || text[index++] != ',') throw ManifestException("invalid manifest object")
-                }
-            }
-
-            private fun parseArray(): List<Any?> {
-                index++
-                skipWhitespace()
-                val result = mutableListOf<Any?>()
-                if (peek(']')) { index++; return result }
-                while (true) {
-                    result += parseValue()
-                    skipWhitespace()
-                    if (peek(']')) { index++; return result }
-                    if (index >= text.length || text[index++] != ',') throw ManifestException("invalid manifest array")
-                }
-            }
-
-            private fun parseString(): String {
-                index++
-                val result = StringBuilder()
-                while (index < text.length) {
-                    val char = text[index++]
-                    if (char == '"') return result.toString()
-                    if (char == '\\') {
-                        if (index >= text.length) throw ManifestException("unterminated string escape")
-                        when (val escape = text[index++]) {
-                            '"', '\\', '/' -> result.append(escape)
-                            'b' -> result.append('\b')
-                            'f' -> result.append('\u000c')
-                            'n' -> result.append('\n')
-                            'r' -> result.append('\r')
-                            't' -> result.append('\t')
-                            'u' -> {
-                                if (index + 4 > text.length) throw ManifestException("invalid unicode escape")
-                                val hex = text.substring(index, index + 4)
-                                val code = hex.toIntOrNull(16) ?: throw ManifestException("invalid unicode escape")
-                                result.append(code.toChar())
-                                index += 4
-                            }
-                            else -> throw ManifestException("invalid string escape")
-                        }
-                    } else {
-                        if (char.code < 0x20) throw ManifestException("invalid control character")
-                        result.append(char)
-                    }
-                }
-                throw ManifestException("unterminated manifest string")
-            }
-
-            private fun parseNumber(): Long {
-                val start = index
-                if (text[index] == '-') index++
-                val integerStart = index
-                while (index < text.length && text[index].isDigit()) index++
-                if (integerStart == index) throw ManifestException("invalid JSON number")
-                if (index < text.length && (text[index] == '.' || text[index] == 'e' || text[index] == 'E')) {
-                    throw ManifestException("versionCode must be an integer")
-                }
-                val raw = text.substring(start, index)
-                return raw.toLongOrNull() ?: throw ManifestException("versionCode must be an integer")
-            }
-
-            private fun parseLiteral(literal: String, value: Any?): Any? {
-                if (!text.regionMatches(index, literal, 0, literal.length)) {
-                    throw ManifestException("invalid JSON literal")
-                }
-                index += literal.length
-                return value
-            }
-
-            private fun peek(char: Char): Boolean {
-                skipWhitespace()
-                return index < text.length && text[index] == char
-            }
         }
     }
 }

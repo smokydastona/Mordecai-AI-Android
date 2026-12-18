@@ -3,11 +3,13 @@ package ai.mordecai.shell.update
 import ai.mordecai.shell.BuildConfig
 import android.content.Context
 import android.os.Build
+import java.io.File
 
 class UpdateManager(
     private val context: Context,
     private val github: GitHubReleaseClient,
     publicKeyBase64: String,
+    private val channel: ReleaseChannel = ReleaseChannel.STABLE,
 ) {
     private val signatureVerifier = ReleaseSignatureVerifier(publicKeyBase64)
     private val apkVerifier = ApkIntegrityVerifier(context)
@@ -23,14 +25,14 @@ class UpdateManager(
     }
 
     sealed class DownloadResult {
-        data class Ready(val apk: java.io.File, val manifest: ReleaseManifest) : DownloadResult()
+        data class Ready(val apk: File, val manifest: ReleaseManifest) : DownloadResult()
         data class Blocked(val reason: String) : DownloadResult()
         data object Cancelled : DownloadResult()
     }
 
     fun checkForUpdate(): CheckResult {
         return try {
-            val payload = github.fetchStableRelease()
+            val payload = github.fetchRelease(channel)
             val currentCode = currentVersionCode()
             if (payload.manifest.versionCode <= currentCode) return CheckResult.NoUpdate
             when (signatureVerifier.verify(payload.manifestBytes, payload.signatureBytes)) {
@@ -46,7 +48,7 @@ class UpdateManager(
 
     fun downloadAndVerify(): DownloadResult {
         val payload = try {
-            github.fetchStableRelease()
+            github.fetchRelease(channel)
         } catch (error: Exception) {
             return DownloadResult.Blocked(error.message ?: "release check failed")
         }
@@ -67,7 +69,7 @@ class UpdateManager(
             return DownloadResult.Blocked(reason)
         }
 
-        val destination = java.io.File(context.cacheDir, "updates/${payload.manifest.versionCode}.apk")
+        val destination = File(context.cacheDir, "updates/${payload.manifest.versionCode}.apk")
         recovery.markDownloading(currentCode, payload.manifest.versionCode)
         return when (val download = downloader.download(payload.apkAsset.downloadUrl, destination, payload.apkAsset.size)) {
             is UpdateDownloader.Result.Completed -> {
@@ -93,40 +95,21 @@ class UpdateManager(
         }
     }
 
-    fun cancelDownload() {
-        downloader.cancel()
-        history.record(UpdateHistoryStore.Entry(
-            timestampUtc = System.currentTimeMillis(),
-            fromVersionCode = currentVersionCode(),
-            toVersionCode = recovery.read().stagedVersionCode,
-            status = "cancelled",
-            detail = "operator cancelled staged download",
-        ))
-        recovery.markCancelled("operator cancelled staged download")
-    }
-
-    fun install(apk: java.io.File, manifest: ReleaseManifest): UpdateInstaller.Result {
-        val integrity = apkVerifier.verify(apk, manifest)
-        if (integrity is ApkIntegrityVerifier.Result.Invalid) {
-            recordFailure(currentVersionCode(), manifest.versionCode, integrity.reason)
-            return UpdateInstaller.Result.Failed(integrity.reason)
-        }
-        val current = currentVersionCode()
-        if (!installer.canRequestInstall()) {
-            val reason = "unknown app install permission is required"
-            recordFailure(current, manifest.versionCode, reason)
-            installer.openInstallPermissionSettings()
-            return UpdateInstaller.Result.Failed(reason)
-        }
-        recovery.markInstalling(current, manifest.versionCode)
+    fun install(apk: File, manifest: ReleaseManifest, fromVersionCode: Long): UpdateInstaller.Result {
+        recovery.markInstalling(fromVersionCode, manifest.versionCode)
         val result = installer.startConfirmation(apk, manifest)
         if (result is UpdateInstaller.Result.Failed) {
-            recordFailure(current, manifest.versionCode, result.reason)
+            recordFailure(fromVersionCode, manifest.versionCode, result.reason)
         }
         return result
     }
 
-    private fun currentVersionCode(): Long {
+    fun cancelDownload() {
+        downloader.cancel()
+        recovery.markCancelled("user cancelled update download")
+    }
+
+    fun currentVersionCode(): Long {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             info.longVersionCode
@@ -135,6 +118,10 @@ class UpdateManager(
             info.versionCode.toLong()
         }
     }
+
+    fun readHistory(): List<UpdateHistoryStore.Entry> = history.readEntries()
+
+    fun readRecoveryState(): UpdateRecoveryManager.State = recovery.read()
 
     companion object {
         fun create(context: Context): UpdateManager {
@@ -148,7 +135,13 @@ class UpdateManager(
                 manifestAssetName = BuildConfig.RELEASE_MANIFEST_ASSET,
                 signatureAssetName = BuildConfig.RELEASE_SIGNATURE_ASSET,
             )
-            return UpdateManager(context, github, BuildConfig.RELEASE_ED25519_PUBLIC_KEY_BASE64)
+            val channelString = BuildConfig.RELEASE_CHANNEL ?: "stable"
+            val channel = when (channelString.lowercase()) {
+                "beta" -> ReleaseChannel.BETA
+                "nightly" -> ReleaseChannel.NIGHTLY
+                else -> ReleaseChannel.STABLE
+            }
+            return UpdateManager(context, github, BuildConfig.RELEASE_ED25519_PUBLIC_KEY_BASE64, channel)
         }
     }
 
