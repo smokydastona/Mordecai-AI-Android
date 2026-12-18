@@ -57,3 +57,7 @@ The Android JVM failure summarizer now greps case-insensitively for `error`, `ex
 ## Test compilation fix (2026-12-18)
 
 - `android-shell/.../runtime/RuntimeSupervisor.kt`: class and `checkHealth`/`recover` methods are now `open` so `FakeSupervisor` in `RuntimeNewComponentsUnitTest.kt` can extend and override them.
+
+## Test override fixes (2026-12-18)
+
+- `android-shell/.../runtime/RuntimeNewComponentsUnitTest.kt`: `FakeSupervisor.checkHealth` now declares `timeoutMillis: Int = 5_000` to match the base class; `FakeSupervisor.recover` no longer repeats the `stopAction` default value.

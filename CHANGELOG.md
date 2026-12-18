@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Fixed Android shell test override errors: `FakeSupervisor.checkHealth` now declares the `timeoutMillis` parameter inherited from `RuntimeSupervisor`; `FakeSupervisor.recover` no longer repeats the default parameter value.
 - Fixed Android shell test compilation: `RuntimeSupervisor` and its `checkHealth`/`recover` methods are now `open` so `FakeSupervisor` in `RuntimeNewComponentsUnitTest.kt` can subclass them.
 - Fixed remaining Android shell Kotlin compile errors: added missing `RELEASE_CHANNEL` BuildConfig field; `StrictJsonObject.parse` builds the map manually instead of `JSONObject.toMap`; `Ed25519RuntimeSignatureVerifier` feeds `MessageDigest` byte-by-byte via `update(byte)`. The `:android-shell:compileDebugKotlin` task now compiles.
 - CI Android JVM failure summarizer now uses case-insensitive grep for `error`, `exception`, `caused by`, `failed`, `e:`, `unresolved`, `cannot`, `mismatch`, `keyword` so any Gradle/Kotlin compile error becomes a check-run `::error` annotation.
