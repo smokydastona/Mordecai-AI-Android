@@ -533,6 +533,7 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 
 ## CI and debugging
 
+- Fixed Android shell test override return type by letting Kotlin infer it from the `RuntimeSupervisor.Health` constructor expression.
 - Fixed Android shell test override return type in `FakeSupervisor.checkHealth` to use `RuntimeSupervisor.Health` matching the base class signature.
 - Fixed Android shell test override return type in `FakeSupervisor.checkHealth` to match base class `Health` signature.
 - Fixed Android shell test override errors in `FakeSupervisor` (`checkHealth` missing `timeoutMillis`, `recover` repeating default parameter).
