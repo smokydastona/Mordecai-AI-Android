@@ -183,7 +183,13 @@ jobs:
         shell: bash
         run: |
           mkdir -p artifacts
-          python -m pytest -q --junitxml=artifacts/pytest-junit.xml | tee artifacts/pytest-output.txt
+          set +e
+          python -m pytest -q -rfE --junitxml=artifacts/pytest-junit.xml 2>&1 | tee artifacts/pytest-output.txt
+          status=${PIPESTATUS[0]}
+          echo "::group::Failing tests (short summary)"
+          grep -E '^(FAILED|ERROR) ' artifacts/pytest-output.txt || echo "no FAILED/ERROR lines"
+          echo "::endgroup::"
+          exit $status
 
       - name: Smoke import and app creation
         run: |
