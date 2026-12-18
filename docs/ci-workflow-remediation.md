@@ -73,3 +73,7 @@ The Android JVM failure summarizer now greps case-insensitively for `error`, `ex
 ## Test override return type inference fix (2026-12-18)
 
 - `android-shell/.../runtime/RuntimeNewComponentsUnitTest.kt`: `FakeSupervisor.checkHealth` now omits the explicit return type, letting Kotlin infer it from the `RuntimeSupervisor.Health(...)` constructor expression, which matches the base class signature exactly.
+
+## Full error annotation lines (2026-12-18)
+
+The Android JVM failure summarizer now emits full Gradle output lines (no 180-char truncation) as check-run `::error` annotations, so complete Kotlin compiler error messages are visible in the Checks API.
