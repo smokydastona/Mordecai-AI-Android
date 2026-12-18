@@ -43,3 +43,7 @@ The Android JVM failure summarizer now also emits `::error` annotations for Grad
 
 - `android-shell/.../update/StrictJsonObject.kt`: renamed `fun object(key)` to `fun obj(key)` since `object` is a Kotlin keyword.
 - `android-shell/.../runtime/Ed25519RuntimeSignatureVerifier.kt`: use `ByteBuffer.wrap()` for `MessageDigest.update` calls since `ByteArray` does not match the `byte[]` overload.
+
+## Broader CI error annotation patterns (2026-12-18)
+
+The Android JVM failure summarizer now greps case-insensitively for `error`, `exception`, `caused by`, `failed`, `e:`, `unresolved`, `cannot`, `mismatch`, and `keyword` in Gradle output, emitting each match as a check-run `::error` annotation. This catches Kotlin compiler errors regardless of exact formatting.

@@ -96,7 +96,7 @@ jobs:
             fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          grep -E 'FAILED|What went wrong|Execution failed|Caused by|Exception|^e: |error:' gradle-test-output.txt | head -n 40 | while read -r line; do
+          grep -Ei 'error|exception|caused by|failed|e: |unresolved|cannot|mismatch|keyword' gradle-test-output.txt | head -n 40 | while read -r line; do
             echo "::error title=Android Shell JVM Test failure::${line:0:180}"
           done
 

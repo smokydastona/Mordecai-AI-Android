@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- CI Android JVM failure summarizer now uses case-insensitive grep for `error`, `exception`, `caused by`, `failed`, `e:`, `unresolved`, `cannot`, `mismatch`, `keyword` so any Gradle/Kotlin compile error becomes a check-run `::error` annotation.
 - Fixed remaining Kotlin compile errors: `StrictJsonObject.obj` renamed from keyword `object`; `Ed25519RuntimeSignatureVerifier` uses `ByteBuffer.wrap()` for `MessageDigest.update`. The `:android-shell:compileDebugKotlin` task now compiles.
 - Fixed Kotlin compile errors in the Android shell update and runtime modules: `ReleaseManifest` reads `runtimeCompatibility` via `optObject`, `RuntimeHealthMonitor` uses Kotlin's star projection `ScheduledFuture<*>`, and `Ed25519RuntimeSignatureVerifier` compares `Byte` values with `toInt()` and uses the 1-arg `MessageDigest.update(byte[])`. The `:android-shell:compileDebugKotlin` task now compiles.
 - CI Android JVM Kotlin compile errors now surface as check-run `::error` annotations (lines matching `^e: ` and `error:` in Gradle output), so compile failures are readable without downloading logs.
