@@ -15,21 +15,94 @@ on:
         options:
           - stable
           - prerelease
+      commit:
+        description: "Commit SHA to release (defaults to HEAD of main)"
+        required: false
+        type: string
+      confirm_deploy:
+        description: "Type 'yes' to manually approve publication"
+        required: false
+        default: "no"
+        type: string
 
 permissions:
   contents: write
+  actions: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
-  validate-and-build:
+  # Gate 1: Verify CI (build + test + docs-sync) passed for the target commit
+  verify-ci-gate:
+    name: Verify CI gate passed
+    runs-on: ubuntu-latest
+    outputs:
+      ci_passed: ${{ steps.check_ci.outputs.ci_passed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check CI status for target commit
+        id: check_ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          target_commit="${{ inputs.commit }}"
+          if [[ -z "$target_commit" ]]; then
+            target_commit="$(git rev-parse main)"
+          fi
+          echo "Checking CI status for commit: $target_commit"
+          runs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs" --jq '.workflow_runs[] | select(.head_sha == "'"$target_commit"'")')"
+          if [[ -z "$runs" ]]; then
+            echo "ci_passed=false" >> "$GITHUB_OUTPUT"
+            echo "No CI runs found for commit $target_commit" >&2
+            exit 0
+          fi
+          concluded="$(echo "$runs" | jq -r 'select(.status=="completed") | .conclusion' | head -n 1)"
+          if [[ "$concluded" == "success" ]]; then
+            echo "ci_passed=true" >> "$GITHUB_OUTPUT"
+            echo "CI passed for commit $target_commit"
+          else
+            echo "ci_passed=false" >> "$GITHUB_OUTPUT"
+            echo "CI has not passed for commit $target_commit (latest conclusion: ${concluded:-pending})" >&2
+          fi
+
+  # Gate 2: Documentation sync
+  docs-sync:
+    name: Documentation sync gate
+    runs-on: ubuntu-latest
+    needs: verify-ci-gate
+    if: needs.verify-ci-gate.outputs.ci_passed == 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify changelog and docs updates
+        run: python scripts/check_docs_sync.py
+
+  # Gate 3: Build and sign release APK (only after CI + docs-sync pass)
+  build-and-sign:
     name: Build and sign Mordecai release
     runs-on: ubuntu-latest
+    needs: [verify-ci-gate, docs-sync]
+    if: needs.verify-ci-gate.outputs.ci_passed == 'true'
+    outputs:
+      release_tag: ${{ steps.create_release.outputs.release_tag }}
+      version: ${{ inputs.version }}
     steps:
       - name: Checkout immutable commit
         uses: actions/checkout@v5
         with:
+          ref: ${{ inputs.commit || github.ref }}
           fetch-depth: 1
 
       - name: Reject missing signing secrets
@@ -42,12 +115,12 @@ jobs:
           ED25519_PRIVATE_KEY: ${{ secrets.MORDECAI_RELEASE_ED25519_PRIVATE_KEY }}
           ED25519_PUBLIC_KEY_B64: ${{ secrets.MORDECAI_RELEASE_ED25519_PUBLIC_KEY_BASE64 }}
         run: |
-          test -n "$KEYSTORE_B64"
-          test -n "$KEYSTORE_STORE_PASSWORD"
-          test -n "$KEYSTORE_KEY_ALIAS"
-          test -n "$KEYSTORE_KEY_PASSWORD"
-          test -n "$ED25519_PRIVATE_KEY"
-          test -n "$ED25519_PUBLIC_KEY_B64"
+          test -n "$KEYSTORE_B64" || { echo "Missing MORDECAI_RELEASE_KEYSTORE_B64" >&2; exit 1; }
+          test -n "$KEYSTORE_STORE_PASSWORD" || { echo "Missing MORDECAI_RELEASE_STORE_PASSWORD" >&2; exit 1; }
+          test -n "$KEYSTORE_KEY_ALIAS" || { echo "Missing MORDECAI_RELEASE_KEY_ALIAS" >&2; exit 1; }
+          test -n "$KEYSTORE_KEY_PASSWORD" || { echo "Missing MORDECAI_RELEASE_KEY_PASSWORD" >&2; exit 1; }
+          test -n "$ED25519_PRIVATE_KEY" || { echo "Missing MORDECAI_RELEASE_ED25519_PRIVATE_KEY" >&2; exit 1; }
+          test -n "$ED25519_PUBLIC_KEY_B64" || { echo "Missing MORDECAI_RELEASE_ED25519_PUBLIC_KEY_BASE64" >&2; exit 1; }
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -98,6 +171,7 @@ jobs:
           sha256sum artifacts/release/mordecai-${{ inputs.version }}.apk | tee artifacts/release/mordecai-${{ inputs.version }}.sha256
 
       - name: Create immutable draft release
+        id: create_release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -112,8 +186,9 @@ jobs:
             tag="v${version}-beta"
             flags="--prerelease"
           fi
-          gh release create "$tag" --draft --target "${GITHUB_SHA}" --title "Mordecai ${version}" --notes "Signed Mordecai ${channel} release for commit ${GITHUB_SHA}." $flags
+          gh release create "$tag" --draft --target "${{ inputs.commit || github.sha }}" --title "Mordecai ${version}" --notes "Signed Mordecai ${channel} release for commit ${{ inputs.commit || github.sha }}." $flags
           echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK to draft release
         env:
@@ -138,7 +213,7 @@ jobs:
             --asset-url "${{ steps.release_asset.outputs.url }}" \
             --version "${{ inputs.version }}" \
             --version-code "${{ github.run_number }}" \
-            --commit "${GITHUB_SHA}" \
+            --commit "${{ inputs.commit || github.sha }}" \
             --channel "${{ inputs.channel }}" \
             --private-key "$RUNNER_TEMP/mordecai-ed25519.pem" \
             --output "artifacts/release/mordecai-release-v1.json" \
@@ -151,11 +226,42 @@ jobs:
         run: |
           gh release upload "$RELEASE_TAG" artifacts/release/mordecai-release-v1.json artifacts/release/mordecai-release-v1.sig artifacts/release/mordecai-${{ inputs.version }}.sha256
 
+  # Gate 4: Verify signature + publish (manual approval gate)
+  publish:
+    name: Publish verified release
+    runs-on: ubuntu-latest
+    needs: build-and-sign
+    if: needs.build-and-sign.result == 'success' && inputs.confirm_deploy == 'yes'
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Verify release manifest Ed25519 signature before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ED25519_PUBLIC_KEY_B64: ${{ secrets.MORDECAI_RELEASE_ED25519_PUBLIC_KEY_BASE64 }}
+        shell: bash
+        run: |
+          tag="${{ needs.build-and-sign.outputs.release_tag }}"
+          version="${{ needs.build-and-sign.outputs.version }}"
+          tmpdir="$(mktemp -d)"
+          gh release download "$tag" --dir "$tmpdir" --pattern 'mordecai-release-v1.json' --pattern 'mordecai-release-v1.sig' --pattern "mordecai-${version}.sha256"
+          cd "$tmpdir"
+          printf '%s' "$ED25519_PUBLIC_KEY_B64" | base64 --decode > mordecai-ed25519-pub.pem
+          if ! openssl pkeyutl -verify -pubin -inkey mordecai-ed25519-pub.pem -rawin -in mordecai-release-v1.json -signature mordecai-release-v1.sig; then
+            echo "Ed25519 manifest signature verification FAILED for $tag" >&2
+            exit 1
+          fi
+          echo "Ed25519 manifest signature verified for $tag"
+
       - name: Publish verified draft
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release edit "$RELEASE_TAG" --draft=false
+        run: gh release edit "${{ needs.build-and-sign.outputs.release_tag }}" --draft=false
 
       - name: Upload release evidence
         if: always()
