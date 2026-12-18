@@ -533,6 +533,9 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 
 ## CI and debugging
 
+- The avatar sprite-sheet validator runs in Android `preBuild` and requires Pillow and NumPy, declared in the `dev` extra. Every workflow invoking Gradle must set up Python 3.12 and install `.[dev]` first.
+- Kotlin daemon diagnostics under `.kotlin/` are generated local state and are ignored; do not commit them.
+
 - GitHub Actions now runs cross-platform install, compile, test, and app-smoke checks through `.github/workflows/ci.yml`.
 - GitHub Actions now compiles every shipped Python package surface and builds wheel plus sdist artifacts during CI.
 - Android sandbox commands drain stdout and stderr concurrently into separate 10 MB bounded buffers and enforce the configured process timeout; focused JVM coverage is in `ProcessOutputCaptureUnitTest`.

@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Restored CI setup for the avatar asset validator: Pillow and NumPy added to the `dev` extra, Python provisioned in the Android build job before Gradle, `.kotlin/` ignored and committed daemon logs removed, temporary avatar debug print removed.
 - Added truly distinct 8/12/16-frame avatar sprite sheets for both Mordecai and Morticia. Compose chat and the accessibility overlay now cycle expression frames locally with 120 ms timing, cached sheet decoding and reduced-motion static fallback. Sprite validation rejects duplicate frames.
 
 - Rebuilt all 12 Morticia expressions from the surprised frame as canonical visual reference. Every expression now preserves the same silver curly hair, reading glasses, sunglasses pushed into the hair, gold earrings, gold necklace, leopard-print blouse, burgundy cardigan, face proportions, scale and framing.

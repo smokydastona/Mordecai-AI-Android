@@ -145,7 +145,6 @@ object AvatarAnimationManifest {
         profiles = emptyMap()
         frameSize = 256
         framesPerExpression = 16
-        System.out.println("DEBUG: AvatarAnimationManifest reset() called")
     }
 }
 

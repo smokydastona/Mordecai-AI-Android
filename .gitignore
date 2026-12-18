@@ -9,3 +9,6 @@ __pycache__/
 build/
 local.properties
 android-shell/build/
+
+# Local Kotlin daemon diagnostics are generated and must not be committed.
+.kotlin/
