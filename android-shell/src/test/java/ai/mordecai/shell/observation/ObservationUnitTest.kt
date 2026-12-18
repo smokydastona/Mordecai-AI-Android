@@ -6,10 +6,13 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 private fun mockBitmap(): android.graphics.Bitmap =
     android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
 
+@RunWith(RobolectricTestRunner::class)
 class ObservationUnitTest {
 
     // ---------- Screenshot tests ----------

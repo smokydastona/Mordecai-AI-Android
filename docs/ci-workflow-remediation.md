@@ -81,3 +81,7 @@ The Android JVM failure summarizer now emits full Gradle output lines (no 180-ch
 ## Override default parameter fix (2026-12-18)
 
 - `android-shell/.../runtime/RuntimeNewComponentsUnitTest.kt`: removed `= 5_000` default from `FakeSupervisor.checkHealth` override parameter since Kotlin forbids default values in overriding functions.
+
+## Robolectric test runner fix (2026-12-18)
+
+- `android-shell/.../observation/ObservationUnitTest.kt`: added `@RunWith(RobolectricTestRunner::class)` so Android framework classes (Bitmap, Canvas, Paint) work in JVM unit tests. Robolectric 4.14.1 was already a test dependency but was not applied.

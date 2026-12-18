@@ -533,6 +533,7 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 
 ## CI and debugging
 
+- Fixed Android observation tests NPE failures by applying `RobolectricTestRunner` to `ObservationUnitTest`.
 - Fixed Android shell test override: removed default parameter value from `FakeSupervisor.checkHealth` override.
 - Android JVM CI annotations now include full error message lines without truncation.
 - Fixed Android shell test override return type by letting Kotlin infer it from the `RuntimeSupervisor.Health` constructor expression.
