@@ -48,6 +48,7 @@ android {
         buildConfigField("String", "RELEASE_MANIFEST_ASSET", "\"${escapedBuildConfigString(releaseManifestAsset)}\"")
         buildConfigField("String", "RELEASE_SIGNATURE_ASSET", "\"${escapedBuildConfigString(releaseSignatureAsset)}\"")
         buildConfigField("String", "RELEASE_ED25519_PUBLIC_KEY_BASE64", "\"${escapedBuildConfigString(releasePublicKeyBase64)}\"")
+        buildConfigField("String", "RELEASE_CHANNEL", "\"stable\"")
 
         vectorDrawables {
             useSupportLibrary = true

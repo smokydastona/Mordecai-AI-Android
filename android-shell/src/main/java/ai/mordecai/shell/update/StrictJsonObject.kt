@@ -72,7 +72,13 @@ class StrictJsonObject private constructor(private val map: Map<String, Any?>) {
     companion object {
         fun parse(text: String): StrictJsonObject {
             val root = org.json.JSONObject(text)
-            return StrictJsonObject(root.toMap())
+            val map = mutableMapOf<String, Any?>()
+            val keys = root.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                map[key] = root.get(key)
+            }
+            return StrictJsonObject(map)
         }
     }
 }

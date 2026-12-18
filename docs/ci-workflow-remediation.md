@@ -47,3 +47,9 @@ The Android JVM failure summarizer now also emits `::error` annotations for Grad
 ## Broader CI error annotation patterns (2026-12-18)
 
 The Android JVM failure summarizer now greps case-insensitively for `error`, `exception`, `caused by`, `failed`, `e:`, `unresolved`, `cannot`, `mismatch`, and `keyword` in Gradle output, emitting each match as a check-run `::error` annotation. This catches Kotlin compiler errors regardless of exact formatting.
+
+## Remaining Kotlin compile fixes (2026-12-18)
+
+- `android-shell/build.gradle.kts`: added missing `buildConfigField("String", "RELEASE_CHANNEL", "\"stable\"")` referenced by `UpdateManager.kt`.
+- `android-shell/.../update/StrictJsonObject.kt`: replaced `JSONObject.toMap()` with manual key iteration since `toMap` is unavailable.
+- `android-shell/.../runtime/Ed25519RuntimeSignatureVerifier.kt`: feed `MessageDigest` byte-by-byte via `update(byte)` since neither `ByteArray` nor `ByteBuffer` matches the `update` overloads.
