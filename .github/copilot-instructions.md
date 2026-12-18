@@ -122,6 +122,7 @@ Non-negotiables:
 
 ## CI-first default
 
+- Kotlin compile fix: `ReleaseManifest.kt` uses `optObject` instead of keyword `object`; `RuntimeHealthMonitor.kt` uses `ScheduledFuture<*>`; `Ed25519RuntimeSignatureVerifier.kt` uses `toInt()` for Byte comparison and 1-arg `MessageDigest.update`.
 - Kotlin compile errors: `ci.yml` emits `::error` annotations for `^e: ` lines from `:android-shell:compileDebugKotlin`; read check-run annotations when the Android shell build fails.
 - Gradle output capture: the Android JVM test step redirects output to `gradle-test-output.txt` and the following step turns `FAILED`, `What went wrong`, `Execution failed`, `Caused by`, and `Exception` lines into check-run `::error` annotations.
 - Android JVM failures: `ci.yml` emits `::error title=Android Shell JVM Test failure::...` annotations for `FAILED`, `What went wrong`, `Execution failed`, `Caused by`, and `Exception` lines from Gradle output. Read check-run annotations when the Android shell JVM test step fails.
