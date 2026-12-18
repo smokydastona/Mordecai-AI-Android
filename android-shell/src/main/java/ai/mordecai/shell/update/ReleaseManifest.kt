@@ -65,7 +65,7 @@ data class ReleaseManifest(
         actualVersionName: String,
         actualCertificateSha256: String,
     ): String? {
-        if (apkSha256 != apkSha256) return "APK SHA-256 mismatch"
+        if (apkSha256 != this.apkSha256) return "APK SHA-256 mismatch"
         if (actualPackageName != packageName) return "package name mismatch"
         if (actualVersionCode != versionCode) return "versionCode mismatch"
         if (actualVersionName != versionName) return "versionName mismatch"
