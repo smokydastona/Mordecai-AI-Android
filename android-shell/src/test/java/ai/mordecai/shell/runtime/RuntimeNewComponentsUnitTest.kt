@@ -9,6 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import ai.mordecai.shell.runtime.RuntimeSupervisor.Health
 
 class RuntimeHealthMonitorUnitTest {
 
@@ -93,8 +94,8 @@ class RuntimeRecoveryManagerUnitTest {
         private val reachable: Boolean,
         private val onStart: () -> Boolean = { true },
     ) : RuntimeSupervisor("http://127.0.0.1:8000/health", RuntimeStorage.forRoot(File("/tmp"))) {
-        override fun checkHealth(timeoutMillis: Int = 5_000): RuntimeSupervisor.Health =
-            RuntimeSupervisor.Health(reachable, if (reachable) 200 else null, if (reachable) "ok" else "down")
+        override fun checkHealth(timeoutMillis: Int = 5_000): Health =
+            Health(reachable, if (reachable) 200 else null, if (reachable) "ok" else "down")
 
         override fun recover(startAction: () -> Boolean, stopAction: () -> Unit): Boolean {
             stopAction()

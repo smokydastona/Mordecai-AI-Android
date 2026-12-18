@@ -533,6 +533,7 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 
 ## CI and debugging
 
+- Fixed Android shell test override return type in `FakeSupervisor.checkHealth` to match base class `Health` signature.
 - Fixed Android shell test override errors in `FakeSupervisor` (`checkHealth` missing `timeoutMillis`, `recover` repeating default parameter).
 - Fixed Android shell test compilation by making `RuntimeSupervisor` and its `checkHealth`/`recover` methods `open`.
 - Fixed remaining Kotlin compile errors in `UpdateManager.kt`, `StrictJsonObject.kt`, and `Ed25519RuntimeSignatureVerifier.kt` so the Android shell JVM build compiles.
