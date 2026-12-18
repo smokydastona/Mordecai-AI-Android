@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- CI test step now prints a `FAILED`/`ERROR` summary of failing pytest tests into the job log, so failures are readable without downloading debug artifacts. The step still fails on any test failure.
 - Restored CI setup for the avatar asset validator: Pillow and NumPy added to the `dev` extra, Python provisioned in the Android build job before Gradle, `.kotlin/` ignored and committed daemon logs removed, temporary avatar debug print removed.
 - Added truly distinct 8/12/16-frame avatar sprite sheets for both Mordecai and Morticia. Compose chat and the accessibility overlay now cycle expression frames locally with 120 ms timing, cached sheet decoding and reduced-motion static fallback. Sprite validation rejects duplicate frames.
 
