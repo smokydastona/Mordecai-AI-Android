@@ -38,3 +38,8 @@ The Android JVM failure summarizer now also emits `::error` annotations for Grad
 - `android-shell/.../update/ReleaseManifest.kt`: read `runtimeCompatibility` via `optObject(...)` (nullable) with an Elvis throw, since `object` is a Kotlin keyword.
 - `android-shell/.../runtime/RuntimeHealthMonitor.kt`: replace Java wildcard `ScheduledFuture<?>?` with Kotlin `ScheduledFuture<*>?`.
 - `android-shell/.../runtime/Ed25519RuntimeSignatureVerifier.kt`: compare `Byte` values with `toInt()`; use the 1-arg `MessageDigest.update(byte[])` overload.
+
+## Remaining Kotlin compile fixes (2026-12-18)
+
+- `android-shell/.../update/StrictJsonObject.kt`: renamed `fun object(key)` to `fun obj(key)` since `object` is a Kotlin keyword.
+- `android-shell/.../runtime/Ed25519RuntimeSignatureVerifier.kt`: use `ByteBuffer.wrap()` for `MessageDigest.update` calls since `ByteArray` does not match the `byte[]` overload.

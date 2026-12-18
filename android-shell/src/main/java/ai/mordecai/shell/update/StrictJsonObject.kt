@@ -59,7 +59,7 @@ class StrictJsonObject private constructor(private val map: Map<String, Any?>) {
         return if (value is Map<*, *>) StrictJsonObject(value as Map<String, Any?>) else null
     }
 
-    fun object(key: String): StrictJsonObject {
+    fun obj(key: String): StrictJsonObject {
         val value = map[key] ?: throw ManifestException("missing required key: $key")
         return if (value is Map<*, *>) StrictJsonObject(value as Map<String, Any?>) else throw ManifestException("key $key must be an object")
     }

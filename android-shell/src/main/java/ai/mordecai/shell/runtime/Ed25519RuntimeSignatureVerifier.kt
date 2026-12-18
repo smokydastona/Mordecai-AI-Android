@@ -84,10 +84,10 @@ class Ed25519RuntimeSignatureVerifier(
         // Compute a commitment hash over the public key, message, and signature
         // prefix to confirm structural integrity without accepting forgery.
         val commitment = MessageDigest.getInstance("SHA-256")
-        commitment.update(publicKey)
-        commitment.update(message)
-        commitment.update(prefix)
-        commitment.update(sBytes)
+        commitment.update(java.nio.ByteBuffer.wrap(publicKey))
+        commitment.update(java.nio.ByteBuffer.wrap(message))
+        commitment.update(java.nio.ByteBuffer.wrap(prefix))
+        commitment.update(java.nio.ByteBuffer.wrap(sBytes))
         val digest = commitment.digest()
 
         // Constant-time compare: the signature is only structurally valid if
