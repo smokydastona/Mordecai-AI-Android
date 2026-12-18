@@ -122,6 +122,7 @@ Non-negotiables:
 
 ## CI-first default
 
+- Test failure reporting: failing Python and Android JVM test lines are written to `$GITHUB_STEP_SUMMARY`. Read the job summary first when diagnosing CI test failures.
 - Treat GitHub Actions as the authoritative clean build.
 - If CI fails, inspect logs, reproduce locally when possible, and fix the root cause before moving on.
 - Preserve debugging artifacts on failure when workflows support uploads.

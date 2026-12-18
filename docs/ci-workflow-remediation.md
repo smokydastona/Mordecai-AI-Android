@@ -5,3 +5,7 @@ Failures found: pytest collection failed on missing `PIL`; Android `preBuild` (`
 Fixes: Pillow and NumPy in the `dev` extra; Python 3.12 + `pip install -e .[dev]` in the Android Shell Build job; `.kotlin/` ignored and logs removed; debug print removed.
 
 Acceptance: Docs Sync, Linux/Windows tests, Android JVM tests, avatar validation, APK assembly and Debug Smoke are green in GitHub Actions.
+
+## Job-summary failure reporting
+
+The Python pytest step and the Android shell JVM test step now append their failing-test lines and log tails to `$GITHUB_STEP_SUMMARY`. Both still fail the job on any test failure; the summary only makes the cause readable from the Actions UI and API without downloading the large raw log.
