@@ -14,14 +14,13 @@ import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
 import java.io.File
-import java.util.UUID
 
 class MordecaiTerminalSessionClient : TerminalSessionClient {
     override fun onTextChanged(session: TerminalSession) = Unit
     override fun onTitleChanged(session: TerminalSession) = Unit
     override fun onSessionFinished(session: TerminalSession) = Unit
     override fun onCopyTextToClipboard(session: TerminalSession, text: String) = Unit
-    override fun onPasteTextFromClipboard(session: TerminalSession) = Unit
+    override fun onPasteTextFromClipboard(session: TerminalSession, text: String) = Unit
     override fun onBell(session: TerminalSession) = Unit
     override fun onColorsChanged(session: TerminalSession) = Unit
     override fun onTerminalCursorStateChange(state: Boolean) = Unit
@@ -64,30 +63,38 @@ class MordecaiTerminalViewClient : TerminalViewClient {
     override fun logStackTrace(tag: String, exception: Exception) = Unit
 }
 
+/**
+ * PTY-backed terminal view with session persistence across process lifecycle.
+ *
+ * The [sessionId] is a stable identifier that survives recomposition, service
+ * restart, and process death. The backing [TerminalSession] is owned by
+ * [TerminalSessionManager] (not by Compose [remember]), so the same logical
+ * session can be reconnected after the UI leaves and re-enters the composition.
+ */
 @Composable
 fun MordecaiTerminal(
     modifier: Modifier = Modifier,
+    sessionId: String,
     workingDirectory: File,
 ) {
-    val context = LocalContext.current
+    val context: Context = LocalContext.current
     val sessionClient = remember { MordecaiTerminalSessionClient() }
     val viewClient = remember { MordecaiTerminalViewClient() }
-    val session = remember(workingDirectory.absolutePath) {
-        workingDirectory.mkdirs()
-        val shell = if (File("/system/bin/sh").canExecute()) "/system/bin/sh" else "/bin/sh"
-        TerminalSession(
-            shell,
-            workingDirectory.absolutePath,
-            arrayOf(shell, "-i"),
-            arrayOf("HOME=${context.filesDir.absolutePath}", "TERM=xterm-256color", "LANG=C.UTF-8"),
-            null,
-            sessionClient,
-        )
+
+    // Owned by TerminalSessionManager (process-lifecycle scope), not by Compose.
+    val session: TerminalSession = remember(sessionId) {
+        TerminalSessionManager.get(context).getOrCreateSession(sessionId, workingDirectory, sessionClient)
     }
 
     // Do NOT finish session on disposal - preserve it for future reuse.
-    // The session will be cleaned up explicitly when the app exits or user requests it.
-    DisposableEffect(Unit) { onDispose { /* intentionally not calling session.finishIfRunning() to preserve session */ } }
+    // The session will be cleaned up explicitly via TerminalSessionManager.removeSession
+    // or shutdownAll when the app exits or the user requests it.
+    DisposableEffect(sessionId, context) {
+        onDispose {
+            // Intentionally not calling session.finishIfRunning() here to preserve
+            // the session across recomposition and process lifecycle.
+        }
+    }
 
     AndroidView(
         factory = { viewContext -> TerminalView(viewContext, null).apply {

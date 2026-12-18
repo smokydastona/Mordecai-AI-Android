@@ -80,6 +80,7 @@ import ai.mordecai.shell.SettingsActivity
 import ai.mordecai.shell.state.ShellState
 import ai.mordecai.shell.editor.MordecaiEditor
 import ai.mordecai.shell.terminal.MordecaiTerminal
+import ai.mordecai.shell.terminal.TerminalSessionManager
 import ai.mordecai.shell.pairing.DevicePairingManager
 import ai.mordecai.shell.devices.AndroidDeviceCapabilityService
 import java.io.File
@@ -804,9 +805,15 @@ private fun TerminalScreen() {
     val workspaceDir = if (lastWorkingDir != null) File(lastWorkingDir)
     else remember { File(context.filesDir, "mordecai/workspace") }
     workspaceDir.mkdirs()
+    val terminalSessionId by rememberSaveable {
+        mutableStateOf(
+            TerminalSessionManager.get(context).sessionIds().firstOrNull()
+                ?: java.util.UUID.randomUUID().toString()
+        )
+    }
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         WarmStatusCard("Execution profile", "Android sandbox", workspaceDir.absolutePath)
-        MordecaiTerminal(modifier = Modifier.fillMaxSize(), workingDirectory = workspaceDir)
+        MordecaiTerminal(modifier = Modifier.fillMaxSize(), sessionId = terminalSessionId, workingDirectory = workspaceDir)
     }
 }
 

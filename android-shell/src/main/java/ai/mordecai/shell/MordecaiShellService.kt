@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import ai.mordecai.shell.accessibility.MordecaiAccessibilityService
 import ai.mordecai.shell.coordinator.ShellCoordinator
 import ai.mordecai.shell.state.ShellState
+import ai.mordecai.shell.terminal.TerminalSessionManager
 import ai.mordecai.shell.voice.VoiceSessionController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -45,6 +46,9 @@ class MordecaiShellService : LifecycleService() {
             }
         }
         createChannel()
+        // Initialize the PTY session manager so persisted terminal sessions
+        // are restored from internal storage on service start.
+        TerminalSessionManager.get(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
