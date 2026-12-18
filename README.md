@@ -550,6 +550,7 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 - The Android shell module now declares the AndroidX lifecycle service dependency required by the foreground supervision service.
 - Workflow dependencies now track current major versions for artifact uploads and CodeQL so Node 24 migration warnings do not accumulate in CI. Every pinned action major is verified to declare a Node 24+ runtime upstream (including `actions/download-artifact@v8`, upgraded from the Node 20 `@v5`), `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` is set in all workflows, `.nvmrc` pins Node 24 locally, and `tests/test_node24_workflows.py` guards the floor. Mordecai ships no JS application code, so this is the complete Node surface.
 - GitHub Actions now runs a documentation sync gate before test execution.
+- The Python test suite is verified on GitHub runners via `ci.yml`; local on-device runs are not supported because pydantic 2 (`pydantic-core`) cannot build under the Android aarch64 Python.
 - Every CI run uploads debug artifacts including pytest output, JUnit XML, Python version, and `pip freeze`.
 - Manual deep triage is available through `.github/workflows/debug-smoke.yml`, which now also captures Android build output and uploads the debug APK when available.
 - Security scanning is handled by `.github/workflows/codeql.yml`.

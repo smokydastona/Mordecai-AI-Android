@@ -12,6 +12,7 @@
 
 ### Added
 
+- **CI Test Verification Path**: Documented that the Python test suite is verified on GitHub Actions runners (`ci.yml`) rather than on-device. Local pydantic 2 installs are not possible on the Android aarch64 Python build because `pydantic-core` requires `maturin`, which cannot be built there. The docs-sync gate and CI remain the release verification source of truth.
 - Added the dual-assistant `mordecai` and `morticia` avatar profiles. Mordecai remains the default and its original 12 SVG/embedded-PNG assets are preserved unchanged. Morticia now has a complete 12-expression elderly illustrated asset set, profile-specific chat metadata and persistent Android profile selection.
 
 ### Fixed
