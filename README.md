@@ -533,6 +533,7 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 
 ## CI and debugging
 
+- Fixed Android shell test compilation by making `RuntimeSupervisor` and its `checkHealth`/`recover` methods `open`.
 - Fixed remaining Kotlin compile errors in `UpdateManager.kt`, `StrictJsonObject.kt`, and `Ed25519RuntimeSignatureVerifier.kt` so the Android shell JVM build compiles.
 - Android JVM CI failure summarizer now uses case-insensitive error pattern matching so any Gradle or Kotlin compile error appears as a check-run annotation.
 - Fixed remaining Kotlin compile errors in `StrictJsonObject.kt` and `Ed25519RuntimeSignatureVerifier.kt` so the Android shell JVM build compiles.

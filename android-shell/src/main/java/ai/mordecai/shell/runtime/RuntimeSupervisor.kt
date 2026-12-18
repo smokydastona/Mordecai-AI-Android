@@ -3,13 +3,13 @@ package ai.mordecai.shell.runtime
 import java.net.HttpURLConnection
 import java.net.URL
 
-class RuntimeSupervisor(
+open class RuntimeSupervisor(
     private val healthUrl: String,
     private val storage: RuntimeStorage,
 ) {
     data class Health(val reachable: Boolean, val statusCode: Int?, val detail: String)
 
-    fun checkHealth(timeoutMillis: Int = 5_000): Health {
+    open fun checkHealth(timeoutMillis: Int = 5_000): Health {
         return try {
             val url = URL(healthUrl)
             if (url.protocol !in setOf("http", "https") || url.host !in setOf("127.0.0.1", "localhost")) {
@@ -30,7 +30,7 @@ class RuntimeSupervisor(
         }
     }
 
-    fun recover(startAction: () -> Boolean, stopAction: () -> Unit = {}): Boolean {
+    open fun recover(startAction: () -> Boolean, stopAction: () -> Unit = {}): Boolean {
         stopAction()
         return try {
             if (!startAction()) {
