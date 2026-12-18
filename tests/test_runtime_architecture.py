@@ -45,7 +45,7 @@ def test_orchestrator_persists_chat_and_delegates_model(tmp_path):
 
     runtime = SimpleNamespace(sessions=session, model_gateway=Gateway(), system_prompt="system",
                               _remember_from_message=lambda message: None,
-                              _build_context=lambda message: "context")
+                              _build_context=lambda message, session_id=None: "context")
     response = asyncio.run(AgentOrchestrator(runtime).chat("hello"))
     assert (response.reply, response.provider, response.memory_count) == ("reply", "test", 2)
     assert [entry.role for entry in session.history()] == ["user", "assistant"]

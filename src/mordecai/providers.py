@@ -234,8 +234,8 @@ class ProviderRouter:
                 if not self.settings.openai_model:
                     missing.append("openai_model")
                 import sys
-                print(f"Warning: OpenAI config incomplete (missing: {', '.join(missing)}). Using rule-based provider instead.", file=sys.stderr)
-                return "rule-based"
+                print(f"Warning: OpenAI config incomplete (missing: {', '.join(missing)}). Raising ProviderError for user-selected cloud profile.", file=sys.stderr)
+                return "openai-compatible"
             return selected
         required_fields = [self.settings.openai_api_key, self.settings.openai_base_url, self.settings.openai_model]
         if all(required_fields):

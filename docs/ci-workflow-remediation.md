@@ -13,3 +13,10 @@ The Python pytest step and the Android shell JVM test step now append their fail
 ## Android JVM test step kept literal
 
 The `Run Android shell JVM unit tests` step must remain the literal `./gradlew :android-shell:testDebugUnitTest` because `tests/test_canonical_structure.py` asserts that exact string. Failure summarization lives in a separate `if: failure()` step so the test command itself is unchanged.
+
+## CI test regression fixes (2026-12-18)
+
+- `src/mordecai/orchestrator.py` passes `session_id` to `_build_context`; updated the test stub in `tests/test_runtime_architecture.py`.
+- `scripts/proot-setup.sh` installs with `pm install -r`; updated `tests/test_canonical_structure.py` accordingly.
+- `src/mordecai/providers.py` raises `ProviderError` for an unconfigured user-selected cloud profile instead of silently degrading to rule-based.
+- `src/mordecai/config.py` defaults `allowed_android_packages` to include `ai.mordecai.shell` so the planner emits the `android.control open_app` step.

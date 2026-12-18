@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     provider_proxy_urls: dict[str, str] = Field(default_factory=dict)
     provider_custom_headers: dict[str, dict[str, str]] = Field(default_factory=dict, repr=False)
     wake_words: list[str] = Field(default_factory=lambda: ["Mordecai", "Mori", "Cai"])
-    allowed_android_packages: list[str] = Field(default_factory=list)
+    allowed_android_packages: list[str] = Field(default_factory=lambda: ["com.termux", "ai.mordecai.shell"])
     max_requests_per_minute: int = 30
     max_cpu_percent: float = 85.0
     max_memory_mb: int = 768
