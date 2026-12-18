@@ -1,5 +1,6 @@
 package ai.mordecai.shell.runtime
 
+import ai.mordecai.shell.BuildConfig
 import android.content.Context
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
@@ -244,10 +245,16 @@ class AndroidRuntimeManager(
     companion object {
         fun create(context: Context, healthUrl: String = "http://127.0.0.1:8000/health"): AndroidRuntimeManager {
             val storage = RuntimeStorage.fromContext(context)
-            val compatibility = RuntimeCompatibility.create(context, nativeBackendAvailable = false)
-            val installer = RuntimeInstaller(storage, compatibility)
-            val supervisor = RuntimeSupervisor(healthUrl, storage)
-            return AndroidRuntimeManager(storage, compatibility, installer, supervisor)
+        val compatibility = RuntimeCompatibility.create(context, nativeBackendAvailable = false)
+        val installer = RuntimeInstaller(
+            storage,
+            compatibility,
+            signatureVerifier = Ed25519RuntimeSignatureVerifier.createFromBase64(
+                BuildConfig.RELEASE_ED25519_PUBLIC_KEY_BASE64
+            ),
+        )
+        val supervisor = RuntimeSupervisor(healthUrl, storage)
+        return AndroidRuntimeManager(storage, compatibility, installer, supervisor)
         }
 
         fun canTransition(from: State, to: State): Boolean {
