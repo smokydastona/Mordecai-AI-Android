@@ -34,6 +34,10 @@
 
 - **CI Test Verification Path**: Documented that the Python test suite is verified on GitHub Actions runners (`ci.yml`) rather than on-device. Local pydantic 2 installs are not possible on the Android aarch64 Python build because `pydantic-core` requires `maturin`, which cannot be built there. The docs-sync gate and CI remain the release verification source of truth.
 - Added the dual-assistant `mordecai` and `morticia` avatar profiles. Mordecai remains the default and its original 12 SVG/embedded-PNG assets are preserved unchanged. Morticia now has a complete 12-expression elderly illustrated asset set, profile-specific chat metadata and persistent Android profile selection.
+- **Release gating**: `.github/workflows/release.yml` now strictly gates publication — CI must be green for the target commit, `scripts/check_docs_sync.py` must pass, the release manifest Ed25519 signature must be verified before publishing, and publication requires manual approval (`confirm_deploy == yes`) in a `production` environment. Malformed signing-secret references were fixed.
+- **PTY session persistence**: New `TerminalSessionManager` owns `TerminalSession` instances by stable session ID, serializes metadata to internal storage, and restores sessions across service restart and process death. `MordecaiTerminal` accepts a `sessionId` and is process-lifecycle-scoped rather than Compose-scoped.
+- **Tool handler verification**: Added `scripts/verify_tools.py` (standalone CI verification) and `tests/test_tool_handlers.py` (12 dedicated tests) for `FileTools` and `ToolRegistry` contracts.
+- **Credential storage**: API keys are no longer exported as plaintext environment variables into the backend runtime. `start.sh` sources `.env` without auto-exporting, and `TermuxCommandClient.configureAiProvider` writes keys to the app-private `.env` (mode 600) instead of passing them as env vars.
 
 ### Fixed
 

@@ -37,8 +37,10 @@ full Mordecai backend is packaged in the APK.
 5. `StateStore` persists conversation, events, provider health, memories,
    candidate records, plans, voice sessions, and other collections as JSON files
    under the configured state directory. Coding task checkpoints have their own
-   versioned persistence path. Terminal process/session state is in memory and
-   is not durable across backend process restart.
+   versioned persistence path. Terminal process/session state is persisted to
+   internal storage (`filesDir/terminal-sessions.json`) by `TerminalSessionManager`
+   and restored across backend process restart and service recreation via a
+   stable session ID.
 6. Backend provider credentials use encrypted storage; Android provider
    credentials use Android Keystore-backed encryption. Secret values are not
    intended to be returned by status endpoints.
