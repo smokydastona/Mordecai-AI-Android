@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Fixed Android shell test override: removed default parameter value from `FakeSupervisor.checkHealth` override (Kotlin forbids defaults in overrides).
 - CI Android JVM failure annotations no longer truncate lines, so full Kotlin compiler error messages are visible in check-run annotations.
 - Fixed Android shell test override return type inference: `FakeSupervisor.checkHealth` now lets Kotlin infer the return type from the `RuntimeSupervisor.Health` constructor expression, avoiding override signature mismatch.
 - Fixed Android shell test override return type: `FakeSupervisor.checkHealth` now uses fully qualified `RuntimeSupervisor.Health` in the return type to match the base class signature exactly.

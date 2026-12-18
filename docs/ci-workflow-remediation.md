@@ -77,3 +77,7 @@ The Android JVM failure summarizer now greps case-insensitively for `error`, `ex
 ## Full error annotation lines (2026-12-18)
 
 The Android JVM failure summarizer now emits full Gradle output lines (no 180-char truncation) as check-run `::error` annotations, so complete Kotlin compiler error messages are visible in the Checks API.
+
+## Override default parameter fix (2026-12-18)
+
+- `android-shell/.../runtime/RuntimeNewComponentsUnitTest.kt`: removed `= 5_000` default from `FakeSupervisor.checkHealth` override parameter since Kotlin forbids default values in overriding functions.
