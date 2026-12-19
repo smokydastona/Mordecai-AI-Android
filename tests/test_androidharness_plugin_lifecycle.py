@@ -23,7 +23,7 @@ def test_plugin_lifecycle_manifest_matches_server_and_release():
     release = json.loads((PLUGIN_ROOT / "release-metadata.json").read_text(encoding="utf-8"))
     server = _load_server_module()
 
-    assert manifest["name"] == "mordecai-engineering"
+    assert manifest["name"] == "mordecai-plugin"
     assert manifest["version"] == server.SERVER_VERSION == release["version"]
     assert release["acceptanceStatus"] == "BLOCKED"
     assert release["approvalControls"]["installedPluginMutationAllowed"] is False

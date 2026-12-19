@@ -1,7 +1,7 @@
 {
   "schema": "mordecai.androidharness-plugin-upstream-compatibility/v1",
   "referenceUrl": "https://github.com/smokydastona/Mordecai-AI-Android/tree/main/mordecai-plugin",
-  "pinnedRevision": "b3f0cc937f2a02bb1bc3ddc0608f05ad502ef701",
+  "pinnedRevision": "329073d4564280dec133870d9f5a5ac5b86122ba",
   "pinScope": "Mordecai plugin source revision used for repository-owned compatibility evidence",
   "status": "BLOCKED",
   "acceptedByPluginManager": false,

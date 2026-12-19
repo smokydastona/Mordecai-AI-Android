@@ -12,7 +12,7 @@ def _print(obj) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="mordecai-engineering")
+    parser = argparse.ArgumentParser(prog="mordecai-plugin")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_idx = sub.add_parser("index", help="build/show repository index")

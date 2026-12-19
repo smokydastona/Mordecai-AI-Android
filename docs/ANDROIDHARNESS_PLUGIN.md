@@ -21,7 +21,7 @@ The plugin uses stdlib MCP over newline-delimited JSON-RPC. Backend access defau
 
 The plugin lifecycle is policy-gated and evidence-based:
 
-- `mordecai-plugin/lifecycle-policy.json` defines stable identity `mordecai-engineering`, the plugin root, accepted manifest/MCP/Python fields and approval controls.
+- `mordecai-plugin/lifecycle-policy.json` defines stable identity `mordecai-plugin`, the plugin root, accepted manifest/MCP/Python fields and approval controls.
 - `scripts/validate_androidharness_plugin.py` validates semantic versioning, manifest/server/release freshness, MCP protocol compatibility, tool registry/schema/dispatch alignment and Python runtime compatibility.
 - `scripts/androidharness_plugin_compat.py` reads `mordecai-plugin/upstream-compatibility.json` and reports pinned source revision plus explicit live-acceptance status.
 - `.github/workflows/androidharness-plugin.yml` runs scheduled/manual validation and uploads lifecycle and changelog/release artifacts.

@@ -48,12 +48,12 @@
 | 1.4 | Update GitHub Actions references | VERIFIED | Done in c957be9 (.github/workflows/androidharness-plugin.yml) |
 | 1.5 | Update lifecycle scripts references | VERIFIED | Done in c957be9 |
 | 1.6 | Update documentation references | VERIFIED | Done in c957be9 (docs/ANDROIDHARNESS_PLUGIN.md) |
-| 1.7 | Update plugin manifests | VERIFIED | plugin.json name = mordecai-engineering |
-| 1.8 | Update release metadata | VERIFIED | release-metadata.json name = mordecai-engineering, version 1.0.0 |
-| 1.9 | Update MCP server paths | VERIFIED | plugin.json mcp.mordecai-engineering.command points to {plugin:root}/mcp/server.py |
+| 1.7 | Update plugin manifests | VERIFIED | plugin.json name = mordecai-plugin |
+| 1.8 | Update release metadata | VERIFIED | release-metadata.json name = mordecai-plugin, version 1.0.0 |
+| 1.9 | Update MCP server paths | VERIFIED | plugin.json mcp.mordecai-plugin.command points to {plugin:root}/mcp/server.py |
 | 1.10 | Update skill discovery references | VERIFIED | Done in c957be9 |
 | 1.11 | Update validation scripts | VERIFIED | Done in c957be9 (scripts/androidharness_plugin_compat.py) |
-| 1.12 | Plugin identity: `mordecai-engineering` | VERIFIED | manifest name, stableIdentity, release name, SERVER_NAME |
+| 1.12 | Plugin identity: `mordecai-plugin` | VERIFIED | manifest name, stableIdentity, release name, SERVER_NAME |
 | 1.13 | Display name: `Mordecai Engineering` | VERIFIED | plugin.json description, README.md title |
 | 1.14 | Package version: semantic versioning | VERIFIED | release-metadata.json version 1.0.0 |
 | 1.15 | Retain diagnostics as specialist module (do not remove) | VERIFIED | skills/mordecai-diagnostics + mcp/server.py retained unchanged |

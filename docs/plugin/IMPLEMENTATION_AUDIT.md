@@ -100,7 +100,7 @@ The MCP server registers 71 tools with strict input schemas and clear status sem
 ### 1.5 Gaps vs target (Phase 1)
 
 - Must be renamed `androidharness-mordecai-plugin/` → `mordecai-plugin/`
-- Identity must change `mordecai-diagnostics` → `mordecai-engineering` (now `mordecai-plugin`)
+- Identity must change `mordecai-diagnostics` → `mordecai-engineering` (now `mordecai-plugin`) - completed in Phase 1
 - Must expose full engineering capability set, not just diagnostics
 - Diagnostics must be retained as a specialist module (not removed)
 - Needs authoritative capability registry, manifest, release manifest

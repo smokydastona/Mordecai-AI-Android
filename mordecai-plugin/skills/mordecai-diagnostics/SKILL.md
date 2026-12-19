@@ -1,12 +1,12 @@
 ---
 name: mordecai-diagnostics
-description: Operate and diagnose the Mordecai AI runtime (health, config, provider routing, live API surface, policy, logs, repo/test state, Android device/APK state, engineering tasks, diffs, verification, and provider probes) using the mordecai-engineering MCP tools. Retained as a specialist module of the mordecai-engineering plugin. All mutations require Mordecai backend authorization; remote-worker tools fail closed until pairing exists.
+description: Operate and diagnose the Mordecai AI runtime (health, config, provider routing, live API surface, policy, logs, repo/test state, Android device/APK state, engineering tasks, diffs, verification, and provider probes) using the mordecai-plugin MCP tools. Retained as a specialist module of the mordecai-plugin plugin. All mutations require Mordecai backend authorization; remote-worker tools fail closed until pairing exists.
 ---
 
 # Mordecai Diagnostics (AndroidHarness plugin)
 
-This skill drives the `mordecai-engineering` MCP server (bundled with the
-`mordecai-engineering` plugin). It is a **diagnostics and development
+This skill drives the `mordecai-plugin` MCP server (bundled with the
+`mordecai-plugin` plugin). It is a **diagnostics and development
 integration, not a chat connector**: none of these tools send chat prompts or
 execute tools inside Mordecai. They inspect.
 

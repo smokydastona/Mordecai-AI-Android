@@ -38,7 +38,7 @@ import ipaddress
 from datetime import UTC, datetime
 from pathlib import Path
 
-SERVER_NAME = "mordecai-engineering"
+SERVER_NAME = "mordecai-plugin"
 SERVER_VERSION = "1.0.0"
 PROTOCOL_VERSION = "2024-11-05"
 HTTP_TIMEOUT = 5.0

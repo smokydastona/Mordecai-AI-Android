@@ -816,7 +816,7 @@ def create_app() -> FastAPI:
             return {
                 "contract": "plugin-diagnostics",
                 "healthy": False,
-                "bundle": "mordecai-engineering",
+                "bundle": "mordecai-plugin",
                 "errors": ["plugin manifest not found"],
                 "mcp": {},
             }
@@ -826,7 +826,7 @@ def create_app() -> FastAPI:
             return {
                 "contract": "plugin-diagnostics",
                 "healthy": False,
-                "bundle": "mordecai-engineering",
+                "bundle": "mordecai-plugin",
                 "errors": [str(exc)],
                 "mcp": {},
             }

@@ -3,7 +3,7 @@
 ## 1.0.0 - 2026-12-18
 
 - Renamed plugin directory `androidharness-mordecai-plugin/` → `mordecai-plugin/` (Git rename, history preserved).
-- Replaced diagnostics-only identity `mordecai-diagnostics` v0.2.1 with universal engineering identity `mordecai-engineering` v1.0.0 (semver).
+- Replaced diagnostics-only identity `mordecai-diagnostics` v0.2.1 with universal engineering identity `mordecai-plugin` v1.0.0 (semver).
 - Retained read-only diagnostics capability as a specialist module (`skills/mordecai-diagnostics/`, MCP server); no diagnostics functionality removed.
 - Updated manifest, release metadata, lifecycle policy, and upstream compatibility record to the new identity and plugin root.
 - Updated all script, test, CI workflow, and Android app (src/mordecai/main.py) path references.

@@ -44,7 +44,7 @@ dependencies to install) with nine tools:
 Plus the `mordecai-diagnostics` skill (`skills/mordecai-diagnostics/SKILL.md`)
 teaching the agent the diagnostic flow and the reporting vocabulary
 (VERIFIED / WORKING WITH LIMITATIONS / PARTIAL / BLOCKED / NOT IMPLEMENTED).
-The skill is retained as a specialist module of the `mordecai-engineering`
+The skill is retained as a specialist module of the `mordecai-plugin`
 plugin.
 
 ## Honesty contract
