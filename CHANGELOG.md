@@ -40,6 +40,7 @@
 - **Credential storage**: API keys are no longer exported as plaintext environment variables into the backend runtime. `start.sh` sources `.env` without auto-exporting, and `TermuxCommandClient.configureAiProvider` writes keys to the app-private `.env` (mode 600) instead of passing them as env vars.
 - **Local model version tracking**: `ModelProfile` now tracks `version`, `installed_at`, and `checksum_sha256`; `LocalModelRegistry.mark_installed()` records installation metadata and `installed_models()` lists installed profiles. `ManagedModelAsset` carries an optional `version` field, populated for known assets (piper 1.0.0, silero VAD 6.2.0).
 - **Download progress**: `SafeHttpClient.download_file()` and `LocalModelService.install()` support `DownloadProgress` with per-chunk byte tracking, cancellation support, and temp-file cleanup on cancel or error.
+- **Credential transport**: `MORDECAI_OPENAI_API_KEY_B64` remains the ephemeral transport from `TermuxCommandClient` to `start.sh` (not interpolated into shell command strings). `start.sh` decodes it and writes to app-private `.env` (mode 600) without exporting the plaintext key as a backend environment variable.
 
 ### Fixed
 

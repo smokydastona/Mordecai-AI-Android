@@ -10,6 +10,26 @@ if [ -f "${ENV_FILE}" ]; then
   . "${ENV_FILE}"
 fi
 
+# Accept an ephemeral, base64-encoded API key from TermuxCommandClient.
+# Decode it and persist to the app-private .env (mode 600) so the backend
+# can read it via pydantic-settings env_file. Do NOT export it as a
+# plaintext environment variable visible to /proc/<pid>/environ.
+if [ -n "${MORDECAI_OPENAI_API_KEY_B64:-}" ]; then
+  MORDECAI_OPENAI_API_KEY="$(printf '%s' "${MORDECAI_OPENAI_API_KEY_B64}" | base64 -d)"
+  # Rewrite .env with the API key, preserving existing entries and mode 600.
+  tmp_env="${ENV_FILE}.tmp"
+  if [ -f "${ENV_FILE}" ]; then
+    grep -v '^MORDECAI_OPENAI_API_KEY=' "${ENV_FILE}" > "${tmp_env}" || true
+  else
+    : > "${tmp_env}"
+  fi
+  printf 'MORDECAI_OPENAI_API_KEY=%s\n' "${MORDECAI_OPENAI_API_KEY}" >> "${tmp_env}"
+  chmod 600 "${tmp_env}"
+  mv -f "${tmp_env}" "${ENV_FILE}"
+  # Unset the shell variable so it is not exported to the backend process.
+  unset MORDECAI_OPENAI_API_KEY_B64
+fi
+
 INSTALL_ROOT="${MORDECAI_INSTALL_ROOT:-${INSTALL_ROOT}}"
 BACKEND_DIR="${MORDECAI_WORKSPACE_DIR:-${INSTALL_ROOT}/backend}"
 ENV_DIR="${INSTALL_ROOT}/env"

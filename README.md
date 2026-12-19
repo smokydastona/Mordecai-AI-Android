@@ -247,7 +247,7 @@ decisions, and honest limitations: [docs/advanced-engineering.md](docs/advanced-
 - Release publication (`.github/workflows/release.yml`) is gated on four checks: CI must be green for the target commit, `scripts/check_docs_sync.py` must pass, the release manifest Ed25519 signature must be verified before publishing, and publication requires manual approval in a `production` environment.
 - APK integrity is verified before installation prompts: SHA-256 hash, single signing-certificate fingerprint, package name, version code/name all checked against the signed release manifest.
 - Standalone runtime archive signatures use functional Ed25519 verification (`java.security.Signature("Ed25519")`) via `Ed25519RuntimeSignatureVerifier`, wired into both `UpdateManager` and `RuntimeInstaller`. Fail-closed when the build-time key is absent.
-- API keys are no longer exported as plaintext environment variables into the backend runtime; they are written to the app-private `.env` (mode 600) and read via pydantic-settings `env_file`.
+- API keys are no longer exported as plaintext environment variables into the backend runtime; they are written to the app-private `.env` (mode 600) and read via pydantic-settings `env_file`. `MORDECAI_OPENAI_API_KEY_B64` remains the ephemeral transport from `TermuxCommandClient` to `start.sh`, decoded and persisted to `.env` without shell interpolation.
 
 ## Local model management
 

@@ -53,6 +53,14 @@ full Mordecai backend is packaged in the APK.
    Downloads support `DownloadProgress` with per-chunk byte tracking, cancellation,
    and temp-file cleanup on cancel or error.
 
+8. Credential transport: `MORDECAI_OPENAI_API_KEY_B64` is the ephemeral transport
+   from `TermuxCommandClient` to `scripts/start.sh`. It is not interpolated into
+   shell command strings (avoiding shell injection) and is never exported as a
+   plaintext environment variable to the backend runtime. `start.sh` decodes it
+   and persists it to app-private `.env` (mode 600), unsets the B64 variable, and
+   the backend reads `MORDECAI_OPENAI_API_KEY` from `.env` via pydantic-settings
+   `env_file`.
+
 ## Coding and verification path
 
 The coding agent is governed by tool descriptors, task permissions, workspace
