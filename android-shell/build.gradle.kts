@@ -144,8 +144,8 @@ dependencies {
     // org.json implementation is used; android.jar only provides a stub,
     // which breaks unit tests that parse the avatar/release manifests.
     testImplementation("org.json:json:20240303")
-    // Conscrypt OpenJDK provider with aarch64 native lib so Robolectric's
-    // Android SDK sandbox can load NativeCrypto on this device's host JVM.
+    // Conscrypt OpenJDK provider so Robolectric's Android SDK sandbox
+    // can load NativeCrypto on x86_64 CI runners.
     testImplementation("org.conscrypt:conscrypt-openjdk:2.5.2")
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
