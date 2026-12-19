@@ -1,0 +1,20 @@
+{
+    "name": "mordecai-engineering",
+    "version": "1.0.0",
+    "description": "Universal engineering plugin for Mordecai: repository intelligence, coding operations, patch application, verification, APK engineering, toolchain management, Android device lab, task management, and specialist orchestration, exposed through MCP, CLI, and host adapters. The read-only diagnostics capability (mordecai-diagnostics) is retained as a specialist module; every check reports verified/blocked/error with verbatim evidence; blocked is never presented as passed.",
+    "instructions": [
+        "instructions.md"
+    ],
+    "skills": [
+        "skills"
+    ],
+    "mcp": {
+        "mordecai-engineering": {
+            "type": "stdio",
+            "command": [
+                "python3",
+                "{plugin:root}/mcp/server.py"
+            ]
+        }
+    }
+}

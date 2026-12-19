@@ -1,0 +1,61 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :android-shell
+Unable to initialize metrics, ensure /data/data/com.termux/files/home/.android is writable, details: /data/data/com.termux/files/home/.android/analytics.settings (No such file or directory)
+WARNING: The option setting 'android.aapt2FromMavenOverride=/data/user/0/com.androidharness.app/files/linux/bin/aapt2' is experimental.
+Observed package id 'platforms;android-35' in inconsistent location '/data/user/0/com.androidharness.app/files/linux/home/android-sdk/platforms/android-35-2' (Expected '/data/user/0/com.androidharness.app/files/linux/home/android-sdk/platforms/android-35')
+
+> Task :android-shell:validateAvatarAssets
+AVATAR_ASSET_VALIDATION_OK
+Report written to artifacts/animation-quality-report.md
+
+> Task :android-shell:preBuild
+> Task :android-shell:preDebugBuild
+> Task :android-shell:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :android-shell:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :android-shell:dataBindingMergeDependencyArtifactsDebug UP-TO-DATE
+> Task :android-shell:generateDebugResValues UP-TO-DATE
+> Task :android-shell:generateDebugResources UP-TO-DATE
+> Task :android-shell:mergeDebugResources UP-TO-DATE
+> Task :android-shell:packageDebugResources UP-TO-DATE
+> Task :android-shell:parseDebugLocalResources UP-TO-DATE
+> Task :android-shell:dataBindingGenBaseClassesDebug UP-TO-DATE
+> Task :android-shell:generateDebugBuildConfig UP-TO-DATE
+> Task :android-shell:checkDebugAarMetadata UP-TO-DATE
+> Task :android-shell:mapDebugSourceSetPaths UP-TO-DATE
+> Task :android-shell:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :android-shell:extractDeepLinksDebug UP-TO-DATE
+> Task :android-shell:processDebugMainManifest UP-TO-DATE
+> Task :android-shell:processDebugManifest UP-TO-DATE
+> Task :android-shell:processDebugManifestForPackage UP-TO-DATE
+> Task :android-shell:processDebugResources UP-TO-DATE
+> Task :android-shell:compileDebugKotlin UP-TO-DATE
+> Task :android-shell:javaPreCompileDebug UP-TO-DATE
+> Task :android-shell:compileDebugJavaWithJavac UP-TO-DATE
+> Task :android-shell:mergeDebugShaders UP-TO-DATE
+> Task :android-shell:compileDebugShaders NO-SOURCE
+> Task :android-shell:generateDebugAssets UP-TO-DATE
+> Task :android-shell:mergeDebugAssets UP-TO-DATE
+> Task :android-shell:compressDebugAssets UP-TO-DATE
+> Task :android-shell:desugarDebugFileDependencies UP-TO-DATE
+> Task :android-shell:dexBuilderDebug UP-TO-DATE
+> Task :android-shell:mergeDebugGlobalSynthetics UP-TO-DATE
+> Task :android-shell:processDebugJavaRes UP-TO-DATE
+> Task :android-shell:mergeDebugJavaResource UP-TO-DATE
+> Task :android-shell:checkDebugDuplicateClasses UP-TO-DATE
+> Task :android-shell:mergeExtDexDebug UP-TO-DATE
+> Task :android-shell:mergeLibDexDebug UP-TO-DATE
+> Task :android-shell:mergeProjectDexDebug UP-TO-DATE
+> Task :android-shell:mergeDebugJniLibFolders UP-TO-DATE
+> Task :android-shell:mergeDebugNativeLibs UP-TO-DATE
+> Task :android-shell:stripDebugDebugSymbols UP-TO-DATE
+> Task :android-shell:validateSigningDebug UP-TO-DATE
+> Task :android-shell:writeDebugAppMetadata UP-TO-DATE
+> Task :android-shell:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :android-shell:packageDebug UP-TO-DATE
+> Task :android-shell:createDebugApkListingFileRedirect UP-TO-DATE
+> Task :android-shell:assembleDebug UP-TO-DATE
+
+BUILD SUCCESSFUL in 20s
+40 actionable tasks: 1 executed, 39 up-to-date

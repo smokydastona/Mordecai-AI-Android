@@ -1,0 +1,315 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :android-shell
+Unable to initialize metrics, ensure /data/data/com.termux/files/home/.android is writable, details: /data/data/com.termux/files/home/.android/analytics.settings (No such file or directory)
+WARNING: The option setting 'android.aapt2FromMavenOverride=aapt2' is experimental.
+Observed package id 'platforms;android-35' in inconsistent location '/data/user/0/com.androidharness.app/files/linux/home/android-sdk/platforms/android-35-2' (Expected '/data/user/0/com.androidharness.app/files/linux/home/android-sdk/platforms/android-35')
+
+> Task :android-shell:checkKotlinGradlePluginConfigurationErrors SKIPPED
+
+> Task :android-shell:validateAvatarAssets
+AVATAR_ASSET_VALIDATION_OK
+Report written to artifacts/animation-quality-report.md
+
+> Task :android-shell:preBuild
+> Task :android-shell:preDebugBuild
+> Task :android-shell:dataBindingMergeDependencyArtifactsDebug UP-TO-DATE
+> Task :android-shell:generateDebugResValues UP-TO-DATE
+> Task :android-shell:generateDebugResources UP-TO-DATE
+> Task :android-shell:packageDebugResources
+> Task :android-shell:parseDebugLocalResources UP-TO-DATE
+> Task :android-shell:generateDebugBuildConfig UP-TO-DATE
+> Task :android-shell:checkDebugAarMetadata UP-TO-DATE
+> Task :android-shell:mapDebugSourceSetPaths UP-TO-DATE
+> Task :android-shell:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :android-shell:extractDeepLinksDebug UP-TO-DATE
+> Task :android-shell:mergeDebugResources
+> Task :android-shell:processDebugMainManifest UP-TO-DATE
+> Task :android-shell:dataBindingGenBaseClassesDebug UP-TO-DATE
+> Task :android-shell:processDebugManifest UP-TO-DATE
+> Task :android-shell:processDebugManifestForPackage UP-TO-DATE
+> Task :android-shell:processDebugResources FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':android-shell:processDebugResources'.
+> Could not resolve all files for configuration ':android-shell:debugRuntimeClasspath'.
+   > Failed to transform viewbinding-8.7.3.aar (androidx.databinding:viewbinding:8.7.3) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/9c8fa059d175779040ac029aab38590d/transformed/viewbinding-8.7.3.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform material-1.12.0.aar (com.google.android.material:material:1.12.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/de89ae1f8b8fec547ec21daa76101caf/transformed/material-1.12.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform appcompat-resources-1.7.0.aar (androidx.appcompat:appcompat-resources:1.7.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/7c780da12a6808d69c82a9e637a83ea4/transformed/appcompat-resources-1.7.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform constraintlayout-2.0.1.aar (androidx.constraintlayout:constraintlayout:2.0.1) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/581908c9567eb2578fdf784d643bdc9d/transformed/constraintlayout-2.0.1.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform appcompat-1.7.0.aar (androidx.appcompat:appcompat:1.7.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/bb3396f347add2160f41faf9056459aa/transformed/appcompat-1.7.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform navigation-common-2.8.3.aar (androidx.navigation:navigation-common:2.8.3) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/a2bdffba5993646b4d4a82c58e8981c1/transformed/navigation-common-2.8.3.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform navigation-runtime-2.8.3.aar (androidx.navigation:navigation-runtime:2.8.3) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/37a741daa251a294738aadae8833a688/transformed/navigation-runtime-2.8.3.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform navigation-common-ktx-2.8.3.aar (androidx.navigation:navigation-common-ktx:2.8.3) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/b8d0092fec0b14592ee8ea7f9b603c83/transformed/navigation-common-ktx-2.8.3.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform navigation-runtime-ktx-2.8.3.aar (androidx.navigation:navigation-runtime-ktx:2.8.3) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/6ee128c88ca0109f48d09a586407fbb0/transformed/navigation-runtime-ktx-2.8.3.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform navigation-compose-2.8.3.aar (androidx.navigation:navigation-compose:2.8.3) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/25131c4f022ba5bb108c8ef25c643653/transformed/navigation-compose-2.8.3.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform material3-release.aar (androidx.compose.material3:material3-android:1.3.1) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/b1d196674fcf86ebe35485f15500c334/transformed/material3-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform material-release.aar (androidx.compose.material:material-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/7df2c45c90e495d89233683790e53230/transformed/material-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform animation-core-release.aar (androidx.compose.animation:animation-core-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/8bc331631bca62b321705cea6a29b258/transformed/animation-core-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform material-ripple-release.aar (androidx.compose.material:material-ripple-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/aef40a8c261298e70270265a1744356c/transformed/material-ripple-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform ui-tooling-data-release.aar (androidx.compose.ui:ui-tooling-data-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/2cb105548739d9a14bfa086c88f717b3/transformed/ui-tooling-data-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform ui-unit-release.aar (androidx.compose.ui:ui-unit-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/cb6494861b2cf80846efa1e5555873b7/transformed/ui-unit-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform ui-graphics-release.aar (androidx.compose.ui:ui-graphics-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/6ddf9dac5be3bdc864add1287228fe96/transformed/ui-graphics-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform ui-geometry-release.aar (androidx.compose.ui:ui-geometry-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/5a609947871242ec5e9496e72f2a524b/transformed/ui-geometry-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform ui-util-release.aar (androidx.compose.ui:ui-util-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/87e0fc07ba72b1aaf82866c24309d496/transformed/ui-util-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform ui-tooling-preview-release.aar (androidx.compose.ui:ui-tooling-preview-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/eec55eb5ad9acb96725fc7c87671d80e/transformed/ui-tooling-preview-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform ui-text-release.aar (androidx.compose.ui:ui-text-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/b9081bab59509022eb878220cfef438e/transformed/ui-text-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform ui-tooling-release.aar (androidx.compose.ui:ui-tooling-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/75da1d9fd0a9568c8027ba85e7b60180/transformed/ui-tooling-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform animation-release.aar (androidx.compose.animation:animation-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/0961a542f49372488e1ec68cf3e8d172/transformed/animation-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform foundation-layout-release.aar (androidx.compose.foundation:foundation-layout-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/6ce6f00495dd0e8ae3db539106924b2c/transformed/foundation-layout-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform foundation-release.aar (androidx.compose.foundation:foundation-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/ad8eea050f53ebc62f7f4a016af601f1/transformed/foundation-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform emoji2-views-helper-1.3.0.aar (androidx.emoji2:emoji2-views-helper:1.3.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/ad6baec56c567e40ff24a6935d6b2d2f/transformed/emoji2-views-helper-1.3.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform emoji2-1.3.0.aar (androidx.emoji2:emoji2:1.3.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/e9a4de5f87829d8e56de87ff35dfed60/transformed/emoji2-1.3.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform viewpager2-1.0.0.aar (androidx.viewpager2:viewpager2:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/f0b40a385236ca2fbe2a72a68fe6bbdf/transformed/viewpager2-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform fragment-1.5.4.aar (androidx.fragment:fragment:1.5.4) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/543a46d2e5f90669bd8e2b129e6c6705/transformed/fragment-1.5.4.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform browser-1.8.0.aar (androidx.browser:browser:1.8.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/945d83914510756246172b36cc151f6c/transformed/browser-1.8.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform swiperefreshlayout-1.1.0.aar (androidx.swiperefreshlayout:swiperefreshlayout:1.1.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/c465049f1d274691363f20fe94000e03/transformed/swiperefreshlayout-1.1.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform drawerlayout-1.1.1.aar (androidx.drawerlayout:drawerlayout:1.1.1) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/66e41648f9287908820b8eb3fd411a65/transformed/drawerlayout-1.1.1.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform coordinatorlayout-1.1.0.aar (androidx.coordinatorlayout:coordinatorlayout:1.1.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/980f81d66267368ec602975ff20cf03f/transformed/coordinatorlayout-1.1.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform transition-1.5.0.aar (androidx.transition:transition:1.5.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/3630d1c8c95e8094dd0963f2120f5bfc/transformed/transition-1.5.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform dynamicanimation-1.0.0.aar (androidx.dynamicanimation:dynamicanimation:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/fc75376edcd64f62aa1d6bd7aa284800/transformed/dynamicanimation-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform vectordrawable-animated-1.1.0.aar (androidx.vectordrawable:vectordrawable-animated:1.1.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/0558b3afd50020ee8a806bf57c628a4f/transformed/vectordrawable-animated-1.1.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform vectordrawable-1.1.0.aar (androidx.vectordrawable:vectordrawable:1.1.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/726e826bbc6f6f8f23e0b9070a470bb6/transformed/vectordrawable-1.1.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform legacy-support-core-utils-1.0.0.aar (androidx.legacy:legacy-support-core-utils:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.status=release}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/4f74eee38add3b5be0bf25133d4e3d61/transformed/legacy-support-core-utils-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform loader-1.0.0.aar (androidx.loader:loader:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/9bbf5f05781e01994cf9eb2a3ae9698e/transformed/loader-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform viewpager-1.0.0.aar (androidx.viewpager:viewpager:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/88ebbe4c946791db7768f9b54ce4b02f/transformed/viewpager-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform recyclerview-1.1.0.aar (androidx.recyclerview:recyclerview:1.1.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/4e6500a1c55240d6b4068652f3e19efc/transformed/recyclerview-1.1.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform customview-1.1.0.aar (androidx.customview:customview:1.1.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.status=release}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/2488cc48133b3d661595b254a92152d9/transformed/customview-1.1.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform autofill-1.0.0.aar (androidx.autofill:autofill:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/913b9b15812cc1c29eb7a275314f50a6/transformed/autofill-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform graphics-path-1.0.1.aar (androidx.graphics:graphics-path:1.0.1) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/f20a1997074724b7156eff7f2a2bc541/transformed/graphics-path-1.0.1.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform core-1.15.0.aar (androidx.core:core:1.15.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/cd46abea9d16e862d0dfae7b2db85bca/transformed/core-1.15.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform savedstate-ktx-1.2.1.aar (androidx.savedstate:savedstate-ktx:1.2.1) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/ca6874f2bdee4f1816786d9390c7cb72/transformed/savedstate-ktx-1.2.1.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform savedstate-1.2.1.aar (androidx.savedstate:savedstate:1.2.1) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/5199a3f0647c175ea37b297db953d762/transformed/savedstate-1.2.1.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-livedata-core-ktx-2.8.7.aar (androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/9d39d8b5299ff7567727e60549c42359/transformed/lifecycle-livedata-core-ktx-2.8.7.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-livedata-2.8.7.aar (androidx.lifecycle:lifecycle-livedata:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.status=release}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/0c45a36162f46a33d3ef82eb91911912/transformed/lifecycle-livedata-2.8.7.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-viewmodel-2.8.7.aar (androidx.lifecycle:lifecycle-viewmodel:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.status=release}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/651b90408b8b8edf43bf1c710d75a9a3/transformed/lifecycle-viewmodel-2.8.7.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-viewmodel-release.aar (androidx.lifecycle:lifecycle-viewmodel-android:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/a483df286ac277a2bd89b205e989905f/transformed/lifecycle-viewmodel-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-runtime-release.aar (androidx.lifecycle:lifecycle-runtime-android:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/e64478da7d914ea0e0500601debfb46a/transformed/lifecycle-runtime-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-viewmodel-savedstate-2.8.7.aar (androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/778cf0308f06e5c4209ab0150af4e624/transformed/lifecycle-viewmodel-savedstate-2.8.7.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-livedata-core-2.8.7.aar (androidx.lifecycle:lifecycle-livedata-core:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/b616ebc06b0de418e2fe07e50d703358/transformed/lifecycle-livedata-core-2.8.7.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-process-2.8.7.aar (androidx.lifecycle:lifecycle-process:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/ef3f1b8cf943e0590111f6b7a018d36f/transformed/lifecycle-process-2.8.7.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-runtime-compose-release.aar (androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/38ef601666f1a4a779c9d5771a5720bf/transformed/lifecycle-runtime-compose-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-viewmodel-ktx-2.8.7.aar (androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/beb8e7129445df59d6ad3a214100c9a1/transformed/lifecycle-viewmodel-ktx-2.8.7.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-runtime-ktx-release.aar (androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/96059f5fe718e90e397e35b6ffd51fd7/transformed/lifecycle-runtime-ktx-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-service-2.8.7.aar (androidx.lifecycle:lifecycle-service:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/8f3ea3d2e07a0379bba2f31e56f75a62/transformed/lifecycle-service-2.8.7.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform lifecycle-viewmodel-compose-release.aar (androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/79d8dfbfac65c273f630a5e031f97372/transformed/lifecycle-viewmodel-compose-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform material-icons-extended-release.aar (androidx.compose.material:material-icons-extended-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/33e23c910e68c063f611b2dd8423e1a6/transformed/material-icons-extended-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform material-icons-core-release.aar (androidx.compose.material:material-icons-core-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/5bab0b2fa79d1002a271c4146f45e4ab/transformed/material-icons-core-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform ui-release.aar (androidx.compose.ui:ui-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/cca0cc3e8911fcf4cb5d95a8f2af57dc/transformed/ui-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform ui-test-manifest-1.7.5.aar (androidx.compose.ui:ui-test-manifest:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/e6b7c5a95f5a37febf029277ac2f0c93/transformed/ui-test-manifest-1.7.5.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform activity-1.9.3.aar (androidx.activity:activity:1.9.3) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/e8a71610abd1e38a7184ee5468421c04/transformed/activity-1.9.3.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform activity-compose-1.9.3.aar (androidx.activity:activity-compose:1.9.3) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/63248e1b84ede9c21cca8a4d4a986368/transformed/activity-compose-1.9.3.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform activity-ktx-1.9.3.aar (androidx.activity:activity-ktx:1.9.3) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/0edd9fab6b822e0e9c3192b40635c088/transformed/activity-ktx-1.9.3.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform customview-poolingcontainer-1.0.0.aar (androidx.customview:customview-poolingcontainer:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/4ba721d16715c7e9b4ac0f245d22d41c/transformed/customview-poolingcontainer-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform core-ktx-1.15.0.aar (androidx.core:core-ktx:1.15.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/3919688e981ec9d735305c3d366204fc/transformed/core-ktx-1.15.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform editor-0.23.7.aar (io.github.rosemoe:editor:0.23.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/1a81e6c0e9b6428fd28a17f0a5a032a9/transformed/editor-0.23.7.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform language-textmate-0.23.7.aar (io.github.rosemoe:language-textmate:0.23.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/b81284c93e2d65e774a2d9e9de30cba8/transformed/language-textmate-0.23.7.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform runtime-saveable-release.aar (androidx.compose.runtime:runtime-saveable-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/55ddc2e20d4bd75245c24be4b1944cf9/transformed/runtime-saveable-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform runtime-release.aar (androidx.compose.runtime:runtime-android:1.7.5) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.status=release, org.gradle.usage=java-runtime, org.jetbrains.kotlin.platform.type=androidJvm}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/adc88eefc038f452fb6bd0074f8f3f56/transformed/runtime-release.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform annotation-experimental-1.4.1.aar (androidx.annotation:annotation-experimental:1.4.1) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/e0e338b3f95b151fd3e8aa27f7091dc0/transformed/annotation-experimental-1.4.1.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform versionedparcelable-1.1.1.aar (androidx.versionedparcelable:versionedparcelable:1.1.1) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/6d440091e6cd38d79f85b9967a866a9c/transformed/versionedparcelable-1.1.1.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform language-java-0.23.7.aar (io.github.rosemoe:language-java:0.23.7) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/80f270e3488c128987a8d6715b4154ba/transformed/language-java-0.23.7.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform terminal-view-v0.118.0.aar (com.github.termux.termux-app:terminal-view:v0.118.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/9074d3c9d14f32e173e8350edba2f312/transformed/terminal-view-v0.118.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform cursoradapter-1.0.0.aar (androidx.cursoradapter:cursoradapter:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/a4aa0fa7810f512413c7a873eefa30ce/transformed/cursoradapter-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform profileinstaller-1.3.1.aar (androidx.profileinstaller:profileinstaller:1.3.1) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/4d07dd122260385b5a0f7c79a656e780/transformed/profileinstaller-1.3.1.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform cardview-1.0.0.aar (androidx.cardview:cardview:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/4350781f7322ba2d2d55364a1b16b2e4/transformed/cardview-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform interpolator-1.0.0.aar (androidx.interpolator:interpolator:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/03a56a044de1f025411bf0954701744f/transformed/interpolator-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform startup-runtime-1.1.1.aar (androidx.startup:startup-runtime:1.1.1) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/802d15ab3f17d0d372794a38f6d4f737/transformed/startup-runtime-1.1.1.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform tracing-1.2.0.aar (androidx.tracing:tracing:1.2.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/c3b9663123a8e7b78e200a59c155b90f/transformed/tracing-1.2.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform core-runtime-2.2.0.aar (androidx.arch.core:core-runtime:2.2.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/17c2f6b23cd913db5ea64278319b9c14/transformed/core-runtime-2.2.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform documentfile-1.0.0.aar (androidx.documentfile:documentfile:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.status=release}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/bd78f61398f9ee314b7e45cf9fe24000/transformed/documentfile-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform localbroadcastmanager-1.0.0.aar (androidx.localbroadcastmanager:localbroadcastmanager:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.status=release}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/6bf8491d0ab53d9752ee7ed0c572cc4e/transformed/localbroadcastmanager-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform print-1.0.0.aar (androidx.print:print:1.0.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.status=release}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/e2ac8e73d357e7b8f031982bc0ac340c/transformed/print-1.0.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform terminal-emulator-v0.118.0.aar (com.github.termux.termux-app:terminal-emulator:v0.118.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.libraryelements=aar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/cfd53df90b74bf649e0355eba1c6a4e9/transformed/terminal-emulator-v0.118.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+   > Failed to transform zxing-android-embedded-4.3.0.aar (com.journeyapps:zxing-android-embedded:4.3.0) to match attributes {artifactType=android-compiled-dependencies-resources, org.gradle.category=library, org.gradle.libraryelements=jar, org.gradle.status=release, org.gradle.usage=java-runtime}.
+      > Execution failed for AarResourcesCompilerTransform: /data/data/com.androidharness.app/files/linux/home/.gradle/caches/8.9/transforms/5d7c6c6c5a5d8a8ecc7f61fc7cd0e74c/transformed/zxing-android-embedded-4.3.0.
+         > Expected file collection to contain exactly one file, however, it contains no files.
+> There are 21 more failures with identical causes.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 34s
+17 actionable tasks: 4 executed, 13 up-to-date

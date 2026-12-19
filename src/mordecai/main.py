@@ -729,7 +729,7 @@ def create_app() -> FastAPI:
 
         workspace = _Path(settings.workspace_dir).resolve()
         registry = SkillRegistry(
-            bundled=workspace / "androidharness-mordecai-plugin" / "skills",
+            bundled=workspace / "mordecai-plugin" / "skills",
             user=_Path(settings.state_dir) / "skills",
             project=workspace / ".mordecai" / "skills",
         )
@@ -742,7 +742,7 @@ def create_app() -> FastAPI:
 
         workspace = _Path(settings.workspace_dir).resolve()
         registry = SkillRegistry(
-            bundled=workspace / "androidharness-mordecai-plugin" / "skills",
+            bundled=workspace / "mordecai-plugin" / "skills",
             user=_Path(settings.state_dir) / "skills",
             project=workspace / ".mordecai" / "skills",
         )
@@ -757,7 +757,7 @@ def create_app() -> FastAPI:
         from mordecai.plugin_runtime import PluginRuntime, WorkspaceTrust
 
         workspace = _Path(settings.workspace_dir).resolve()
-        runtime = PluginRuntime([workspace, workspace / "androidharness-mordecai-plugin"], WorkspaceTrust(_Path(settings.state_dir) / "plugin-trust.json"))
+        runtime = PluginRuntime([workspace, workspace / "mordecai-plugin"], WorkspaceTrust(_Path(settings.state_dir) / "plugin-trust.json"))
         return {"contract": "plugin-runtime", "plugins": runtime.discover()}
 
     @app.post("/api/plugins/install/archive")
@@ -792,7 +792,7 @@ def create_app() -> FastAPI:
         if archive_path != workspace and workspace not in archive_path.parents:
             raise HTTPException(status_code=400, detail="plugin archive escapes workspace")
         trust = WorkspaceTrust(_Path(settings.state_dir) / "plugin-trust.json")
-        runtime = PluginRuntime([workspace, workspace / "androidharness-mordecai-plugin"], trust)
+        runtime = PluginRuntime([workspace, workspace / "mordecai-plugin"], trust)
         manifest = runtime.activate(name)
         if manifest is not None:
             return {"approved": True, "name": manifest.name, "active": True}
@@ -811,12 +811,12 @@ def create_app() -> FastAPI:
     async def plugin_diagnostics() -> dict[str, object]:
         from pathlib import Path as _Path
 
-        plugin_path = _Path(settings.workspace_dir).resolve() / "androidharness-mordecai-plugin" / "plugin.json"
+        plugin_path = _Path(settings.workspace_dir).resolve() / "mordecai-plugin" / "plugin.json"
         if not plugin_path.is_file():
             return {
                 "contract": "plugin-diagnostics",
                 "healthy": False,
-                "bundle": "mordecai-diagnostics",
+                "bundle": "mordecai-engineering",
                 "errors": ["plugin manifest not found"],
                 "mcp": {},
             }
@@ -826,13 +826,13 @@ def create_app() -> FastAPI:
             return {
                 "contract": "plugin-diagnostics",
                 "healthy": False,
-                "bundle": "mordecai-diagnostics",
+                "bundle": "mordecai-engineering",
                 "errors": [str(exc)],
                 "mcp": {},
             }
         mcp = manifest.get("mcp") if isinstance(manifest.get("mcp"), dict) else {}
-        missing = [instruction for instruction in manifest.get("instructions", []) if not (_Path(settings.workspace_dir).resolve() / "androidharness-mordecai-plugin" / instruction).exists()]
-        missing += [skill for skill in manifest.get("skills", []) if not (_Path(settings.workspace_dir).resolve() / "androidharness-mordecai-plugin" / skill).exists()]
+        missing = [instruction for instruction in manifest.get("instructions", []) if not (_Path(settings.workspace_dir).resolve() / "mordecai-plugin" / instruction).exists()]
+        missing += [skill for skill in manifest.get("skills", []) if not (_Path(settings.workspace_dir).resolve() / "mordecai-plugin" / skill).exists()]
         return {
             "contract": "plugin-diagnostics",
             "healthy": not missing,

@@ -974,7 +974,7 @@ def test_plugin_diagnostics_endpoint_reports_read_only_manifest(tmp_path, monkey
     assert response.status_code == 200
     payload = response.json()
     assert payload["contract"] == "plugin-diagnostics"
-    assert payload["bundle"] in {"mordecai-diagnostics", "unknown"}
+    assert payload["bundle"] in {"mordecai-engineering", "unknown"}
     assert isinstance(payload["mcp"], dict)
 
 

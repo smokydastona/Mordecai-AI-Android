@@ -1,0 +1,311 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :android-shell
+Unable to initialize metrics, ensure /data/data/com.termux/files/home/.android is writable, details: /data/data/com.termux/files/home/.android/analytics.settings (No such file or directory)
+WARNING: The option setting 'android.aapt2FromMavenOverride=/data/user/0/com.androidharness.app/files/linux/bin/aapt2' is experimental.
+Observed package id 'platforms;android-35' in inconsistent location '/data/user/0/com.androidharness.app/files/linux/home/android-sdk/platforms/android-35-2' (Expected '/data/user/0/com.androidharness.app/files/linux/home/android-sdk/platforms/android-35')
+
+> Task :android-shell:checkKotlinGradlePluginConfigurationErrors SKIPPED
+
+> Task :android-shell:validateAvatarAssets
+AVATAR_ASSET_VALIDATION_OK
+Report written to artifacts/animation-quality-report.md
+
+> Task :android-shell:preBuild
+> Task :android-shell:preDebugBuild
+> Task :android-shell:dataBindingMergeDependencyArtifactsDebug UP-TO-DATE
+> Task :android-shell:generateDebugResValues UP-TO-DATE
+> Task :android-shell:generateDebugResources UP-TO-DATE
+> Task :android-shell:mergeDebugResources UP-TO-DATE
+> Task :android-shell:packageDebugResources UP-TO-DATE
+> Task :android-shell:parseDebugLocalResources UP-TO-DATE
+> Task :android-shell:dataBindingGenBaseClassesDebug UP-TO-DATE
+> Task :android-shell:generateDebugBuildConfig UP-TO-DATE
+> Task :android-shell:checkDebugAarMetadata UP-TO-DATE
+> Task :android-shell:mapDebugSourceSetPaths UP-TO-DATE
+> Task :android-shell:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :android-shell:extractDeepLinksDebug UP-TO-DATE
+> Task :android-shell:processDebugMainManifest UP-TO-DATE
+> Task :android-shell:processDebugManifest UP-TO-DATE
+> Task :android-shell:processDebugManifestForPackage UP-TO-DATE
+> Task :android-shell:processDebugResources UP-TO-DATE
+> Task :android-shell:javaPreCompileDebug UP-TO-DATE
+> Task :android-shell:preDebugUnitTestBuild
+> Task :android-shell:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :android-shell:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :android-shell:mergeDebugShaders UP-TO-DATE
+> Task :android-shell:compileDebugShaders NO-SOURCE
+> Task :android-shell:generateDebugAssets UP-TO-DATE
+> Task :android-shell:mergeDebugAssets UP-TO-DATE
+> Task :android-shell:compressDebugAssets UP-TO-DATE
+> Task :android-shell:desugarDebugFileDependencies UP-TO-DATE
+> Task :android-shell:checkDebugDuplicateClasses UP-TO-DATE
+> Task :android-shell:mergeExtDexDebug UP-TO-DATE
+> Task :android-shell:mergeLibDexDebug
+> Task :android-shell:mergeDebugJniLibFolders
+> Task :android-shell:mergeDebugNativeLibs
+
+> Task :android-shell:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libtermux.so.
+
+> Task :android-shell:validateSigningDebug
+> Task :android-shell:writeDebugAppMetadata
+> Task :android-shell:writeDebugSigningConfigVersions
+> Task :android-shell:compileDebugKotlin
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/accessibility/MordecaiAccessibilityService.kt:283:19 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/accessibility/MordecaiAccessibilityService.kt:305:19 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/devices/AndroidDeviceCapabilityService.kt:152:22 'fun vibrate(p0: Long): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/AccessibilityInputBackend.kt:165:18 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/AccessibilityInputBackend.kt:210:14 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/AccessibilityInputBackend.kt:231:18 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/AccessibilityInputBackend.kt:314:14 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/AccessibilityInputBackend.kt:330:23 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/AccessibilityInputBackend.kt:333:19 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/CoordinateInputBackend.kt:126:37 'val defaultDisplay: Display!' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/CoordinateInputBackend.kt:128:17 'fun getMetrics(p0: DisplayMetrics!): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/KeyboardInputBackend.kt:99:14 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/KeyboardInputBackend.kt:171:14 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/KeyboardInputBackend.kt:187:23 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/KeyboardInputBackend.kt:190:19 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/SemanticInputBackend.kt:55:22 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/SemanticInputBackend.kt:83:26 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/SemanticInputBackend.kt:107:14 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/SemanticInputBackend.kt:123:19 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/SemanticInputBackend.kt:180:18 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/input/SemanticInputBackend.kt:192:23 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ObservationManager.kt:163:14 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ScreenStateIdentifier.kt:83:18 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ScreenStateIdentifier.kt:128:15 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ScreenStateIdentifier.kt:143:24 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ScreenStateIdentifier.kt:149:14 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ScreenStateIdentifier.kt:163:18 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ScreenStateIdentifier.kt:166:18 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ScreenStateIdentifier.kt:183:19 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ScreenStateIdentifier.kt:193:14 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ScreenStateIdentifier.kt:206:14 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ScreenStateIdentifier.kt:219:14 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ScreenStateIdentifier.kt:231:19 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/ScreenshotManager.kt:289:17 Condition is always 'true'.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/UiHierarchyExtractor.kt:28:14 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/UiHierarchyExtractor.kt:140:19 'fun recycle(): Unit' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/VisualComparator.kt:69:25 Condition is always 'true'.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/observation/VisualComparator.kt:75:25 Condition is always 'true'.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/overlay/MordecaiOverlay.kt:45:40 'static field FLAG_SHOW_WHEN_LOCKED: Int' is deprecated. Deprecated in Java.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/ui/AvatarComponents.kt:112:56 Java type mismatch: inferred type is 'kotlin.Nothing?', but 'kotlin.String' was expected.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/ui/MordecaiApp.kt:624:88 'fun String.capitalize(): String' is deprecated. Use replaceFirstChar instead.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/ui/MordecaiApp.kt:805:57 Java type mismatch: inferred type is 'kotlin.String?', but 'kotlin.String' was expected.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/update/StrictJsonObject.kt:59:63 Unchecked cast of 'kotlin.collections.Map<*, *>' to 'kotlin.collections.Map<kotlin.String, kotlin.Any?>'.
+w: file:///data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/main/java/ai/mordecai/shell/update/StrictJsonObject.kt:64:63 Unchecked cast of 'kotlin.collections.Map<*, *>' to 'kotlin.collections.Map<kotlin.String, kotlin.Any?>'.
+
+> Task :android-shell:compileDebugJavaWithJavac
+> Task :android-shell:bundleDebugClassesToCompileJar
+> Task :android-shell:bundleDebugClassesToRuntimeJar
+> Task :android-shell:processDebugJavaRes UP-TO-DATE
+
+> Task :android-shell:compileDebugUnitTestKotlin
+e: Daemon compilation failed: null
+java.lang.Exception
+	at org.jetbrains.kotlin.daemon.common.CompileService$CallResult$Error.get(CompileService.kt:69)
+	at org.jetbrains.kotlin.daemon.common.CompileService$CallResult$Error.get(CompileService.kt:65)
+	at org.jetbrains.kotlin.compilerRunner.GradleKotlinCompilerWork.compileWithDaemon(GradleKotlinCompilerWork.kt:240)
+	at org.jetbrains.kotlin.compilerRunner.GradleKotlinCompilerWork.compileWithDaemonOrFallbackImpl(GradleKotlinCompilerWork.kt:159)
+	at org.jetbrains.kotlin.compilerRunner.GradleKotlinCompilerWork.run(GradleKotlinCompilerWork.kt:111)
+	at org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction.execute(GradleCompilerRunnerWithWorkers.kt:76)
+	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:63)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:66)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:62)
+	at org.gradle.internal.classloader.ClassLoaderUtils.executeInClassloader(ClassLoaderUtils.java:100)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.lambda$execute$0(NoIsolationWorkerFactory.java:62)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:44)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:41)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
+	at org.gradle.workers.internal.AbstractWorker.executeWrappedInBuildOperation(AbstractWorker.java:41)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.execute(NoIsolationWorkerFactory.java:59)
+	at org.gradle.workers.internal.DefaultWorkerExecutor.lambda$submitWork$0(DefaultWorkerExecutor.java:174)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runExecution(DefaultConditionalExecutionQueue.java:195)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.access$700(DefaultConditionalExecutionQueue.java:128)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner$1.run(DefaultConditionalExecutionQueue.java:170)
+	at org.gradle.internal.Factories$1.create(Factories.java:31)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:267)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:131)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:136)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runBatch(DefaultConditionalExecutionQueue.java:165)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.run(DefaultConditionalExecutionQueue.java:134)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: java.nio.file.NoSuchFileException: /data/data/com.termux/files/usr/tmp/kotlin-backups11532961593286280513
+	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.createDirectory(UnixFileSystemProvider.java:462)
+	at java.base/java.nio.file.Files.createDirectory(Files.java:700)
+	at java.base/java.nio.file.TempFileHelper.create(TempFileHelper.java:134)
+	at java.base/java.nio.file.TempFileHelper.createTempDirectory(TempFileHelper.java:171)
+	at java.base/java.nio.file.Files.createTempDirectory(Files.java:1018)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.createTransaction(IncrementalCompilerRunner.kt:430)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.tryCompileIncrementally(IncrementalCompilerRunner.kt:201)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.compile(IncrementalCompilerRunner.kt:120)
+	at org.jetbrains.kotlin.daemon.CompileServiceImplBase.execIncrementalCompiler(CompileServiceImpl.kt:675)
+	at org.jetbrains.kotlin.daemon.CompileServiceImplBase.access$execIncrementalCompiler(CompileServiceImpl.kt:92)
+	at org.jetbrains.kotlin.daemon.CompileServiceImpl.compile(CompileServiceImpl.kt:1660)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.rmi/sun.rmi.server.UnicastServerRef.dispatch(UnicastServerRef.java:360)
+	at java.rmi/sun.rmi.transport.Transport$1.run(Transport.java:200)
+	at java.rmi/sun.rmi.transport.Transport$1.run(Transport.java:197)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:714)
+	at java.rmi/sun.rmi.transport.Transport.serviceCall(Transport.java:196)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport.handleMessages(TCPTransport.java:598)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport$ConnectionHandler.run0(TCPTransport.java:844)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport$ConnectionHandler.lambda$run$0(TCPTransport.java:721)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:400)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport$ConnectionHandler.run(TCPTransport.java:720)
+	... 3 more
+
+Failed to compile with Kotlin daemon: java.lang.Exception
+	at org.jetbrains.kotlin.daemon.common.CompileService$CallResult$Error.get(CompileService.kt:69)
+	at org.jetbrains.kotlin.daemon.common.CompileService$CallResult$Error.get(CompileService.kt:65)
+	at org.jetbrains.kotlin.compilerRunner.GradleKotlinCompilerWork.compileWithDaemon(GradleKotlinCompilerWork.kt:240)
+	at org.jetbrains.kotlin.compilerRunner.GradleKotlinCompilerWork.compileWithDaemonOrFallbackImpl(GradleKotlinCompilerWork.kt:159)
+	at org.jetbrains.kotlin.compilerRunner.GradleKotlinCompilerWork.run(GradleKotlinCompilerWork.kt:111)
+	at org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction.execute(GradleCompilerRunnerWithWorkers.kt:76)
+	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:63)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:66)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:62)
+	at org.gradle.internal.classloader.ClassLoaderUtils.executeInClassloader(ClassLoaderUtils.java:100)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.lambda$execute$0(NoIsolationWorkerFactory.java:62)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:44)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:41)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
+	at org.gradle.workers.internal.AbstractWorker.executeWrappedInBuildOperation(AbstractWorker.java:41)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.execute(NoIsolationWorkerFactory.java:59)
+	at org.gradle.workers.internal.DefaultWorkerExecutor.lambda$submitWork$0(DefaultWorkerExecutor.java:174)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runExecution(DefaultConditionalExecutionQueue.java:195)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.access$700(DefaultConditionalExecutionQueue.java:128)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner$1.run(DefaultConditionalExecutionQueue.java:170)
+	at org.gradle.internal.Factories$1.create(Factories.java:31)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:267)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:131)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:136)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runBatch(DefaultConditionalExecutionQueue.java:165)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.run(DefaultConditionalExecutionQueue.java:134)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: java.nio.file.NoSuchFileException: /data/data/com.termux/files/usr/tmp/kotlin-backups11532961593286280513
+	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.createDirectory(UnixFileSystemProvider.java:462)
+	at java.base/java.nio.file.Files.createDirectory(Files.java:700)
+	at java.base/java.nio.file.TempFileHelper.create(TempFileHelper.java:134)
+	at java.base/java.nio.file.TempFileHelper.createTempDirectory(TempFileHelper.java:171)
+	at java.base/java.nio.file.Files.createTempDirectory(Files.java:1018)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.createTransaction(IncrementalCompilerRunner.kt:430)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.tryCompileIncrementally(IncrementalCompilerRunner.kt:201)
+	at org.jetbrains.kotlin.incremental.IncrementalCompilerRunner.compile(IncrementalCompilerRunner.kt:120)
+	at org.jetbrains.kotlin.daemon.CompileServiceImplBase.execIncrementalCompiler(CompileServiceImpl.kt:675)
+	at org.jetbrains.kotlin.daemon.CompileServiceImplBase.access$execIncrementalCompiler(CompileServiceImpl.kt:92)
+	at org.jetbrains.kotlin.daemon.CompileServiceImpl.compile(CompileServiceImpl.kt:1660)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.rmi/sun.rmi.server.UnicastServerRef.dispatch(UnicastServerRef.java:360)
+	at java.rmi/sun.rmi.transport.Transport$1.run(Transport.java:200)
+	at java.rmi/sun.rmi.transport.Transport$1.run(Transport.java:197)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:714)
+	at java.rmi/sun.rmi.transport.Transport.serviceCall(Transport.java:196)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport.handleMessages(TCPTransport.java:598)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport$ConnectionHandler.run0(TCPTransport.java:844)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport$ConnectionHandler.lambda$run$0(TCPTransport.java:721)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:400)
+	at java.rmi/sun.rmi.transport.tcp.TCPTransport$ConnectionHandler.run(TCPTransport.java:720)
+	... 3 more
+Using fallback strategy: Compile without Kotlin daemon
+Try ./gradlew --stop if this issue persists
+If it does not look related to your configuration, please file an issue with logs to https://kotl.in/issue
+exception: /data/data/com.termux/files/usr/tmp/jansi-2.4.0-a7be56c6b93fb43-libjansi.so.lck (No such file or directory)
+
+> Task :android-shell:dexBuilderDebug
+
+> Task :android-shell:compileDebugUnitTestKotlin
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:22:22: error: unresolved reference 'core'.
+exception: import androidx.test.core.app.RuntimeEnvironment
+exception:                      ^^^^
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:89:38: error: unresolved reference 'RuntimeEnvironment'.
+exception:     private fun context(): Context = RuntimeEnvironment.getApplication()
+exception:                                      ^^^^^^^^^^^^^^^^^^
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:132:16: error: return type mismatch: expected 'kotlin.ByteArray', actual 'kotlin.collections.List<kotlin.Byte>'.
+exception:         return encoded.drop(12).take(32)
+exception:                ^^^^^^^^^^^^^^^^^^^^^^^^^
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:344:30: error: unresolved reference 'RuntimeSignatureVerifier'.
+exception:         assertTrue(result is RuntimeSignatureVerifier.Result.Verified)
+exception:                              ^^^^^^^^^^^^^^^^^^^^^^^^
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:371:30: error: unresolved reference 'RuntimeSignatureVerifier'.
+exception:         assertTrue(result is RuntimeSignatureVerifier.Result.ChecksumMismatch)
+exception:                              ^^^^^^^^^^^^^^^^^^^^^^^^
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:403:30: error: unresolved reference 'RuntimeSignatureVerifier'.
+exception:         assertTrue(result is RuntimeSignatureVerifier.Result.InvalidSignature)
+exception:                              ^^^^^^^^^^^^^^^^^^^^^^^^
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:425:30: error: unresolved reference 'RuntimeSignatureVerifier'.
+exception:         assertTrue(result is RuntimeSignatureVerifier.Result.MissingSignature)
+exception:                              ^^^^^^^^^^^^^^^^^^^^^^^^
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:449:30: error: unresolved reference 'RuntimeSignatureVerifier'.
+exception:         assertTrue(result is RuntimeSignatureVerifier.Result.InvalidKey)
+exception:                              ^^^^^^^^^^^^^^^^^^^^^^^^
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:474:30: error: unresolved reference 'RuntimeSignatureVerifier'.
+exception:         assertTrue(result is RuntimeSignatureVerifier.Result.DownloadFailed)
+exception:                              ^^^^^^^^^^^^^^^^^^^^^^^^
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:475:59: error: unresolved reference 'RuntimeSignatureVerifier'.
+exception:         assertEquals("repository unavailable", (result as RuntimeSignatureVerifier.Result.DownloadFailed).reason)
+exception:                                                           ^^^^^^^^^^^^^^^^^^^^^^^^
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:475:107: error: unresolved reference 'reason'.
+exception:         assertEquals("repository unavailable", (result as RuntimeSignatureVerifier.Result.DownloadFailed).reason)
+exception:                                                                                                           ^^^^^^
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:502:30: error: unresolved reference 'RuntimeSignatureVerifier'.
+exception:         assertTrue(result is RuntimeSignatureVerifier.Result.DownloadFailed)
+exception:                              ^^^^^^^^^^^^^^^^^^^^^^^^
+exception: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/android-shell/src/test/java/ai/mordecai/shell/update/UpdaterUnitTest.kt:512:30: error: unresolved reference 'RuntimeSignatureVerifier'.
+exception:         assertTrue(result is RuntimeSignatureVerifier.Result.Unavailable)
+exception:                              ^^^^^^^^^^^^^^^^^^^^^^^^
+
+> Task :android-shell:compileDebugUnitTestKotlin FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':android-shell:compileDebugUnitTestKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 2m 19s
+39 actionable tasks: 14 executed, 25 up-to-date

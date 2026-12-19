@@ -5,7 +5,7 @@ an executable test." This validator encodes that contract against a
 plain manifest dict (name -> {implementation: callable/bool, tests:
 [int], permissions: [...], risk: read|write|execute|network|destructive}).
 It is deliberately manifest-driven; ``manifest_from_mcp_tools`` adapts
-the live in-repo bundle (``androidharness-mordecai-plugin/mcp/server.py``
+the live in-repo bundle (``mordecai-plugin/mcp/server.py``
 ``TOOLS`` registry) into a manifest so CI validates the real tools.
 Also provides the secret-redaction + SSRF checks the existing backend
 policy already enforces, as reusable pure functions (single source of

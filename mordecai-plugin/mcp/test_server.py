@@ -176,7 +176,7 @@ class DiagnosticsServerTest(unittest.TestCase):
 
     def test_initialize_and_tools_list(self):
         resp = self.client.call("initialize")
-        self.assertEqual(resp["result"]["serverInfo"]["name"], "mordecai-diagnostics")
+        self.assertEqual(resp["result"]["serverInfo"]["name"], "mordecai-engineering")
         tools = self.client.call("tools/list")["result"]["tools"]
         names = {t["name"] for t in tools}
         for tool in tools:

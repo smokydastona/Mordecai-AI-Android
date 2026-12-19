@@ -6,7 +6,7 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN_ROOT = ROOT / "androidharness-mordecai-plugin"
+PLUGIN_ROOT = ROOT / "mordecai-plugin"
 
 
 def _load_server_module():
@@ -23,7 +23,7 @@ def test_plugin_lifecycle_manifest_matches_server_and_release():
     release = json.loads((PLUGIN_ROOT / "release-metadata.json").read_text(encoding="utf-8"))
     server = _load_server_module()
 
-    assert manifest["name"] == "mordecai-diagnostics"
+    assert manifest["name"] == "mordecai-engineering"
     assert manifest["version"] == server.SERVER_VERSION == release["version"]
     assert release["acceptanceStatus"] == "BLOCKED"
     assert release["approvalControls"]["installedPluginMutationAllowed"] is False

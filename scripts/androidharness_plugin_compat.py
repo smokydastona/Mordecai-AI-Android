@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PLUGIN_ROOT = ROOT / "androidharness-mordecai-plugin"
+PLUGIN_ROOT = ROOT / "mordecai-plugin"
 RECORD = PLUGIN_ROOT / "upstream-compatibility.json"
 
 

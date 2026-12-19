@@ -1,9 +1,9 @@
 {
   "schema": "mordecai.androidharness-plugin-release/v1",
-  "name": "mordecai-diagnostics",
-  "version": "0.2.1",
-  "pluginRoot": "androidharness-mordecai-plugin",
-  "sourceRevision": "2b43b569a654c6471f862218918da92c8517eec6",
+  "name": "mordecai-engineering",
+  "version": "1.0.0",
+  "pluginRoot": "mordecai-plugin",
+  "sourceRevision": "b3f0cc937f2a02bb1bc3ddc0608f05ad502ef701",
   "mcpProtocol": "2024-11-05",
   "pythonMinimum": "3.12",
   "releaseStatus": "candidate-not-installed",

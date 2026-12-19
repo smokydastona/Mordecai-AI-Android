@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 
-PLUGIN_ROOT = Path(__file__).resolve().parents[1] / "androidharness-mordecai-plugin"
+PLUGIN_ROOT = Path(__file__).resolve().parents[1] / "mordecai-plugin"
 
 
 def test_androidharness_plugin_manifest_has_supported_shape():

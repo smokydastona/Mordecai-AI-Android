@@ -1,10 +1,16 @@
-# Mordecai Diagnostics — AndroidHarness Plugin
+# Mordecai Engineering — AndroidHarness Plugin
 
-A diagnostics and development integration between **AndroidHarness** and
-**Mordecai** (`ai.mordecai.shell` + FastAPI backend). It is deliberately
-*not* a chat connector: it gives the agent read-only, evidence-backed
-visibility into Mordecai so defects can be found, reproduced, and repaired
-fast — without ever dressing up an unrun check as a pass.
+A universal engineering integration between **AndroidHarness** and
+**Mordecai** (`ai.mordecai.shell` + FastAPI backend). It exposes the
+host-independent Mordecai engineering core (repository intelligence,
+coding operations, patch application, verification, APK engineering,
+toolchain management, Android device lab, task management, specialist
+orchestration) through MCP, CLI, and host adapters.
+
+The read-only **diagnostics** capability is retained as a specialist
+module: it gives the agent evidence-backed visibility into Mordecai so
+defects can be found, reproduced, and repaired fast — without ever
+dressing up an unrun check as a pass.
 
 ## What it exposes
 
@@ -38,6 +44,8 @@ dependencies to install) with nine tools:
 Plus the `mordecai-diagnostics` skill (`skills/mordecai-diagnostics/SKILL.md`)
 teaching the agent the diagnostic flow and the reporting vocabulary
 (VERIFIED / WORKING WITH LIMITATIONS / PARTIAL / BLOCKED / NOT IMPLEMENTED).
+The skill is retained as a specialist module of the `mordecai-engineering`
+plugin.
 
 ## Honesty contract
 

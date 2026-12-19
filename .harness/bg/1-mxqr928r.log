@@ -1,0 +1,2 @@
+Exception in thread "main" java.lang.RuntimeException: Could not create parent directory for lock file /data/data/com.termux/files/home/.gradle/wrapper/dists/gradle-8.9-bin/90cnw93cvbtalezasaz0blq0a/gradle-8.9-bin.zip.lck
+	at org.gradle.wrapper.GradleWrapperMain.main(SourceFile:65)

@@ -191,8 +191,8 @@ def test_live_plugin_bundle_satisfies_contract():
 
     from mordecai.engineering.plugin_contract import manifest_from_mcp_tools
 
-    server = _P("androidharness-mordecai-plugin/mcp/server.py")
-    tests = _P("androidharness-mordecai-plugin/mcp/test_server.py")
+    server = _P("mordecai-plugin/mcp/server.py")
+    tests = _P("mordecai-plugin/mcp/test_server.py")
     if not server.exists():
         import pytest as _pt
         _pt.skip("diagnostics plugin bundle not present in this checkout")

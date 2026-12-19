@@ -1,7 +1,7 @@
 {
   "schema": "mordecai.androidharness-plugin-lifecycle/v1",
-  "stableIdentity": "mordecai-diagnostics",
-  "pluginRoot": "androidharness-mordecai-plugin",
+  "stableIdentity": "mordecai-engineering",
+  "pluginRoot": "mordecai-plugin",
   "manifestFile": "plugin.json",
   "acceptedManifestRootKeys": ["name", "version", "description", "instructions", "skills", "mcp"],
   "requiredManifestKeys": ["name", "version", "description", "instructions", "skills", "mcp"],

@@ -1,0 +1,12 @@
+docs: record transformation-phase evidence in execution checklist
+
+docs/transformation/MASTER_EXECUTION_CHECKLIST.md now records evidence
+entries T0-008 through T0-012 covering:
+
+- T0-008: Release publication gating on CI, docs-sync, and signed manifest
+- T0-009: Update integrity (APK SHA-256, Ed25519 runtime signatures, pinned shell-APK hash)
+- T0-010: PTY terminal session persistence across process lifecycle
+- T0-011: Local model version tracking and download-progress verification
+- T0-012: Credential storage - no plaintext API-key export to backend runtime
+
+CHANGELOG.md updated to document the checklist completion.
