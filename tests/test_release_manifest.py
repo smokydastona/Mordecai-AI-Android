@@ -42,7 +42,10 @@ def test_release_manifest_signature(tmp_path: Path):
 
     payload = json.loads(manifest.read_text(encoding="utf-8"))
     assert payload["schema"] == "mordecai-release/v1"
-    assert payload["assets"][0]["sha256"] == sha256(apk)
+    assert payload["repository"] == "smokydastona/Mordecai-AI-Android"
+    assert payload["apkAssetName"] == apk.name
+    assert payload["apkSha256"] == sha256(apk)
+    assert payload["signingCertificateSha256"] == "a" * 64
 
     verify = subprocess.run([
         "openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(public_key), "-rawin",
