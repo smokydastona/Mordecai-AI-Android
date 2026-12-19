@@ -112,7 +112,7 @@ Created `docs/plugin/MIGRATION.md` with:
 
 ---
 
-## 4. Exact Registered Tool Inventory (67 Tools)
+## 4. Exact Registered Tool Inventory (82 Tools)
 
 ### 4.1 Diagnostics (12 tools)
 
@@ -682,14 +682,15 @@ scripts/androidharness_plugin_compat.py: BLOCKED (exit 1 - expected, requires li
 | Capability | Classification | Evidence |
 |------------|----------------|----------|
 | MCP Server | ✅ Implemented and Tested | 16/16 tests pass |
-| Tool Registry | ✅ Implemented and Tested | 67/67 tools verified |
+| Tool Registry | ✅ Implemented and Tested | 82/82 tools verified |
 | Schema Validation | ✅ Implemented and Tested | All schemas strict |
 | Result Contracts | ✅ Implemented and Tested | All tools return envelopes |
 | Identity Migration | ✅ Implemented and Tested | Validation passes |
 | Repository Intelligence | ✅ Implemented and Tested | 8/8 tools functional |
+| Source Engineering | ✅ Implemented and Tested | 10/10 local file + Git tools |
 | Engineering Tasks | ✅ Implemented | Requires backend (blocked correctly) |
 | Android Engineering | ✅ Implemented | 9/9 tools functional |
-| APK Engineering | ✅ Implemented | 2/2 + backend delegation |
+| APK Engineering | ✅ Implemented | 8/8 tools + backend delegation |
 | Provider Management | ✅ Implemented | 6/6 tools functional |
 | Remote Workers | ✅ Implemented | 6/6 tools functional |
 | Code Review | ✅ Implemented | 4/4 tools functional |

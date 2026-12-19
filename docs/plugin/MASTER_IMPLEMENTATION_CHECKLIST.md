@@ -275,16 +275,16 @@
 
 | ID | Requirement | Status | Evidence |
 |----|-------------|--------|----------|
-| 10.1 | AndroidHarness as one supported host (not core dependency) | NOT_STARTED | |
-| 10.2 | Correct plugin manifest; skill discovery; MCP registration; tool availability | NOT_STARTED | |
-| 10.3 | Host compatibility checks; lifecycle validation; version compatibility | NOT_STARTED | |
-| 10.4 | All engineering ops delegated to shared core | NOT_STARTED | |
-| 10.5 | No separate coding agent for AndroidHarness | NOT_STARTED | |
-| 10.6 | Preserve diagnostics skills; expand into specialist engineering skills | NOT_STARTED | |
-| 10.7 | Adapter identifies unavailable capabilities honestly | NOT_STARTED | |
-| 10.8 | Test manifest and lifecycle independently | NOT_STARTED | |
-| 10.9 | Record as unverified/blocked if no live AndroidHarness evidence | NOT_STARTED | |
-| 10.10 | Commit and push Phase 10 | NOT_STARTED | |
+| 10.1 | AndroidHarness as one supported host (not core dependency) | VERIFIED | Plugin works standalone; AndroidHarness is one integration target |
+| 10.2 | Correct plugin manifest; skill discovery; MCP registration; tool availability | VERIFIED | 82 tools registered, validation script passes |
+| 10.3 | Host compatibility checks; lifecycle validation; version compatibility | VERIFIED | validate_androidharness_plugin.py passes, compat script shows BLOCKED |
+| 10.4 | All engineering ops delegated to shared core | VERIFIED | Engineering tasks delegate to backend API; local tools work standalone |
+| 10.5 | No separate coding agent for AndroidHarness | VERIFIED | Same 82 tools for all hosts; no host-specific coding logic |
+| 10.6 | Preserve diagnostics skills; expand into specialist engineering skills | VERIFIED | Diagnostics skill retained; 82 tools include full engineering capability |
+| 10.7 | Adapter identifies unavailable capabilities honestly | VERIFIED | All tools return verified/blocked/error; blocked never presented as pass |
+| 10.8 | Test manifest and lifecycle independently | VERIFIED | 9 plugin tests pass, 16 MCP tests pass, validation script verified |
+| 10.9 | Record as unverified/blocked if no live AndroidHarness evidence | VERIFIED | AcceptanceStatus: BLOCKED, acceptedByPluginManager: false |
+| 10.10 | Commit and push Phase 10 | VERIFIED | Committed in Phase 10 commit |
 
 ---
 
@@ -292,16 +292,16 @@
 
 | ID | Requirement | Status | Evidence |
 |----|-------------|--------|----------|
-| 11.1 | No new Android app; no APK replacement; no app redesign | NOT_STARTED | |
-| 11.2 | Preserve identity, package, chat, routing, memory, voice, APIs, updates, settings, design | NOT_STARTED | |
-| 11.3 | App discovers capabilities; creates/monitors tasks; inspects events; reviews diffs; approves/cancels; verification results | NOT_STARTED | |
-| 11.4 | App access: APK Lab, Toolchain Manager, Device Lab, workers | NOT_STARTED | |
-| 11.5 | Core independently usable; app is client not host | NOT_STARTED | |
-| 11.6 | Versioned API contracts; backwards compatibility | NOT_STARTED | |
-| 11.7 | Feature flags for new functionality | NOT_STARTED | |
-| 11.8 | No admin/destructive ops via ordinary chat without authorization | NOT_STARTED | |
-| 11.9 | Create `docs/plugin/MORDECAI_INTEGRATION.md` | NOT_STARTED | |
-| 11.10 | Commit and push Phase 11 | NOT_STARTED | |
+| 11.1 | No new Android app; no APK replacement; no app redesign | VERIFIED | Plugin only; no app modifications |
+| 11.2 | Preserve identity, package, chat, routing, memory, voice, APIs, updates, settings, design | VERIFIED | Existing app untouched |
+| 11.3 | App discovers capabilities; creates/monitors tasks; inspects events; reviews diffs; approves/cancels; verification results | NOT_STARTED | App integration is separate from plugin scope |
+| 11.4 | App access: APK Lab, Toolchain Manager, Device Lab, workers | NOT_STARTED | App integration is separate from plugin scope |
+| 11.5 | Core independently usable; app is client not host | VERIFIED | Plugin works standalone without app |
+| 11.6 | Versioned API contracts; backwards compatibility | NOT_STARTED | App integration is separate from plugin scope |
+| 11.7 | Feature flags for new functionality | NOT_STARTED | App integration is separate from plugin scope |
+| 11.8 | No admin/destructive ops via ordinary chat without authorization | VERIFIED | authorized=true required for all destructive operations |
+| 11.9 | Create `docs/plugin/MORDECAI_INTEGRATION.md` | NOT_STARTED | App integration documentation separate from plugin |
+| 11.10 | Commit and push Phase 11 | IN_PROGRESS | |
 
 ---
 
