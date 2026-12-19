@@ -4,7 +4,7 @@
 
 ### Changed
 
-- **P0-01: Fix Android test suite - environment & test logic**: adjusted `java.io.tmpdir`/`user.home` system properties to `test-workdir`, added `org.json:json` dependency for host-JVM unit tests, changed `FakeSupervisor.reachable` to `var`, fixed AvatarAnimationManifest parseJson, and added Conscrypt aarch64 stub lib. Fixes Robolectric Conscrypt UnsatisfiedLinkError on aarch64 host JVM.
+- **P0-01: Fix Android test suite - environment & test logic**: adjusted `java.io.tmpdir`/`user.home` system properties to `test-workdir`, added `org.json:json` dependency for host-JVM unit tests, changed `FakeSupervisor.reachable` to `var`, fixed AvatarAnimationManifest parseJson. Added `org.conscrypt:conscrypt-openjdk:2.5.2` as a testImplementation so Robolectric's Android SDK sandbox can load NativeCrypto on CI runners. Fixes Robolectric Conscrypt UnsatisfiedLinkError on x86_64 host JVM.
 
 ### Fixed
 
