@@ -45,6 +45,14 @@ full Mordecai backend is packaged in the APK.
    credentials use Android Keystore-backed encryption. Secret values are not
    intended to be returned by status endpoints.
 
+7. Local model management tracks installed model versions. `ModelProfile`
+   carries `version`, `installed_at`, and `checksum_sha256`; `LocalModelRegistry.mark_installed()`
+   records installation metadata after a successful asset download, and
+   `installed_models()` lists profiles with a recorded version. `ManagedModelAsset`
+   carries an optional `version` field that flows into the registry on install.
+   Downloads support `DownloadProgress` with per-chunk byte tracking, cancellation,
+   and temp-file cleanup on cancel or error.
+
 ## Coding and verification path
 
 The coding agent is governed by tool descriptors, task permissions, workspace

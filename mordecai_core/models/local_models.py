@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 from mordecai.config import ensure_state_dirs, get_settings
@@ -21,6 +22,9 @@ class ModelProfile:
     runtime_fit: str | None = None
     integration_tier: str | None = None
     install_asset_ids: list[str] | None = None
+    version: str | None = None
+    installed_at: str | None = None
+    checksum_sha256: str | None = None
 
 
 class LocalModelRegistry:
@@ -47,6 +51,25 @@ class LocalModelRegistry:
             if profile.name == name:
                 return profile
         raise KeyError(f"Unknown model profile '{name}'")
+
+    def mark_installed(
+        self,
+        name: str,
+        version: str | None = None,
+        checksum_sha256: str | None = None,
+    ) -> ModelProfile:
+        profiles = self.load()
+        for profile in profiles:
+            if profile.name == name:
+                profile.version = version
+                profile.installed_at = datetime.now(tz=UTC).isoformat()
+                profile.checksum_sha256 = checksum_sha256
+                self.save(profiles)
+                return profile
+        raise KeyError(f"Unknown model profile '{name}'")
+
+    def installed_models(self) -> list[ModelProfile]:
+        return [p for p in self.load() if p.version is not None]
 
     @staticmethod
     def default_profiles() -> list[ModelProfile]:

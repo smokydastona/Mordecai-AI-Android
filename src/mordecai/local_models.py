@@ -13,7 +13,7 @@ from pathlib import Path
 from mordecai.config import Settings
 from mordecai.models import LocalModelActionResult, LocalModelAssetSnapshot, LocalModelBundleSnapshot, LocalModelCatalogSnapshot, LocalModelInstallRequest, LocalModelInstallResult, LocalModelProfileSnapshot
 from mordecai.policy import PolicyEngine
-from mordecai.proxy import SafeHttpClient
+from mordecai.proxy import DownloadProgress, SafeHttpClient
 from mordecai.store import StateStore
 from mordecai_core.models.local_models import LocalModelRegistry, ModelProfile
 
@@ -36,6 +36,7 @@ class ManagedModelAsset:
     requires_operator_approval: bool = False
     install_notes: str | None = None
     archive_format: str | None = None
+    version: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,7 +195,11 @@ class LocalModelService:
     def capability_manifest(self) -> list[dict[str, object]]:
         return [profile.model_dump(mode="json") for profile in self.list_profiles()]
 
-    async def install(self, request: LocalModelInstallRequest) -> LocalModelInstallResult:
+    async def install(
+        self,
+        request: LocalModelInstallRequest,
+        progress: DownloadProgress | None = None,
+    ) -> LocalModelInstallResult:
         asset_ids = list(dict.fromkeys(request.asset_ids))
         if request.bundle_id:
             bundle = self._bundle_by_id(request.bundle_id)
@@ -226,7 +231,16 @@ class LocalModelService:
                 sha256=asset.sha256,
                 max_bytes=asset.max_bytes,
                 executable=asset.executable,
+                progress=progress,
             )
+            # Track installed model version in registry
+            profile = self._profile_for_asset(asset_id)
+            if profile is not None:
+                self.registry.mark_installed(
+                    profile.name,
+                    version=asset.version or "1.0.0",
+                    checksum_sha256=asset.sha256,
+                )
             extracted_paths.extend(self._post_install_paths(asset, destination, extract_if_missing=True))
             installed_assets.append(self._asset_snapshot(asset))
         return LocalModelInstallResult(
@@ -266,6 +280,7 @@ class LocalModelService:
                 runtime_fit="phone",
                 integration_tier="managed",
                 install_notes="Primary default TTS voice for Mordecai.",
+                version="1.0.0",
             ),
             ManagedModelAsset(
                 asset_id="piper-en-us-lessac-medium-config",
@@ -280,6 +295,7 @@ class LocalModelService:
                 runtime_fit="phone",
                 integration_tier="managed",
                 install_notes="Required Piper config companion file.",
+                version="1.0.0",
             ),
             ManagedModelAsset(
                 asset_id="whispercpp-ggml-base-en",
@@ -296,19 +312,20 @@ class LocalModelService:
                 install_notes="Offline ASR model for whisper.cpp integration.",
             ),
             ManagedModelAsset(
-                asset_id="whispercpp-silero-vad-v6",
-                display_name="whisper.cpp Silero VAD v6",
-                profile_name="whisper.cpp-base-en-vad",
-                modality="stt",
-                filename="ggml-silero-v6.2.0.bin",
-                source_url="https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin",
-                description="Optional VAD accelerator for whisper.cpp speech segmentation.",
-                max_bytes=2_000_000,
-                catalog_slug="whisper-cpp",
-                runtime_fit="phone",
-                integration_tier="managed",
-                install_notes="Adds local voice activity detection to whisper.cpp.",
-            ),
+        asset_id="whispercpp-silero-vad-v6",
+        display_name="whisper.cpp Silero VAD v6",
+        profile_name="whisper.cpp-base-en-vad",
+        modality="stt",
+        filename="ggml-silero-v6.2.0.bin",
+        source_url="https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin",
+        description="Optional VAD accelerator for whisper.cpp speech segmentation.",
+        max_bytes=2_000_000,
+        catalog_slug="whisper-cpp",
+        runtime_fit="phone",
+        integration_tier="managed",
+        install_notes="Adds local voice activity detection to whisper.cpp.",
+        version="6.2.0",
+    ),
             ManagedModelAsset(
                 asset_id="sherpa-onnx-whisper-tiny-en-archive",
                 display_name="sherpa-onnx Whisper tiny.en archive",
@@ -441,6 +458,15 @@ class LocalModelService:
             if bundle.bundle_id == bundle_id:
                 return bundle
         raise KeyError(f"Unknown local model bundle '{bundle_id}'")
+
+    def _profile_for_asset(self, asset_id: str) -> ModelProfile | None:
+        asset = self._asset_by_id(asset_id)
+        if asset.profile_name is None:
+            return None
+        for profile in self.registry.load():
+            if profile.name == asset.profile_name:
+                return profile
+        return None
 
     def _resolve_model_path(self, value: str | None) -> Path | None:
         if not value:

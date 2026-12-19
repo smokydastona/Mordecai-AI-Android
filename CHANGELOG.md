@@ -38,6 +38,8 @@
 - **PTY session persistence**: New `TerminalSessionManager` owns `TerminalSession` instances by stable session ID, serializes metadata to internal storage, and restores sessions across service restart and process death. `MordecaiTerminal` accepts a `sessionId` and is process-lifecycle-scoped rather than Compose-scoped.
 - **Tool handler verification**: Added `scripts/verify_tools.py` (standalone CI verification) and `tests/test_tool_handlers.py` (12 dedicated tests) for `FileTools` and `ToolRegistry` contracts.
 - **Credential storage**: API keys are no longer exported as plaintext environment variables into the backend runtime. `start.sh` sources `.env` without auto-exporting, and `TermuxCommandClient.configureAiProvider` writes keys to the app-private `.env` (mode 600) instead of passing them as env vars.
+- **Local model version tracking**: `ModelProfile` now tracks `version`, `installed_at`, and `checksum_sha256`; `LocalModelRegistry.mark_installed()` records installation metadata and `installed_models()` lists installed profiles. `ManagedModelAsset` carries an optional `version` field, populated for known assets (piper 1.0.0, silero VAD 6.2.0).
+- **Download progress**: `SafeHttpClient.download_file()` and `LocalModelService.install()` support `DownloadProgress` with per-chunk byte tracking, cancellation support, and temp-file cleanup on cancel or error.
 
 ### Fixed
 

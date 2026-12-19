@@ -249,6 +249,13 @@ decisions, and honest limitations: [docs/advanced-engineering.md](docs/advanced-
 - Standalone runtime archive signatures use functional Ed25519 verification (`java.security.Signature("Ed25519")`) via `Ed25519RuntimeSignatureVerifier`, wired into both `UpdateManager` and `RuntimeInstaller`. Fail-closed when the build-time key is absent.
 - API keys are no longer exported as plaintext environment variables into the backend runtime; they are written to the app-private `.env` (mode 600) and read via pydantic-settings `env_file`.
 
+## Local model management
+
+- `ModelProfile` tracks `version`, `installed_at`, and `checksum_sha256` so installed model versions are visible and auditable.
+- `LocalModelRegistry.mark_installed()` records installation metadata after a successful asset download; `installed_models()` lists profiles with a recorded version.
+- `ManagedModelAsset` carries an optional `version` field, populated for known assets (piper 1.0.0, silero VAD 6.2.0). The install path records `asset.version` instead of a hardcoded placeholder.
+- `SafeHttpClient.download_file()` and `LocalModelService.install()` support `DownloadProgress` with per-chunk byte tracking, cancellation support, and temp-file cleanup on cancel or error.
+
 ## Strategic direction
 
 - Mordecai is being positioned as an Android-native control layer for supported Android phones, not a generic chat app.

@@ -6,7 +6,7 @@ from collections import deque
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from time import perf_counter
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import quote_plus, urljoin, urlparse
 from uuid import uuid4
 
@@ -16,6 +16,23 @@ from mordecai.config import Settings
 from mordecai.models import ProxyRequestRecord, RuntimeEvent
 from mordecai.policy import PolicyEngine
 from mordecai.store import StateStore
+
+
+class DownloadProgress:
+    """Progress callback for downloads.
+
+    on_bytes_downloaded(bytes_downloaded, total_bytes) is called for each
+    chunk. Return False to cancel the download.
+    """
+
+    def __init__(
+        self,
+        on_bytes_downloaded: Callable[[int, int | None], bool] | None = None,
+    ) -> None:
+        self.on_bytes_downloaded = on_bytes_downloaded
+        self.bytes_downloaded = 0
+        self.total_bytes: int | None = None
+        self.cancelled = False
 
 
 class SafeHttpClient:
@@ -72,6 +89,7 @@ class SafeHttpClient:
         sha256: str | None = None,
         max_bytes: int | None = None,
         executable: bool = False,
+        progress: DownloadProgress | None = None,
     ) -> Path:
         destination.parent.mkdir(parents=True, exist_ok=True)
         temp_path = destination.with_name(f"{destination.name}.download")
@@ -103,17 +121,31 @@ class SafeHttpClient:
 
                     total_bytes = 0
                     digest = hashlib.sha256() if sha256 else None
+                    if progress is not None:
+                        progress.total_bytes = int(content_length) if content_length else None
                     try:
                         with temp_path.open("wb") as handle:
                             async for chunk in response.aiter_bytes():
+                                if progress is not None and progress.cancelled:
+                                    raise asyncio.CancelledError("download cancelled by caller")
                                 if not chunk:
                                     continue
                                 handle.write(chunk)
                                 total_bytes += len(chunk)
+                                if progress is not None:
+                                    progress.bytes_downloaded = total_bytes
+                                    if progress.on_bytes_downloaded is not None:
+                                        if not progress.on_bytes_downloaded(total_bytes, progress.total_bytes):
+                                            progress.cancelled = True
+                                            raise asyncio.CancelledError("download cancelled by progress callback")
                                 if max_bytes is not None and total_bytes > max_bytes:
                                     raise RuntimeError(f"Download exceeds size limit of {max_bytes} bytes")
                                 if digest is not None:
                                     digest.update(chunk)
+                    except asyncio.CancelledError:
+                        if temp_path.exists():
+                            temp_path.unlink()
+                        raise
                     except Exception:
                         if temp_path.exists():
                             temp_path.unlink()
