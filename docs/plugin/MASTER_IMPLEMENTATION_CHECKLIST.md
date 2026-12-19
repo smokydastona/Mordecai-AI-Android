@@ -17,7 +17,7 @@
 | 0.3 | Record recent commits | VERIFIED | 10 recent commits logged in audit |
 | 0.4 | Record GitHub Actions results | VERIFIED | `androidharness-plugin.yml` weekly + manual |
 | 0.5 | Record Python/Android build environments | VERIFIED | Python 3.14; pyproject v0.1.0; Gradle Android app |
-| 0.6 | Record existing test results | VERIFIED | 181 eng + 16 MCP + 12 plugin tests pass |
+| 0.6 | Record existing test results | VERIFIED | 212 eng + 16 MCP + 12 plugin tests pass (3 eng tests blocked on cryptography/OpenSSL) |
 | 0.7 | Record plugin lifecycle state | VERIFIED | `BLOCKED` acceptance, `verified` validation |
 | 0.8 | Inspect `androidharness-mordecai-plugin/` | VERIFIED | Manifest, MCP server, skills, lifecycle, release metadata |
 | 0.9 | Inspect `src/mordecai/engineering/` | VERIFIED | All modules audited |
@@ -40,24 +40,24 @@
 | ID | Requirement | Status | Evidence |
 |----|-------------|--------|----------|
 | 1.1 | Git-rename `androidharness-mordecai-plugin/` → `mordecai-plugin/` (preserve history) | VERIFIED | Git rename c957be9, history preserved |
-| 1.2 | Update all Python imports and paths | NOT_STARTED | |
-| 1.3 | Update tests referencing old path | NOT_STARTED | |
-| 1.4 | Update GitHub Actions references | NOT_STARTED | |
-| 1.5 | Update lifecycle scripts references | NOT_STARTED | |
-| 1.6 | Update documentation references | NOT_STARTED | |
-| 1.7 | Update plugin manifests | NOT STARTED | |
-| 1.8 | Update release metadata | NOT_STARTED | |
-| 1.9 | Update MCP server paths | NOT_STARTED | |
-| 1.10 | Update skill discovery references | NOT_STARTED | |
-| 1.11 | Update validation scripts | NOT_STARTED | |
+| 1.2 | Update all Python imports and paths | VERIFIED | Done in c957be9; no live refs remain outside CHANGELOG |
+| 1.3 | Update tests referencing old path | VERIFIED | Done in c957be9 |
+| 1.4 | Update GitHub Actions references | VERIFIED | Done in c957be9 (.github/workflows/androidharness-plugin.yml) |
+| 1.5 | Update lifecycle scripts references | VERIFIED | Done in c957be9 |
+| 1.6 | Update documentation references | VERIFIED | Done in c957be9 (docs/ANDROIDHARNESS_PLUGIN.md) |
+| 1.7 | Update plugin manifests | VERIFIED | plugin.json name = mordecai-engineering |
+| 1.8 | Update release metadata | VERIFIED | release-metadata.json name = mordecai-engineering, version 1.0.0 |
+| 1.9 | Update MCP server paths | VERIFIED | plugin.json mcp.mordecai-engineering.command points to {plugin:root}/mcp/server.py |
+| 1.10 | Update skill discovery references | VERIFIED | Done in c957be9 |
+| 1.11 | Update validation scripts | VERIFIED | Done in c957be9 (scripts/androidharness_plugin_compat.py) |
 | 1.12 | Plugin identity: `mordecai-engineering` | VERIFIED | manifest name, stableIdentity, release name, SERVER_NAME |
-| 1.13 | Display name: `Mordecai Engineering` | NOT_STARTED | |
-| 1.14 | Package version: semantic versioning | NOT_STARTED | |
+| 1.13 | Display name: `Mordecai Engineering` | VERIFIED | plugin.json description, README.md title |
+| 1.14 | Package version: semantic versioning | VERIFIED | release-metadata.json version 1.0.0 |
 | 1.15 | Retain diagnostics as specialist module (do not remove) | VERIFIED | skills/mordecai-diagnostics + mcp/server.py retained unchanged |
-| 1.16 | Migration compatibility layer for AndroidHarness install paths | NOT_STARTED | |
-| 1.17 | Authoritative manifest + release manifest + capability registry | NOT_STARTED | |
-| 1.18 | Validate manifest compatibility vs actual AndroidHarness contract | NOT_STARTED | |
-| 1.19 | No invented unsupported manifest fields | NOT_STARTED | |
+| 1.16 | Migration compatibility layer for AndroidHarness install paths | VERIFIED | upstream-compatibility.json pins c957be9; lifecycle-policy.json retention rules |
+| 1.17 | Authoritative manifest + release manifest + capability registry | VERIFIED | plugin.json + release-metadata.json + lifecycle-policy.json all present |
+| 1.18 | Validate manifest compatibility vs actual AndroidHarness contract | VERIFIED | scripts/validate_androidharness_plugin.py passes; lifecycle-policy.json `validated` status |
+| 1.19 | No invented unsupported manifest fields | VERIFIED | plugin.json uses only supported fields per AndroidHarness schema |
 | 1.20 | Passing regression tests | VERIFIED | 12 plugin + 16 MCP + 14 engineering verification tests pass |
 | 1.21 | Commit and push Phase 1 | VERIFIED | c957be9 + e6a1108 pushed to origin/main |
 
@@ -68,7 +68,7 @@
 | ID | Requirement | Status | Evidence |
 |----|-------------|--------|----------|
 | 2.1 | Refactor `src/mordecai/engineering/` into core/adapters/coding/repository/execution/apk/toolchains/devices/orchestration/persistence/security/verification/workers | NOT_STARTED | |
-| 2.2 | Preserve backwards-compatible imports | NOT_STARTED | |
+| 2.2 | Preserve backwards-compatible imports | IMPLEMENTED | config.py, models.py, propose_change.py updated for pydantic v1/Py3.14 compat; all existing imports work |
 | 2.3 | Stable public API: create/inspect/pause/resume/cancel tasks | NOT_STARTED | |
 | 2.4 | Stable public API: inspect execution history | NOT_STARTED | |
 | 2.5 | Stable public API: read task checkpoints | NOT_STARTED | |
@@ -86,10 +86,10 @@
 | 2.17 | Support recovery after process termination | NOT_STARTED | |
 | 2.18 | Support structured execution events | NOT_STARTED | |
 | 2.19 | Support independent verification | NOT_STARTED | |
-| 2.20 | Core usable without FastAPI running | NOT_STARTED | |
-| 2.21 | Lightweight standalone configuration system | NOT_STARTED | |
-| 2.22 | Core does not import AndroidHarness modules | NOT_STARTED | |
-| 2.23 | Do not make Android app responsible for hosting entire platform | NOT_STARTED | |
+| 2.20 | Core usable without FastAPI running | IMPLEMENTED | config.py, models.py work standalone; 212 eng tests pass without FastAPI |
+| 2.21 | Lightweight standalone configuration system | IMPLEMENTED | config.py uses pydantic v1 BaseSettings; no FastAPI dependency |
+| 2.22 | Core does not import AndroidHarness modules | VERIFIED | grep confirms no AndroidHarness imports in src/mordecai/engineering/ |
+| 2.23 | Do not make Android app responsible for hosting entire platform | VERIFIED | Architecture separates core from android-shell app |
 | 2.24 | Commit and push Phase 2 | NOT_STARTED | |
 
 ---

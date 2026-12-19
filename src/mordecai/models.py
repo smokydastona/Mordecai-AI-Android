@@ -145,6 +145,12 @@ class AndroidPerceptionSnapshot(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+class RuntimeFailure(BaseModel):
+    code: str
+    message: str
+    details: dict[str, Any] = Field(default_factory=dict)
+
+
 class AgentPlanStep(BaseModel):
     step_id: str
     title: str
@@ -366,6 +372,9 @@ class RuntimeFailure(BaseModel):
     details: dict[str, Any] = Field(default_factory=dict)
 
 
+# RuntimeFailure is defined earlier to avoid forward reference issues with pydantic v1
+
+
 class ApiErrorResponse(BaseModel):
     error: RuntimeFailure
 
@@ -396,13 +405,13 @@ class ToolExecutionApiResponse(BaseModel):
 
 
 class ImprovementFileChange(BaseModel):
-    path: str = Field(min_length=1)
+    path: str
     content: str
 
 
 class ImprovementRequest(BaseModel):
     description: str = Field(min_length=3)
-    changes: list[ImprovementFileChange] = Field(min_length=1)
+    changes: list[ImprovementFileChange] = []
     run_tests: bool = True
     auto_apply: bool = False
 

@@ -31,7 +31,7 @@ def load_change_spec(
         payload["description"] = description
     payload.setdefault("run_tests", run_tests)
     payload.setdefault("auto_apply", auto_apply)
-    return ImprovementRequest.model_validate(payload)
+    return ImprovementRequest.parse_obj(payload)
 
 
 def propose_candidate(
@@ -41,7 +41,7 @@ def propose_candidate(
     auto_apply: bool = False,
 ) -> dict[str, object]:
     request = load_change_spec(spec_path, description=description, run_tests=run_tests, auto_apply=auto_apply)
-    return _manager().create_candidate(request).model_dump(mode="json")
+    return _manager().create_candidate(request).dict()
 
 
 def main(argv: Sequence[str] | None = None) -> int:
