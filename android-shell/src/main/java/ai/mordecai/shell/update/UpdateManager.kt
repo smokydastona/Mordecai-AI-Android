@@ -171,6 +171,7 @@ class UpdateManager(
         val archive = File(context.cacheDir, "updates/runtime-${manifest.versionCode}.tar.gz")
         val part = File(archive.absolutePath + ".part")
         cleanupStaged(archive, part)
+        archive.parentFile?.mkdirs()
 
         return try {
             val downloaded = download(asset.downloadUrl, archive, asset.assetSize)

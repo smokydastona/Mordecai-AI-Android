@@ -76,14 +76,13 @@ class Ed25519RuntimeSignatureVerifier(
      * Ed25519 OID: 1.3.101.112
      *
      * SPKI DER layout:
-     *   30 <len> 30 05 06 03 2B 65 70 05 00 03 21 00 <32-byte key>
+     *   30 <len> 30 05 06 03 2B 65 70 03 21 00 <32-byte key>
      */
     private fun publicKeyFromRawEd25519(raw: ByteArray): PublicKey {
-        // AlgorithmIdentifier: SEQUENCE { OID 1.3.101.112, NULL }
+        // AlgorithmIdentifier: SEQUENCE { OID 1.3.101.112 } — no NULL per RFC 8410.
         val algorithmId = byteArrayOf(
             0x30, 0x05, // SEQUENCE, length 5
             0x06, 0x03, 0x2B, 0x65, 0x70, // OID 1.3.101.112
-            0x05, 0x00 // NULL
         )
         // SubjectPublicKey: BIT STRING { 0x00 (unused bits), raw key }
         val subjectPublicKey = byteArrayOf(0x03, 0x21, 0x00) + raw // BIT STRING, length 33, unused 0
