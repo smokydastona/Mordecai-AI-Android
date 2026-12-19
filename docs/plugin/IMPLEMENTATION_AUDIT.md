@@ -154,9 +154,30 @@ The engineering core is **fully implemented** with passing tests. All phases of 
 - 12 engineering verification tests pass
 - 181+16+12 total tests pass across the codebase
 
-### 2.4 Conclusion
+### 2.4 Phase 3 — Coding and Repository Engineering
 
-The repository contains a solid, honest, test-covered engineering foundation (`src/mordecai/engineering/`) and a diagnostics-only AndroidHarness plugin (`mordecai-plugin/`). The foundation includes task management, patch engineering, repository intelligence, sandboxed execution, permissions, verification, and specialist identities — all with passing tests.
+The MCP server now includes 10 new local source engineering tools (Phase 3):
+
+| Tool | Operation | Authorization | Backend Required |
+|------|-----------|---------------|------------------|
+| `mordecai_read_file` | Read workspace file (UTF-8, bounded) | No | No |
+| `mordecai_write_file` | Create/modify workspace file | Yes (`authorized=true`) | No |
+| `mordecai_delete_file` | Delete workspace file | Yes (`authorized=true`) | No |
+| `mordecai_rename_file` | Rename workspace file | Yes (`authorized=true`) | No |
+| `mordecai_git_status` | Git status, branch, remote | No | No |
+| `mordecai_git_branch` | Git branch list, remotes | No | No |
+| `mordecai_git_log` | Git commit history | No | No |
+| `mordecai_git_commit` | Stage + commit (never force-push) | Yes (`authorized=true`) | No |
+| `mordecai_git_push` | Push to remote (never force-push by default) | Yes (`authorized=true`) | No |
+| `mordecai_apply_patch` | Apply unified diff patch | Yes (`authorized=true`) | No |
+
+All tools enforce workspace confinement:
+- Canonical path validation (rejects escapes)
+- Symlink escape protection
+- Bounded file read/write sizes
+- Destructive operations require `authorized=true`
+- No uncommitted changes discarded
+- No secrets committed
 
 What is missing to meet the mission: the rename to `mordecai-plugin/`, the host-independent engineering core boundary, the standalone CLI, the universal MCP engineering server, the VS Code extension, the AndroidHarness engineering adapter, the APK Engineering Lab, the Toolchain Manager, the Android Device Lab, full specialist orchestration, distributed workers, security hardening, full test coverage, CI/CD for all targets, and documentation.
 

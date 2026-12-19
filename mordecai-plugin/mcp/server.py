@@ -176,11 +176,12 @@ def _envelope(tool: str, status: str, summary: str, evidence: dict, issues: list
     }
 
 
-def _run(cmd: list[str], cwd: Path | None = None, timeout: float = 60.0) -> dict:
+def _run(cmd: list[str], cwd: Path | None = None, timeout: float = 60.0, input_text: str | None = None) -> dict:
     started = time.perf_counter()
     try:
         proc = subprocess.run(
-            cmd, cwd=str(cwd) if cwd else None, capture_output=True, text=True, timeout=timeout
+            cmd, cwd=str(cwd) if cwd else None, capture_output=True, text=True, timeout=timeout,
+            input=input_text,
         )
         return {
             "cmd": " ".join(cmd),
@@ -757,6 +758,274 @@ def tool_get_diff(args: dict) -> dict:
     return _envelope("mordecai_get_diff", "verified", "Working-tree diff retrieved", {"stat": git, "diff": text[:1_000_000]})
 
 
+# --------------------------------------------------------------------------
+# Phase 3 — local source engineering (workspace-confined, no backend required)
+# --------------------------------------------------------------------------
+
+_MAX_FILE_READ_BYTES = 2_000_000
+_MAX_FILE_WRITE_BYTES = 1_000_000
+
+
+def _resolve_within(repo: Path, rel: str) -> Path | None:
+    """Resolve *rel* within *repo*, rejecting escapes and symlink targets outside."""
+    try:
+        workspace = repo.resolve()
+        target = (workspace / rel).resolve(strict=False)
+    except (OSError, ValueError):
+        return None
+    if target != workspace and workspace not in target.parents:
+        return None
+    if target.is_symlink() and target.resolve(strict=False) != target:
+        return None
+    return target
+
+
+def tool_read_file(args: dict) -> dict:
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_read_file", "blocked", "Mordecai checkout not found", {})
+    rel = str(args.get("path") or "").strip()
+    if not rel:
+        return _envelope("mordecai_read_file", "error", "path is required", {})
+    target = _resolve_within(repo, rel)
+    if target is None:
+        return _envelope("mordecai_read_file", "error", f"path escapes workspace or is unsafe: {rel}", {})
+    if not target.is_file():
+        return _envelope("mordecai_read_file", "error", f"not a regular file: {rel}", {})
+    try:
+        data = target.read_bytes()
+    except OSError as exc:
+        return _envelope("mordecai_read_file", "error", f"read failed: {exc}", {})
+    if len(data) > _MAX_FILE_READ_BYTES:
+        return _envelope("mordecai_read_file", "error", f"file exceeds {_MAX_FILE_READ_BYTES} bytes", {"path": rel})
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return _envelope("mordecai_read_file", "error", "file is not valid UTF-8", {"path": rel})
+    return _envelope(
+        "mordecai_read_file", "verified", f"read {len(text)} characters",
+        {"path": rel, "size_bytes": len(data), "content": text},
+    )
+
+
+def tool_write_file(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_write_file", "approval_required", "File creation/modification requires authorized=true", {})
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_write_file", "blocked", "Mordecai checkout not found", {})
+    rel = str(args.get("path") or "").strip()
+    content = args.get("content")
+    if not rel:
+        return _envelope("mordecai_write_file", "error", "path is required", {})
+    if content is None:
+        return _envelope("mordecai_write_file", "error", "content is required", {})
+    if not isinstance(content, str):
+        return _envelope("mordecai_write_file", "error", "content must be a string", {})
+    if len(content.encode("utf-8")) > _MAX_FILE_WRITE_BYTES:
+        return _envelope("mordecai_write_file", "error", f"content exceeds {_MAX_FILE_WRITE_BYTES} bytes", {"path": rel})
+    target = _resolve_within(repo, rel)
+    if target is None:
+        return _envelope("mordecai_write_file", "error", f"path escapes workspace or is unsafe: {rel}", {})
+    if target.is_symlink():
+        return _envelope("mordecai_write_file", "error", "refusing to write through symlink", {"path": rel})
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+    except OSError as exc:
+        return _envelope("mordecai_write_file", "error", f"write failed: {exc}", {"path": rel})
+    return _envelope(
+        "mordecai_write_file", "verified", f"wrote {len(content)} characters",
+        {"path": rel, "size_bytes": len(content.encode("utf-8"))},
+    )
+
+
+def tool_delete_file(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_delete_file", "approval_required", "File deletion requires authorized=true", {})
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_delete_file", "blocked", "Mordecai checkout not found", {})
+    rel = str(args.get("path") or "").strip()
+    if not rel:
+        return _envelope("mordecai_delete_file", "error", "path is required", {})
+    target = _resolve_within(repo, rel)
+    if target is None:
+        return _envelope("mordecai_delete_file", "error", f"path escapes workspace or is unsafe: {rel}", {})
+    if not target.exists():
+        return _envelope("mordecai_delete_file", "error", f"path does not exist: {rel}", {})
+    if target.is_symlink() or target.is_dir():
+        return _envelope("mordecai_delete_file", "error", "refusing to delete symlink or directory", {"path": rel})
+    try:
+        target.unlink()
+    except OSError as exc:
+        return _envelope("mordecai_delete_file", "error", f"delete failed: {exc}", {"path": rel})
+    return _envelope("mordecai_delete_file", "verified", f"deleted file", {"path": rel})
+
+
+def tool_rename_file(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_rename_file", "approval_required", "File rename requires authorized=true", {})
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_rename_file", "blocked", "Mordecai checkout not found", {})
+    src = str(args.get("source") or "").strip()
+    dst = str(args.get("destination") or "").strip()
+    if not src or not dst:
+        return _envelope("mordecai_rename_file", "error", "source and destination are required", {})
+    src_target = _resolve_within(repo, src)
+    dst_target = _resolve_within(repo, dst)
+    if src_target is None or dst_target is None:
+        return _envelope("mordecai_rename_file", "error", "source or destination escapes workspace", {"source": src, "destination": dst})
+    if not src_target.exists():
+        return _envelope("mordecai_rename_file", "error", f"source does not exist: {src}", {})
+    if src_target.is_symlink() or src_target.is_dir():
+        return _envelope("mordecai_rename_file", "error", "refusing to rename symlink or directory", {"source": src})
+    if dst_target.exists():
+        return _envelope("mordecai_rename_file", "error", f"destination already exists: {dst}", {})
+    try:
+        dst_target.parent.mkdir(parents=True, exist_ok=True)
+        src_target.rename(dst_target)
+    except OSError as exc:
+        return _envelope("mordecai_rename_file", "error", f"rename failed: {exc}", {"source": src, "destination": dst})
+    return _envelope("mordecai_rename_file", "verified", f"renamed {src} to {dst}", {"source": src, "destination": dst})
+
+
+def tool_git_status(args: dict) -> dict:
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_git_status", "blocked", "Mordecai checkout not found", {})
+    status = _run(["git", "status", "--porcelain=v1"], cwd=repo, timeout=15)
+    branch = _run(["git", "branch", "--show-current"], cwd=repo, timeout=15)
+    remote = _run(["git", "remote", "get-url", "origin"], cwd=repo, timeout=15)
+    ahead_behind = _run(["git", "rev-list", "--left-right", "--count", "@{upstream}...HEAD"], cwd=repo, timeout=15)
+    if status.get("exit_code") != 0:
+        return _envelope("mordecai_git_status", "error", "git status failed", {"git": status})
+    lines = [l for l in (status.get("stdout_tail") or "").splitlines() if l.strip()]
+    return _envelope(
+        "mordecai_git_status", "verified", f"{len(lines)} changed files",
+        {
+            "branch": (branch.get("stdout_tail") or "").strip(),
+            "remote": (remote.get("stdout_tail") or "").strip(),
+            "ahead_behind": (ahead_behind.get("stdout_tail") or "").strip(),
+            "changed_files": lines,
+        },
+    )
+
+
+def tool_git_branch(args: dict) -> dict:
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_git_branch", "blocked", "Mordecai checkout not found", {})
+    current = _run(["git", "branch", "--show-current"], cwd=repo, timeout=15)
+    all_branches = _run(["git", "branch", "-a", "--format=%(refname:short)"], cwd=repo, timeout=15)
+    remotes = _run(["git", "remote"], cwd=repo, timeout=15)
+    if current.get("exit_code") != 0:
+        return _envelope("mordecai_git_branch", "error", "git branch failed", {"git": current})
+    return _envelope(
+        "mordecai_git_branch", "verified", "branch information retrieved",
+        {
+            "current": (current.get("stdout_tail") or "").strip(),
+            "branches": [l.strip() for l in (all_branches.get("stdout_tail") or "").splitlines() if l.strip()],
+            "remotes": [l.strip() for l in (remotes.get("stdout_tail") or "").splitlines() if l.strip()],
+        },
+    )
+
+
+def tool_git_log(args: dict) -> dict:
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_git_log", "blocked", "Mordecai checkout not found", {})
+    limit = max(1, min(int(args.get("limit", 20)), 200))
+    git = _run(
+        ["git", "log", f"-n{limit}", "--pretty=format:%H%x09%s%x09%an%x09%ad", "--date=iso"],
+        cwd=repo, timeout=15,
+    )
+    if git.get("exit_code") != 0:
+        return _envelope("mordecai_git_log", "error", "git log failed", {"git": git})
+    commits = []
+    for line in (git.get("stdout_tail") or "").splitlines():
+        parts = line.split("\t", 3)
+        if len(parts) == 4:
+            commits.append({"hash": parts[0], "subject": parts[1], "author": parts[2], "date": parts[3]})
+    return _envelope("mordecai_git_log", "verified", f"{len(commits)} commits", {"commits": commits})
+
+
+def tool_git_commit(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_git_commit", "approval_required", "Git commit requires authorized=true", {})
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_git_commit", "blocked", "Mordecai checkout not found", {})
+    message = str(args.get("message") or "").strip()
+    if not message:
+        return _envelope("mordecai_git_commit", "error", "message is required", {})
+    add_all = bool(args.get("add_all", False))
+    files = args.get("files") or []
+    if not add_all and not files:
+        return _envelope("mordecai_git_commit", "error", "files or add_all must be specified", {})
+    if add_all:
+        add_result = _run(["git", "add", "-A"], cwd=repo, timeout=30)
+    else:
+        add_result = _run(["git", "add", "--"] + files, cwd=repo, timeout=30)
+    if add_result.get("exit_code") not in (0, None):
+        return _envelope("mordecai_git_commit", "error", "git add failed", {"git": add_result})
+    commit = _run(["git", "commit", "-m", message], cwd=repo, timeout=30)
+    if commit.get("exit_code") != 0:
+        return _envelope("mordecai_git_commit", "error", "git commit failed", {"git": commit})
+    hash_result = _run(["git", "rev-parse", "HEAD"], cwd=repo, timeout=15)
+    return _envelope(
+        "mordecai_git_commit", "verified", "commit created",
+        {
+            "message": message,
+            "commit_hash": (hash_result.get("stdout_tail") or "").strip(),
+            "added_files": files if not add_all else "all",
+        },
+    )
+
+
+def tool_git_push(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_git_push", "approval_required", "Git push requires authorized=true", {})
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_git_push", "blocked", "Mordecai checkout not found", {})
+    remote_name = str(args.get("remote") or "origin").strip()
+    branch_name = str(args.get("branch") or "").strip() or None
+    force = bool(args.get("force", False))
+    cmd = ["git", "push", remote_name]
+    if branch_name:
+        cmd.append(branch_name)
+    if force:
+        cmd.append("--force-with-lease")
+    push = _run(cmd, cwd=repo, timeout=60)
+    if push.get("exit_code") != 0:
+        return _envelope("mordecai_git_push", "error", "git push failed", {"git": push})
+    return _envelope("mordecai_git_push", "verified", "push completed", {"remote": remote_name, "branch": branch_name})
+
+
+def tool_apply_patch(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_apply_patch", "approval_required", "Patch application requires authorized=true", {})
+    repo = _default_repo_dir(args.get("repo_dir"))
+    if repo is None:
+        return _envelope("mordecai_apply_patch", "blocked", "Mordecai checkout not found", {})
+    patch_text = args.get("patch")
+    if not patch_text or not isinstance(patch_text, str):
+        return _envelope("mordecai_apply_patch", "error", "patch is required", {})
+    dry_run = bool(args.get("dry_run", False))
+    preview = _run(["git", "apply", "--check"], cwd=repo, timeout=30)
+    if preview.get("exit_code") != 0:
+        return _envelope("mordecai_apply_patch", "error", "patch does not apply cleanly", {"check": preview})
+    apply = _run(["git", "apply"], cwd=repo, timeout=60, input_data=patch_text)
+    if apply.get("exit_code") != 0:
+        return _envelope("mordecai_apply_patch", "error", "patch application failed", {"git": apply})
+    return _envelope(
+        "mordecai_apply_patch", "verified", "patch applied",
+        {"dry_run": dry_run, "preview_ok": True},
+    )
+
+
 def tool_samsung_firmware_reference(args: dict) -> dict:
     params = {"model": str(args.get("model") or "").strip(),
               "incremental_build": str(args.get("incremental_build") or "").strip(),
@@ -1108,6 +1377,16 @@ TOOLS = {
     "mordecai_get_diff": (tool_get_diff, "Retrieve the local git working-tree diff."),
     "mordecai_get_file_changes": (tool_get_diff, "Retrieve working-tree file changes and diff output."),
     "mordecai_review_patch": (tool_review_patch, "Retrieve a diff for human review; no patch is applied."),
+    "mordecai_read_file": (tool_read_file, "Read a file from the workspace (UTF-8, bounded size)."),
+    "mordecai_write_file": (tool_write_file, "Create or modify a file in the workspace. Requires authorized=true."),
+    "mordecai_delete_file": (tool_delete_file, "Delete a file from the workspace. Requires authorized=true."),
+    "mordecai_rename_file": (tool_rename_file, "Rename a file within the workspace. Requires authorized=true."),
+    "mordecai_git_status": (tool_git_status, "Git working-tree status, branch, remote, and ahead/behind."),
+    "mordecai_git_branch": (tool_git_branch, "Git branch list, current branch, and remotes."),
+    "mordecai_git_log": (tool_git_log, "Git commit history with hash, subject, author, date."),
+    "mordecai_git_commit": (tool_git_commit, "Stage and commit changes. Requires authorized=true. Never force-push by default."),
+    "mordecai_git_push": (tool_git_push, "Push to a remote. Requires authorized=true. Never force-push by default."),
+    "mordecai_apply_patch": (tool_apply_patch, "Apply a unified diff patch. Requires authorized=true."),
     "mordecai_rollback_file": (tool_rollback_file, "Rollback one durable task snapshot through the authorized backend route."),
     "mordecai_get_verification_evidence": (tool_get_verification_evidence, "Retrieve task verification event evidence."),
     "mordecai_samsung_firmware_reference": (tool_samsung_firmware_reference, "Perform read-only Samsung model/build reference lookup; no exploit or firmware operation."),
@@ -1319,6 +1598,57 @@ for _name in ("mordecai_get_diff", "mordecai_get_file_changes", "mordecai_review
     TOOL_DEFINITIONS[_name] = _object_schema({
         "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
     })
+TOOL_DEFINITIONS["mordecai_read_file"] = _object_schema({
+    "path": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+}, ["path"])
+TOOL_DEFINITIONS["mordecai_write_file"] = _object_schema({
+    "path": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "content": {"type": "string"},
+    "authorized": {"type": "boolean"},
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+}, ["path", "content", "authorized"])
+TOOL_DEFINITIONS["mordecai_delete_file"] = _object_schema({
+    "path": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "authorized": {"type": "boolean"},
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+}, ["path", "authorized"])
+TOOL_DEFINITIONS["mordecai_rename_file"] = _object_schema({
+    "source": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "destination": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "authorized": {"type": "boolean"},
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+}, ["source", "destination", "authorized"])
+TOOL_DEFINITIONS["mordecai_git_status"] = _object_schema({
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+})
+TOOL_DEFINITIONS["mordecai_git_branch"] = _object_schema({
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+})
+TOOL_DEFINITIONS["mordecai_git_log"] = _object_schema({
+    "limit": {"type": "integer", "minimum": 1, "maximum": 200},
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+})
+TOOL_DEFINITIONS["mordecai_git_commit"] = _object_schema({
+    "message": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "authorized": {"type": "boolean"},
+    "add_all": {"type": "boolean"},
+    "files": {"type": "array", "items": {"type": "string", "maxLength": 4096}, "maxItems": 100},
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+}, ["message", "authorized"])
+TOOL_DEFINITIONS["mordecai_git_push"] = _object_schema({
+    "authorized": {"type": "boolean"},
+    "remote": {"type": "string", "minLength": 1, "maxLength": 128},
+    "branch": {"type": "string", "minLength": 1, "maxLength": 128},
+    "force": {"type": "boolean"},
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+}, ["authorized"])
+TOOL_DEFINITIONS["mordecai_apply_patch"] = _object_schema({
+    "patch": {"type": "string", "minLength": 1},
+    "authorized": {"type": "boolean"},
+    "dry_run": {"type": "boolean"},
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+}, ["patch", "authorized"])
 TOOL_DEFINITIONS["mordecai_rollback_file"] = _object_schema({
     "task_id": {"type": "string", "minLength": 1, "maxLength": 128},
     "file": {"type": "string", "minLength": 1, "maxLength": 4096},

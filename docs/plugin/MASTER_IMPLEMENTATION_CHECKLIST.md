@@ -117,13 +117,13 @@
 | 3.14 | Language-specific parsers when available | PARTIAL | tree-sitter/ast-grep probed, not required |
 | 3.15 | Documented heuristic fallbacks | IMPLEMENTED | Documented limits |
 | 3.16 | Never claim parser-level accuracy from heuristics | IMPLEMENTED | Documented |
-| 3.17 | Create files | NOT_STARTED (via adapter) | |
-| 3.18 | Modify files | NOT_STARTED (via adapter) | |
-| 3.19 | Delete files with approval | NOT_STARTED | |
-| 3.20 | Rename files | NOT_STARTED | |
+| 3.17 | Create files | IMPLEMENTED | `mordecai_write_file` MCP tool (workspace-confined, authorized=true) |
+| 3.18 | Modify files | IMPLEMENTED | `mordecai_write_file` MCP tool (workspace-confined, authorized=true) |
+| 3.19 | Delete files with approval | IMPLEMENTED | `mordecai_delete_file` MCP tool (authorized=true required) |
+| 3.20 | Rename files | IMPLEMENTED | `mordecai_rename_file` MCP tool (authorized=true required) |
 | 3.21 | Apply patches | IMPLEMENTED | `PatchEngine` + tests |
-| 3.22 | Generate diffs | NOT_STARTED | |
-| 3.23 | Review diffs | NOT_STARTED | |
+| 3.22 | Generate diffs | IMPLEMENTED | `mordecai_get_diff` MCP tool (git diff --stat + full diff) |
+| 3.23 | Review diffs | IMPLEMENTED | `mordecai_review_patch` MCP tool (diff for human review) |
 | 3.24 | Search source | IMPLEMENTED | `search_files` tool |
 | 3.25 | Trace errors | PARTIAL | |
 | 3.26 | Refactor code | NOT_STARTED | |
@@ -134,16 +134,16 @@
 | 3.31 | Review test failures | PARTIAL | |
 | 3.32 | Improve documentation | NOT_STARTED | |
 | 3.33 | Manage project configuration | NOT_STARTED | |
-| 3.34 | Git operations | PARTIAL | `git_*` tools in registry |
+| 3.34 | Git operations | IMPLEMENTED | `mordecai_git_status`, `mordecai_git_branch`, `mordecai_git_log`, `mordecai_git_commit`, `mordecai_git_push` |
 | 3.35 | Complete coding workflow (understand→verify→commit) | NOT_STARTED | |
-| 3.36 | Git: status/branch/diff/commit/push/pull/fetch/merge | PARTIAL | Registry has git tools |
+| 3.36 | Git: status/branch/diff/commit/push/pull/fetch/merge | PARTIAL | status, branch, diff, log, commit, push implemented; pull/fetch/merge not yet |
 | 3.37 | Git: conflict detection/resolution assistance | NOT_STARTED | |
-| 3.38 | Git: revert/recovery | NOT_STARTED | |
-| 3.39 | Write ops respect task permissions | IMPLEMENTED | Permissions intersection |
-| 3.40 | Never force-push by default | NOT_STARTED | |
-| 3.41 | Never discard uncommitted user changes | NOT_STARTED | |
-| 3.42 | Explicit approval before overwriting/deleting user work | NOT_STARTED | |
-| 3.43 | Commit and push Phase 3 | NOT_STARTED | |
+| 3.38 | Git: revert/recovery | PARTIAL | `mordecai_rollback_file` via backend; local git revert not yet |
+| 3.39 | Write ops respect task permissions | IMPLEMENTED | authorized=true required for write/delete/rename/commit/push/apply_patch |
+| 3.40 | Never force-push by default | IMPLEMENTED | `mordecai_git_push` uses --force-with-lease only when force=true explicitly |
+| 3.41 | Never discard uncommitted user changes | IMPLEMENTED | No discard operations; all mutations require explicit opt-in |
+| 3.42 | Explicit approval before overwriting/deleting user work | IMPLEMENTED | authorized=true required; approval recorded at service boundary |
+| 3.43 | Commit and push Phase 3 | IN_PROGRESS | |
 
 ---
 
