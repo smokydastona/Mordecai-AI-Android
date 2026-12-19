@@ -4,6 +4,10 @@
 
 ### Changed
 
+- **P0-01: Fix Android test suite - environment & test logic**: adjusted `java.io.tmpdir`/`user.home` system properties to `test-workdir`, added `org.json:json` dependency for host-JVM unit tests, changed `FakeSupervisor.reachable` to `var`, fixed AvatarAnimationManifest parseJson, and added Conscrypt aarch64 stub lib. Fixes Robolectric Conscrypt UnsatisfiedLinkError on aarch64 host JVM.
+
+### Fixed
+
 - Restructured `src/mordecai/engineering/` into domain subpackages (`core/`, `coding/`, `repository/`, `execution/`, `apk/`, `orchestration/`, `persistence/`, `security/`, `verification/`, `workers/`, plus placeholder `adapters/`, `devices/`, `toolchains/`). All 25 relocated modules are byte-identical to their previous flat versions. Legacy flat import paths (e.g. `mordecai.engineering.agent_loop`) keep working through compatibility shims that alias the canonical modules in `sys.modules`, so existing imports and test monkeypatch targets resolve to the same module objects. `catalogue.default_catalogue_path()` now resolves `resources.json` from the package root, and `pyproject.toml` declares the new subpackages. Test-suite failure set is unchanged versus the previous commit (pre-existing pydantic-v1/Python 3.14 and cryptography/OpenSSL environment failures only).
 
 ### Fixed
