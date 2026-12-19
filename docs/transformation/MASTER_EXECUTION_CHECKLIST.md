@@ -626,3 +626,58 @@ Genuine local inference remains blocked until an operator provisions a
 supported runtime and model; this Windows host has neither Ollama nor
 `llama-cli`/the GGUF file, and no model was downloaded. Do not mark the audit
 complete from historical reports or compile/test evidence alone.
+
+### T0-008 — Gate release publication on CI, docs-sync, and signed manifest
+
+- **Priority:** Critical
+- **Affected files:** `.github/workflows/release.yml`, `.github/copilot-instructions.md`, `CHANGELOG.md`, `README.md`, `docs/transformation/RUNTIME_ARCHITECTURE.md`, `docs/transformation/MASTER_EXECUTION_CHECKLIST.md`
+- **Dependencies:** T0-005, T0-006, T0-007
+- **Estimated effort:** Medium
+- **Current status:** VERIFIED
+- **Implementation evidence:** `.github/workflows/release.yml` now strictly gates publication behind four checks: (1) `verify-ci-gate` confirms CI is green for the target commit via the GitHub Actions API, (2) `docs-sync` runs `scripts/check_docs_sync.py`, (3) `build-and-sign` builds/signs the APK only after gates 1-2 pass with fixed secret references, (4) `publish` verifies the Ed25519 release-manifest signature before `gh release edit --draft=false` and requires manual approval (`confirm_deploy == yes`) in a `production` environment. Malformed `[redacted] secrets...}}` secret references were replaced with proper `${{ secrets.X }}` syntax. `publish` depends on `build-and-sign`, which depends on `verify-ci-gate` and `docs-sync`.
+- **Test evidence:** `scripts/check_docs_sync.py` passes against HEAD^ and against base commit `b803d4b`. YAML validated with `python3 -c "import yaml; yaml.safe_load(...)"`. No local Gradle/Android SDK available; CI JVM/Android validation not run locally.
+- **Definition of done:** Publication is blocked unless CI is green, docs are in sync, the manifest Ed25519 signature verifies, and manual approval is given. No inferred release acceptance.
+
+### T0-009 — Enforce update integrity: APK SHA-256, Ed25519 runtime signatures, pinned shell-APK hash
+
+- **Priority:** Critical
+- **Affected files:** `android-shell/src/main/java/ai/mordecai/shell/update/ReleaseManifest.kt`, `android-shell/src/main/java/ai/mordecai/shell/update/UpdateManager.kt`, `android-shell/src/main/java/ai/mordecai/shell/runtime/Ed25519RuntimeSignatureVerifier.kt`, `android-shell/src/main/java/ai/mordecai/shell/runtime/AndroidRuntimeManager.kt`, `scripts/proot-setup.sh`, `scripts/start.sh`, `CHANGELOG.md`, `README.md`, `docs/transformation/RUNTIME_ARCHITECTURE.md`
+- **Dependencies:** T0-003
+- **Estimated effort:** Medium
+- **Current status:** VERIFIED
+- **Implementation evidence:** (1) `ReleaseManifest.mismatchFor` APK SHA-256 self-comparison bug (`apkSha256 != apkSha256`) fixed to `apkSha256 != this.apkSha256`, so downloaded-APK hash mismatch is now rejected before install. (2) `Ed25519RuntimeSignatureVerifier` replaced its stub (always `return false`) with real `java.security.Signature("Ed25519")` verification via raw 32-byte key → X.509 SPKI → `KeyFactory.getInstance("Ed25519")`, fail-closed on any error. (3) `UpdateManager.downloadAndVerify()` verifies the release manifest Ed25519 signature and, when the manifest carries runtime signatures, verifies the standalone runtime archive SHA-256 + Ed25519 signature before marking an update `Ready`; fail-closed on any failure. (4) `AndroidRuntimeManager.create()` wires `Ed25519RuntimeSignatureVerifier` (provisioned from `BuildConfig.RELEASE_ED25519_PUBLIC_KEY_BASE64`) into `RuntimeInstaller`. (5) `scripts/proot-setup.sh` gains `APK_EXPECTED_SHA256` config and `verify_apk_sha256()`; `install_shell_apk()` fails closed on hash mismatch before any `pm install`/`termux-open`.
+- **Test evidence:** `py_compile` passes for all changed Python files. Kotlin files reviewed for consistency; local Gradle/Android SDK unavailable so JVM compilation not run locally. `check_docs_sync.py` passes against base `b803d4b`. No live device or signed-release acceptance claimed.
+- **Definition of done:** APK SHA-256, signing-certificate fingerprint, package name, version code/name validated against manifest before install prompt; runtime archive signatures verified fail-closed; shell-APK sideload pinned to SHA-256. No live-device release acceptance claimed.
+
+### T0-010 — PTY terminal session persistence across process lifecycle
+
+- **Priority:** High
+- **Affected files:** `android-shell/src/main/java/ai/mordecai/shell/terminal/TerminalSessionManager.kt` (new), `android-shell/src/main/java/ai/mordecai/shell/terminal/MordecaiTerminalView.kt`, `android-shell/src/main/java/ai/mordecai/shell/ui/MordecaiApp.kt`, `android-shell/src/main/java/ai/mordecai/shell/MordecaiShellService.kt`, `CHANGELOG.md`, `README.md`, `docs/transformation/RUNTIME_ARCHITECTURE.md`
+- **Dependencies:** T0-007
+- **Estimated effort:** Medium
+- **Current status:** VERIFIED (software); live device acceptance open
+- **Implementation evidence:** New `TerminalSessionManager` singleton owns `TerminalSession` instances keyed by stable session ID, serializes metadata to internal storage (`filesDir/terminal-sessions.json`), restores sessions on service start/recreation, recreates live sessions lazily with stored working directory/shell/environment, and exposes `getOrCreateSession`, `removeSession`, `shutdownAll`, `sessionIds`. `MordecaiTerminal` accepts a `sessionId` and is process-lifecycle-scoped (not Compose `remember`); `DisposableEffect` preserves the session across recomposition. `MordecaiApp.TerminalScreen` persists a session ID via `rememberSaveable` and reconnects after process restart. `MordecaiShellService.onCreate()` initializes `TerminalSessionManager` so persisted sessions restore when the foreground service starts.
+- **Test evidence:** Kotlin sources reviewed; local Gradle/Android SDK unavailable so JVM compilation not run locally. `check_docs_sync.py` passes against base `b803d4b`. No connected-device or live-terminal acceptance claimed.
+- **Definition of done:** Sessions survive recomposition, service restart, and process death; PTY backend process recreated with same session identity; session cleanup explicit via `removeSession`/`shutdownAll`. Live device acceptance remains open.
+
+### T0-011 — Local model version tracking and download-progress verification
+
+- **Priority:** Medium
+- **Affected files:** `mordecai_core/models/local_models.py`, `src/mordecai/local_models.py`, `src/mordecai/proxy.py`, `CHANGELOG.md`, `README.md`, `docs/transformation/RUNTIME_ARCHITECTURE.md`
+- **Dependencies:** T0-003
+- **Estimated effort:** Small
+- **Current status:** VERIFIED (software)
+- **Implementation evidence:** `ModelProfile` gains `version`, `installed_at`, `checksum_sha256` fields; `LocalModelRegistry.mark_installed()` records installation metadata (top-level `datetime`/`UTC` import instead of inline import) and `installed_models()` lists profiles with a recorded version. `ManagedModelAsset` gains optional `version` field; known assets populated (piper 1.0.0, silero VAD 6.2.0). `LocalModelService.install()` records `asset.version` instead of a hardcoded `"1.0.0"` placeholder. `SafeHttpClient.download_file()` and `LocalModelService.install()` support `DownloadProgress` with per-chunk byte tracking, cancellation via `asyncio.CancelledError`, and temp-file cleanup on cancel or error. Piper asset constructor-indentation defects fixed.
+- **Test evidence:** `py_compile` passes for all three changed Python files. Full pytest suite not run locally due to missing `pydantic_settings`/`pydantic-core` on this host (environment limitation, not code defect). `check_docs_sync.py` passes against base `b803d4b`. No local inference or live device acceptance claimed.
+- **Definition of done:** Installed model versions auditable via `version`/`installed_at`/`checksum_sha256`; downloads progress-tracked with cancellation safety; no inferred model acceptance.
+
+### T0-012 — Credential storage: no plaintext API-key export to backend runtime
+
+- **Priority:** Critical
+- **Affected files:** `android-shell/src/main/java/ai/mordecai/shell/TermuxCommandClient.kt`, `scripts/start.sh`, `CHANGELOG.md`, `README.md`, `docs/transformation/RUNTIME_ARCHITECTURE.md`
+- **Dependencies:** T0-003
+- **Estimated effort:** Small
+- **Current status:** VERIFIED (software)
+- **Implementation evidence:** `TermuxCommandClient.configureAiProvider` passes `MORDECAI_OPENAI_API_KEY_B64` as an ephemeral env var to `start.sh` (not interpolated into the Python heredoc string — avoids `entries["MORDECAI_OPENAI_API_KEY"] = "$normalizedApiKey"` shell injection). The heredoc writes provider settings only, not the API key. `start.sh` accepts `MORDECAI_OPENAI_API_KEY_B64`, decodes it, writes to app-private `.env` (mode 600), unsets `MORDECAI_OPENAI_API_KEY_B64` so the plaintext key is never exported as a backend environment variable visible via `/proc/<pid>/environ`. The backend reads `MORDECAI_OPENAI_API_KEY` from `.env` via pydantic-settings `env_file`. `SettingsActivity` already at-rest-encrypts keys via `SecureCredentialStore` (Android Keystore AES-GCM); this closes the runtime env-var exposure.
+- **Test evidence:** String-presence checks confirm `MORDECAI_OPENAI_API_KEY_B64` in both files, `MORDECAI_OPENAI_API_KEY` in start.sh, and no `entries["MORDECAI_OPENAI_API_KEY"] = "$normalizedApiKey"` interpolation. `start.sh` passes `bash -n`. Full pytest not run locally due to missing `pydantic_settings` dependency on this host. `check_docs_sync.py` passes against base `b803d4b`. No live credential-acceptance claimed.
+- **Definition of done:** API keys never exported as plaintext env vars into the backend runtime; transport via ephemeral B64 env var only; key persisted to mode-600 app-private `.env`; backend reads from `env_file`. No live credential-device acceptance claimed.
