@@ -31,7 +31,7 @@
 | 0.17 | Inspect `pyproject.toml` | VERIFIED | Package layout defined |
 | 0.18 | Create `docs/plugin/IMPLEMENTATION_AUDIT.md` | IMPLEMENTED | Written |
 | 0.19 | Create `docs/plugin/MASTER_IMPLEMENTATION_CHECKLIST.md` | IMPLEMENTED | Written |
-| 0.20 | Commit audit + plan before major implementation | IN_PROGRESS | Pending commit |
+| 0.20 | Commit audit + plan before major implementation | VERIFIED | Commit d4b9008 pushed to origin/main |
 
 ---
 
@@ -425,4 +425,4 @@
 
 | Phase | Commit SHA | Branch | Status | Date |
 |-------|------------|--------|--------|------|
-| 0 (audit + plan) | — | main | pending | — |
+| 0 (audit + plan) | d4b9008 | main | pushed | 2026-12-18 |
