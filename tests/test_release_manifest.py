@@ -32,6 +32,8 @@ def test_release_manifest_signature(tmp_path: Path):
         "--version-code", "100",
         "--commit", "4c5838d66ccb5e6140c7bcbe3a10b0d0b035b505",
         "--channel", "stable",
+        "--repository", "smokydastona/Mordecai-AI-Android",
+        "--signing-certificate-sha256", "a" * 64,
         "--private-key", str(private_key),
         "--output", str(manifest),
         "--signature", str(signature),
