@@ -1442,6 +1442,8 @@ def tool_remote_status(args: dict) -> dict:
 
 
 def tool_remote_submit_task(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_remote_submit_task", "approval_required", "authorized=true is required", {})
     host_id = str(args.get("host_id") or "").strip()
     goal = str(args.get("goal") or "").strip()
     if not host_id or not goal:
@@ -1862,7 +1864,8 @@ TOOL_DEFINITIONS["mordecai_remote_submit_task"] = _object_schema({
     "host_id": {"type": "string", "minLength": 1, "maxLength": 128},
     "goal": {"type": "string", "minLength": 1, "maxLength": 12000},
     "idempotency_key": {"type": "string", "minLength": 1, "maxLength": 128},
-}, ["host_id", "goal"])
+    "authorized": {"type": "boolean"},
+}, ["host_id", "goal", "authorized"])
 TOOL_DEFINITIONS["mordecai_remote_cancel_task"] = _object_schema({
     "authorized": {"type": "boolean"},
     "task_id": {"type": "string", "minLength": 1, "maxLength": 128},
