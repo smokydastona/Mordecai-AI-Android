@@ -5,7 +5,7 @@ import pytest
 
 
 grade_security_detection = run_path(
-    str(Path(__file__).resolve().parents[1] / "src/mordecai/engineering/verification.py")
+    str(Path(__file__).resolve().parents[1] / "src/mordecai/engineering/verification/verification.py")
 )["grade_security_detection"]
 
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Restructured `src/mordecai/engineering/` into domain subpackages (`core/`, `coding/`, `repository/`, `execution/`, `apk/`, `orchestration/`, `persistence/`, `security/`, `verification/`, `workers/`, plus placeholder `adapters/`, `devices/`, `toolchains/`). All 25 relocated modules are byte-identical to their previous flat versions. Legacy flat import paths (e.g. `mordecai.engineering.agent_loop`) keep working through compatibility shims that alias the canonical modules in `sys.modules`, so existing imports and test monkeypatch targets resolve to the same module objects. `catalogue.default_catalogue_path()` now resolves `resources.json` from the package root, and `pyproject.toml` declares the new subpackages. Test-suite failure set is unchanged versus the previous commit (pre-existing pydantic-v1/Python 3.14 and cryptography/OpenSSL environment failures only).
+
 ### Fixed
 
 - Fixed the Android release build failure: `ReleaseManifest.RuntimeAssetInfo` now declares the authoritative runtime-asset contract (`assetName`, `downloadUrl`, `assetSize`, `assetSha256`) and `UpdateManager.verifyRuntimeSignature` uses the actual download URL and digest instead of the unresolved `archiveUrl`/`archiveSha256`. The manifest parser validates nonblank asset names, HTTPS download URLs against allowlisted GitHub hosts, positive bounded asset sizes, 64-character hex SHA-256 digests, and requires runtime signature metadata whenever a runtime asset is present.

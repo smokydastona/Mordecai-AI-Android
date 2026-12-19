@@ -67,8 +67,8 @@
 
 | ID | Requirement | Status | Evidence |
 |----|-------------|--------|----------|
-| 2.1 | Refactor `src/mordecai/engineering/` into core/adapters/coding/repository/execution/apk/toolchains/devices/orchestration/persistence/security/verification/workers | NOT_STARTED | |
-| 2.2 | Preserve backwards-compatible imports | IMPLEMENTED | config.py, models.py, propose_change.py updated for pydantic v1/Py3.14 compat; all existing imports work |
+| 2.1 | Refactor `src/mordecai/engineering/` into core/adapters/coding/repository/execution/apk/toolchains/devices/orchestration/persistence/security/verification/workers | IMPLEMENTED | 25 modules relocated into subpackages (byte-identical to pre-move HEAD); compatibility shims at legacy flat paths alias the canonical modules via sys.modules, so legacy imports and monkeypatch targets resolve to the same module objects; pytest failure set identical to d107d77 baseline (390 passed; 100 pre-existing env failures, 3 pre-existing collection errors); 16 MCP tests pass |
+| 2.2 | Preserve backwards-compatible imports | VERIFIED | Legacy flat imports (`mordecai.engineering.<module>`) resolve to canonical subpackage modules through sys.modules-aliasing shims; asserted `mordecai.engineering.agent_loop is mordecai.engineering.coding.agent_loop`; full suite failure set unchanged vs d107d77 |
 | 2.3 | Stable public API: create/inspect/pause/resume/cancel tasks | NOT_STARTED | |
 | 2.4 | Stable public API: inspect execution history | NOT_STARTED | |
 | 2.5 | Stable public API: read task checkpoints | NOT_STARTED | |
