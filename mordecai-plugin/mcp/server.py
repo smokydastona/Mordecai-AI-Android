@@ -1185,6 +1185,55 @@ def tool_android_apk_inspect(args: dict) -> dict:
     return _backend_json_tool("mordecai_android_apk_inspect", args, "POST", "/api/android/toolchain/apk-inspect", body)
 
 
+# --------------------------------------------------------------------------
+# Phase 4 — APK engineering (delegates to existing ApktoolService backend)
+# --------------------------------------------------------------------------
+
+def tool_apk_decode(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_apk_decode", "approval_required", "APK decoding requires authorized=true", {})
+    apk_path = str(args.get("apk_path") or "").strip()
+    output = str(args.get("output") or "").strip()
+    if not apk_path or not output:
+        return _envelope("mordecai_apk_decode", "error", "apk_path and output are required", {})
+    body = {"apk_path": apk_path, "output": output, "authorized": True}
+    return _backend_json_tool("mordecai_apk_decode", args, "POST",
+                              "/api/android/apktool/decode", body)
+
+
+def tool_apk_rebuild(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_apk_rebuild", "approval_required", "APK rebuild requires authorized=true", {})
+    project = str(args.get("project") or "").strip()
+    if not project:
+        return _envelope("mordecai_apk_rebuild", "error", "project is required", {})
+    body = {"project": project, "authorized": True}
+    return _backend_json_tool("mordecai_apk_rebuild", args, "POST",
+                              "/api/android/apktool/build", body)
+
+
+def tool_apk_inspect_project(args: dict) -> dict:
+    project = str(args.get("project") or "").strip()
+    if not project:
+        return _envelope("mordecai_apk_inspect_project", "error", "project is required", {})
+    body = {"project": project}
+    return _backend_json_tool("mordecai_apk_inspect_project", args, "POST",
+                              "/api/android/apktool/inspect", body)
+
+
+def tool_apk_signing_verify(args: dict) -> dict:
+    artifact_path = str(args.get("artifact_path") or "").strip()
+    sha256 = str(args.get("sha256") or "").strip()
+    if not artifact_path or not sha256:
+        return _envelope("mordecai_apk_signing_verify", "error", "artifact_path and sha256 are required", {})
+    import re as _re
+    if not _re.fullmatch(r"[0-9A-Fa-f]{64}", sha256):
+        return _envelope("mordecai_apk_signing_verify", "error", "sha256 must be a 64-character hex string", {})
+    body = {"artifact_path": artifact_path, "sha256": sha256}
+    return _backend_json_tool("mordecai_apk_signing_verify", args, "POST",
+                              "/api/android/root/artifacts/verify", body)
+
+
 def tool_provider_list(args: dict) -> dict:
     return _backend_json_tool("mordecai_provider_list", args, "GET", "/api/engineering/routing/providers")
 
@@ -1405,6 +1454,10 @@ TOOLS = {
     "mordecai_android_gradle_build": (tool_android_gradle_build, "Execute an authorized Android shell debug Gradle build and return actual command evidence."),
     "mordecai_android_gradle_test": (tool_android_gradle_test, "Execute an authorized Android shell unit test task and return actual command evidence."),
     "mordecai_android_apk_inspect": (tool_android_apk_inspect, "Inspect an APK using available aapt2 and return actual command evidence."),
+    "mordecai_apk_decode": (tool_apk_decode, "Decode an APK using apktool. Requires authorized=true."),
+    "mordecai_apk_rebuild": (tool_apk_rebuild, "Rebuild a decoded APK project using apktool. Requires authorized=true."),
+    "mordecai_apk_inspect_project": (tool_apk_inspect_project, "Inspect a decoded apktool project directory."),
+    "mordecai_apk_signing_verify": (tool_apk_signing_verify, "Verify an APK artifact against an explicit SHA-256 through the backend artifact verifier."),
     "mordecai_android_adb_devices": (tool_android_adb_devices, "List authorized adb devices and their serial state through the backend."),
     "mordecai_android_apk_install": (tool_android_apk_install, "Install an authorized APK on an authorized adb target."),
     "mordecai_android_app_launch": (tool_android_app_launch, "Launch an authorized Android package on an authorized adb target."),
@@ -1515,6 +1568,22 @@ TOOL_DEFINITIONS["mordecai_android_logcat"] = _object_schema({
 TOOL_DEFINITIONS["mordecai_android_apk_inspect"] = _object_schema({
     "apk_path": {"type": "string", "minLength": 1, "maxLength": 4096},
 }, ["apk_path"])
+TOOL_DEFINITIONS["mordecai_apk_decode"] = _object_schema({
+    "apk_path": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "output": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "authorized": {"type": "boolean"},
+}, ["apk_path", "output", "authorized"])
+TOOL_DEFINITIONS["mordecai_apk_rebuild"] = _object_schema({
+    "project": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "authorized": {"type": "boolean"},
+}, ["project", "authorized"])
+TOOL_DEFINITIONS["mordecai_apk_inspect_project"] = _object_schema({
+    "project": {"type": "string", "minLength": 1, "maxLength": 4096},
+}, ["project"])
+TOOL_DEFINITIONS["mordecai_apk_signing_verify"] = _object_schema({
+    "artifact_path": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9A-Fa-f]{64}$"},
+}, ["artifact_path", "sha256"])
 TOOL_DEFINITIONS["mordecai_policy"] = _object_schema({
     "probe": {"type": "boolean"},
     "limit": {"type": "integer", "minimum": 1, "maximum": 100},
