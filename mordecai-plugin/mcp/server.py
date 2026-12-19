@@ -28,6 +28,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -1234,6 +1235,109 @@ def tool_apk_signing_verify(args: dict) -> dict:
                               "/api/android/root/artifacts/verify", body)
 
 
+# --------------------------------------------------------------------------
+# Phase 5 — Local toolchain detection (no backend required)
+# --------------------------------------------------------------------------
+
+_TOOLCHAIN_COMMANDS = {
+    "java": ["java", "-version"],
+    "javac": ["javac", "-version"],
+    "gradle": ["gradle", "--version"],
+    "javac": ["javac", "-version"],
+    "kotlinc": ["kotlinc", "-version"],
+    "python3": ["python3", "--version"],
+    "pip": ["pip", "--version"],
+    "node": ["node", "--version"],
+    "npm": ["npm", "--version"],
+    "pnpm": ["pnpm", "--version"],
+    "flutter": ["flutter", "--version"],
+    "dart": ["dart", "--version"],
+    "rustc": ["rustc", "--version"],
+    "cargo": ["cargo", "--version"],
+    "go": ["go", "version"],
+    "gcc": ["gcc", "--version"],
+    "g++": ["g++", "--version"],
+    "cmake": ["cmake", "--version"],
+    "ninja": ["ninja", "--version"],
+    "git": ["git", "--version"],
+    "adb": ["adb", "version"],
+    "aapt2": ["aapt2", "version"],
+    "apksigner": ["apksigner", "version"],
+    "zipalign": ["zipalign"],
+    "apktool": ["apktool", "version"],
+    "jarsigner": ["jarsigner", "-version"],
+    "keytool": ["keytool", "-version"],
+}
+
+
+def _tool_version(cmd: list[str]) -> str | None:
+    """Run a version command and return the first line of output, or None."""
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        if proc.returncode == 0:
+            output = (proc.stdout or proc.stderr or "").strip()
+            return output.splitlines()[0] if output else "ok"
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
+        pass
+    return None
+
+
+def tool_toolchain_detect(args: dict) -> dict:
+    """Detect available development toolchains on the local system."""
+    repo = _default_repo_dir(args.get("repo_dir"))
+    workspace = str(repo) if repo else None
+
+    results: dict[str, dict] = {}
+    for tool, cmd in _TOOLCHAIN_COMMANDS.items():
+        found = shutil.which(cmd[0]) is not None
+        version = None
+        if found:
+            version = _tool_version(cmd)
+        results[tool] = {
+            "found": found,
+            "path": shutil.which(cmd[0]) if found else None,
+            "version": version,
+        }
+
+    available = sorted(t for t, r in results.items() if r["found"])
+    missing = sorted(t for t, r in results.items() if not r["found"])
+
+    # Categorize toolchains
+    categories = {
+        "android": ["java", "javac", "gradle", "kotlinc", "adb", "aapt2", "apksigner", "zipalign", "apktool", "jarsigner", "keytool"],
+        "python": ["python3", "pip"],
+        "node": ["node", "npm", "pnpm"],
+        "flutter": ["flutter", "dart"],
+        "rust": ["rustc", "cargo"],
+        "go": ["go"],
+        "cpp": ["gcc", "g++"],
+        "build": ["cmake", "ninja"],
+        "vcs": ["git"],
+    }
+
+    category_status: dict[str, dict] = {}
+    for cat, tools_list in categories.items():
+        cat_found = [t for t in tools_list if results[t]["found"]]
+        cat_missing = [t for t in tools_list if not results[t]["found"]]
+        category_status[cat] = {
+            "available": cat_found,
+            "missing": cat_missing,
+            "complete": len(cat_missing) == 0,
+        }
+
+    return _envelope(
+        "mordecai_toolchain_detect", "verified",
+        f"{len(available)} toolchains detected, {len(missing)} not found",
+        {
+            "toolchains": results,
+            "available": available,
+            "missing": missing,
+            "categories": category_status,
+            "workspace": workspace,
+        },
+    )
+
+
 def tool_provider_list(args: dict) -> dict:
     return _backend_json_tool("mordecai_provider_list", args, "GET", "/api/engineering/routing/providers")
 
@@ -1458,6 +1562,7 @@ TOOLS = {
     "mordecai_apk_rebuild": (tool_apk_rebuild, "Rebuild a decoded APK project using apktool. Requires authorized=true."),
     "mordecai_apk_inspect_project": (tool_apk_inspect_project, "Inspect a decoded apktool project directory."),
     "mordecai_apk_signing_verify": (tool_apk_signing_verify, "Verify an APK artifact against an explicit SHA-256 through the backend artifact verifier."),
+    "mordecai_toolchain_detect": (tool_toolchain_detect, "Detect available development toolchains on the local system (JDK, Gradle, Python, Node, Flutter, Rust, Go, C/C++, Git, Android tools)."),
     "mordecai_android_adb_devices": (tool_android_adb_devices, "List authorized adb devices and their serial state through the backend."),
     "mordecai_android_apk_install": (tool_android_apk_install, "Install an authorized APK on an authorized adb target."),
     "mordecai_android_app_launch": (tool_android_app_launch, "Launch an authorized Android package on an authorized adb target."),
@@ -1584,6 +1689,9 @@ TOOL_DEFINITIONS["mordecai_apk_signing_verify"] = _object_schema({
     "artifact_path": {"type": "string", "minLength": 1, "maxLength": 4096},
     "sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9A-Fa-f]{64}$"},
 }, ["artifact_path", "sha256"])
+TOOL_DEFINITIONS["mordecai_toolchain_detect"] = _object_schema({
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+})
 TOOL_DEFINITIONS["mordecai_policy"] = _object_schema({
     "probe": {"type": "boolean"},
     "limit": {"type": "integer", "minimum": 1, "maximum": 100},
