@@ -100,6 +100,10 @@ class Settings(BaseSettings):
         "ai-gateway.kilo.ai",
         "api.axforge.ai",
         "gen.pollinations.ai",
+        "api.clod.io",
+        "oai.endpoints.kepler.ai.cloud.ovh.net",
+        "inpherio.co.uk",
+        "api.cohere.ai",
     ]
 
     @root_validator(allow_reuse=True)
