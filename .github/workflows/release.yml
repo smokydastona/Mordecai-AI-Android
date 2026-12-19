@@ -206,6 +206,20 @@ jobs:
           test -n "$asset_url"
           echo "url=$asset_url" >> "$GITHUB_OUTPUT"
 
+      - name: Compute release metadata
+        id: release_metadata
+        shell: bash
+        run: |
+          channel="${{ inputs.channel }}"
+          if [[ "$channel" == "prerelease" ]]; then channel="beta"; fi
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          cert_sha256="$(keytool -printcert -jarfile "artifacts/release/mordecai-${{ inputs.version }}.apk" \
+            | awk -F': ' '/^SHA256:/{print $2; exit}' | tr -d ':' | tr 'A-F' 'a-f')"
+          echo "cert_sha256=$cert_sha256" >> "$GITHUB_OUTPUT"
+          test -n "$cert_sha256"
+          test "${#cert_sha256}" -eq 64
+
       - name: Generate and sign release manifest
         run: |
           python scripts/release/generate_manifest.py \
@@ -214,7 +228,14 @@ jobs:
             --version "${{ inputs.version }}" \
             --version-code "${{ github.run_number }}" \
             --commit "${{ inputs.commit || github.sha }}" \
-            --channel "${{ inputs.channel }}" \
+            --channel "${{ steps.release_metadata.outputs.channel }}" \
+            --repository "${{ github.repository }}" \
+            --package-name "ai.mordecai.shell" \
+            --min-sdk-version "26" \
+            --signing-certificate-sha256 "${{ steps.release_metadata.outputs.cert_sha256 }}" \
+            --publication-timestamp "${{ steps.release_metadata.outputs.timestamp }}" \
+            --supported-abis arm64-v8a --supported-abis x86_64 --supported-abis armeabi-v7a \
+            --min-android-version "7.0" \
             --private-key "$RUNNER_TEMP/mordecai-ed25519.pem" \
             --output "artifacts/release/mordecai-release-v1.json" \
             --signature "artifacts/release/mordecai-release-v1.sig"

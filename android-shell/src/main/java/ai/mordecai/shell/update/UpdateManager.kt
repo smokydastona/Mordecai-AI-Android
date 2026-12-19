@@ -6,9 +6,6 @@ import ai.mordecai.shell.runtime.RuntimeSignatureVerifier
 import android.content.Context
 import android.os.Build
 import java.io.File
-import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 
 class UpdateManager(
@@ -84,19 +81,26 @@ class UpdateManager(
                     is ApkIntegrityVerifier.Result.Valid -> {
                         // If the release carries runtime signatures, verify the
                         // standalone runtime archive before marking the update ready.
-                        val runtimeCheck = verifyRuntimeSignature(payload.manifest)
-                        when (runtimeCheck) {
-                            is RuntimeSignatureVerifier.Result.Verified -> Unit
-                            is RuntimeSignatureVerifier.Result.Unavailable -> {
-                                recovery.markReady(currentCode, payload.manifest.versionCode)
-                                return DownloadResult.Ready(download.file, payload.manifest)
+                        val manifest = payload.manifest
+                        val runtimeCheck = verifyRuntimeSignature(manifest) { url, destination, expectedBytes ->
+                            downloader.download(url, destination, expectedBytes)
+                        }
+                        when {
+                            runtimeCheck is RuntimeSignatureVerifier.Result.Verified -> Unit
+                            manifest.runtimeAsset == null &&
+                                    runtimeCheck is RuntimeSignatureVerifier.Result.Unavailable -> {
+                                // No runtime asset in this release: nothing to verify.
                             }
                             else -> {
                                 download.file.delete()
                                 val reason = when (runtimeCheck) {
                                     is RuntimeSignatureVerifier.Result.InvalidSignature -> "runtime archive signature mismatch"
                                     is RuntimeSignatureVerifier.Result.InvalidKey -> "runtime verification key is invalid"
-                                    else -> "runtime archive signature verification failed"
+                                    is RuntimeSignatureVerifier.Result.ChecksumMismatch -> "runtime archive checksum mismatch"
+                                    is RuntimeSignatureVerifier.Result.MissingSignature -> "runtime archive signature metadata is missing"
+                                    is RuntimeSignatureVerifier.Result.DownloadFailed ->
+                                        "runtime archive download failed: ${runtimeCheck.reason}"
+                                    else -> "runtime archive verification failed"
                                 }
                                 recordFailure(currentCode, payload.manifest.versionCode, reason)
                                 return DownloadResult.Blocked(reason)
@@ -125,64 +129,86 @@ class UpdateManager(
     /**
      * Verifies the standalone runtime archive referenced by the release manifest.
      *
-     * Downloads the runtime archive from [ReleaseManifest.runtimeAsset.archiveUrl],
-     * checks its SHA-256 against [ReleaseManifest.runtimeAsset.archiveSha256], then
-     * verifies the Ed25519 signature from [ReleaseManifest.runtimeSignatures].
+     * Verification states:
+     *   - [RuntimeSignatureVerifier.Result.Unavailable] — no runtime asset is
+     *     declared in this release; there is nothing to verify.
+     *   - [RuntimeSignatureVerifier.Result.Verified] — the archive was downloaded
+     *     to a staged file, its SHA-256 matches the manifest digest, and its
+     *     Ed25519 signature verified. Only this state may activate a runtime asset.
+     *   - [RuntimeSignatureVerifier.Result.MissingSignature] — a runtime asset is
+     *     declared but its signature metadata is absent or empty.
+     *   - [RuntimeSignatureVerifier.Result.InvalidKey] — the signature payload is
+     *     not decodable base64 metadata.
+     *   - [RuntimeSignatureVerifier.Result.ChecksumMismatch] — the downloaded
+     *     archive's SHA-256 does not match the manifest digest.
+     *   - [RuntimeSignatureVerifier.Result.InvalidSignature] — the Ed25519
+     *     signature verification failed.
+     *   - [RuntimeSignatureVerifier.Result.DownloadFailed] — the staged download
+     *     failed or was interrupted; nothing is left on disk.
      *
-     * Returns [RuntimeSignatureVerifier.Result.Unavailable] when the manifest carries
-     * no runtime asset or signatures (nothing to verify). Returns
-     * [RuntimeSignatureVerifier.Result.Verified] only when both checksum and
-     * signature pass. Fail-closed on any error.
+     * The download requires HTTPS, validates redirects against allowlisted hosts,
+     * enforces the manifest's expected size, and is staged into app-private cache
+     * files that are deleted on any failure. An interrupted or truncated download
+     * is never reported complete.
+     *
+     * @param download injectable download seam; defaults to the production
+     * [UpdateDownloader], which enforces HTTPS, host allowlisting, redirect
+     * policy and byte-exact content length against the manifest digest.
      */
-    private fun verifyRuntimeSignature(manifest: ReleaseManifest): RuntimeSignatureVerifier.Result {
+    internal fun verifyRuntimeSignature(
+        manifest: ReleaseManifest,
+        download: (url: String, destination: File, expectedBytes: Long) -> UpdateDownloader.Result,
+    ): RuntimeSignatureVerifier.Result {
         val asset = manifest.runtimeAsset ?: return RuntimeSignatureVerifier.Result.Unavailable
-        val signatures = manifest.runtimeSignatures ?: return RuntimeSignatureVerifier.Result.Unavailable
+        val signatures = manifest.runtimeSignatures ?: return RuntimeSignatureVerifier.Result.MissingSignature
         val signatureBytes = try {
             android.util.Base64.decode(signatures.ed25519SignatureB64, android.util.Base64.DEFAULT)
         } catch (_: Exception) {
             return RuntimeSignatureVerifier.Result.InvalidKey
         }
-        if (signatureBytes.isEmpty()) return RuntimeSignatureVerifier.Result.Unavailable
+        if (signatureBytes.isEmpty()) return RuntimeSignatureVerifier.Result.MissingSignature
 
         val archive = File(context.cacheDir, "updates/runtime-${manifest.versionCode}.tar.gz")
+        val part = File(archive.absolutePath + ".part")
+        cleanupStaged(archive, part)
+
         return try {
-            downloadFile(asset.archiveUrl, archive)
+            val downloaded = download(asset.downloadUrl, archive, asset.assetSize)
+            when (downloaded) {
+                is UpdateDownloader.Result.Completed -> Unit
+                is UpdateDownloader.Result.Cancelled -> {
+                    cleanupStaged(archive, part)
+                    return RuntimeSignatureVerifier.Result.DownloadFailed("runtime download cancelled")
+                }
+                is UpdateDownloader.Result.Failed -> {
+                    cleanupStaged(archive, part)
+                    return RuntimeSignatureVerifier.Result.DownloadFailed(downloaded.message ?: "runtime download failed")
+                }
+            }
             val actual = sha256File(archive)
-            if (!actual.equals(asset.archiveSha256, ignoreCase = true)) {
-                archive.delete()
-                RuntimeSignatureVerifier.Result.InvalidSignature
+            if (!actual.equals(asset.assetSha256, ignoreCase = true)) {
+                cleanupStaged(archive, part)
+                RuntimeSignatureVerifier.Result.ChecksumMismatch
             } else {
                 runtimeSignatureVerifier.verify(archive, signatureBytes).also { result ->
                     if (result !is RuntimeSignatureVerifier.Result.Verified) {
-                        archive.delete()
+                        cleanupStaged(archive, part)
                     }
                 }
             }
         } catch (_: Exception) {
-            archive.delete()
-            RuntimeSignatureVerifier.Result.Unavailable
+            cleanupStaged(archive, part)
+            RuntimeSignatureVerifier.Result.DownloadFailed("runtime download interrupted")
         }
     }
 
-    private fun downloadFile(urlString: String, destination: File) {
-        destination.parentFile.mkdirs()
-        val url = URL(urlString)
-        val connection = url.openConnection() as HttpURLConnection
-        connection.connectTimeout = 30000
-        connection.readTimeout = 30000
-        try {
-            connection.inputStream.use { input ->
-                destination.outputStream().use { output ->
-                    val buffer = ByteArray(8192)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                    }
-                }
-            }
-        } finally {
-            connection.disconnect()
+    private fun downloadRuntimeAsset(url: String, destination: File, expectedBytes: Long): UpdateDownloader.Result {
+        return downloader.download(url, destination, expectedBytes)
+    }
+
+    private fun cleanupStaged(vararg files: File) {
+        for (file in files) {
+            file.delete()
         }
     }
 

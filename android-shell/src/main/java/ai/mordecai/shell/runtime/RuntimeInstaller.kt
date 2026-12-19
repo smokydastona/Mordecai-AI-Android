@@ -320,9 +320,18 @@ class RuntimeInstaller(
 interface RuntimeSignatureVerifier {
     sealed class Result {
         data object Verified : Result()
+        /** No runtime asset is declared; there is nothing to verify. */
         data object Unavailable : Result()
+        /** A runtime asset is declared but its signature metadata is absent or empty. */
+        data object MissingSignature : Result()
+        /** The signature payload or trusted key is malformed or unusable. */
         data object InvalidKey : Result()
+        /** The archive SHA-256 does not match the manifest digest. */
+        data object ChecksumMismatch : Result()
+        /** The Ed25519 signature verification failed. */
         data object InvalidSignature : Result()
+        /** The staged archive download failed or was interrupted. */
+        data class DownloadFailed(val reason: String) : Result()
     }
 
     fun verify(archive: File, signature: ByteArray?): Result

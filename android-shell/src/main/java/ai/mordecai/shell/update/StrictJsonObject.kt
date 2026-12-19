@@ -9,7 +9,7 @@ class StrictJsonObject private constructor(private val map: Map<String, Any?>) {
 
     fun string(key: String): String {
         val value = map[key] ?: throw ManifestException("missing required key: $key")
-        return value as String
+        return if (value is String) value else throw ManifestException("key $key must be a string")
     }
 
     fun nonBlankString(key: String): String {

@@ -4,7 +4,10 @@
 
 ### Fixed
 
-- Fixed Android observation tests under Robolectric: replaced Canvas.drawColor/Canvas.drawRect with Bitmap.eraseColor/Bitmap.setPixel in VisualComparator tests, which are more reliable under Robolectric's bitmap implementation.
+- Fixed the Android release build failure: `ReleaseManifest.RuntimeAssetInfo` now declares the authoritative runtime-asset contract (`assetName`, `downloadUrl`, `assetSize`, `assetSha256`) and `UpdateManager.verifyRuntimeSignature` uses the actual download URL and digest instead of the unresolved `archiveUrl`/`archiveSha256`. The manifest parser validates nonblank asset names, HTTPS download URLs against allowlisted GitHub hosts, positive bounded asset sizes, 64-character hex SHA-256 digests, and requires runtime signature metadata whenever a runtime asset is present.
+- Runtime verification now fails closed: a release with a runtime asset is blocked unless checksum and Ed25519 signature both verify; missing or malformed signature metadata, checksum mismatch, signature failure, and interrupted/truncated staged downloads are distinct blocked states, and `Unavailable` is accepted only when no runtime asset exists. Staged files are cleaned up on every failure.
+- `scripts/release/generate_manifest.py` and `.github/workflows/release.yml` now emit the same `mordecai-release/v1` schema the Android parser validates.
+- Added `UpdaterUnitTest` regression coverage for the manifest contract and every runtime verification state.
 - Fixed Android observation tests failing with NullPointerExceptions: `ObservationUnitTest` now runs under `RobolectricTestRunner` so `Bitmap.createBitmap` returns real Bitmaps.
 - Fixed Android shell test override: removed default parameter value from `FakeSupervisor.checkHealth` override (Kotlin forbids defaults in overrides).
 - CI Android JVM failure annotations no longer truncate lines, so full Kotlin compiler error messages are visible in check-run annotations.
