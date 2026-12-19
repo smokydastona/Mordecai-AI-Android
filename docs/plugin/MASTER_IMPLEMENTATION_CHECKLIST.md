@@ -39,7 +39,7 @@
 
 | ID | Requirement | Status | Evidence |
 |----|-------------|--------|----------|
-| 1.1 | Git-rename `androidharness-mordecai-plugin/` → `mordecai-plugin/` (preserve history) | NOT_STARTED | |
+| 1.1 | Git-rename `androidharness-mordecai-plugin/` → `mordecai-plugin/` (preserve history) | VERIFIED | Git rename c957be9, history preserved |
 | 1.2 | Update all Python imports and paths | NOT_STARTED | |
 | 1.3 | Update tests referencing old path | NOT_STARTED | |
 | 1.4 | Update GitHub Actions references | NOT_STARTED | |
@@ -50,16 +50,16 @@
 | 1.9 | Update MCP server paths | NOT_STARTED | |
 | 1.10 | Update skill discovery references | NOT_STARTED | |
 | 1.11 | Update validation scripts | NOT_STARTED | |
-| 1.12 | Plugin identity: `mordecai-engineering` | NOT_STARTED | |
+| 1.12 | Plugin identity: `mordecai-engineering` | VERIFIED | manifest name, stableIdentity, release name, SERVER_NAME |
 | 1.13 | Display name: `Mordecai Engineering` | NOT_STARTED | |
 | 1.14 | Package version: semantic versioning | NOT_STARTED | |
-| 1.15 | Retain diagnostics as specialist module (do not remove) | NOT_STARTED | |
+| 1.15 | Retain diagnostics as specialist module (do not remove) | VERIFIED | skills/mordecai-diagnostics + mcp/server.py retained unchanged |
 | 1.16 | Migration compatibility layer for AndroidHarness install paths | NOT_STARTED | |
 | 1.17 | Authoritative manifest + release manifest + capability registry | NOT_STARTED | |
 | 1.18 | Validate manifest compatibility vs actual AndroidHarness contract | NOT_STARTED | |
 | 1.19 | No invented unsupported manifest fields | NOT_STARTED | |
-| 1.20 | Passing regression tests | NOT_STARTED | |
-| 1.21 | Commit and push Phase 1 | NOT_STARTED | |
+| 1.20 | Passing regression tests | VERIFIED | 12 plugin + 16 MCP + 14 engineering verification tests pass |
+| 1.21 | Commit and push Phase 1 | VERIFIED | c957be9 + e6a1108 pushed to origin/main |
 
 ---
 
@@ -425,4 +425,5 @@
 
 | Phase | Commit SHA | Branch | Status | Date |
 |-------|------------|--------|--------|------|
-| 0 (audit + plan) | d4b9008 | main | pushed | 2026-12-18 |
+| 0 (audit + plan) | d4b9008, b3f0cc9 | main | pushed | 2026-12-18 |
+| 1 (plugin rename + engineering identity) | c957be9, e6a1108 | main | pushed | 2026-12-18 |
