@@ -97,6 +97,12 @@ class Settings(BaseSettings):
             "html.duckduckgo.com",
             "services.nvd.nist.gov",
             "api.osv.dev",
+            "api.groq.com",
+            "api.sambanova.ai",
+            "api.cloudflare.com",
+            "ai-gateway.kilo.ai",
+            "api.axforge.ai",
+            "gen.pollinations.ai",
         ]
     )
 
