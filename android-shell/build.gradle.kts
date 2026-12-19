@@ -95,6 +95,9 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.all { test ->
+            val testWorkDir = File(project.buildDir, "test-workdir").apply { mkdirs() }
+            test.systemProperty("java.io.tmpdir", testWorkDir.absolutePath)
+            test.systemProperty("user.home", testWorkDir.absolutePath)
             test.systemProperty(
                 "robolectric.dependency.repo.url",
                 "https://repo.maven.apache.org/maven2",
@@ -137,6 +140,10 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // Real JSON parser for host-JVM unit tests. On device the system
+    // org.json implementation is used; android.jar only provides a stub,
+    // which breaks unit tests that parse the avatar/release manifests.
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

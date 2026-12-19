@@ -90,7 +90,7 @@ class RuntimeRecoveryManagerUnitTest {
     }
 
     private class FakeSupervisor(
-        private val reachable: Boolean,
+        private var reachable: Boolean,
         private val onStart: () -> Boolean = { true },
     ) : RuntimeSupervisor("http://127.0.0.1:8000/health", RuntimeStorage.forRoot(File("/tmp"))) {
         override fun checkHealth(timeoutMillis: Int) =
@@ -98,7 +98,8 @@ class RuntimeRecoveryManagerUnitTest {
 
         override fun recover(startAction: () -> Boolean, stopAction: () -> Unit): Boolean {
             stopAction()
-            return startAction()
+            reachable = startAction()
+            return reachable
         }
     }
 }
