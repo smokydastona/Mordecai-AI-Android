@@ -8,6 +8,8 @@
 
 ### Fixed
 
+- Fixed the CI test-job regression introduced by the pydantic v1 compatibility commit (`d107d77`): `src/mordecai/config.py` had been rewritten to the pydantic v1-only `BaseSettings` API, which raises `PydanticImportError` under the pydantic v2 + pydantic-settings environment that CI installs from `pyproject.toml`. `config.py` is now a version dispatcher that re-exports `Settings`, `get_settings`, and `ensure_state_dirs` from `_config_pydantic_v1.py` (the on-device pydantic 1.10 implementation) or `_config_pydantic_v2.py` (the restored pre-`d107d77` pydantic v2 implementation) based on the installed pydantic version.
+
 - Fixed the Android release build failure: `ReleaseManifest.RuntimeAssetInfo` now declares the authoritative runtime-asset contract (`assetName`, `downloadUrl`, `assetSize`, `assetSha256`) and `UpdateManager.verifyRuntimeSignature` uses the actual download URL and digest instead of the unresolved `archiveUrl`/`archiveSha256`. The manifest parser validates nonblank asset names, HTTPS download URLs against allowlisted GitHub hosts, positive bounded asset sizes, 64-character hex SHA-256 digests, and requires runtime signature metadata whenever a runtime asset is present.
 - Runtime verification now fails closed: a release with a runtime asset is blocked unless checksum and Ed25519 signature both verify; missing or malformed signature metadata, checksum mismatch, signature failure, and interrupted/truncated staged downloads are distinct blocked states, and `Unavailable` is accepted only when no runtime asset exists. Staged files are cleaned up on every failure.
 - `scripts/release/generate_manifest.py` and `.github/workflows/release.yml` now emit the same `mordecai-release/v1` schema the Android parser validates.

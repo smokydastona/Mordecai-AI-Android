@@ -32,6 +32,8 @@
 | 0.18 | Create `docs/plugin/IMPLEMENTATION_AUDIT.md` | IMPLEMENTED | Written |
 | 0.19 | Create `docs/plugin/MASTER_IMPLEMENTATION_CHECKLIST.md` | IMPLEMENTED | Written |
 | 0.20 | Commit audit + plan before major implementation | VERIFIED | Commit d4b9008 pushed to origin/main |
+| 0.21 | Repair failed Documentation Sync Gate (run 274, commit d107d77) | VERIFIED | Root cause: d107d77 changed src/ without CHANGELOG/README/docs updates. Commit 3484985 satisfied the gate; run 275 Documentation Sync Gate = success and downstream jobs executed (gate not weakened) |
+| 0.22 | Repair CI test job pydantic regression from d107d77 | IMPLEMENTED | d107d77 rewrote config.py to pydantic v1-only API, breaking CI (pydantic v2 per pyproject): PydanticImportError `BaseSettings has moved`. Fixed with version-dispatching config.py re-exporting Settings/get_settings/ensure_state_dirs from _config_pydantic_v1.py (device, pydantic 1.10) or _config_pydantic_v2.py (restored d107d77^ implementation) |
 
 ---
 
