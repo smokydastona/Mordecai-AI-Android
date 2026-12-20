@@ -802,8 +802,10 @@ private fun CodingWorkspaceScreen(ui: AppUiState, viewModel: AppViewModel) {
 private fun TerminalScreen() {
     val context = LocalContext.current
     val lastWorkingDir by rememberSaveable { mutableStateOf<String?>(null) }
-    val workspaceDir = if (lastWorkingDir != null) File(lastWorkingDir)
-    else remember { File(context.filesDir, "mordecai/workspace") }
+    val workspaceDir = remember(lastWorkingDir, context.filesDir) {
+        lastWorkingDir?.let(::File)
+            ?: File(context.filesDir, "mordecai/workspace")
+    }
     workspaceDir.mkdirs()
     val terminalSessionId by rememberSaveable {
         mutableStateOf(

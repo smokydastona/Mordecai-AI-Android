@@ -310,14 +310,17 @@ class UpdaterUnitTest {
 
     @Test
     fun strictManifestParserRequiresRuntimeSignaturesWhenRuntimeAssetPresent() {
-        val text = validRuntimeAssetManifest
-            .replace("""            "assetSha256":"${"c".repeat(64)}"
-          },""", """            "assetSha256":"${"c".repeat(64)}"
-          }""")
-            .replace(""",\n          "runtimeSignatures":{
-            "ed25519SignatureB64":"${"d".repeat(88)}",
-            "checksumsSha256":"${"c".repeat(64)}"
-          }""", "")
+        // Remove the signature object while preserving valid JSON.
+        val text = validRuntimeAssetManifest.replace(
+            Regex(""",\s*"runtimeSignatures"\s*:\s*\{[^}]*\}"""),
+            "",
+        )
+
+        assertFalse(
+            "runtimeSignatures test fixture was not removed",
+            text.contains("\"runtimeSignatures\"")
+        )
+
         try {
             ReleaseManifest.Parser.parse(text)
             assertFalse("runtime asset without signatures was accepted", true)
