@@ -185,6 +185,9 @@ class DiagnosticsServerTest(unittest.TestCase):
         for expected in ["mordecai_health", "mordecai_config", "mordecai_providers",
                          "mordecai_api_surface", "mordecai_policy", "mordecai_logs",
                          "mordecai_repo_tests", "mordecai_device", "mordecai_device_logcat",
+                         "device_inventory", "device_inspect", "device_capabilities",
+                         "device_bootloader_status", "device_root_status",
+                         "device_health_check",
                          "mordecai_repair_plan",
                          "mordecai_engineering_create_task", "mordecai_engineering_run_task",
                          "mordecai_engineering_task_status", "mordecai_repo_summary",
@@ -302,6 +305,68 @@ class DiagnosticsServerTest(unittest.TestCase):
             self.assertTrue((found / "src" / "mordecai").is_dir())
         finally:
             os.chdir(old_cwd)
+
+    def test_device_inventory_returns_valid_envelope(self):
+        env = self.client.tool("device_inventory")
+        self.assertEqual(env["tool"], "device_inventory")
+        self.assertIn(env["status"], {"verified", "blocked"})
+        ev = env["evidence"]
+        self.assertIn("checks", ev)
+        self.assertIn("device", ev["checks"])
+        device = ev["checks"]["device"]
+        self.assertIn("model", device)
+        self.assertIn("api_level", device)
+        # Every field carries source + confidence.
+        for field in device.values():
+            self.assertIn("value", field)
+            self.assertIn("source", field)
+            self.assertIn("confidence", field)
+
+    def test_device_capabilities_returns_valid_envelope(self):
+        env = self.client.tool("device_capabilities")
+        self.assertEqual(env["tool"], "device_capabilities")
+        self.assertIn(env["status"], {"verified", "blocked"})
+        ev = env["evidence"]
+        self.assertIn("capabilities", ev)
+        caps = ev["capabilities"]
+        self.assertIn("getprop", caps)
+        self.assertIn("available", caps["getprop"])
+        self.assertIn("exit_code", caps["getprop"])
+
+    def test_device_bootloader_status_returns_valid_envelope(self):
+        env = self.client.tool("device_bootloader_status")
+        self.assertEqual(env["tool"], "device_bootloader_status")
+        self.assertIn(env["status"], {"verified", "blocked"})
+        ev = env["evidence"]
+        self.assertIn("checks", ev)
+        self.assertIn("bootloader", ev["checks"])
+        # Never claims unlockability; just reports observed state.
+        self.assertIn("oem_unlock_supported", ev["checks"])
+        self.assertIn("ro_secure", ev["checks"])
+        self.assertIn("ro_debuggable", ev["checks"])
+
+    def test_device_root_status_returns_valid_envelope(self):
+        env = self.client.tool("device_root_status")
+        self.assertEqual(env["tool"], "device_root_status")
+        self.assertIn(env["status"], {"verified", "blocked"})
+        ev = env["evidence"]
+        self.assertIn("checks", ev)
+        self.assertIn("uid", ev["checks"])
+        self.assertIn("su_binary", ev["checks"])
+        self.assertIn("magisk", ev["checks"])
+
+    def test_device_health_check_returns_valid_envelope(self):
+        env = self.client.tool("device_health_check")
+        self.assertEqual(env["tool"], "device_health_check")
+        self.assertIn(env["status"], {"verified", "blocked"})
+        ev = env["evidence"]
+        self.assertIn("checks", ev)
+        self.assertIn("getprop_responsive", ev["checks"])
+        self.assertIn("pm_responsive", ev["checks"])
+        self.assertIn("mordecai_app_installed", ev["checks"])
+        self.assertIn("logcat_available", ev["checks"])
+        # Honestly reports app absence; never claims installed.
+        self.assertIn("installed", ev["checks"]["mordecai_app_installed"])
 
 
 class BlockedPathsTest(unittest.TestCase):

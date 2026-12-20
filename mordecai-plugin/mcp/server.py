@@ -538,6 +538,412 @@ def tool_device_logcat(args: dict) -> dict:
     )
 
 
+# --------------------------------------------------------------------------
+# Phase 1 — Local device inventory & diagnostics helpers
+# --------------------------------------------------------------------------
+
+def _get_prop(key: str) -> str | None:
+    """Read a single Android system property via getprop.
+
+    getprop on this toolchain accepts at most two arguments (key only), so
+    each call reads exactly one property. Returns None when unreadable.
+    """
+    r = _run(["getprop", key], timeout=10)
+    if r.get("error") or r.get("exit_code") != 0:
+        return None
+    return (r.get("stdout_tail") or "").strip() or None
+
+
+def _read_sysfs(path: str) -> str | None:
+    """Read a single sysfs file, bounded to 4 KiB."""
+    r = _run(["cat", path], timeout=10)
+    if r.get("error") or r.get("exit_code") != 0:
+        return None
+    return (r.get("stdout_tail") or "").strip()[:4096] or None
+
+
+def _device_field(key: str) -> dict:
+    """Build a DeviceField-shaped entry with source/confidence."""
+    value = _get_prop(key)
+    return {
+        "value": value,
+        "source": f"getprop:{key}",
+        "confidence": "verified" if value is not None else "unknown",
+    }
+
+
+def _pm_package_status(pkg: str) -> dict:
+    """Check whether a package is installed via pm list packages."""
+    r = _run(["pm", "list", "packages", pkg], timeout=15)
+    output = r.get("stdout_tail") or ""
+    found = pkg in output
+    return {
+        "package": pkg,
+        "exit_code": r.get("exit_code"),
+        "found": found,
+        "error": r.get("error"),
+    }
+
+
+def _battery_status() -> dict:
+    """Read battery status from sysfs where accessible."""
+    status = _read_sysfs("/sys/class/power_supply/battery/status")
+    capacity = _read_sysfs("/sys/class/power_supply/battery/capacity")
+    health = _read_sysfs("/sys/class/power_supply/battery/health")
+    return {
+        "status": status,
+        "capacity": int(capacity) if capacity and capacity.isdigit() else None,
+        "health": health,
+        "source": "sysfs:/sys/class/power_supply/battery",
+    }
+
+
+def _storage_info() -> dict:
+    """Read storage info for /data via df."""
+    r = _run(["df", "-h", "/data"], timeout=10)
+    if r.get("error") or r.get("exit_code") != 0:
+        return {"error": r.get("error"), "exit_code": r.get("exit_code")}
+    lines = (r.get("stdout_tail") or "").splitlines()
+    return {"raw": lines, "source": "df -h /data"}
+
+
+def _kernel_info() -> dict:
+    """Read kernel version via uname."""
+    r = _run(["uname", "-a"], timeout=10)
+    if r.get("error") or r.get("exit_code") != 0:
+        return {"error": r.get("error"), "exit_code": r.get("exit_code")}
+    return {"uname_a": (r.get("stdout_tail") or "").strip(), "source": "uname -a"}
+
+
+def tool_device_inventory(args: dict) -> dict:
+    """Structured device inventory record.
+
+    Collects manufacturer, model, codename, product, board, ABI, API level,
+    Android version, build fingerprint, security patch, kernel, RAM, storage,
+    and battery from the connected device. Every field carries its source
+    and confidence; unavailable fields are reported as unknown, never guessed.
+    """
+    evidence: dict = {"checks": {}}
+
+    props = {
+        "manufacturer": "ro.product.manufacturer",
+        "model": "ro.product.model",
+        "codename": "ro.product.device",
+        "product": "ro.product.name",
+        "board": "ro.product.board",
+        "abi": "ro.product.cpu.abi",
+        "api_level": "ro.build.version.sdk",
+        "android_version": "ro.build.version.release",
+        "build_fingerprint": "ro.build.fingerprint",
+        "security_patch": "ro.build.security_patch",
+        "bootloader": "ro.boot.bootloader",
+    }
+    device: dict = {}
+    for field, prop in props.items():
+        device[field] = _device_field(prop)
+
+    evidence["checks"]["device"] = device
+
+    try:
+        mem = Path("/proc/meminfo").read_text().splitlines()[:3]
+        evidence["checks"]["meminfo_head"] = mem
+    except OSError as exc:
+        evidence["checks"]["meminfo_head"] = f"unreadable: {exc}"
+
+    evidence["checks"]["battery"] = _battery_status()
+    evidence["checks"]["storage"] = _storage_info()
+    evidence["checks"]["kernel"] = _kernel_info()
+
+    for label, pkg in [("mordecai_shell", "ai.mordecai.shell")]:
+        evidence["checks"][f"pm_{label}"] = _pm_package_status(pkg)
+
+    # Determine overall status: verified if at least device identity readable.
+    identity = device.get("model", {})
+    if identity.get("value"):
+        status = "verified"
+        summary = "Device inventory collected from the connected device."
+    else:
+        status = "blocked"
+        summary = "No device identity properties readable."
+
+    return _envelope("device_inventory", status, summary, evidence)
+
+
+def tool_device_inspect(args: dict) -> dict:
+    """Detailed device inspection.
+
+    Extends device_inventory with runtime state: current package status,
+    memory availability, battery, storage, kernel, and package presence.
+    Intended for diagnostics; read-only, no modification.
+    """
+    repo = _default_repo_dir(args.get("repo_dir"))
+    evidence: dict = {"checks": {}}
+
+    device: dict = {}
+    for field, prop in {
+        "manufacturer": "ro.product.manufacturer",
+        "model": "ro.product.model",
+        "codename": "ro.product.device",
+        "api_level": "ro.build.version.sdk",
+        "android_version": "ro.build.version.release",
+        "build_fingerprint": "ro.build.fingerprint",
+        "security_patch": "ro.build.security_patch",
+        "bootloader": "ro.boot.bootloader",
+    }.items():
+        device[field] = _device_field(prop)
+    evidence["checks"]["device"] = device
+
+    evidence["checks"]["runtime"] = {
+        "battery": _battery_status(),
+        "storage": _storage_info(),
+        "kernel": _kernel_info(),
+        "meminfo_head": [],
+    }
+    try:
+        evidence["checks"]["runtime"]["meminfo_head"] = Path(
+            "/proc/meminfo"
+        ).read_text().splitlines()[:5]
+    except OSError as exc:
+        evidence["checks"]["runtime"]["meminfo_head"] = f"unreadable: {exc}"
+
+    for label, pkg in [("mordecai_shell", "ai.mordecai.shell")]:
+        evidence["checks"][f"pm_{label}"] = _pm_package_status(pkg)
+
+    if repo is not None:
+        evidence["checks"]["repo_dir"] = str(repo)
+
+    identity = device.get("model", {})
+    if identity.get("value"):
+        return _envelope(
+            "device_inspect", "verified",
+            "Device inspection completed (read-only diagnostics).",
+            evidence,
+        )
+    return _envelope(
+        "device_inspect", "blocked",
+        "Device identity not readable; inspection cannot proceed.",
+        evidence,
+    )
+
+
+def tool_device_capabilities(args: dict) -> dict:
+    """Read-only capability detection for the connected device.
+
+    Reports which device-control capabilities are actually available on this
+    host/device combination (getprop, pm, logcat, df, uname, sysfs reads).
+    Does NOT claim capabilities that are merely advertised.
+    """
+    checks: dict = {}
+
+    # getprop
+    r = _run(["getprop", "ro.product.model"], timeout=10)
+    checks["getprop"] = {
+        "available": r.get("exit_code") == 0 and not r.get("error"),
+        "exit_code": r.get("exit_code"),
+        "error": r.get("error"),
+    }
+
+    # pm list packages
+    r = _run(["pm", "list", "packages", "ai.mordecai.shell"], timeout=15)
+    checks["pm_list_packages"] = {
+        "available": r.get("exit_code") == 0 and not r.get("error"),
+        "exit_code": r.get("exit_code"),
+        "error": r.get("error"),
+    }
+
+    # logcat
+    r = _run(["logcat", "-d", "-t", "1"], timeout=15)
+    checks["logcat"] = {
+        "available": r.get("exit_code") == 0 and not r.get("error"),
+        "exit_code": r.get("exit_code"),
+        "error": r.get("error"),
+    }
+
+    # df
+    r = _run(["df", "-h", "/data"], timeout=10)
+    checks["df"] = {
+        "available": r.get("exit_code") == 0 and not r.get("error"),
+        "exit_code": r.get("exit_code"),
+        "error": r.get("error"),
+    }
+
+    # uname
+    r = _run(["uname", "-a"], timeout=10)
+    checks["uname"] = {
+        "available": r.get("exit_code") == 0 and not r.get("error"),
+        "exit_code": r.get("exit_code"),
+        "error": r.get("error"),
+    }
+
+    # sysfs read
+    r = _run(["cat", "/sys/class/power_supply/battery/status"], timeout=10)
+    checks["sysfs_read"] = {
+        "available": r.get("exit_code") == 0 and not r.get("error"),
+        "exit_code": r.get("exit_code"),
+        "error": r.get("error"),
+    }
+
+    available = sum(1 for c in checks.values() if c["available"])
+    total = len(checks)
+
+    return _envelope(
+        "device_capabilities",
+        "verified" if available > 0 else "blocked",
+        f"{available}/{total} device-control capabilities available.",
+        {"capabilities": checks},
+    )
+
+
+def tool_device_bootloader_status(args: dict) -> dict:
+    """Read-only bootloader state inspection.
+
+    Reports bootloader version, OEM unlock support, Verified Boot state,
+    and debuggable flag. Never attempts to unlock or modify the bootloader.
+    """
+    evidence: dict = {"checks": {}}
+
+    bootloader = _device_field("ro.boot.bootloader")
+    oem_unlock = _device_field("ro.oem_unlock_supported")
+    secure = _device_field("ro.secure")
+    debuggable = _device_field("ro.debuggable")
+
+    evidence["checks"]["bootloader"] = bootloader
+    evidence["checks"]["oem_unlock_supported"] = oem_unlock
+    evidence["checks"]["ro_secure"] = secure
+    evidence["checks"]["ro_debuggable"] = debuggable
+
+    # Determine classification from actual observations.
+    bl_value = bootloader.get("value")
+    oem_value = oem_unlock.get("value")
+    if not bl_value:
+        status = "blocked"
+        summary = "Bootloader state not readable."
+    elif oem_value == "1":
+        status = "verified"
+        summary = "Bootloader state read; OEM unlocking reported as supported."
+    elif oem_value == "0":
+        status = "verified"
+        summary = "Bootloader state read; OEM unlocking reported as not supported."
+    else:
+        status = "verified"
+        summary = "Bootloader state read; OEM unlock support not reported."
+
+    return _envelope(
+        "device_bootloader_status", status, summary, evidence,
+    )
+
+
+def tool_device_root_status(args: dict) -> dict:
+    """Read-only root status detection.
+
+    Checks uid, su binary presence, and Magisk markers. Distinguishes
+    verified root (uid 0) from unverified indicators (su binary, Magisk dir).
+    Does not attempt to obtain root.
+    """
+    evidence: dict = {"checks": {}}
+
+    uid = None
+    r = _run(["id", "-u"], timeout=10)
+    if r.get("exit_code") == 0 and not r.get("error"):
+        try:
+            uid = int((r.get("stdout_tail") or "").strip())
+        except ValueError:
+            uid = None
+    evidence["checks"]["uid"] = {
+        "value": uid,
+        "source": "id -u",
+        "confidence": "verified" if uid is not None else "unknown",
+    }
+
+    su_paths = [
+        "/system/bin/su", "/system/xbin/su", "/sbin/su", "/vendor/bin/su",
+    ]
+    su_results = {}
+    for path in su_paths:
+        rr = _run(["test", "-f", path], timeout=10)
+        su_results[path] = rr.get("exit_code") == 0 and not rr.get("error")
+    evidence["checks"]["su_binary"] = su_results
+
+    magisk_paths = ["/data/adb/magisk", "/sbin/.magisk"]
+    magisk_results = {}
+    for path in magisk_paths:
+        rr = _run(["test", "-e", path], timeout=10)
+        magisk_results[path] = rr.get("exit_code") == 0 and not rr.get("error")
+    evidence["checks"]["magisk"] = magisk_results
+
+    is_rooted = uid == 0
+    any_su = any(su_results.values())
+    any_magisk = any(magisk_results.values())
+
+    if is_rooted:
+        status = "verified"
+        summary = "Root verified: uid=0."
+    elif any_su or any_magisk:
+        status = "verified"
+        summary = "Root indicators present but unverified (not running as uid 0)."
+    else:
+        status = "verified"
+        summary = "No root indicators detected; device is not rooted."
+
+    return _envelope(
+        "device_root_status", status, summary, evidence,
+    )
+
+
+def tool_device_health_check(args: dict) -> dict:
+    """Device-side health check.
+
+    Reports whether the connected device is responsive via getprop/pm/logcat,
+    whether the Mordecai app is installed, and whether basic diagnostics can
+    run. Does not require the Mordecai backend.
+    """
+    evidence: dict = {"checks": {}}
+
+    r = _run(["getprop", "ro.product.model"], timeout=10)
+    evidence["checks"]["getprop_responsive"] = {
+        "ok": r.get("exit_code") == 0 and not r.get("error"),
+        "exit_code": r.get("exit_code"),
+        "error": r.get("error"),
+    }
+
+    r = _run(["pm", "list", "packages", "ai.mordecai.shell"], timeout=15)
+    output = r.get("stdout_tail") or ""
+    evidence["checks"]["pm_responsive"] = {
+        "ok": r.get("exit_code") == 0 and not r.get("error"),
+        "exit_code": r.get("exit_code"),
+        "error": r.get("error"),
+    }
+    evidence["checks"]["mordecai_app_installed"] = {
+        "installed": "ai.mordecai.shell" in output,
+        "source": "pm list packages ai.mordecai.shell",
+    }
+
+    r = _run(["logcat", "-d", "-t", "1"], timeout=15)
+    evidence["checks"]["logcat_available"] = {
+        "ok": r.get("exit_code") == 0 and not r.get("error"),
+        "exit_code": r.get("exit_code"),
+        "error": r.get("error"),
+    }
+
+    responsive = all(
+        c.get("ok") for c in evidence["checks"].values()
+        if isinstance(c, dict) and "ok" in c
+    )
+    app_installed = evidence["checks"]["mordecai_app_installed"]["installed"]
+
+    if responsive and app_installed:
+        status = "verified"
+        summary = "Device responsive and Mordecai app installed."
+    elif responsive:
+        status = "verified"
+        summary = "Device responsive; Mordecai app not installed."
+    else:
+        status = "blocked"
+        summary = "Device not responsive to diagnostics."
+
+    return _envelope("device_health_check", status, summary, evidence)
+
+
 def tool_repair_plan(args: dict) -> dict:
     """Evidence-driven recommendations. Only findings from checks actually
     executed inside this call (or decisive local facts) produce actions;
@@ -1552,6 +1958,12 @@ TOOLS = {
     "mordecai_repo_tests": (tool_repo_tests, "Local repo: git HEAD/branch/dirty, compileall (CI dirs), pytest --collect-only, optional test_docs_sync run. Missing deps => explicit evidence, not a pass."),
     "mordecai_device": (tool_device, "This device: getprop values, /proc/meminfo head, pm presence for ai.mordecai.shell, debug APK search + aapt2 badging when an APK exists."),
     "mordecai_device_logcat": (tool_device_logcat, "Bounded logcat retrieval from the connected device's main buffer (logcat -d -t N). Honestly blocked if logcat is unavailable on this device."),
+    "device_inventory": (tool_device_inventory, "Structured device inventory record: manufacturer, model, codename, API level, build fingerprint, bootloader, battery, storage, kernel, package presence. Read-only, no backend required."),
+    "device_inspect": (tool_device_inspect, "Detailed read-only device inspection: identity, runtime state, memory, battery, storage, kernel, package presence."),
+    "device_capabilities": (tool_device_capabilities, "Read-only capability detection: which device-control commands (getprop, pm, logcat, df, uname, sysfs) actually work on this host/device."),
+    "device_bootloader_status": (tool_device_bootloader_status, "Read-only bootloader state: bootloader version, OEM unlock support, ro.secure, ro.debuggable. Never attempts to unlock or modify."),
+    "device_root_status": (tool_device_root_status, "Read-only root status: uid, su binary presence, Magisk markers. Verified root only when uid=0; never attempts to obtain root."),
+    "device_health_check": (tool_device_health_check, "Device-side health check: getprop/pm/logcat responsiveness, Mordecai app installation, no backend required."),
     "mordecai_repair_plan": (tool_repair_plan, "Runs the decisive checks itself and emits evidence-cited repair recommendations. Unmeasured areas are listed as insufficient evidence — never guessed."),
     "mordecai_engineering_create_task": (tool_engineering_create_task, "Create a persistent Mordecai engineering task through the authenticated backend API."),
     "mordecai_engineering_run_task": (lambda args: tool_engineering_task_action("run", args), "Run a persistent engineering task through the backend."),
@@ -1751,6 +2163,14 @@ TOOL_DEFINITIONS["mordecai_device_logcat"] = _object_schema({
     "lines": {"type": "integer", "minimum": 1, "maximum": 500},
     "package": {"type": "string", "minLength": 1, "maxLength": 128},
 })
+TOOL_DEFINITIONS["device_inventory"] = _object_schema({})
+TOOL_DEFINITIONS["device_inspect"] = _object_schema({
+    "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+})
+TOOL_DEFINITIONS["device_capabilities"] = _object_schema({})
+TOOL_DEFINITIONS["device_bootloader_status"] = _object_schema({})
+TOOL_DEFINITIONS["device_root_status"] = _object_schema({})
+TOOL_DEFINITIONS["device_health_check"] = _object_schema({})
 TOOL_DEFINITIONS["mordecai_repair_plan"] = _object_schema({
     "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
 })
