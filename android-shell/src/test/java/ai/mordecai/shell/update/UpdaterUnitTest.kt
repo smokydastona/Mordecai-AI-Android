@@ -173,6 +173,54 @@ class UpdaterUnitTest {
     }
 
     @Test
+    fun strictManifestParserAcceptsMultipleSupportedAbis() {
+        val text = validManifest.replace(
+            "\"supportedAbis\":[\"arm64-v8a\",\"x86_64\",\"armeabi-v7a\"]",
+            "\"supportedAbis\":[\"arm64-v8a\",\"x86_64\",\"armeabi-v7a\",\"riscv64\"]"
+        )
+        val manifest = ReleaseManifest.Parser.parse(text)
+        assertEquals(listOf("arm64-v8a", "x86_64", "armeabi-v7a", "riscv64"), manifest.runtimeCompatibility.supportedAbis)
+    }
+
+    @Test
+    fun strictManifestParserAcceptsEmptySupportedAbis() {
+        val text = validManifest.replace(
+            "\"supportedAbis\":[\"arm64-v8a\",\"x86_64\",\"armeabi-v7a\"]",
+            "\"supportedAbis\":[]"
+        )
+        val manifest = ReleaseManifest.Parser.parse(text)
+        assertTrue(manifest.runtimeCompatibility.supportedAbis.isEmpty())
+    }
+
+    @Test
+    fun strictManifestParserRejectsNonArraySupportedAbis() {
+        val text = validManifest.replace(
+            "\"supportedAbis\":[\"arm64-v8a\",\"x86_64\",\"armeabi-v7a\"]",
+            "\"supportedAbis\":\"arm64-v8a\""
+        )
+        try {
+            ReleaseManifest.Parser.parse(text)
+            assertFalse("non-array supportedAbis was accepted", true)
+        } catch (_: ManifestException) {
+            assertTrue(true)
+        }
+    }
+
+    @Test
+    fun strictManifestParserRejectsSupportedAbisContainingNonStrings() {
+        val text = validManifest.replace(
+            "\"supportedAbis\":[\"arm64-v8a\",\"x86_64\",\"armeabi-v7a\"]",
+            "\"supportedAbis\":[\"arm64-v8a\",42,true]"
+        )
+        try {
+            ReleaseManifest.Parser.parse(text)
+            assertFalse("supportedAbis with non-string elements was accepted", true)
+        } catch (_: ManifestException) {
+            assertTrue(true)
+        }
+    }
+
+    @Test
     fun strictManifestParserRejectsMissingAndUnknownFields() {
         val malformed = listOf(
             "{}",

@@ -64,9 +64,10 @@ class StrictJsonObject private constructor(private val map: Map<String, Any?>) {
         return if (value is Map<*, *>) StrictJsonObject(value as Map<String, Any?>) else throw ManifestException("key $key must be an object")
     }
 
-    fun array(key: String): org.json.JSONArray? {
+    fun array(key: String): List<Any?>? {
         val value = map[key] ?: return null
-        return if (value is org.json.JSONArray) value else throw ManifestException("key $key must be an array")
+        return if (value is List<*>) value
+        else throw ManifestException("key $key must be an array")
     }
 
     companion object {

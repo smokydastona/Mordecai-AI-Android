@@ -124,8 +124,11 @@ data class ReleaseManifest(
             }
 
             val runtimeCompat = root.optObject("runtimeCompatibility") ?: throw ManifestException("runtimeCompatibility is required")
-            val supportedAbis = runtimeCompat.array("supportedAbis")?.let { arr ->
-                (0 until arr.length()).mapNotNull { arr.optString(it) }
+            val supportedAbis = runtimeCompat.array("supportedAbis")?.mapIndexed { index, value ->
+                value as? String
+                    ?: throw ManifestException(
+                        "runtimeCompatibility.supportedAbis[$index] must be a string"
+                    )
             } ?: emptyList()
             val requiresRoot = runtimeCompat.optBoolean("requiresRoot", false)
             val requiresTermux = runtimeCompat.optBoolean("requiresTermux", false)

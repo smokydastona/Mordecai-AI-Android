@@ -109,7 +109,11 @@ object AvatarAnimationManifest {
                     frameSize = entry.optInt("frame_size", frameSize),
                     sheetWidth = entry.optInt("frames", 16) * frameSize,
                     path = entry.optString("path", "avatar/sprites/$profile/$expression.png"),
-                    sha256 = entry.optString("sha256", null),
+                    sha256 = if (entry.has("sha256")) {
+                        entry.optString("sha256")
+                    } else {
+                        null
+                    },
                 )
             }
             map[profile] = ProfileInfo(expressions)
