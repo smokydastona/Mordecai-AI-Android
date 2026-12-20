@@ -1033,6 +1033,230 @@ def _backend_json_tool(tool_name: str, args: dict, method: str, path: str, body:
     return _envelope(tool_name, "verified", "Backend operation completed", evidence)
 
 
+# --------------------------------------------------------------------------
+# Phase 2 — Compatibility & root eligibility tools
+# --------------------------------------------------------------------------
+
+def tool_device_root_eligibility(args: dict) -> dict:
+    """Root feasibility assessment via the Mordecai backend.
+
+    Calls GET /api/android/root/assessment. Returns "blocked" when the
+    backend is unreachable — never infers eligibility from local checks.
+    """
+    return _backend_json_tool(
+        "device_root_eligibility", args, "GET", "/api/android/root/assessment",
+    )
+
+
+def tool_device_compatibility_lookup(args: dict) -> dict:
+    """Device compatibility registry lookup.
+
+    Reads the local compatibility registry (device_registry.json) and
+    matches against the provided device fingerprint (model, codename,
+    build fingerprint, API level). Never guesses — reports UNKNOWN when
+    no matching entry exists.
+    """
+    model = str(args.get("model") or "").strip()
+    codename = str(args.get("codename") or "").strip()
+    fingerprint = str(args.get("fingerprint") or "").strip()
+    api_level = str(args.get("api_level") or "").strip()
+
+    registry = _load_device_registry()
+    matches = []
+    for entry in registry:
+        score = 0
+        if model and entry.get("model") == model:
+            score += 1
+        if codename and entry.get("codename") == codename:
+            score += 2  # codename is more specific
+        if fingerprint and entry.get("fingerprint") == fingerprint:
+            score += 3  # fingerprint is most specific
+        if api_level and entry.get("api_level") == api_level:
+            score += 1
+        if score > 0:
+            matches.append({"entry": entry, "match_score": score})
+
+    matches.sort(key=lambda m: m["match_score"], reverse=True)
+
+    if not matches:
+        return _envelope(
+            "device_compatibility_lookup", "verified",
+            "No matching compatibility registry entry.",
+            {"matches": [], "query": {
+                "model": model or None, "codename": codename or None,
+                "fingerprint": fingerprint or None, "api_level": api_level or None,
+            }},
+        )
+
+    best = matches[0]["entry"]
+    return _envelope(
+        "device_compatibility_lookup", "verified",
+        f"{len(matches)} matching registry entry(ies).",
+        {
+            "matches": matches,
+            "best_match": best,
+            "query": {
+                "model": model or None, "codename": codename or None,
+                "fingerprint": fingerprint or None, "api_level": api_level or None,
+            },
+        },
+    )
+
+
+def _load_device_registry() -> list[dict]:
+    """Load the local device compatibility registry."""
+    registry_path = Path(__file__).resolve().parent.parent / "device_registry.json"
+    try:
+        return json.loads(registry_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
+def tool_device_method_research(args: dict) -> dict:
+    """Rooting method research via the Mordecai backend.
+
+    Calls backend research endpoints to inventory root access options
+    for a device profile. Returns "blocked" when the backend is
+    unreachable — never fabricates rooting methods.
+    """
+    return _backend_json_tool(
+        "device_method_research", args, "GET", "/api/android/root/procedures",
+    )
+
+
+# --------------------------------------------------------------------------
+# Phase 3 — Authorization broker & root-management tools
+# --------------------------------------------------------------------------
+
+def tool_device_operation_plan(args: dict) -> dict:
+    """Generate a human-readable operation plan for a proposed device action.
+
+    Calls backend /api/android/operation/plan. Returns "blocked" when the
+    backend is unreachable — never fabricates plans or approvals.
+    """
+    return _backend_json_tool(
+        "device_operation_plan", args, "GET", "/api/android/operation/plan",
+    )
+
+
+def tool_device_operation_approve(args: dict) -> dict:
+    """Approve or reject a pending device operation.
+
+    Expects task_id plus explicit yes/no approval. Calls
+    POST /api/android/operation/approve. Requires explicit
+    authorized=true for any mutation.
+    """
+    if args.get("authorized") is not True:
+        return _envelope("device_operation_approve", "approval_required",
+                         "authorized=true is required to approve an operation", {})
+    return _backend_json_tool(
+        "device_operation_approve", args, "POST", "/api/android/operation/approve",
+        body={k: v for k, v in args.items() if k in {"task_id", "approval"}},
+    )
+
+
+def tool_device_operation_status(args: dict) -> dict:
+    """Get current status of an existing device operation."""
+    return _backend_json_tool(
+        "device_operation_status", args, "GET", "/api/android/operation/status",
+    )
+
+
+def tool_device_root_permissions(args: dict) -> dict:
+    """List root-management permissions for the selected device.
+
+    Requires an existing root-manager interface. Returns blocked when no
+    root interface is available — never fabricates permission lists.
+    """
+    return _backend_json_tool(
+        "device_root_permissions", args, "GET", "/api/android/root/permissions",
+    )
+
+
+def tool_device_root_permission_revoke(args: dict) -> dict:
+    """Revoke a root permission for an application on the selected device.
+
+    Requires authorized=true. Calls POST /api/android/root/permission/revoke.
+    """
+    if args.get("authorized") is not True:
+        return _envelope("device_root_permission_revoke", "approval_required",
+                         "authorized=true is required to revoke a root permission", {})
+    return _backend_json_tool(
+        "device_root_permission_revoke", args, "POST",
+        "/api/android/root/permission/revoke",
+        body={k: v for k, v in args.items() if k in {"package_name", "device_serial"}},
+    )
+
+
+def tool_device_backup_plan(args: dict) -> dict:
+    """Build a backup plan for the selected device.
+
+    Read-only planning: lists available data, required space, and risk.
+    Calls GET /api/android/backup/plan. Never claims a backup is complete.
+    """
+    return _backend_json_tool(
+        "device_backup_plan", args, "GET", "/api/android/backup/plan",
+    )
+
+
+def tool_device_backup_verify(args: dict) -> dict:
+    """Verify a backup artifact hash/path after creation.
+
+    Calls POST /api/android/backup/verify with the artifact path and expected hash.
+    """
+    return _backend_json_tool(
+        "device_backup_verify", args, "POST", "/api/android/backup/verify",
+        body={k: v for k, v in args.items() if k in {"artifact_path", "sha256", "device_serial"}},
+    )
+
+
+def tool_device_recovery_assess(args: dict) -> dict:
+    """Assess recovery feasibility for a device in a boot-failure state.
+
+    Calls GET /api/android/recovery/assess. Returns blocked when the
+    backend is unreachable — never promises recovery without evidence.
+    """
+    return _backend_json_tool(
+        "device_recovery_assess", args, "GET", "/api/android/recovery/assess",
+    )
+
+
+def tool_device_recovery_plan(args: dict) -> dict:
+    """Generate a supported recovery plan for a matched device/firmware combo.
+
+    Calls GET /api/android/recovery/plan. Returns blocked when no verified
+    recovery method exists for the exact device.
+    """
+    return _backend_json_tool(
+        "device_recovery_plan", args, "GET", "/api/android/recovery/plan",
+    )
+
+
+def tool_device_connection_list(args: dict) -> dict:
+    """List connected Android devices (USB ADB, fastboot, network). Read-only."""
+    return _backend_json_tool(
+        "device_connection_list", args, "GET", "/api/android/connection/list",
+    )
+
+
+def tool_device_connection_inspect(args: dict) -> dict:
+    """Inspect a single connection by serial number. Read-only."""
+    return _backend_json_tool(
+        "device_connection_inspect", args, "GET", "/api/android/connection/inspect",
+    )
+
+
+def tool_device_logs(args: dict) -> dict:
+    """Retrieve bounded device/system logs for the selected device.
+
+    Calls GET /api/android/logs. Logcat is capped at N lines; never logs
+    passwords, tokens, or private keys.
+    """
+    return _backend_json_tool(
+        "device_logs", args, "GET", "/api/android/logs",
+    )
+
+
 def tool_engineering_create_task(args: dict) -> dict:
     goal = str(args.get("goal") or "").strip()
     if not goal:
@@ -1964,6 +2188,20 @@ TOOLS = {
     "device_bootloader_status": (tool_device_bootloader_status, "Read-only bootloader state: bootloader version, OEM unlock support, ro.secure, ro.debuggable. Never attempts to unlock or modify."),
     "device_root_status": (tool_device_root_status, "Read-only root status: uid, su binary presence, Magisk markers. Verified root only when uid=0; never attempts to obtain root."),
     "device_health_check": (tool_device_health_check, "Device-side health check: getprop/pm/logcat responsiveness, Mordecai app installation, no backend required."),
+    "device_root_eligibility": (tool_device_root_eligibility, "Root feasibility assessment via the Mordecai backend (/api/android/root/assessment). Blocked when backend unreachable; never infers eligibility locally."),
+    "device_compatibility_lookup": (tool_device_compatibility_lookup, "Local device compatibility registry lookup. Matches model, codename, fingerprint, or API level; reports UNKNOWN when no entry matches."),
+    "device_method_research": (tool_device_method_research, "Rooting method research via the Mordecai backend (/api/android/root/procedures). Blocked when backend unreachable; never fabricates methods."),
+    "device_operation_plan": (tool_device_operation_plan, "Generate a human-readable operation plan for a proposed device action. Calls GET /api/android/operation/plan. Returns blocked when backend unreachable — never fabricates plans or approvals."),
+    "device_operation_approve": (tool_device_operation_approve, "Approve or reject a pending device operation via POST /api/android/operation/approve. Requires explicit authorized=true."),
+    "device_operation_status": (tool_device_operation_status, "Get current status of an existing device operation via GET /api/android/operation/status."),
+    "device_root_permissions": (tool_device_root_permissions, "List root-management permissions for the selected device via GET /api/android/root/permissions."),
+    "device_root_permission_revoke": (tool_device_root_permission_revoke, "Revoke a root permission for an application on the selected device via POST /api/android/root/permission/revoke. Requires authorized=true."),
+    "device_backup_plan": (tool_device_backup_plan, "Build a backup plan for the selected device via GET /api/android/backup/plan."),
+    "device_backup_verify": (tool_device_backup_verify, "Verify a backup artifact hash/path after creation via POST /api/android/backup/verify."),
+    "device_recovery_assess": (tool_device_recovery_assess, "Assess recovery feasibility for a device in a boot-failure state via GET /api/android/recovery/assess."),
+    "device_recovery_plan": (tool_device_recovery_plan, "Generate a supported recovery plan for a matched device/firmware combo via GET /api/android/recovery/plan."),
+    "device_connection_list": (tool_device_connection_list, "List connected Android devices (USB ADB, fastboot, network). Read-only."),
+    "device_connection_inspect": (tool_device_connection_inspect, "Inspect a single connection by serial number via GET /api/android/connection/inspect."),
     "mordecai_repair_plan": (tool_repair_plan, "Runs the decisive checks itself and emits evidence-cited repair recommendations. Unmeasured areas are listed as insufficient evidence — never guessed."),
     "mordecai_engineering_create_task": (tool_engineering_create_task, "Create a persistent Mordecai engineering task through the authenticated backend API."),
     "mordecai_engineering_run_task": (lambda args: tool_engineering_task_action("run", args), "Run a persistent engineering task through the backend."),
@@ -2171,6 +2409,69 @@ TOOL_DEFINITIONS["device_capabilities"] = _object_schema({})
 TOOL_DEFINITIONS["device_bootloader_status"] = _object_schema({})
 TOOL_DEFINITIONS["device_root_status"] = _object_schema({})
 TOOL_DEFINITIONS["device_health_check"] = _object_schema({})
+TOOL_DEFINITIONS["device_root_eligibility"] = _object_schema({
+    "model": {"type": "string", "maxLength": 256},
+    "codename": {"type": "string", "maxLength": 128},
+    "fingerprint": {"type": "string", "maxLength": 512},
+})
+TOOL_DEFINITIONS["device_compatibility_lookup"] = _object_schema({
+    "model": {"type": "string", "maxLength": 256},
+    "codename": {"type": "string", "maxLength": 128},
+    "fingerprint": {"type": "string", "maxLength": 512},
+    "api_level": {"type": "integer", "minimum": 1, "maximum": 99},
+})
+TOOL_DEFINITIONS["device_method_research"] = _object_schema({
+    "model": {"type": "string", "maxLength": 256},
+    "codename": {"type": "string", "maxLength": 128},
+    "fingerprint": {"type": "string", "maxLength": 512},
+})
+TOOL_DEFINITIONS["device_operation_plan"] = _object_schema({
+    "operation": {"type": "string", "minLength": 1, "maxLength": 256},
+    "device_serial": {"type": "string", "maxLength": 128},
+    "reason": {"type": "string", "maxLength": 2000},
+}, ["operation"])
+TOOL_DEFINITIONS["device_operation_approve"] = _object_schema({
+    "task_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "approval": {"type": "string", "enum": ["yes", "no"]},
+    "authorized": {"type": "boolean"},
+}, ["task_id", "approval"])
+TOOL_DEFINITIONS["device_operation_status"] = _object_schema({
+    "task_id": {"type": "string", "minLength": 1, "maxLength": 128},
+}, ["task_id"])
+TOOL_DEFINITIONS["device_root_permissions"] = _object_schema({
+    "device_serial": {"type": "string", "maxLength": 128},
+})
+TOOL_DEFINITIONS["device_root_permission_revoke"] = _object_schema({
+    "package_name": {"type": "string", "minLength": 1, "maxLength": 256},
+    "device_serial": {"type": "string", "maxLength": 128},
+    "authorized": {"type": "boolean"},
+}, ["package_name"])
+TOOL_DEFINITIONS["device_backup_plan"] = _object_schema({
+    "device_serial": {"type": "string", "maxLength": 128},
+    "include_app_data": {"type": "boolean"},
+})
+TOOL_DEFINITIONS["device_backup_verify"] = _object_schema({
+    "artifact_path": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "sha256": {"type": "string", "pattern": "^[0-9A-Fa-f]{64}$"},
+    "device_serial": {"type": "string", "maxLength": 128},
+}, ["artifact_path"])
+TOOL_DEFINITIONS["device_recovery_assess"] = _object_schema({
+    "device_serial": {"type": "string", "maxLength": 128},
+    "boot_state": {"type": "string", "maxLength": 64},
+})
+TOOL_DEFINITIONS["device_recovery_plan"] = _object_schema({
+    "device_serial": {"type": "string", "maxLength": 128},
+    "boot_state": {"type": "string", "maxLength": 64},
+})
+TOOL_DEFINITIONS["device_connection_list"] = _object_schema({})
+TOOL_DEFINITIONS["device_connection_inspect"] = _object_schema({
+    "serial": {"type": "string", "minLength": 1, "maxLength": 128},
+}, ["serial"])
+TOOL_DEFINITIONS["device_logs"] = _object_schema({
+    "device_serial": {"type": "string", "maxLength": 128},
+    "lines": {"type": "integer", "minimum": 1, "maximum": 2000},
+    "package": {"type": "string", "maxLength": 256},
+})
 TOOL_DEFINITIONS["mordecai_repair_plan"] = _object_schema({
     "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
 })
