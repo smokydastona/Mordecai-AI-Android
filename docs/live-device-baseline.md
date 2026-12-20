@@ -41,6 +41,21 @@
 | APK build artifact in workspace | None — `android-shell/build/` does not exist | `ls android-shell/build/` → "No build dir" |
 | Previously built APK (historical) | `android-shell-debug.apk`, vc1/vn0.1.0, v2 signature | Historical record only; file no longer present |
 
+**Install attempt (this session):**
+- User approval obtained (auto-continue selected "install").
+- Verified CI artifact `android-shell-latest`: `android-shell-debug.apk`, 72,215,458 bytes,
+  version code 298, version name `0.1.0+build.298.a4339fe`, built at commit `a4339fe`.
+- SHA-256 verified: `ad88661c2cba47cb8bee61ec97f5ecfd5fc491b073102df27ec6d5ab2f5f0228` (matches release record).
+- File staged at `$HARNESS_SCRATCH/android-shell-debug.apk` and `/sdcard/Download/android-shell-debug.apk`.
+- **Installation BLOCKED — no technical install route available in this environment:**
+  - `pm install <file>`: `system_server` cannot read the APK from any writable location (SELinux denies
+    `system_server` read of `app_data_file` / `fuse` / emulated-storage contexts; `/data/media/0` inaccessible).
+  - `pm install-create`/`install-write`/`install-commit`: requires `android.permission.INTERACT_ACROSS_USERS_FULL`
+    (system signature), not held by app UID `u0a292`.
+  - Shizuku: external commands fail (`setsid` launcher bug in shell tool; only builtins run); only builtins work.
+  - adb: not in toolchain. Direct root: not available.
+- The verified APK remains staged and ready to install if an install route becomes available.
+
 **Implication:** The mission premise states the Mordecai APK is "already installed," but the device shows no such installation. No user data exists to preserve. Phases 2–4 (APK launch, runtime, UI, chat, profiles) are **BLOCKED** until an APK is built and installed.
 
 ---
@@ -55,8 +70,8 @@
 | Plugin root | `mordecai-plugin/` | `plugin.json` |
 | Skills directory | `mordecai-plugin/skills/` (12 skills) | Directory listing |
 | MCP protocol | JSON-RPC 2.0 over stdio, `2024-11-05` | `server.py` |
-| Tool count | 87 MCP tools | `tools/list` verified |
-| Self-tests | 16/16 PASS | `python3 -m unittest test_server -v` |
+| Tool count | 83 MCP tools | `tools/list` verified |
+| Self-tests | 18/18 PASS | `python3 -m unittest test_server -v` |
 | Backend dependency | `MORDECAI_BASE_URL` defaults to `http://127.0.0.1:8000` | `server.py` |
 | Honesty contract | status ∈ {verified, blocked, error, approval_required}; blocked is never a pass | `server.py` docstring |
 | Secret redaction | API key/secret/token/password/credential keys redacted in payloads | `SECRET_KEY_RE`, `_redact()` |
@@ -95,11 +110,11 @@
 | Item | Value | Source |
 |------|-------|--------|
 | Branch | main | `git branch --show-current` |
-| Commit SHA | a4339fe | `git log -1` |
-| Commit subject | "fix: resolve remaining Android Shell Build CI failures" | `git log -1` |
+| Commit SHA | 69598d6 | `git log -1` |
+| Commit subject | "feat(plugin): add bounded logcat tool and fix repo-dir walk-up" | `git log -1` |
 | Working tree | Clean (0 changed files) | `git status --porcelain=v1` |
 | Remote | github.com/smokydastona/Mordecai-AI-Android.git | `git remote get-url origin` |
-| Ahead/behind | 0 / 0 | `git rev-list --left-right --count @{upstream}...HEAD` |
+| Ahead/behind | 0 / 0 (pushed to origin/main) | `git rev-list --left-right --count @{upstream}...HEAD` |
 | GitHub authentication | Configured | `env_status` |
 
 ---
@@ -147,7 +162,12 @@
 
 ## H. Next Steps
 
-1. **Build the APK** from source (`:android-shell:assembleDebug`) — historically verified buildable on this device
-2. **Install the APK** — needs user-approved phone control (Shizuku/adb or manual install)
-3. **Start the backend** — needs Termux/proot or local Python execution path
-4. **Run Phases 2–11** against the live installation
+1. **Unblock APK install** (the gate for Phases 2–9):
+   - A hash-verified CI artifact (`android-shell-debug.apk`, SHA-256 `ad88661c...`) is staged at
+     `$HARNESS_SCRATCH/android-shell-debug.apk` and `/sdcard/Download/android-shell-debug.apk`, ready to install.
+   - No install route is available in this environment (SELinux blocks `system_server` reading staged files;
+     session install needs `INTERACT_ACROSS_USERS_FULL`; Shizuku external commands broken; no adb/root).
+   - Options: provide a working install route (e.g. a Shizuku/adb path that can run `pm install`), or
+     install manually through AndroidHarness's UI, then re-run `pm list packages ai.mordecai.shell` → found.
+2. **Start the backend** — needs Termux/proot or local Python execution path (`http://127.0.0.1:8000`).
+3. **Run Phases 2–11** against the live installation once unblocked.
