@@ -98,11 +98,21 @@ def _default_repo_dir(explicit: str | None) -> Path | None:
     if requested:
         cand = Path(requested).expanduser()
         return cand if _is_mordecai_checkout(cand) else None
-    candidates = [
-        Path.cwd(),
-        Path.cwd() / "mordecai",
-        Path("/storage/emulated/0/Android/data/com.androidharness.app/files/workspace/mordecai"),
-    ]
+    candidates: list[Path] = [Path.cwd(), Path.cwd() / "mordecai"]
+    # Walk up from cwd (bounded to 10 levels) looking for a Mordecai
+    # checkout marker, so `repo_dir="."` works from any subdirectory
+    # of the checkout without silently substituting a different one.
+    try:
+        cand = Path.cwd().resolve()
+        for _ in range(10):
+            candidates.append(cand)
+            candidates.append(cand / "mordecai")
+            if cand.parent == cand:
+                break
+            cand = cand.parent
+    except OSError:
+        pass
+    candidates.append(Path("/storage/emulated/0/Android/data/com.androidharness.app/files/workspace/mordecai"))
     for cand in candidates:
         if _is_mordecai_checkout(cand):
             return cand
@@ -495,6 +505,37 @@ def tool_device(args: dict) -> dict:
     return _envelope("mordecai_device", "verified",
                        "Device/APK inventory collected (each sub-check carries its own evidence; absence of a package is reported, not hidden).",
                        evidence)
+
+
+def tool_device_logcat(args: dict) -> dict:
+    """Bounded logcat retrieval from the connected device's main buffer.
+
+    Runs ``logcat -d -t <lines>``; output is capped by _run's head/tail
+    limits so it can never flood the MCP response. Honestly reports
+    "blocked" if logcat is unavailable or unreadable on this device.
+    """
+    try:
+        lines = max(1, min(int(args.get("lines", 50)), 500))
+    except (TypeError, ValueError):
+        lines = 50
+    package = str(args.get("package") or "").strip()
+    cmd = ["logcat", "-d", "-t", str(lines)]
+    r = _run(cmd, timeout=30)
+    if r.get("error") or r.get("exit_code") != 0:
+        return _envelope("mordecai_device_logcat", "blocked",
+                         f"logcat retrieval unavailable (exit={r.get('exit_code')}, error={r.get('error')}).",
+                         {"cmd": cmd, "error": r.get("error")})
+    text = (r.get("stdout_tail") or "")
+    if package:
+        kept = [ln for ln in text.splitlines() if package in ln]
+        text = "\n".join(kept)
+    return _envelope(
+        "mordecai_device_logcat", "verified",
+        f"Retrieved {lines} recent logcat line(s) from the device main buffer"
+        + (f" containing '{package}'" if package else "")
+        + "."
+        , {"cmd": cmd, "lines": lines, "package": package or None, "logcat": text},
+    )
 
 
 def tool_repair_plan(args: dict) -> dict:
@@ -1510,6 +1551,7 @@ TOOLS = {
     "mordecai_logs": (tool_logs, "GET /api/events, /api/proxy/logs, /api/runtime/latency — recent entries verbatim."),
     "mordecai_repo_tests": (tool_repo_tests, "Local repo: git HEAD/branch/dirty, compileall (CI dirs), pytest --collect-only, optional test_docs_sync run. Missing deps => explicit evidence, not a pass."),
     "mordecai_device": (tool_device, "This device: getprop values, /proc/meminfo head, pm presence for ai.mordecai.shell, debug APK search + aapt2 badging when an APK exists."),
+    "mordecai_device_logcat": (tool_device_logcat, "Bounded logcat retrieval from the connected device's main buffer (logcat -d -t N). Honestly blocked if logcat is unavailable on this device."),
     "mordecai_repair_plan": (tool_repair_plan, "Runs the decisive checks itself and emits evidence-cited repair recommendations. Unmeasured areas are listed as insufficient evidence — never guessed."),
     "mordecai_engineering_create_task": (tool_engineering_create_task, "Create a persistent Mordecai engineering task through the authenticated backend API."),
     "mordecai_engineering_run_task": (lambda args: tool_engineering_task_action("run", args), "Run a persistent engineering task through the backend."),
@@ -1704,6 +1746,10 @@ TOOL_DEFINITIONS["mordecai_repo_tests"] = _object_schema({
 })
 TOOL_DEFINITIONS["mordecai_device"] = _object_schema({
     "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+})
+TOOL_DEFINITIONS["mordecai_device_logcat"] = _object_schema({
+    "lines": {"type": "integer", "minimum": 1, "maximum": 500},
+    "package": {"type": "string", "minLength": 1, "maxLength": 128},
 })
 TOOL_DEFINITIONS["mordecai_repair_plan"] = _object_schema({
     "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096},

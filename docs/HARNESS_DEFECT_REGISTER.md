@@ -186,3 +186,76 @@ Every defect: severity, evidence, reproduction, repair, test, final status.
   canonical evidence; IMPLEMENTATION_STATUS should be regenerated from CI
   output after the push.
 - **Status:** OPEN (cosmetic/docs hygiene).
+
+## D-2026-001 — `ai.mordecai.shell` NOT installed on target device
+
+- **Severity:** Environment (blocks Phases 2–9 entirely; not a project defect).
+- **Evidence:** `pm list packages ai.mordecai.shell` → no match among 310
+  installed packages. `grep -i mordecai` over full package list → 0 matches.
+  No `/data/app/` or `/data/data/` mordecai directory accessible. No APK
+  artifact exists in `android-shell/build/` (directory does not exist).
+- **Impact:** APK launch, runtime, UI, chat, profiles, files, terminal,
+  voice, performance, and security testing are all BLOCKED on this device
+  until an APK is built and installed. No user data exists to preserve.
+- **Reproduction:** `pm list packages | grep -i mordecai` → empty.
+- **Repair:** Build `:android-shell:assembleDebug`, then install via
+  user-approved phone control (Shizuku/adb/manual) — this is a new
+  installation, not a replacement.
+- **Test:** After install, re-run `pm list packages ai.mordecai.shell` →
+  found=true; then launch + logcat check.
+- **Status:** BLOCKED (no APK available to install; install route needs
+  user approval).
+
+## D-2026-002 — Mordecai backend NOT running on 127.0.0.1:8000
+
+- **Severity:** Environment (blocks all backend-dependent plugin tools and
+  Phase 4+ chat testing).
+- **Evidence:** `mordecai_health` → status=blocked,
+  `URLError: [Errno 111] Connection refused` at `http://127.0.0.1:8000/health`.
+  `mordecai_android_environment` and `mordecai_android_project_detect` both
+  return blocked for the same reason. Port 8000 is not listening.
+- **Impact:** All `mordecai_*` backend tools (config, providers, api_surface,
+  policy, logs, repair_plan backend portion, provider_execution_probe,
+  skills_catalog, plugin_runtime, measured_models, model_resource_fit) are
+  BLOCKED — not claimed working.
+- **Reproduction:** `curl http://127.0.0.1:8000/health` → connection refused.
+- **Repair:** Start the backend via Termux+proot (`scripts/start.sh`) or
+  local Python execution path on the target profile.
+- **Test:** `mordecai_health` returns status=verified with `{"status": "ok"}`.
+- **Status:** BLOCKED (no backend process running; no Termux app installed).
+
+## D-2026-003 — `mordecai_repo_tests` repo_dir default does not resolve workspace root
+
+- **Severity:** Minor (plugin usability; verified workaround exists).
+- **Evidence:** Calling `mordecai_repo_tests` with `repo_dir="."` from
+  `mordecai-plugin/mcp/` searches `.`, `None`, `cwd`, `cwd/mordecai` — none
+  of which is the Mordecai checkout root. Returns blocked with
+  `"Mordecai repository not found"`. Passing the explicit absolute path
+  `/data/user/0/com.androidharness.app/files/github-projects/Mordecai-AI-Android-3272da07`
+  works: compileall exit 0, git status clean.
+- **Impact:** Plugin users must know the absolute repo path; `.` from any
+  subdirectory does not auto-resolve.
+- **Reproduction:** `mordecai_repo_tests({"repo_dir": "."})` from
+  `mordecai-plugin/mcp/` → blocked.
+- **Repair:** Enhance `_default_repo_dir()` to walk up from cwd looking for
+  `.git` + `pyproject.toml` / `settings.gradle.kts` markers, or at minimum
+  check the parent directory of the plugin root.
+- **Test:** `mordecai_repo_tests` with `repo_dir="."` from any subdirectory
+  of the Mordecai checkout returns verified, not blocked.
+- **Status:** OPEN (plugin improvement candidate).
+
+## D-2026-004 — Shizuku shell lacks `setsid`, blocking `find`/`ls` on /data paths
+
+- **Severity:** Environment (harness limitation, not a project defect).
+- **Evidence:** `shell access="shizuku"` running `find /data -name "*.apk"`
+  fails with `failed to launch: Cannot run program "/system/bin/setsid":
+  error=13, Permission denied`. Simple commands (`pm list packages`,
+  `getprop`, `cat /proc/meminfo`, `df -h`) work fine.
+- **Impact:** Cannot enumerate APK files under `/data/app/` or data dirs
+  under `/data/data/` via Shizuku shell. Package presence confirmed via `pm`
+  instead.
+- **Reproduction:** `find /data -name "*.apk"` via shizuku → Permission denied.
+- **Repair:** Use `pm list packages` and `dumpsys package` for package
+  inspection instead of filesystem enumeration.
+- **Status:** WORKAROUND (pm/dumpsys sufficient for package checks).
+

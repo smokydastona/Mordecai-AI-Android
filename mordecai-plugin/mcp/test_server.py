@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -183,7 +184,8 @@ class DiagnosticsServerTest(unittest.TestCase):
             assert tool["inputSchema"].get("additionalProperties") is False
         for expected in ["mordecai_health", "mordecai_config", "mordecai_providers",
                          "mordecai_api_surface", "mordecai_policy", "mordecai_logs",
-                         "mordecai_repo_tests", "mordecai_device", "mordecai_repair_plan",
+                         "mordecai_repo_tests", "mordecai_device", "mordecai_device_logcat",
+                         "mordecai_repair_plan",
                          "mordecai_engineering_create_task", "mordecai_engineering_run_task",
                          "mordecai_engineering_task_status", "mordecai_repo_summary",
                          "mordecai_repo_search", "mordecai_get_diff",
@@ -270,6 +272,36 @@ class DiagnosticsServerTest(unittest.TestCase):
         self.assertNotIn("Backend unreachable", findings)
         # but repo absence must be declared, not guessed over
         self.assertTrue(any("Repository not located" in s for s in env["evidence"]["insufficient_evidence"]))
+
+    def test_device_logcat_returns_valid_envelope(self):
+        env = self.client.tool("mordecai_device_logcat", {"lines": 3})
+        self.assertEqual(env["tool"], "mordecai_device_logcat")
+        self.assertIn(env["status"], {"verified", "blocked"})
+        ev = env["evidence"]
+        self.assertEqual(ev.get("cmd"), ["logcat", "-d", "-t", "3"])
+        self.assertEqual(ev.get("lines"), 3)
+        if env["status"] == "verified":
+            self.assertIsInstance(ev.get("logcat"), str)
+            self.assertIsInstance(env.get("summary"), str)
+        else:
+            # Blocked honestly carries a reason, never a fake pass.
+            self.assertIn("error", ev)
+
+    def test_default_repo_dir_walk_up_from_subdirectory(self):
+        # repo_dir="." from mordecai-plugin/mcp/ must find the checkout root
+        # by walking up from cwd (fixes D-2026-003).
+        repo_root = Path(__file__).resolve().parents[2]
+        mcp_dir = repo_root / "mordecai-plugin" / "mcp"
+        old_cwd = Path.cwd()
+        try:
+            os.chdir(mcp_dir)
+            found = SERVER_MODULE._default_repo_dir(None)
+            self.assertIsNotNone(found)
+            self.assertEqual(found.resolve(), repo_root.resolve())
+            self.assertTrue((found / "pyproject.toml").is_file())
+            self.assertTrue((found / "src" / "mordecai").is_dir())
+        finally:
+            os.chdir(old_cwd)
 
 
 class BlockedPathsTest(unittest.TestCase):
