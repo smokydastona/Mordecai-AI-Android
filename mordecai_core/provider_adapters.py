@@ -958,3 +958,401 @@ class AnthropicCompatibleAdapter(AIProviderAdapter):
             return HealthReport(
                 status="unhealthy", latency_ms=latency_ms, error=f"{type(exc).__name__}"
             )
+
+
+# ---------------------------------------------------------------------------
+# Google AI Studio / Gemini native adapter
+# ---------------------------------------------------------------------------
+
+
+def _classify_gemini_error(
+    status_code: int, body: str, headers: dict[str, str] | None = None
+) -> AdapterError:
+    """Classify a Google AI Studio / Gemini error response into the shared taxonomy.
+
+    The error message is retained for user reporting but never includes the API key.
+    """
+    headers = headers or {}
+    detail = body[:500]
+    classification = "provider-error"
+    retryable = False
+    retry_after: float | None = None
+
+    try:
+        data = json.loads(body)
+        error = data.get("error") if isinstance(data, dict) else None
+        if isinstance(error, dict):
+            code = error.get("code")
+            status = error.get("status")
+            message = str(error.get("message") or "")[:500]
+            detail = f"{status}: {message}" if status else message
+            if code in (401, 403) or status in ("UNAUTHENTICATED", "PERMISSION_DENIED"):
+                classification = "auth-failed"
+            elif code == 429 or status == "RESOURCE_EXHAUSTED":
+                classification = "rate-limited"
+                retryable = True
+            elif code == 404 or status == "NOT_FOUND":
+                classification = "model-unavailable"
+            elif code == 400 or status in ("INVALID_ARGUMENT", "FAILED_PRECONDITION", "OUT_OF_RANGE"):
+                classification = "invalid-request"
+            elif isinstance(code, int) and 500 <= code < 600:
+                classification = "temporary-failure"
+                retryable = True
+    except (ValueError, AttributeError, TypeError):
+        pass
+
+    retry_after_raw = headers.get("Retry-After") or headers.get("retry-after")
+    if retry_after_raw:
+        try:
+            retry_after = float(retry_after_raw)
+        except ValueError:
+            retry_after = None
+
+    return AdapterError(
+        classification,
+        detail,
+        retryable=retryable,
+        retry_after=retry_after,
+        status_code=status_code,
+        provider="gemini",
+    )
+
+
+class GeminiAdapter(AIProviderAdapter):
+    """Native adapter for the Google AI Studio Gemini API.
+
+    Gemini is not OpenAI- or Anthropic-compatible: it uses the
+    :generateContent/:streamGenerateContent endpoints, authenticates with an API key
+    passed as a query parameter, and has its own tool-calling and streaming contracts.
+    This adapter performs explicit protocol conversion and never issues OpenAI-style
+    requests to a Gemini endpoint.
+
+    Configuration hints live in ``mordecai_core.provider_integrations.GOOGLE_AI_STUDIO_HINTS``.
+    Billing is never activated automatically and paid Google Cloud endpoints are never
+    used as a hidden fallback.
+    """
+
+    name = "gemini"
+    capabilities = AdapterCapabilities(
+        streaming=True,
+        chat=True,
+        tools=True,
+        structured_output=False,
+        vision=True,
+        model_listing=True,
+        auth=True,
+    )
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        api_key: str | None = None,
+        model: str | None = None,
+        headers: dict[str, str] | None = None,
+        timeout_seconds: float = 30.0,
+        transport: HttpTransport | None = None,
+        extra_params: dict[str, Any] | None = None,
+        api_version: str = "v1beta",
+    ) -> None:
+        super().__init__(transport=transport)
+        if not base_url:
+            raise ValueError("base_url is required")
+        parsed = urlparse(base_url)
+        if parsed.scheme not in ("http", "https"):
+            raise ValueError(f"unsafe scheme in base URL: {base_url!r}")
+        if not api_key:
+            raise ValueError("Gemini API key is required")
+        self.base_url = base_url.rstrip("/")
+        self.api_key = api_key
+        self.model = model or ""
+        self.headers = dict(headers or {})
+        self.timeout_seconds = timeout_seconds
+        self.extra_params = dict(extra_params or {})
+        self.api_version = api_version or "v1beta"
+        # Accept base URLs with or without the API version segment.
+        version_suffix = "/" + self.api_version
+        if self.base_url.endswith(version_suffix):
+            self.base_url = self.base_url[: -len(version_suffix)]
+
+    def _separator(self) -> str:
+        return "&" if "?" in self.base_url else "?"
+
+    def _authenticated(self, url: str) -> str:
+        return f"{url}{self._separator()}key={self.api_key}"
+
+    def _models_url(self) -> str:
+        return self._authenticated(f"{self.base_url}/{self.api_version}/models")
+
+    def _generate_url(self, model: str, *, stream: bool = False) -> str:
+        verb = "streamGenerateContent" if stream else "generateContent"
+        return self._authenticated(f"{self.base_url}/{self.api_version}/models/{model}:{verb}")
+
+    def _request_headers(self) -> dict[str, str]:
+        headers = {"Content-Type": "application/json"}
+        headers.update(self.headers)
+        return headers
+
+    @staticmethod
+    def _convert_messages(
+        request: ChatRequest,
+    ) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+        """Convert OpenAI-style messages to Gemini contents plus system instruction."""
+        contents: list[dict[str, Any]] = []
+        system_parts: list[str] = []
+        for message in request.messages:
+            if message.role == "system":
+                system_parts.append(message.content)
+                continue
+            role = "model" if message.role == "assistant" else message.role
+            if role not in ("user", "model"):
+                role = "user"
+            contents.append({"role": role, "parts": [{"text": message.content}]})
+        system_instruction: dict[str, Any] | None = None
+        if system_parts:
+            system_instruction = {"parts": [{"text": "\n".join(system_parts)}]}
+        return contents, system_instruction
+
+    @staticmethod
+    def _convert_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Convert OpenAI tool definitions to Gemini function declarations."""
+        declarations: list[dict[str, Any]] = []
+        for tool in tools:
+            if not isinstance(tool, dict):
+                continue
+            fn = tool.get("function") if tool.get("type") == "function" else tool
+            if not isinstance(fn, dict):
+                continue
+            declarations.append(
+                {
+                    "name": fn.get("name", ""),
+                    "description": fn.get("description", ""),
+                    "parameters": fn.get("parameters") or {},
+                }
+            )
+        return declarations
+
+    @staticmethod
+    def _tool_choice_mode(tool_choice: str | bool | dict[str, Any] | None) -> str:
+        if tool_choice is None or tool_choice is False:
+            return "NONE"
+        if tool_choice == "required" or tool_choice is True:
+            return "ANY"
+        return "ANY"
+
+    async def authenticate(self) -> None:
+        """Validate the API key by listing models (minimal, no generation)."""
+        try:
+            await self.list_models()
+        except AdapterError as exc:
+            if exc.classification == "auth-failed":
+                raise
+            return
+
+    async def list_models(self) -> list[ModelReference]:
+        status, headers, body = await self.transport.request(
+            "GET",
+            self._models_url(),
+            headers=self._request_headers(),
+            timeout_seconds=self.timeout_seconds,
+        )
+        if status >= 400:
+            raise _classify_gemini_error(status, body, headers)
+        try:
+            data = json.loads(body)
+        except ValueError as exc:
+            raise AdapterError(
+                "invalid-request", "non-JSON response from Gemini models endpoint",
+                provider=self.name,
+            ) from exc
+        models: list[ModelReference] = []
+        items = (data.get("models") or []) if isinstance(data, dict) else []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name", ""))
+            model_id = name.split("/", 1)[1] if "/" in name else name
+            methods = list(item.get("supportedGenerationMethods") or [])
+            capabilities = list(methods)
+            if "generateContent" in methods:
+                capabilities.append("chat")
+            if "streamGenerateContent" in methods:
+                capabilities.append("streaming")
+            models.append(
+                ModelReference(
+                    model_id=model_id,
+                    name=str(item.get("displayName") or model_id),
+                    context_window=item.get("inputTokenLimit"),
+                    capabilities=capabilities,
+                )
+            )
+        return models
+
+    def _build_payload(self, request: ChatRequest) -> dict[str, Any]:
+        contents, system_instruction = self._convert_messages(request)
+        payload: dict[str, Any] = {"contents": contents}
+        if system_instruction:
+            payload["systemInstruction"] = system_instruction
+        generation_config: dict[str, Any] = {}
+        if request.temperature is not None:
+            generation_config["temperature"] = request.temperature
+        if request.max_tokens is not None:
+            generation_config["maxOutputTokens"] = request.max_tokens
+        if request.response_format is not None:
+            generation_config["responseMimeType"] = "application/json"
+            generation_config["responseSchema"] = request.response_format
+        if generation_config:
+            payload["generationConfig"] = generation_config
+        if request.tools:
+            payload["tools"] = [{"functionDeclarations": self._convert_tools(request.tools)}]
+        if request.tool_choice is not None:
+            payload["toolConfig"] = {
+                "functionCallingConfig": {"mode": self._tool_choice_mode(request.tool_choice)}
+            }
+        payload.update(self.extra_params)
+        return payload
+
+    @staticmethod
+    def _parse_generate_response(data: Any, model: str) -> ChatResponse:
+        content_parts: list[str] = []
+        tool_calls: list[dict[str, Any]] = []
+        finish_reason: str | None = None
+        candidates = data.get("candidates") if isinstance(data, dict) else None
+        if isinstance(candidates, list):
+            for candidate in candidates:
+                if not isinstance(candidate, dict):
+                    continue
+                if finish_reason is None:
+                    finish_reason = candidate.get("finishReason")
+                content = candidate.get("content") or {}
+                parts = content.get("parts") if isinstance(content, dict) else None
+                if isinstance(parts, list):
+                    for part in parts:
+                        if not isinstance(part, dict):
+                            continue
+                        if part.get("text"):
+                            content_parts.append(str(part.get("text") or ""))
+                        if "functionCall" in part:
+                            fc = part.get("functionCall") or {}
+                            if not isinstance(fc, dict):
+                                fc = {}
+                            tool_calls.append(
+                                {
+                                    "id": f"call_{len(tool_calls)}",
+                                    "type": "function",
+                                    "function": {
+                                        "name": str(fc.get("name", "")),
+                                        "arguments": json.dumps(fc.get("args") or {}),
+                                    },
+                                }
+                            )
+        usage = None
+        if isinstance(data, dict) and isinstance(data.get("usageMetadata"), dict):
+            u = data["usageMetadata"]
+            usage = Usage(
+                prompt_tokens=u.get("promptTokenCount"),
+                completion_tokens=u.get("candidatesTokenCount"),
+                total_tokens=u.get("totalTokenCount"),
+            )
+        return ChatResponse(
+            model=model,
+            provider="gemini",
+            content="".join(content_parts),
+            finish_reason=finish_reason,
+            usage=usage,
+            tool_calls=tool_calls,
+            raw=data if isinstance(data, dict) else {},
+        )
+
+    async def chat(self, request: ChatRequest) -> ChatResponse:
+        status, headers, body = await self.transport.request(
+            "POST",
+            self._generate_url(request.model or self.model),
+            headers=self._request_headers(),
+            content=json.dumps(self._build_payload(request)),
+            timeout_seconds=self.timeout_seconds,
+        )
+        if status >= 400:
+            raise _classify_gemini_error(status, body, headers)
+        try:
+            data = json.loads(body)
+        except ValueError as exc:
+            raise AdapterError(
+                "invalid-request", "non-JSON response from Gemini generateContent",
+                provider=self.name,
+            ) from exc
+        return self._parse_generate_response(data, request.model or self.model)
+
+    async def stream_chat(self, request: ChatRequest) -> AsyncIterator[StreamChunk]:
+        if not self.capabilities.streaming:
+            raise AdapterError(
+                "unsupported", "streaming is not supported by this adapter"
+            )
+        try:
+            async for status, resp_headers, line in self.transport.stream(
+                "POST",
+                self._generate_url(request.model or self.model, stream=True),
+                headers=self._request_headers(),
+                content=json.dumps(self._build_payload(request)),
+                timeout_seconds=self.timeout_seconds,
+            ):
+                if status >= 400:
+                    raise _classify_gemini_error(status, line, resp_headers)
+                if not line.startswith("data:"):
+                    continue
+                data_str = line[len("data:"):].strip()
+                if not data_str or data_str == "[DONE]":
+                    continue
+                try:
+                    data = json.loads(data_str)
+                except ValueError:
+                    continue
+                candidates = data.get("candidates") if isinstance(data, dict) else None
+                if isinstance(candidates, list):
+                    for candidate in candidates:
+                        if not isinstance(candidate, dict):
+                            continue
+                        content = candidate.get("content") or {}
+                        parts = content.get("parts") if isinstance(content, dict) else None
+                        if isinstance(parts, list):
+                            for part in parts:
+                                if isinstance(part, dict) and part.get("text"):
+                                    yield StreamChunk(content=str(part.get("text") or ""))
+                        if candidate.get("finishReason"):
+                            yield StreamChunk(
+                                done=True, finish_reason=candidate.get("finishReason")
+                            )
+                            return
+        except AdapterError:
+            raise
+        yield StreamChunk(done=True)
+
+    async def embed(self, request: EmbeddingRequest) -> EmbeddingResponse:
+        raise AdapterError(
+            "unsupported", "embeddings are not supported by the Gemini adapter",
+        )
+
+    async def health(self) -> HealthReport:
+        start = time.monotonic()
+        try:
+            await self.chat(
+                ChatRequest(
+                    model=self.model,
+                    messages=[ChatMessage(role="user", content="ping")],
+                    max_tokens=1,
+                )
+            )
+            latency_ms = (time.monotonic() - start) * 1000.0
+            return HealthReport(status="healthy", latency_ms=latency_ms)
+        except AdapterError as exc:
+            latency_ms = (time.monotonic() - start) * 1000.0
+            if exc.classification == "auth-failed":
+                return HealthReport(status="unhealthy", latency_ms=latency_ms, error="auth-failed")
+            if exc.classification == "rate-limited":
+                return HealthReport(status="degraded", latency_ms=latency_ms, error="rate-limited")
+            return HealthReport(status="unhealthy", latency_ms=latency_ms, error=exc.classification)
+        except Exception as exc:  # noqa: BLE001
+            latency_ms = (time.monotonic() - start) * 1000.0
+            return HealthReport(
+                status="unhealthy", latency_ms=latency_ms, error=f"{type(exc).__name__}"
+            )

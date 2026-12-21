@@ -67,7 +67,7 @@ OPEN_AI_COMPATIBLE_HINTS = (
     ProviderIntegrationHint(
         provider_id="cloudflare-workers-ai",
         display_name="Cloudflare Workers AI",
-        base_url_pattern="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/",
+        base_url_pattern="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1",
         auth_required=True,
         protocol="openai",
         adapter="openai-compatible",
@@ -105,6 +105,20 @@ OPEN_AI_COMPATIBLE_HINTS = (
         notes=["API compatibility and free eligibility must be verified."],
     ),
     ProviderIntegrationHint(
+        provider_id="github-models",
+        display_name="GitHub Models",
+        base_url_pattern="https://models.github.ai/inference",
+        auth_required=True,
+        protocol="openai",
+        adapter="openai-compatible",
+        notes=[
+            "GitHub Personal Access Token or fine-grained token (read:models) authenticates inference.",
+            "Never request repository write permissions for inference.",
+            "Model availability and GitHub usage limits must be verified live.",
+            "Inference availability is distinct from GitHub repository access.",
+        ],
+    ),
+    ProviderIntegrationHint(
         provider_id="sambanova",
         display_name="SambaNova",
         base_url_pattern="https://api.sambanova.ai/v1",
@@ -131,6 +145,18 @@ OPEN_AI_COMPATIBLE_HINTS = (
         adapter="openai-compatible",
         notes=["Anonymous candidate; verify model availability and limits."],
     ),
+    ProviderIntegrationHint(
+        provider_id="freeinference",
+        display_name="FreeInference",
+        base_url_pattern="https://api.freeinference.ai/v1",
+        auth_required=False,
+        protocol="openai",
+        adapter="openai-compatible",
+        notes=[
+            "Community research inference endpoint; confirm the real URL from provider documentation.",
+            "Authentication requirements and free status must be verified before routing.",
+        ],
+    ),
 )
 
 ANTHROPIC_COMPATIBLE_HINTS = (
@@ -142,6 +168,24 @@ ANTHROPIC_COMPATIBLE_HINTS = (
         protocol="anthropic",
         adapter="anthropic-compatible",
         notes=["For any provider exposing an Anthropic-compatible /v1/messages API."],
+    ),
+    ProviderIntegrationHint(
+        provider_id="z-ai",
+        display_name="Z.AI (Anthropic-compatible)",
+        base_url_pattern="https://api.z.ai/api/v1",
+        auth_required=True,
+        protocol="anthropic",
+        adapter="anthropic-compatible",
+        notes=["Anthropic-compatible messages endpoint alternative to the OpenAI-compatible configuration."],
+    ),
+    ProviderIntegrationHint(
+        provider_id="openrouter",
+        display_name="OpenRouter (Anthropic-compatible)",
+        base_url_pattern="https://openrouter.ai/api/v1",
+        auth_required=True,
+        protocol="anthropic",
+        adapter="anthropic-compatible",
+        notes=["Separate endpoint configuration from OpenRouter's OpenAI-compatible API."],
     ),
 )
 
@@ -181,23 +225,32 @@ LOCAL_INFERENCE_HINTS = (
     ),
 )
 
+# Google AI Studio exposes the native Gemini API, which is not OpenAI- or
+# Anthropic-compatible. It is configured through a dedicated Gemini adapter.
+# The free tier is account-gated and rate-limited; paid Google Cloud services
+# are never used as a hidden fallback and billing is never activated automatically.
+GOOGLE_AI_STUDIO_HINTS = (
+    ProviderIntegrationHint(
+        provider_id="google-ai-studio",
+        display_name="Google AI Studio (Gemini)",
+        base_url_pattern="https://generativelanguage.googleapis.com/v1beta",
+        auth_required=True,
+        protocol="custom",
+        adapter="gemini",
+        notes=[
+            "Authenticate with a Google AI Studio API key (not a Google Cloud billing account).",
+            "Do not silently enable Google Cloud billing or paid endpoints.",
+            "Not every Gemini model is free; model eligibility is checked per-model.",
+            "Free tier has regional restrictions and rate limits.",
+        ],
+        free_tier_status="documented-free",
+        eligible_for_auto_routing=False,
+    ),
+)
+
 # Providers that require payment cards, billing activation, subscriptions, or
 # paid credits must be classified separately and disabled by default.
 PAID_OR_CARD_HINTS = (
-    ProviderIntegrationHint(
-        provider_id="google-ai-studio",
-        display_name="Google AI Studio (generativelanguage.googleapis.com)",
-        base_url_pattern="https://generativelanguage.googleapis.com/v1",
-        auth_required=True,
-        protocol="custom",
-        adapter="custom",
-        notes=[
-            "Google AI Studio free tier has regional restrictions and rate limits.",
-            "Do not use paid Google Cloud services as a hidden fallback.",
-            "Free trial is not a permanent free tier.",
-        ],
-        free_tier_status="documented-free",
-    ),
     ProviderIntegrationHint(
         provider_id="mistral-codestral",
         display_name="Mistral / Codestral",
@@ -227,7 +280,7 @@ def cloudflare_workers_ai_base_url(account_id: str) -> str:
     """
     if not account_id or not account_id.strip():
         raise ValueError("Cloudflare account ID is required")
-    return f"https://api.cloudflare.com/client/v4/accounts/{account_id.strip()}/ai/"
+    return f"https://api.cloudflare.com/client/v4/accounts/{account_id.strip()}/ai/v1"
 
 
 def ollama_base_url(host: str = "127.0.0.1", port: int = 11434) -> str:
@@ -284,5 +337,5 @@ def validate_provider_base_url(url: str, *, allow_private: bool = False) -> str:
 
 def list_integration_hints() -> list[ProviderIntegrationHint]:
     hints = list(OPEN_AI_COMPATIBLE_HINTS) + list(ANTHROPIC_COMPATIBLE_HINTS)
-    hints += list(LOCAL_INFERENCE_HINTS) + list(PAID_OR_CARD_HINTS)
+    hints += list(LOCAL_INFERENCE_HINTS) + list(GOOGLE_AI_STUDIO_HINTS) + list(PAID_OR_CARD_HINTS)
     return hints
