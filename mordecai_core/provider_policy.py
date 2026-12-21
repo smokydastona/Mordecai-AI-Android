@@ -96,11 +96,11 @@ class PolicyGate:
 
     def evaluate_request(self, provider_id: str, model_id: str) -> RoutingEligibility:
         """Quick check: get eligibility status without full provider record."""
-        rec = self.registry.get(provider_id)
+        rec = self.registry.get_provider(provider_id)
         if not rec:
             return RoutingEligibility.BLOCKED_UNKNOWN
-        ok, _ = self.is_free_only_eligible(rec, model_id)
-        return ok  # return boolean truth
+        ok, reason = self.is_free_only_eligible(rec, model_id)
+        return RoutingEligibility.ELIGIBLE if ok else reason
 
 
 def build_free_only_policy_gate(
