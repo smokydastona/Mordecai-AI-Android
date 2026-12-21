@@ -106,6 +106,31 @@ class Settings(BaseSettings):
         "api.cohere.ai",
     ]
 
+    @root_validator(pre=True, allow_reuse=True)
+    def _coerce_path_fields_to_str(cls, values):
+        """Pydantic v1 does not coerce pathlib.Path to str for ``str`` fields.
+
+        Tests (and callers) routinely pass ``pathlib.Path`` objects for directory
+        fields. Coerce them up front so field validation succeeds and downstream
+        ``resolve_paths`` receives plain strings.
+        """
+        path_fields = (
+            "workspace_dir",
+            "state_dir",
+            "data_dir",
+            "log_dir",
+            "cache_dir",
+            "models_dir",
+            "avatar_assets_dir",
+            "system_prompt_path",
+            "install_root",
+        )
+        for field in path_fields:
+            value = values.get(field)
+            if isinstance(value, Path):
+                values[field] = str(value)
+        return values
+
     @root_validator(allow_reuse=True)
     def resolve_paths(cls, values):
         values["home_automation_mode"] = cls._normalize_home_automation_mode(values.get("home_automation_mode", "both"))
