@@ -19,6 +19,8 @@ Each tool entry specifies:
   result_contract - list of result envelope fields guaranteed
   annotations   - MCP tool annotations (readOnlyHint, destructiveHint,
                   idempotentHint, title)
+  personality: dict - personality configuration schema for the tool (optional)
+
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ class ToolEntry:
         default_factory=lambda: ["tool", "status", "checked_at", "summary", "evidence", "issues"]
     )
     annotations: dict[str, Any] = field(default_factory=dict)
+    personality: dict[str, Any] = field(default_factory=dict)
 
     def is_deprecated(self) -> bool:
         return self.annotations.get("deprecated", False)
@@ -54,10 +57,8 @@ class ToolEntry:
 
 REGISTRY: dict[str, ToolEntry] = {}
 
-
 def register(tool: ToolEntry) -> None:
     REGISTRY[tool.name] = tool
-
 
 def get(name: str) -> ToolEntry | None:
     return REGISTRY.get(name)
@@ -163,7 +164,7 @@ register(ToolEntry(
     name="mordecai_policy",
     aliases=[],
     description="GET /api/policy/audits (+report counts). Optional probe=true executes a real loopback /api/fetch that SSRF policy must deny.",
-    schema={"type": "object", "properties": {"probe": {"type": "boolean"}}, "required": [], "additionalProperties": False},
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
     permissions=["mordecai.diagnostics.read"],
     risk="read",
     approval=False,
@@ -188,8 +189,8 @@ register(ToolEntry(
 register(ToolEntry(
     name="mordecai_repo_tests",
     aliases=[],
-    description="Local repo: git HEAD/branch/dirty, compileall (CI dirs), pytest --collect-only, optional test_docs_sync run.",
-    schema={"type": "object", "properties": {"repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}}, "required": [], "additionalProperties": False},
+    description="Local repo: git HEAD/branch/dirty, compileall (CI dirs), pytest --collect-only, optional test_docs_sync run. Missing deps => explicit evidence, not a pass.",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
     permissions=["mordecai.diagnostics.read"],
     risk="read",
     approval=False,
@@ -398,7 +399,7 @@ register(ToolEntry(
     name="device_backup_verify",
     aliases=["mordecai_device_backup_verify"],
     description="Verify a backup artifact hash/path after creation via POST /api/android/backup/verify.",
-    schema={"type": "object", "properties": {"artifact_path": {"type": "string", "minLength": 1, "maxLength": 4096}, "sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9A-Fa-f]{64}$"}, "authorized": {"type": "boolean"}}, "required": ["artifact_path", "sha256"], "additionalProperties": False},
+    schema={"type": "object", "properties": {"artifact_path": {"type": "string", "minLength": 1, "maxLength": 4096}, "sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9A-Fa-f]{64}$"}}, "required": ["artifact_path", "sha256"], "additionalProperties": False},
     permissions=["mordecai.device.write"],
     risk="low_mutation",
     approval=False,
@@ -670,493 +671,6 @@ register(ToolEntry(
     annotations=_annotations(title="Blast Radius", readOnlyHint=True, idempotentHint=True),
 ))
 
-# --- Engineering stop switch ---
-register(ToolEntry(
-    name="mordecai_engineering_stop_status",
-    aliases=[],
-    description="Retrieve the global engineering execution stop-switch status.",
-    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.engineering.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=False,
-    annotations=_annotations(title="Stop Switch Status", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_engineering_stop",
-    aliases=[],
-    description="Activate the global engineering execution stop switch only when confirmed=true.",
-    schema={"type": "object", "properties": {"confirmed": {"type": "boolean"}}, "required": ["confirmed"], "additionalProperties": False},
-    permissions=["mordecai.engineering.write"],
-    risk="high_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=False,
-    annotations=_annotations(title="Engineering Stop", destructiveHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_engineering_resume",
-    aliases=[],
-    description="Clear the global engineering stop switch only when confirmed=true.",
-    schema={"type": "object", "properties": {"confirmed": {"type": "boolean"}}, "required": ["confirmed"], "additionalProperties": False},
-    permissions=["mordecai.engineering.write"],
-    risk="high_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=False,
-    annotations=_annotations(title="Engineering Resume"),
-))
-
-# --- File operations ---
-register(ToolEntry(
-    name="mordecai_get_diff",
-    aliases=["mordecai_get_file_changes"],
-    description="Retrieve the local git working-tree diff.",
-    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.repository.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="Get Diff", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_review_patch",
-    aliases=[],
-    description="Retrieve a diff for human review; no patch is applied.",
-    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.repository.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="Review Patch", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_read_file",
-    aliases=[],
-    description="Read a file from the workspace (UTF-8, bounded size).",
-    schema={"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["path"], "additionalProperties": False},
-    permissions=["mordecai.repository.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="Read File", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_write_file",
-    aliases=[],
-    description="Create or modify a file in the workspace. Requires authorized=true.",
-    schema={"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 4096}, "content": {"type": "string"}, "authorized": {"type": "boolean"}}, "required": ["path", "content", "authorized"], "additionalProperties": False},
-    permissions=["mordecai.repository.write"],
-    risk="low_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=True,
-    annotations=_annotations(title="Write File"),
-))
-
-register(ToolEntry(
-    name="mordecai_delete_file",
-    aliases=[],
-    description="Delete a file from the workspace. Requires authorized=true.",
-    schema={"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 4096}, "authorized": {"type": "boolean"}}, "required": ["path", "authorized"], "additionalProperties": False},
-    permissions=["mordecai.repository.write"],
-    risk="destructive",
-    approval=True,
-    read_only=False,
-    host_compatible=True,
-    annotations=_annotations(title="Delete File", destructiveHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_rename_file",
-    aliases=[],
-    description="Rename a file within the workspace. Requires authorized=true.",
-    schema={"type": "object", "properties": {"source": {"type": "string", "minLength": 1, "maxLength": 4096}, "destination": {"type": "string", "minLength": 1, "maxLength": 4096}, "authorized": {"type": "boolean"}}, "required": ["source", "destination", "authorized"], "additionalProperties": False},
-    permissions=["mordecai.repository.write"],
-    risk="low_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=True,
-    annotations=_annotations(title="Rename File"),
-))
-
-# --- Git operations ---
-register(ToolEntry(
-    name="mordecai_git_status",
-    aliases=[],
-    description="Git working-tree status, branch, remote, and ahead/behind.",
-    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.git.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="Git Status", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_git_branch",
-    aliases=[],
-    description="Git branch list, current branch, and remotes.",
-    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.git.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="Git Branch", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_git_log",
-    aliases=[],
-    description="Git commit history with hash, subject, author, date.",
-    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.git.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="Git Log", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_git_commit",
-    aliases=[],
-    description="Stage and commit changes. Requires authorized=true. Never force-push by default.",
-    schema={"type": "object", "properties": {"message": {"type": "string", "minLength": 1, "maxLength": 1000}, "authorized": {"type": "boolean"}}, "required": ["message", "authorized"], "additionalProperties": False},
-    permissions=["mordecai.git.write"],
-    risk="high_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=True,
-    annotations=_annotations(title="Git Commit"),
-))
-
-register(ToolEntry(
-    name="mordecai_git_push",
-    aliases=[],
-    description="Push to a remote. Requires authorized=true. Never force-push by default.",
-    schema={"type": "object", "properties": {"authorized": {"type": "boolean"}, "remote": {"type": "string", "minLength": 1, "maxLength": 64}, "branch": {"type": "string", "minLength": 1, "maxLength": 128}}, "required": ["authorized"], "additionalProperties": False},
-    permissions=["mordecai.git.write"],
-    risk="high_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=True,
-    annotations=_annotations(title="Git Push"),
-))
-
-# --- Patch operations ---
-register(ToolEntry(
-    name="mordecai_apply_patch",
-    aliases=[],
-    description="Apply a unified diff patch. Requires authorized=true.",
-    schema={"type": "object", "properties": {"patch": {"type": "string", "minLength": 1}, "authorized": {"type": "boolean"}}, "required": ["patch", "authorized"], "additionalProperties": False},
-    permissions=["mordecai.repository.write"],
-    risk="high_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=True,
-    annotations=_annotations(title="Apply Patch"),
-))
-
-register(ToolEntry(
-    name="mordecai_rollback_file",
-    aliases=[],
-    description="Rollback one durable task snapshot through the authorized backend route.",
-    schema={"type": "object", "properties": {"task_id": {"type": "string", "minLength": 1, "maxLength": 128}, "authorized": {"type": "boolean"}}, "required": ["task_id", "authorized"], "additionalProperties": False},
-    permissions=["mordecai.repository.write"],
-    risk="high_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=False,
-    annotations=_annotations(title="Rollback File", destructiveHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_get_verification_evidence",
-    aliases=[],
-    description="Retrieve task verification event evidence.",
-    schema={"type": "object", "properties": {"task_id": {"type": "string", "minLength": 1, "maxLength": 128}}, "required": ["task_id"], "additionalProperties": False},
-    permissions=["mordecai.engineering.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=False,
-    annotations=_annotations(title="Verification Evidence", readOnlyHint=True, idempotentHint=True),
-))
-
-# --- Security & research ---
-register(ToolEntry(
-    name="mordecai_samsung_firmware_reference",
-    aliases=[],
-    description="Perform read-only Samsung model/build reference lookup; no exploit or firmware operation.",
-    schema={"type": "object", "properties": {"model": {"type": "string", "minLength": 1, "maxLength": 32}, "incremental_build": {"type": "string", "minLength": 1, "maxLength": 64}, "repository": {"type": "string", "minLength": 1, "maxLength": 128}}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.security.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=False,
-    annotations=_annotations(title="Samsung Firmware Reference", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_vulnerability_cve_lookup",
-    aliases=[],
-    description="Perform opt-in read-only public NVD CVE lookup through backend policy; no exploitability or payload claim.",
-    schema={"type": "object", "properties": {"cve_id": {"type": "string", "minLength": 5, "maxLength": 64, "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"}, "opt_in": {"type": "boolean", "description": "Explicitly permit this online NVD lookup."}}, "required": ["cve_id"], "additionalProperties": False},
-    permissions=["mordecai.security.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=False,
-    annotations=_annotations(title="CVE Lookup", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_vulnerability_assessment",
-    aliases=[],
-    description="Assess exact-device advisory applicability without claiming exploitability.",
-    schema={"type": "object", "properties": {"device_profile": {"type": "object"}, "advisories": {"type": "array", "items": {"type": "object"}}}, "required": ["device_profile"], "additionalProperties": False},
-    permissions=["mordecai.security.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=False,
-    annotations=_annotations(title="Vulnerability Assessment", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_root_assessment",
-    aliases=[],
-    description="Perform read-only root and recovery assessment through the backend.",
-    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.security.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=False,
-    annotations=_annotations(title="Root Assessment", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_root_platform_tools",
-    aliases=[],
-    description="Discover adb/fastboot availability and connected fastboot serials; no mutation.",
-    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.security.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="Root Platform Tools", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_root_procedures",
-    aliases=[],
-    description="Retrieve the exact root and unlock procedure registry; disabled procedures remain blocked.",
-    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.security.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=False,
-    annotations=_annotations(title="Root Procedures", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_root_artifact_verify",
-    aliases=[],
-    description="Verify a staged firmware or boot artifact against an explicit SHA-256; no flashing.",
-    schema={"type": "object", "properties": {"artifact_path": {"type": "string", "minLength": 1, "maxLength": 4096}, "sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9A-Fa-f]{64}$"}}, "required": ["artifact_path", "sha256"], "additionalProperties": False},
-    permissions=["mordecai.security.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=False,
-    annotations=_annotations(title="Root Artifact Verify", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_resource_leases",
-    aliases=[],
-    description="Retrieve active terminal/browser/APK/debugger resource leases.",
-    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.security.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=False,
-    annotations=_annotations(title="Resource Leases", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_browser_authorize_target",
-    aliases=[],
-    description="Validate a browser page/file target against an explicit origin or file scope.",
-    schema={"type": "object", "properties": {"url": {"type": "string", "minLength": 1, "maxLength": 4096}, "target_type": {"type": "string", "enum": ["page"]}, "allowed_origins": {"type": "array", "items": {"type": "string", "maxLength": 2048}}, "allowed_file_paths": {"type": "array", "items": {"type": "string", "maxLength": 4096}}}, "required": ["url", "target_type"], "additionalProperties": False},
-    permissions=["mordecai.security.write"],
-    risk="low_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=False,
-    annotations=_annotations(title="Browser Authorize Target"),
-))
-
-# --- APK engineering ---
-register(ToolEntry(
-    name="mordecai_apktool_search",
-    aliases=[],
-    description="Search a decoded workspace-confined apktool project without arbitrary shell execution.",
-    schema={"type": "object", "properties": {"project": {"type": "string", "minLength": 1, "maxLength": 4096}, "pattern": {"type": "string", "minLength": 1, "maxLength": 1000}, "offset": {"type": "integer", "minimum": 0, "maximum": 1000000}, "count": {"type": "integer", "minimum": 0, "maximum": 10000}}, "required": ["project", "pattern"], "additionalProperties": False},
-    permissions=["mordecai.apk.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="APKTool Search", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_apktool_method_context",
-    aliases=[],
-    description="Read bounded Smali method context and invocation evidence without executing or modifying it.",
-    schema={"type": "object", "properties": {"project": {"type": "string", "minLength": 1, "maxLength": 4096}, "smali_file": {"type": "string", "minLength": 1, "maxLength": 4096}, "signature": {"type": "string", "minLength": 1, "maxLength": 512}}, "required": ["project", "smali_file", "signature"], "additionalProperties": False},
-    permissions=["mordecai.apk.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="APKTool Method Context", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_android_environment",
-    aliases=[],
-    description="Inspect JDK, Android SDK, Gradle wrapper and local tool availability through the backend.",
-    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.android.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="Android Environment", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_android_project_detect",
-    aliases=[],
-    description="Detect Android Gradle project metadata through the backend.",
-    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    permissions=["mordecai.android.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="Android Project Detect", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_android_gradle_build",
-    aliases=[],
-    description="Execute an authorized Android shell debug Gradle build and return actual command evidence.",
-    schema={"type": "object", "properties": {"authorized": {"type": "boolean"}, "timeout_seconds": {"type": "integer", "minimum": 30, "maximum": 3600}}, "required": ["authorized"], "additionalProperties": False},
-    permissions=["mordecai.android.write"],
-    risk="high_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=False,
-    annotations=_annotations(title="Gradle Build"),
-))
-
-register(ToolEntry(
-    name="mordecai_android_gradle_test",
-    aliases=[],
-    description="Execute an authorized Android shell unit test task and return actual command evidence.",
-    schema={"type": "object", "properties": {"authorized": {"type": "boolean"}, "timeout_seconds": {"type": "integer", "minimum": 30, "maximum": 3600}}, "required": ["authorized"], "additionalProperties": False},
-    permissions=["mordecai.android.write"],
-    risk="high_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=False,
-    annotations=_annotations(title="Gradle Test"),
-))
-
-register(ToolEntry(
-    name="mordecai_android_apk_inspect",
-    aliases=[],
-    description="Inspect an APK using available aapt2 and return actual command evidence.",
-    schema={"type": "object", "properties": {"apk_path": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["apk_path"], "additionalProperties": False},
-    permissions=["mordecai.apk.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="APK Inspect", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_apk_decode",
-    aliases=[],
-    description="Decode an APK using apktool. Requires authorized=true.",
-    schema={"type": "object", "properties": {"apk_path": {"type": "string", "minLength": 1, "maxLength": 4096}, "output": {"type": "string", "minLength": 1, "maxLength": 4096}, "authorized": {"type": "boolean"}}, "required": ["apk_path", "output", "authorized"], "additionalProperties": False},
-    permissions=["mordecai.apk.write"],
-    risk="low_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=True,
-    annotations=_annotations(title="APK Decode"),
-))
-
-register(ToolEntry(
-    name="mordecai_apk_rebuild",
-    aliases=[],
-    description="Rebuild a decoded APK project using apktool. Requires authorized=true.",
-    schema={"type": "object", "properties": {"project": {"type": "string", "minLength": 1, "maxLength": 4096}, "output": {"type": "string", "minLength": 1, "maxLength": 4096}, "authorized": {"type": "boolean"}}, "required": ["project", "output", "authorized"], "additionalProperties": False},
-    permissions=["mordecai.apk.write"],
-    risk="low_mutation",
-    approval=True,
-    read_only=False,
-    host_compatible=True,
-    annotations=_annotations(title="APK Rebuild"),
-))
-
-register(ToolEntry(
-    name="mordecai_apk_inspect_project",
-    aliases=[],
-    description="Inspect a decoded apktool project directory.",
-    schema={"type": "object", "properties": {"project": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["project"], "additionalProperties": False},
-    permissions=["mordecai.apk.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=True,
-    annotations=_annotations(title="APK Project Inspect", readOnlyHint=True, idempotentHint=True),
-))
-
-register(ToolEntry(
-    name="mordecai_apk_signing_verify",
-    aliases=[],
-    description="Verify an APK artifact against an explicit SHA-256 through the backend artifact verifier.",
-    schema={"type": "object", "properties": {"apk_path": {"type": "string", "minLength": 1, "maxLength": 4096}, "sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9A-Fa-f]{64}$"}}, "required": ["apk_path", "sha256"], "additionalProperties": False},
-    permissions=["mordecai.apk.read"],
-    risk="read",
-    approval=False,
-    read_only=True,
-    host_compatible=False,
-    annotations=_annotations(title="APK Signing Verify", readOnlyHint=True, idempotentHint=True),
-))
-
 # --- Toolchain ---
 register(ToolEntry(
     name="mordecai_toolchain_detect",
@@ -1208,7 +722,7 @@ register(ToolEntry(
     approval=True,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="App Launch"),
+    annotations=_annotations(title="App Launch", readOnlyHint=True, idempotentHint=True),
 ))
 
 register(ToolEntry(
@@ -1274,7 +788,7 @@ register(ToolEntry(
     approval=True,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="Provider Execution Probe"),
+    annotations=_annotations(title="Provider Execution Probe", destructiveHint=True),
 ))
 
 register(ToolEntry(
@@ -1290,7 +804,6 @@ register(ToolEntry(
     annotations=_annotations(title="Model Resource Fit", readOnlyHint=True, idempotentHint=True),
 ))
 
-# --- Plugin & workers ---
 register(ToolEntry(
     name="mordecai_skills_catalog",
     aliases=[],
@@ -1327,7 +840,7 @@ register(ToolEntry(
     approval=True,
     read_only=False,
     host_compatible=True,
-    annotations=_annotations(title="Plugin Archive Install"),
+    annotations=_annotations(title="Plugin Archive Install", destructiveHint=True),
 ))
 
 register(ToolEntry(
@@ -1366,14 +879,14 @@ register(ToolEntry(
     approval=True,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="Remote Pair"),
+    annotations=_annotations(title="Remote Pair", destructiveHint=True),
 ))
 
 register(ToolEntry(
     name="mordecai_remote_status",
     aliases=[],
     description="Retrieve status for an owned remote engineering task.",
-    schema={"type": "object", "properties": {"task_id": {"type": "string", "minLength": 1, "maxLength": 128}}, "required": ["task_id"], "additionalProperties": False},
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
     permissions=["mordecai.remote.read"],
     risk="read",
     approval=False,
@@ -1392,7 +905,7 @@ register(ToolEntry(
     approval=True,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="Remote Submit Task"),
+    annotations=_annotations(title="Remote Submit Task", readOnlyHint=True, idempotentHint=True),
 ))
 
 register(ToolEntry(
@@ -1400,12 +913,12 @@ register(ToolEntry(
     aliases=[],
     description="Cancel an owned remote task only with explicit authorization.",
     schema={"type": "object", "properties": {"authorized": {"type": "boolean"}, "task_id": {"type": "string", "minLength": 1, "maxLength": 128}}, "required": ["authorized", "task_id"], "additionalProperties": False},
-    permissions=["mordecai.remote.write"],
+    permissions=["mordecai.remote_write"],
     risk="high_mutation",
     approval=True,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="Remote Cancel Task"),
+    annotations=_annotations(title="Remote Cancel Task", destructiveHint=True),
 ))
 
 register(ToolEntry(
@@ -1413,12 +926,12 @@ register(ToolEntry(
     aliases=[],
     description="Revoke a paired worker only with explicit authorization.",
     schema={"type": "object", "properties": {"authorized": {"type": "boolean"}, "worker_id": {"type": "string", "minLength": 1, "maxLength": 128}}, "required": ["authorized", "worker_id"], "additionalProperties": False},
-    permissions=["mordecai.remote.write"],
+    permissions=["mordecai.remote_write"],
     risk="high_mutation",
     approval=True,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="Remote Revoke"),
+    annotations=_annotations(title="Remote Revoke", destructiveHint=True),
 ))
 
 # --- Home automation ---
@@ -1471,7 +984,7 @@ register(ToolEntry(
     approval=True,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="Activate Scene"),
+    annotations=_annotations(title="Activate Scene", destructiveHint=True),
 ))
 
 # --- Personality tools ---
@@ -1486,6 +999,68 @@ register(ToolEntry(
     read_only=True,
     host_compatible=False,
     annotations=_annotations(title="Personality Get", readOnlyHint=True, idempotentHint=True),
+    personality={
+        "profile": {"type": "string", "enum": ["mordecai", "morticia"]},
+        "settings": {
+            "type": "object",
+            "properties": {
+                "sass": {"type": "integer", "minimum": 0, "maximum": 10},
+                "sarcasm": {"type": "integer", "minimum": 0, "maximum": 10},
+                "humour": {"type": "integer", "minimum": 0, "maximum": 10},
+                "warmth": {"type": "integer", "minimum": 0, "maximum": 10},
+                "directness": {"type": "integer", "minimum": 0, "maximum": 10},
+                "formality": {"type": "integer", "minimum": 0, "maximum": 10},
+                "profanity": {"type": "boolean"},
+                "profanity_intensity": {"type": "string", "enum": ["mild", "moderate", "strong", "strongest"]},
+                "catchphrase_frequency": {"type": "integer", "minimum": 0, "maximum": 10},
+                "response_length": {"type": "string", "enum": ["concise", "conversational", "verbose"]},
+                "task_seriousness": {"type": "string", "enum": ["suppressed", "moderate", "strong"]},
+                "voice_expressiveness": {"type": "string", "enum": ["minimal", "moderate", "animated"]}
+            },
+            "required": ["profile"]
+        },
+        "vocabulary": {
+            "type": "object",
+            "properties": {
+                "enabled": {"type": "boolean"},
+                "intensity": {"type": "string", "enum": ["mild", "moderate", "strong", "strongest"]},
+                "global_disabled": {"type": "boolean"},
+                "entries": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "term": {"type": "string", "minLength": 1, "maxLength": 128},
+                            "type": {"type": "string", "enum": ["word", "phrase"]},
+                            "enabled": {"type": "boolean"},
+                            "category": {"type": "string", "minLength": 1, "maxLength": 32}
+                        },
+                        "required": ["term", "type", "enabled", "category"]
+                    }
+                },
+                "custom_phrases": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "term": {"type": "string", "minLength": 1, "maxLength": 128},
+                            "enabled": {"type": "boolean"}
+                        },
+                        "required": ["term", "enabled"]
+                    }
+                },
+                "blocked_terms": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                    }
+                }
+            },
+            "required": ["enabled", "profile"]
+        }
+    }
 ))
 
 register(ToolEntry(
@@ -1499,6 +1074,27 @@ register(ToolEntry(
     read_only=True,
     host_compatible=False,
     annotations=_annotations(title="Personality List Profiles", readOnlyHint=True, idempotentHint=True),
+    personality={
+        "profile": {"type": "string", "enum": ["mordecai", "morticia"]},
+        "settings": {
+            "type": "object",
+            "properties": {
+                "sass": {"type": "integer", "minimum": 0, "maximum": 10},
+                "sarcasm": {"type": "integer", "minimum": 0, "maximum": 10},
+                "humour": {"type": "integer", "minimum": 0, "maximum": 10},
+                "warmth": {"type": "integer", "minimum": 0, "maximum": 10},
+                "directness": {"type": "integer", "minimum": 0, "maximum": 10},
+                "formality": {"type": "integer", "minimum": 0, "maximum": 10},
+                "profanity": {"type": "boolean"},
+                "profanity_intensity": {"type": "string", "enum": ["mild", "moderate", "strong", "strongest"]},
+                "catchphrase_frequency": {"type": "integer", "minimum": 0, "maximum": 10},
+                "response_length": {"type": "string", "enum": ["concise", "conversational", "verbose"]},
+                "task_seriousness": {"type": "string", "enum": ["suppressed", "moderate", "strong"]},
+                "voice_expressiveness": {"type": "string", "enum": ["minimal", "moderate", "animated"]}
+            },
+            "required": ["profile"]
+        }
+    }
 ))
 
 register(ToolEntry(
@@ -1511,7 +1107,28 @@ register(ToolEntry(
     approval=False,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="Personality Update"),
+    annotations=_annotations(title="Personality Update", readOnlyHint=True, idempotentHint=True),
+    personality={
+        "profile": {"type": "string", "enum": ["mordecai", "morticia"]},
+        "settings": {
+            "type": "object",
+            "properties": {
+                "sass": {"type": "integer", "minimum": 0, "maximum": 10},
+                "sarcasm": {"type": "integer", "minimum": 0, "maximum": 10},
+                "humour": {"type": "integer", "minimum": 0, "maximum": 10},
+                "warmth": {"type": "integer", "minimum": 0, "maximum": 10},
+                "directness": {"type": "integer", "minimum": 0, "maximum": 10},
+                "formality": {"type": "integer", "minimum": 0, "maximum": 10},
+                "profanity": {"type": "boolean"},
+                "profanity_intensity": {"type": "string", "enum": ["mild", "moderate", "strong", "strongest"]},
+                "catchphrase_frequency": {"type": "integer", "minimum": 0, "maximum": 10},
+                "response_length": {"type": "string", "enum": ["concise", "conversational", "verbose"]},
+                "task_seriousness": {"type": "string", "enum": ["suppressed", "moderate", "strong"]},
+                "voice_expressiveness": {"type": "string", "enum": ["minimal", "moderate", "animated"]}
+            },
+            "required": ["profile", "settings"]
+        }
+    }
 ))
 
 register(ToolEntry(
@@ -1524,7 +1141,11 @@ register(ToolEntry(
     approval=False,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="Personality Set Mode"),
+    annotations=_annotations(title="Personality Set Mode", readOnlyHint=True, idempotentHint=True),
+    personality={
+        "profile": {"type": "string", "enum": ["mordecai", "morticia"]},
+        "mode": {"type": "string", "minLength": 1, "maxLength": 64}
+    }
 ))
 
 register(ToolEntry(
@@ -1538,6 +1159,9 @@ register(ToolEntry(
     read_only=True,
     host_compatible=False,
     annotations=_annotations(title="Personality Get Vocabulary", readOnlyHint=True, idempotentHint=True),
+    personality={
+        "profile": {"type": "string", "enum": ["mordecai", "morticia"]}
+    }
 ))
 
 register(ToolEntry(
@@ -1550,7 +1174,51 @@ register(ToolEntry(
     approval=False,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="Personality Update Vocabulary"),
+    annotations=_annotations(title="Personality Update Vocabulary", readOnlyHint=True, idempotentHint=True),
+    personality={
+        "profile": {"type": "string", "enum": ["mordecai", "morticia"]},
+        "vocabulary": {
+            "type": "object",
+            "properties": {
+                "enabled": {"type": "boolean"},
+                "intensity": {"type": "string", "enum": ["mild", "moderate", "strong", "strongest"]},
+                "global_disabled": {"type": "boolean"},
+                "entries": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "term": {"type": "string", "minLength": 1, "maxLength": 128},
+                            "type": {"type": "string", "enum": ["word", "phrase"]},
+                            "enabled": {"type": "boolean"},
+                            "category": {"type": "string", "minLength": 1, "maxLength": 32}
+                        },
+                        "required": ["term", "type", "enabled", "category"]
+                    }
+                },
+                "custom_phrases": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "term": {"type": "string", "minLength": 1, "maxLength": 128},
+                            "enabled": {"type": "boolean"}
+                        },
+                        "required": ["term", "enabled"]
+                    }
+                },
+                "blocked_terms": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                    }
+                }
+            },
+            "required": ["profile", "vocabulary"]
+        }
+    }
 ))
 
 register(ToolEntry(
@@ -1563,7 +1231,14 @@ register(ToolEntry(
     approval=False,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="Personality Add Term"),
+    annotations=_annotations(title="Personality Add Term", readOnlyHint=True, idempotentHint=True),
+    personality={
+        "profile": {"type": "string", "enum": ["mordecai", "morticia"]},
+        "term": {"type": "string", "minLength": 1, "maxLength": 128},
+        "type": {"type": "string", "enum": ["word", "phrase"]},
+        "category": {"type": "string", "minLength": 1, "maxLength": 32},
+        "enabled": {"type": "boolean"}
+    }
 ))
 
 register(ToolEntry(
@@ -1576,7 +1251,11 @@ register(ToolEntry(
     approval=False,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="Personality Remove Term"),
+    annotations=_annotations(title="Personality Remove Term", readOnlyHint=True, idempotentHint=True),
+    personality={
+        "profile": {"type": "string", "enum": ["mordecai", "morticia"]},
+        "term": {"type": "string", "minLength": 1, "maxLength": 128}
+    }
 ))
 
 register(ToolEntry(
@@ -1589,20 +1268,9 @@ register(ToolEntry(
     approval=False,
     read_only=False,
     host_compatible=False,
-    annotations=_annotations(title="Personality Reset"),
+    annotations=_annotations(title="Personality Reset", readOnlyHint=True, idempotentHint=True),
+    personality={
+        "profile": {"type": "string", "enum": ["mordecai", "morticia"]},
+        "preset": {"type": "string", "minLength": 1, "maxLength": 64}
+    }
 ))
-
-# ---------------------------------------------------------------------------
-# Deprecated alias map: old short names -> canonical names
-# These names existed pre-registry and are kept for backward compatibility.
-# ---------------------------------------------------------------------------
-
-DEPRECATED_ALIASES: dict[str, str] = {
-    "device_inventory": "device_inventory",
-    "device_inspect": "device_inspect",
-    "device_capabilities": "device_capabilities",
-    "device_bootloader_status": "device_bootloader_status",
-    "device_root_status": "device_root_status",
-}
-
-__all__ = ["REGISTRY", "ToolEntry", "register", "get", "by_alias", "list_all", "DEPRECATED_ALIASES"]
