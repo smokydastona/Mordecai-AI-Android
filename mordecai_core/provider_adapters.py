@@ -450,7 +450,7 @@ class AIProviderAdapter(ABC):
 def _redacted_headers(api_key: str | None, extra: dict[str, str] | None) -> dict[str, str]:
     headers: dict[str, str] = {"Content-Type": "application/json"}
     if api_key:
-        headers["Authorization"] = "Bearer [redacted]"
+        headers["Authorization"] = "[redacted]"
     if extra:
         headers.update(extra)
     return headers
@@ -526,7 +526,6 @@ class OpenAICompatibleAdapter(AIProviderAdapter):
         headers = dict(self.headers)
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
-        headers["Content-Type"] = "application/json"
         return headers
 
     def _convert_messages(self, request: ChatRequest) -> list[dict[str, Any]]:
