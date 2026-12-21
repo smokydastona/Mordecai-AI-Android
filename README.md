@@ -485,6 +485,8 @@ Set `MORDECAI_INSTALL_LOCAL_MODEL_BINARIES=false` before running `scripts/proot-
 
 Mordecai supports OpenAI-compatible chat providers through the same safe proxy used for other outbound traffic.
 
+Provider Intelligence (`mordecai_core/`) maintains a versioned provider registry, free-tier classification, discovery, verification, routing, quotas, and failover. Default free-tier providers from the four community discovery sources (RitOnchain, OuterSpacee, cheahjs, mnfst) are seeded as **unverified and non-routable** entries via `mordecai_core.provider_seed`; they become routable only after live verification. LM Studio can be added as a private local-inference endpoint — see `docs/LOCAL_INFERENCE_LM_STUDIO.md` for setup, security, and verification details. Optional live-provider smoke tests live in `tests/test_provider_smoke_live.py` and run only with `MORDECAI_LIVE_PROVIDER=1` plus user-provided credentials.
+
 Set these environment values in `.env`:
 
 ```text
