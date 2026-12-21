@@ -1,7 +1,7 @@
 {
     "name": "mordecai-plugin",
-    "version": "1.0.0",
-    "description": "Universal engineering plugin for Mordecai: repository intelligence, coding operations, patch application, verification, APK engineering, toolchain management, Android device lab, task management, and specialist orchestration, exposed through MCP over stdio. The read-only diagnostics capability (mordecai-diagnostics) is retained as a specialist module; every check reports verified/blocked/error with verbatim evidence; blocked is never presented as passed. ChatGPT remote access requires the separate Streamable HTTP MCP transport (see docs/plugin/CHATGPT_INTEGRATION.md).",
+    "version": "2.0.0",
+    "description": "Universal engineering plugin for Mordecai: repository intelligence, coding operations, patch application, verification, APK engineering, toolchain management, Android device lab, task management, and specialist orchestration, exposed through MCP stdio and MCP Streamable HTTP. The read-only diagnostics capability (mordecai-diagnostics) is retained as a specialist module; every check reports verified/blocked/error with verbatim evidence; blocked is never presented as passed. Includes configurable personality engine (Mordecai/Morticia) with sass, humour, profanity controls, and home automation integration (Home Assistant, Philips Hue).",
     "instructions": [
         "instructions.md"
     ],
@@ -14,6 +14,17 @@
             "command": [
                 "python3",
                 "{plugin:root}/mcp/server.py"
+            ]
+        },
+        "mordecai-plugin-http": {
+            "type": "http",
+            "endpoint": "/mcp",
+            "transport": "streamable-http",
+            "host": "127.0.0.1",
+            "port": 8765,
+            "command": [
+                "python3",
+                "{plugin:root}/mcp/http_server.py"
             ]
         }
     }

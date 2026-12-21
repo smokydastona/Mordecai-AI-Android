@@ -1,7 +1,7 @@
 {
   "schema": "mordecai.androidharness-plugin-upstream-compatibility/v1",
   "referenceUrl": "https://github.com/smokydastona/Mordecai-AI-Android/tree/main/mordecai-plugin",
-  "pinnedRevision": "9cf175fdd3cd0401fa29c99286a83efc86716917",
+  "pinnedRevision": "4b2487b",
   "pinScope": "Mordecai plugin source revision used for repository-owned compatibility evidence",
   "status": "BLOCKED",
   "acceptedByPluginManager": false,
@@ -10,6 +10,6 @@
     "live app_plugins inspect result",
     "live app_plugins install acceptance or explicit host approval"
   ],
-  "recordedAt": "2026-12-14",
-  "notes": "The script validates this repository's accepted manifest policy and MCP/Python compatibility. It does not claim upstream manager acceptance and never modifies an installed plugin."
+  "recordedAt": "2026-12-21",
+  "notes": "The script validates this repository's accepted manifest policy and MCP/Python compatibility. It does not claim upstream manager acceptance and never modifies an installed plugin. Added Streamable HTTP transport (mcp/http_server.py) sharing the stdio tool registry."
 }
