@@ -981,7 +981,7 @@ private fun GitScreen(ui: AppUiState, viewModel: AppViewModel) {
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
 @Composable
-private fun ProvidersScreen(ui: AppUiState) {
+    private fun ProvidersScreen(ui: AppUiState) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -999,6 +999,16 @@ private fun ProvidersScreen(ui: AppUiState) {
                 if (ui.providerParity.optBoolean("paid_provider_opt_in")) "Paid opt-in enabled" else "Paid opt-in disabled",
                 "Fallback: ${fallbackNames.ifBlank { "none" }}; key pools: ${keyPools?.length() ?: 0}",
             )
+        }
+        val summary = ui.providerRegistry.optJSONObject("summary")
+        if (summary != null) {
+            item {
+                WarmStatusCard(
+                    "Registry summary",
+                    "${summary.optInt("auto_routable_count", 0)} auto-routable of ${summary.optInt("provider_count", 0)} providers",
+                    "Schema v${summary.optInt("schema_version", 0)} · ${summary.optInt("migrations", 0)} migrations",
+                )
+            }
         }
         val health = ui.providerHealth
         if (health.length() == 0) item { WarmEmptyState("No provider health records", "Provider registration is not inference proof.") }
@@ -1242,7 +1252,19 @@ private fun ModelsScreen(ui: AppUiState, viewModel: AppViewModel) {
             WarmCard {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(provider.optString("name", "Provider"), style = MordecaiTypography.titleSmall)
-                    Text("Type: ${provider.optString("integration_type", "unknown")}", style = MordecaiTypeSupporting)
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Text("Type: ${provider.optString("integration_type", "unknown")}", style = MordecaiTypeSupporting)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Category: ${provider.optString("category", "unknown")}", style = MordecaiTypeSupporting)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Text("Free tier: ${provider.optString("free_tier_classification", "unknown")}", style = MordecaiTypeSupporting)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Verification: ${provider.optString("verification_status", "unknown")}", style = MordecaiTypeSupporting)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Auto-routable: ${provider.optBoolean("auto_routable")}", style = MordecaiTypeSupporting)
+                    }
+                    Text("Health: ${provider.optString("health_status", "unknown")} · Enabled: ${provider.optBoolean("enabled")}", style = MordecaiTypeBody)
                     Text("Preferred: ${provider.optBoolean("preferred")}", style = MordecaiTypeSupporting)
                 }
             }

@@ -15,6 +15,7 @@ from mordecai.store import StateStore
 from mordecai.local_models import LocalModelService
 from mordecai_core.events import EventBus
 from mordecai_core.provider_contracts import ProviderCatalog
+from mordecai_core.provider_registry import ProviderRegistry
 from mordecai_core.tool_registry import RuntimeContext, ToolExecutionRequest, ToolExecutionResult, ToolManifest, ToolRegistry
 from mordecai_core.tools.file_ops import FileTools
 from providers.android_control import AndroidControlToolProvider
@@ -38,6 +39,7 @@ class RuntimeComponents:
     event_bus: EventBus
     tool_registry: ToolRegistry
     provider_catalog: ProviderCatalog
+    provider_registry: ProviderRegistry
 
     def execute_tool(
         self,
@@ -194,6 +196,7 @@ def get_runtime_components() -> RuntimeComponents:
     event_bus = EventBus()
     tool_registry = _build_tool_registry(event_bus, proxy, git_service, runtime, android, store)
     runtime.provider_router.attach_event_bus(event_bus)
+    provider_registry = ProviderRegistry(str(runtime.settings.state_dir))
     return RuntimeComponents(
         runtime=runtime,
         proxy=proxy,
@@ -205,6 +208,7 @@ def get_runtime_components() -> RuntimeComponents:
         event_bus=event_bus,
         tool_registry=tool_registry,
         provider_catalog=runtime.provider_router.catalog,
+        provider_registry=provider_registry,
     )
 
 

@@ -722,6 +722,84 @@ def create_app() -> FastAPI:
     async def runtime_provider_parity() -> dict[str, object]:
         return runtime.provider_router.provider_parity_snapshot()
 
+    @app.post("/api/runtime/provider-registry/register")
+    async def runtime_provider_register(provider: dict[str, object]) -> dict[str, object]:
+        """Register or update a provider in the Provider Intelligence registry."""
+        try:
+            from mordecai_core.provider_registry import ProviderRecord, ProviderCategory, ApiProtocol, VerificationStatus, HealthStatus
+
+            components.provider_registry.register_provider(
+                ProviderRecord(
+                    provider_id=str(provider.get("provider_id", "")),
+                    name=str(provider.get("name", "")),
+                    category=str(provider.get("category", ProviderCategory.PAID)),
+                    api_base_url=provider.get("api_base_url"),
+                    api_protocol=str(provider.get("api_protocol", ApiProtocol.CUSTOM)),
+                    auth_requirements=list(provider.get("auth_requirements", [])),
+                    models={},
+                    streaming_support=bool(provider.get("streaming_support", False)),
+                    tool_calling_support=bool(provider.get("tool_calling_support", False)),
+                    vision_support=bool(provider.get("vision_support", False)),
+                    free_tier_classification=str(provider.get("free_tier_classification", ProviderCategory.PAID)),
+                    enabled=bool(provider.get("enabled", True)),
+                    auto_routable=bool(provider.get("auto_routable", False)),
+                    verification_status=str(provider.get("verification_status", VerificationStatus.UNVERIFIED)),
+                    health_status=str(provider.get("health_status", HealthStatus.UNKNOWN)),
+                )
+            )
+            return {"status": "registered", "provider_id": provider.get("provider_id")}
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/runtime/provider-registry/verify/{provider_id}")
+    async def runtime_provider_verify(provider_id: str, model_id: str | None = None) -> dict[str, object]:
+        """Manually trigger verification for a provider (and optional model)."""
+        registry = components.provider_registry
+        record = registry.get_provider(provider_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail=f"provider {provider_id} not found")
+
+        model_id = model_id or (next(iter(record.models)) if record.models else None)
+        if model_id is None:
+            raise HTTPException(status_code=400, detail="no model to verify")
+
+        from mordecai_core.provider_verification import VerificationEngine
+
+        engine = VerificationEngine(registry)
+        result = __import__("asyncio").run(engine.verify_provider(provider_id, model_id))
+        return result.to_dict()
+
+    @app.get("/api/runtime/provider-registry/summary")
+    async def runtime_provider_registry_summary() -> dict[str, object]:
+        """Summary of the Provider Intelligence registry."""
+        return components.provider_registry.summary()
+
+    @app.get("/api/runtime/provider-quota/{provider_id}/{model_id}")
+    async def runtime_provider_quota(provider_id: str, model_id: str) -> dict[str, object]:
+        """Quota snapshot for a provider/model."""
+        # Build a snapshot from registry data + tracking.
+        record = components.provider_registry.get_provider(provider_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail=f"provider {provider_id} not found")
+        model = record.models.get(model_id)
+        if model is None:
+            raise HTTPException(status_code=404, detail=f"model {model_id} not found")
+
+        from mordecai_core.quota_manager import QuotaManager
+
+        qm = QuotaManager()
+        if record.quota:
+            qm.set_limits(
+                provider_id, model_id,
+                daily_limit=record.quota.daily_limit,
+                monthly_limit=record.quota.monthly_limit,
+                remaining_quota=record.quota.remaining,
+                remaining_is_estimate=record.quota.remaining_is_estimate,
+                reset_time=record.quota.reset_time,
+            )
+        snap = qm.snapshot(provider_id, model_id)
+        return snap.to_dict()
+
     @app.get("/api/skills")
     async def skills_catalog() -> dict[str, object]:
         from pathlib import Path as _Path
