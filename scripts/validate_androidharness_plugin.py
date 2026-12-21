@@ -107,6 +107,11 @@ def validate() -> dict:
                 errors.append(f"MCP protocol {protocol!r} differs from accepted policy {policy['mcpProtocol']!r}")
             tools = getattr(module, "TOOLS", {})
             tools_list = getattr(module, "TOOLS_LIST", [])
+            registry = getattr(module, "registry", None)
+            if registry is not None:
+                # The registry is the authoritative source; TOOLS_LIST is
+                # derived from it. Build a name->tool map for comparison.
+                tools = {t.name: t for t in registry.list_for_mcp()}
             if not isinstance(tools, dict) or not tools:
                 errors.append("MCP registry is empty")
             if len(tools_list) != len(tools):

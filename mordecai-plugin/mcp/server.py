@@ -39,6 +39,11 @@ import ipaddress
 from datetime import UTC, datetime
 from pathlib import Path
 
+_MCP_DIR = os.path.dirname(os.path.abspath(__file__))
+if _MCP_DIR not in sys.path:
+    sys.path.insert(0, _MCP_DIR)
+from registry import ToolRegistry, build_registry  # noqa: E402
+
 SERVER_NAME = "mordecai-plugin"
 SERVER_VERSION = "1.0.0"
 PROTOCOL_VERSION = "2024-11-05"
@@ -46,6 +51,10 @@ HTTP_TIMEOUT = 5.0
 MAX_HTTP_RESPONSE_BYTES = 1_048_576
 SECRET_KEY_RE = re.compile(r"(api[_-]?key|secret|token|password|credential)", re.I)
 CI_COMPILE_DIRS = ["src", "mordecai_core", "providers", "self_mod", "net_proxy", "voice", "tests"]
+
+# Authoritative, transport-independent tool registry. Populated once all
+# handler functions below are defined.
+registry: ToolRegistry | None = None
 
 
 # --------------------------------------------------------------------------
@@ -2278,6 +2287,42 @@ TOOLS = {
     "mordecai_remote_revoke": (tool_remote_revoke, "Revoke a paired worker only with explicit authorization."),
 }
 
+# Transport-independent handler map keyed by canonical name. Every TOOLS
+# entry is carried over, and unprefixed ``device_*`` tools are additionally
+# registered under their canonical ``mordecai_device_*`` names so the
+# registry can resolve both canonical names and backward-compatible aliases.
+HANDLERS: dict[str, object] = {name: fn for name, (fn, _desc) in TOOLS.items()}
+_DEVICE_CANONICAL = {
+    "device_inventory": "mordecai_device_inventory",
+    "device_inspect": "mordecai_device_inspect",
+    "device_capabilities": "mordecai_device_capabilities",
+    "device_bootloader_status": "mordecai_device_bootloader_status",
+    "device_root_status": "mordecai_device_root_status",
+    "device_health_check": "mordecai_device_health_check",
+    "device_root_eligibility": "mordecai_device_root_eligibility",
+    "device_compatibility_lookup": "mordecai_device_compatibility_lookup",
+    "device_method_research": "mordecai_device_method_research",
+    "device_operation_plan": "mordecai_device_operation_plan",
+    "device_operation_approve": "mordecai_device_operation_approve",
+    "device_operation_status": "mordecai_device_operation_status",
+    "device_root_permissions": "mordecai_device_root_permissions",
+    "device_root_permission_revoke": "mordecai_device_root_permission_revoke",
+    "device_backup_plan": "mordecai_device_backup_plan",
+    "device_backup_verify": "mordecai_device_backup_verify",
+    "device_recovery_assess": "mordecai_device_recovery_assess",
+    "device_recovery_plan": "mordecai_device_recovery_plan",
+    "device_connection_list": "mordecai_device_connection_list",
+    "device_connection_inspect": "mordecai_device_connection_inspect",
+}
+for _unprefixed, _canonical in _DEVICE_CANONICAL.items():
+    if _unprefixed in HANDLERS and _canonical not in HANDLERS:
+        HANDLERS[_canonical] = HANDLERS[_unprefixed]
+
+# Build the authoritative registry. Handlers resolve through HANDLERS; the
+# registry owns names, aliases, schemas, permissions, risk metadata and
+# annotations. stdio and any future transport build from this same registry.
+registry = build_registry(lambda name: HANDLERS.get(name))
+
 TASK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 
@@ -2646,15 +2691,21 @@ for _name in TOOLS:
     TOOL_DEFINITIONS.setdefault(_name, _empty)
 
 TOOLS_LIST = [
-    {"name": name, "description": desc, "inputSchema": TOOL_DEFINITIONS[name]}
-    for name, (_fn, desc) in TOOLS.items()
+    {
+        "name": tool.name,
+        "description": tool.description,
+        "inputSchema": tool.input_schema,
+        "annotations": tool.annotations,
+    }
+    for tool in registry.list_for_mcp()
 ]
 
 
 def _validate_tool_arguments(name: str, arguments: dict) -> str | None:
-    definition = TOOL_DEFINITIONS.get(name)
-    if definition is None:
+    tool, _ = registry.get(name)
+    if tool is None:
         return f"No schema registered for tool {name}"
+    definition = tool.input_schema
     if not isinstance(arguments, dict):
         return "arguments must be a JSON object"
     allowed = set(definition.get("properties", {}))
@@ -2706,6 +2757,69 @@ def _validate_tool_arguments(name: str, arguments: dict) -> str | None:
 # MCP stdio plumbing
 # --------------------------------------------------------------------------
 
+
+def _server_instructions() -> str:
+    """Server-level instructions returned at MCP initialize.
+
+    Concise and self-contained: what the server offers, how to select tools,
+    security and approval requirements, long-running task behavior, and how
+    failures are reported.
+    """
+    read_only = [t.name for t in registry.list_for_mcp() if t.read_only]
+    mutating = [t.name for t in registry.list_for_mcp() if not t.read_only]
+    return (
+        f"You are connected to the {SERVER_NAME} MCP server (protocol {PROTOCOL_VERSION}).\n"
+        "This server exposes Mordecai engineering capabilities through one shared\n"
+        "tool registry. The same registry, handlers, schemas, authorization rules,\n"
+        "and result contracts serve stdio (AndroidHarness / generic MCP) and the\n"
+        "Streamable HTTP transport used by ChatGPT-compatible clients.\n\n"
+        "CAPABILITIES\n"
+        "- Repository intelligence: summary, context, impact, search, symbol lookup,\n"
+        "  test discovery, blast-radius analysis.\n"
+        "- Source engineering: read/write/delete/rename files, patch preview/apply,\n"
+        "  diff, rollback, verification evidence.\n"
+        "- Android & APK: environment, project detection, Gradle build/test, adb\n"
+        "  devices, APK inspect/decode/rebuild/signing-verify/install/launch/logcat,\n"
+        "  Apktool search, Smali method context.\n"
+        "- Device lab: inventory, inspection, capabilities, bootloader, root status,\n"
+        "  eligibility, compatibility, operation plan/approve/status, backup, recovery.\n"
+        "- Git: status, branches, history, commit, push (mutations require approval).\n"
+        "- Providers & models: provider list/health/capabilities, execution probe,\n"
+        "  model resource-fit, measured models.\n"
+        "- Plugin & workers: skills catalog, plugin runtime, archive install, remote\n"
+        "  workers, pairing, task submit/cancel/revoke.\n"
+        "- Diagnostics: health, config, providers, API surface, policy audits, logs,\n"
+        "  repo tests, repair plan.\n\n"
+        "TOOL SELECTION\n"
+        "Call only tools returned by tools/list. Prefer the canonical prefixed names\n"
+        "(e.g. ``mordecai_device_inventory``). Unprefixed ``device_*`` names remain\n"
+        "supported as backward-compatible aliases but are deprecated.\n"
+        f"{len(read_only)} tools are read-only; {len(mutating)} mutate state and\n"
+        "require explicit ``authorized=true`` (and often host confirmation).\n\n"
+        "SECURITY AND APPROVAL\n"
+        "- Authorization is enforced at the service boundary, not by the model or\n"
+        "  caller. A caller-supplied ``authorized=true`` boolean is not proof.\n"
+        "- Destructive operations (file delete, APK install, Git push, device\n"
+        "  operations) are annotated destructive and require approval.\n"
+        "- Home automation state changes require explicit confirmation (separate\n"
+        "  backend tool set).\n"
+        "- Never mark a mutating operation as read-only; never return secrets.\n\n"
+        "LONG-RUNNING TASKS\n"
+        "- Engineering tasks, builds, tests, and remote worker tasks can exceed a\n"
+        "  single MCP call. Use the task's ``task_id`` with status/events/verify\n"
+        "  tools until the task reaches a terminal state.\n"
+        "- Stop/resume the engineering stop switch only with ``confirmed=true``.\n\n"
+        "RESULT CONTRACT\n"
+        "Every tool returns a structured envelope: tool, status,\n"
+        "{verified|blocked|error|partial|approval_required|not_run}, summary,\n"
+        "checked_at, evidence, issues, and task_id where applicable. \"verified\" is\n"
+        "used only when the underlying operation actually ran and produced evidence.\n"
+        "\"blocked\" means it could not run; blocked is never a pass. Never report\n"
+        "success based solely on a successful HTTP response. Report failures\n"
+        "truthfully and do not conceal blocked or errored operations.\n"
+    )
+
+
 def _handle(msg: dict) -> dict | None:
     method = msg.get("method", "")
     msg_id = msg.get("id")
@@ -2722,6 +2836,7 @@ def _handle(msg: dict) -> dict | None:
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}},
             "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
+            "instructions": _server_instructions(),
         })
     if method == "ping":
         return result({})
@@ -2730,21 +2845,34 @@ def _handle(msg: dict) -> dict | None:
     if method == "tools/call":
         name = params.get("name", "")
         arguments = params.get("arguments") or {}
-        entry = TOOLS.get(name)
-        if entry is None:
+        tool, _ = registry.get(name)
+        if tool is None:
             return error(-32602, f"Unknown tool: {name}")
         validation_error = _validate_tool_arguments(name, arguments)
         if validation_error:
-            envelope = _envelope(name, "error", validation_error, {})
+            envelope = tool.envelope("error", validation_error, {})
             return result({
                 "content": [{"type": "text", "text": json.dumps(envelope, indent=2, default=str)}],
                 "isError": True,
             })
-        fn, _desc = entry
         try:
-            envelope = fn(arguments if isinstance(arguments, dict) else {})
+            handler = tool.handler
+            if handler is None:
+                envelope = tool.envelope("error", f"Tool {tool.name} has no handler wired", {})
+            else:
+                envelope = handler(arguments if isinstance(arguments, dict) else {})
+                # Normalize: guarantee every result carries the canonical tool
+                # name and a valid status even if a handler built its own
+                # envelope under a different name.
+                if isinstance(envelope, dict) and "tool" not in envelope:
+                    envelope = tool.envelope(
+                        envelope.get("status", "verified"),
+                        envelope.get("summary", ""),
+                        envelope.get("evidence", {}),
+                        envelope.get("issues"),
+                    )
         except Exception as exc:  # never crash the server on a tool bug
-            envelope = _envelope(name, "error", f"Tool raised {type(exc).__name__}: {exc}", {})
+            envelope = tool.envelope("error", f"Tool raised {type(exc).__name__}: {exc}", {})
         return result({
             "content": [{"type": "text", "text": json.dumps(envelope, indent=2, default=str)}],
             "isError": envelope.get("status") == "error",
