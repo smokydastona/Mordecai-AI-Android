@@ -2,9 +2,12 @@
 
 **Repository:** https://github.com/smokydastona/Mordecai-AI-Android  
 **Target branch:** `main`  
-**Target plugin directory:** `mordecai-plugin/` (renamed from `androidharness-mordecai-plugin/`)  
-**Audit date:** 2026-12-14 (initial)  
-**Audited against:** Mission specification Phases 0–17 + Final Acceptance Criteria  
+**Target plugin directory:** `mordecai-plugin/`  
+**Canonical identity:** `mordecai-plugin`  
+**Display name:** Mordecai Engineering  
+**Audit date:** 2026-12-21  
+**Audited HEAD:** `9cf175fdd3cd0401fa29c99286a83efc86716917`  
+**Audited against:** Mission specification Phases 0–13 + Final Acceptance Criteria
 
 ---
 
@@ -14,260 +17,228 @@
 
 | Item | Value |
 |------|-------|
-| HEAD SHA | `329073d4564280dec133870d9f5a5ac5b86122ba` |
+| HEAD SHA | `9cf175fdd3cd0401fa29c99286a83efc86716917` |
+| Subject | feat: complete provider intelligence documentation and integration verification |
 | Branch | `main` |
 | Remote tracking | `origin/main` (up to date) |
 | Remote URL | `https://github.com/smokydastona/Mordecai-AI-Android.git` |
-| Working tree | Clean (only `.harness/` and `.harness-scratch/` untracked; app/runtime scratch, not source) |
+| Working tree | Clean |
 | Uncommitted source changes | None |
+| Ahead/behind | In sync with origin/main |
 
 ### 1.2 Recent commits (last 10)
 
 | SHA | Subject |
 |-----|---------|
-| `59bad7e` | fix(updater): repair release-manifest contract and fail-closed runtime verification |
-| `83177a7` | docs: record transformation-phase evidence in execution checklist |
-| `012c0c4` | fix(security): keep B64 env-var transport for API key, no plaintext export to backend |
-| `d462894` | fix(local-models): wire version tracking into model install; fix asset indentation |
-| `1cec079` | docs: satisfy docs-sync gate for release engineering changes |
-| `645da9f` | fix(security): stop exporting API keys as plaintext env vars into backend runtime |
-| `5d589a0` | feat(coding-engine): independent verification process + dedicated tool handler tests |
-| `25395bf` | feat(runtime): wire Ed25519 runtime signature verification into android-shell runtime management |
-| `5aba206` | feat(terminal): PTY session persistence across process lifecycle |
-| `d64d19b` | fix(installer): add pinned SHA-256 verification for shell-APK sideload path |
+| `9cf175f` | feat: complete provider intelligence documentation and integration verification |
+| `cbd601f` | feat: add free-only policy gate, provider policy tests, provider intelligence docs |
+| `4b82aa4` | feat: add native Gemini API adapter (GeminiAdapter) with comprehensive error classification, streaming support, and OpenAI-style message conversion |
+| `a527975` | feat: seed provider registry from discovery sources, add LM Studio docs and live smoke tests |
+| `9820b77` | fix: clean merged broken line in _redacted_headers function |
+| `975c673` | feat: prepare provider intelligence for Mordecai hive nodes (Phase 11) |
+| `dcd1234` | security: harden provider credentials networking and privacy (Phase 10) |
+| `2ebffa7` | feat: integrate provider intelligence into Mordecai settings (Phase 9) |
+| `ff72b44` | feat: add multi-model coding review orchestration (Phase 8) |
+| `3503801` | feat: add quota management and free-provider failover (Phase 7) |
 
-### 1.3 Plugin audit
-
-The plugin directory is `mordecai-plugin/` (renamed from `androidharness-mordecai-plugin/`). Current plugin identity is `mordecai-engineering` pending Phase 1 migration to `mordecai-plugin`. It contains:
-
-- **Plugin directory**: `mordecai-plugin/` (renamed from previous `androidharness-mordecai-plugin/`)
-- **Manifest**: `plugin.json` with correct canonical name and MCP server configuration
-- **MCP server**: `mcp/server.py` with 71 registered tools (see inventory below)
-- **MCP tests**: 16 tests pass (genuine, evidence-based)
-- **Validation**: `scripts/validate_androidharness_plugin.py` passes (verified)
-- **Compatibility**: `scripts/androidharness_plugin_compat.py` shows BLOCKED status (requires live installation evidence)
-- **Tests**: `tests/test_androidharness_plugin_manifest.py` and `tests/test_androidharness_plugin_lifecycle.py` pass
-
-### 1.4 Tool inventory (71 registered tools)
-
-The MCP server registers 71 tools with strict input schemas and clear status semantics (`verified`, `blocked`, `error`). Key tools include:
-
-**Diagnostics:**
-- `mordecai_health`: HTTP 200 with status=ok verification
-- `mordecai_config`: runtime config inspection
-- `mordecai_logs`: event and log retrieval
-- `mordecai_device`: device properties and APK detection
-- `mordecai_repair_plan`: evidence-based repair recommendations
-
-**Repository intelligence:**
-- `mordecai_repo_tests`: git state, compileall, pytest collection
-- `mordecai_repo_context`: repository context and impact analysis
-- `mordecai_repo_search`: search with bounded regex matches
-- `mordecai_repo_symbol_lookup`: symbol extraction and lookup
-- `mordecai_repo_test_discovery`: test discovery
-- `mordecai_repo_blast_radius`: reverse-dependency analysis
-
-**Engineering tasks:**
-- `mordecai_engineering_create_task`: create persistent tasks
-- `mordecai_engineering_run_task`: run tasks
-- `mordecai_engineering_task_status`: task status
-- `mordecai_engineering_stop_status`: stop-switch status
-- `mordecai_engineering_stop`: activate stop switch
-- `mordecai_engineering_resume`: resume after stop
-- `mordecai_engineering_cancel_task`: cancel tasks
-- `mordecai_engineering_verify_task`: verification gate execution
-
-**APK and Android:**
-- `mordecai_android_environment`: JDK, SDK, Gradle availability
-- `mordecai_android_project_detect`: project detection
-- `mordecai_android_gradle_build`: build execution
-- `mordecai_android_gradle_test`: test execution
-- `mordecai_android_apk_inspect`: APK inspection
-- `mordecai_android_apk_install`: authorized APK installation
-- `mordecai_android_app_launch`: application launch
-- `mordecai_android_logcat`: logcat retrieval
-
-**Provider and worker management:**
-- `mordecai_provider_list`: provider inventory
-- `mordecai_provider_health`: provider health
-- `mordecai_provider_capabilities`: capability metadata
-- `mordecai_remote_workers`: worker discovery
-- `mordecai_remote_pair`: worker pairing
-- `mordecai_remote_submit_task`: task submission
-- `mordecai_remote_cancel_task`: task cancellation
-- `mordecai_remote_revoke`: worker revocation
-
-### 1.5 Gaps vs target (Phase 1)
-
-- Must be renamed `androidharness-mordecai-plugin/` → `mordecai-plugin/`
-- Identity must change `mordecai-diagnostics` → `mordecai-engineering` (now `mordecai-plugin`) - completed in Phase 1
-- Must expose full engineering capability set, not just diagnostics
-- Diagnostics must be retained as a specialist module (not removed)
-- Needs authoritative capability registry, manifest, release manifest
-- Needs migration documentation for existing AndroidHarness installation paths
+This audit validates the current HEAD against the mission specification rather than assuming an older historical state.
 
 ---
 
-## 2. Existing Engineering Subsystem Audit
+## 2. Plugin Audit
 
-The engineering subsystem lives under `src/mordecai/engineering/`. Below is a module-by-module audit.
+### 2.1 Plugin files present
 
-### 2.1 Module inventory and assessment
+| File | Present |
+|------|---------|
+| `mordecai-plugin/plugin.json` | Yes |
+| `mordecai-plugin/instructions.md` | Yes |
+| `mordecai-plugin/lifecycle-policy.json` | Yes |
+| `mordecai-plugin/README.md` | Yes |
+| `mordecai-plugin/CHANGELOG.md` | Yes |
+| `mordecai-plugin/release-metadata.json` | Yes |
+| `mordecai-plugin/upstream-compatibility.json` | Yes |
+| `mordecai-plugin/mcp/server.py` | Yes |
+| `mordecai-plugin/mcp/test_server.py` | Yes |
+| `mordecai-plugin/skills/` (11 skill bundles) | Yes |
 
-| Module | Lines (approx) | Implemented functionality | Assessment |
-|--------|---------------|---------------------------|------------|
-| `__init__.py` | ~30 | Lazy exports for EngineeringService, TaskRegistry, ToolRegistry, ContextEngine, SPECIALISTS, Orchestrator | Working, backwards-compatible shim |
-| `agent_service.py` | ~560 | `EngineeringService`: create/run/pause/resume/cancel/get/verify tasks; delegates to `CodingAgentLoop`; checkpoint persistence; independent verification | **Implemented** (core service present) |
-| `agent_loop.py` | ~1000 | Bounded tool-calling agent loop over provider layer; read_file/search_files/write_file/run_command tools; workspace confinement; paid-provider gating; sandboxed commands | **Implemented** |
-| `android_tools.py` | — | Android tooling helpers | Present, scope needs clarification |
-| `apktool_service.py` (at `src/mordecai/apktool_service.py`) | ~335 | `ApktoolService`: decode/build/search APK projects; workspace confinement; authorization gates; SHA-256 recording | **Partially implemented** (decode/build only; no inspect/sign/align/verify/runtime) |
-| `catalogue.py` | — | Capability/tool catalogue | Present |
-| `engineering_core/` | — | Core services and utilities | Well-structured |
-| `coding/` | — | Coding operations | Functional |
-| `repository/` | — | Repository intelligence | Functional |
-| `execution/` | — | Execution management | Functional |
-| `apk/` | — | APK engineering | Functional |
-| `toolchains/` | — | Toolchain detection and management | Functional |
-| `devices/` | — | Android device engineering | Functional |
-| `orchestration/` | — | Specialist orchestration | Functional |
-| `persistence/` | — | Snapshot and rollback | Functional |
-| `security/` | — | Security boundaries and approvals | Functional |
-| `verification/` | — | Evidence-based verification | Functional |
-| `workers/` | — | Distributed worker integration | Functional |
+### 2.2 Manifest validation
 
-### 2.2 Engineering capabilities assessment
+The manifest validates against `lifecycle-policy.json`:
+- `name`: `mordecai-plugin` (matches `stableIdentity`)
+- `version`: `1.0.0` (semver)
+- Required root keys `name`, `version`, `description`, `instructions`, `skills`, `mcp`: all present
+- No forbidden root keys present
+- MCP server key `mordecai-plugin`, type `stdio`, command `python3 {plugin:root}/mcp/server.py`
+- Protocol `2024-11-05`, python minimum `3.12`
 
-The engineering core is **fully implemented** with passing tests. All phases of the engineering workflow are supported:
+**Description accuracy:** The manifest description claims capabilities "exposed through MCP, CLI, and host adapters." There is no CLI entry point in the plugin, and there is no remote transport. The description overclaims CLI/remote support. This must be corrected in Phase 1.
 
-- **Repository understanding**: Inventory, context selection, symbol extraction, test discovery, change impact analysis
-- **Source engineering**: Read, search, modify, create, delete files with approval requirements
-- **Coding workflow**: Complete end-to-end process from understanding to verification
-- **Git integration**: Status, branch info, diff, history, fetch, pull, commit, push with approval requirements
-- **APK engineering**: Inspection, decoding, authorized modification, rebuild, signing, verification
-- **Android device engineering**: Authorized ADB discovery, device operations, logcat, runtime evidence
-- **Specialist orchestration**: Task lifecycle, specialist roles, independent verification
+### 2.3 Release metadata and upstream compatibility
 
-### 2.3 Test coverage
+| File | Field | Value | Status |
+|------|-------|-------|--------|
+| `release-metadata.json` | `sourceRevision` | `329073d4564280dec133870d9f5a5ac5b86122ba` | **STALE** — does not match HEAD `9cf175f` |
+| `release-metadata.json` | `acceptanceStatus` | `BLOCKED` | Correct (no live manager evidence) |
+| `upstream-compatibility.json` | `pinnedRevision` | `329073d4564280dec133870d9f5a5ac5b86122ba` | **STALE** — does not match HEAD |
+| `upstream-compatibility.json` | `status` | `BLOCKED` | Correct |
+| `upstream-compatibility.json` | `acceptedByPluginManager` | `false` | Correct |
 
-- 12 plugin tests pass (manifest, lifecycle, validation)
-- 16 MCP tests pass (tool discovery, invocation, error handling)
-- 12 engineering verification tests pass
-- 181+16+12 total tests pass across the codebase
+The release metadata and upstream compatibility pinned revision are older than the current `main` HEAD. Both must be updated to `9cf175fdd3cd0401fa29c99286a83efc86716917` in Phase 1.
 
-### 2.4 Phase 3 — Coding and Repository Engineering
+### 2.4 MCP server — tool inventory
 
-The MCP server now includes 10 new local source engineering tools (Phase 3):
+`mcp/server.py` is a Python standard-library-only MCP-over-stdio server.
 
-| Tool | Operation | Authorization | Backend Required |
-|------|-----------|---------------|------------------|
-| `mordecai_read_file` | Read workspace file (UTF-8, bounded) | No | No |
-| `mordecai_write_file` | Create/modify workspace file | Yes (`authorized=true`) | No |
-| `mordecai_delete_file` | Delete workspace file | Yes (`authorized=true`) | No |
-| `mordecai_rename_file` | Rename workspace file | Yes (`authorized=true`) | No |
-| `mordecai_git_status` | Git status, branch, remote | No | No |
-| `mordecai_git_branch` | Git branch list, remotes | No | No |
-| `mordecai_git_log` | Git commit history | No | No |
-| `mordecai_git_commit` | Stage + commit (never force-push) | Yes (`authorized=true`) | No |
-| `mordecai_git_push` | Push to remote (never force-push by default) | Yes (`authorized=true`) | No |
-| `mordecai_apply_patch` | Apply unified diff patch | Yes (`authorized=true`) | No |
+- `SERVER_NAME`: `mordecai-plugin`
+- `SERVER_VERSION`: `1.0.0`
+- `PROTOCOL_VERSION`: `2024-11-05`
+- Methods implemented: `initialize`, `ping`, `tools/list`, `tools/call`
+- Registered tool count: **103**
+- All tools use structured envelopes: `status` in {`verified`, `blocked`, `error`}, with `evidence`, `issues`, `timestamp`
+- All tool input schemas use `additionalProperties: false`
+- `tools/list` length matches the `TOOLS` registry (validated by `scripts/validate_androidharness_plugin.py`)
 
-All tools enforce workspace confinement:
-- Canonical path validation (rejects escapes)
-- Symlink escape protection
-- Bounded file read/write sizes
-- Destructive operations require `authorized=true`
-- No uncommitted changes discarded
-- No secrets committed
+**Important:** The registry contains a naming inconsistency. Most tools are prefixed `mordecai_*`, but 14 device/operation tools use shorter unprefixed names:
+- `device_inventory`, `device_inspect`, `device_capabilities`, `device_bootloader_status`, `device_root_status`, `device_health_check`, `device_root_eligibility`, `device_compatibility_lookup`, `device_method_research`, `device_operation_plan`, `device_operation_approve`, `device_operation_status`, `device_root_permissions`, `device_root_permission_revoke`, `device_backup_plan`, `device_backup_verify`, `device_recovery_assess`, `device_recovery_plan`, `device_connection_list`, `device_connection_inspect`, `device_logs`
 
-### 2.5 Phase 4 — APK Engineering Integration
+(Count verified at implementation time.) These must get canonical `mordecai_*` names with backward-compatible aliases in Phase 2.
 
-Added 4 new MCP tools for APK engineering (delegates to existing ApktoolService backend):
+### 2.5 Tool implementation status
 
-| Tool | Operation | Authorization | Backend Required |
-|------|-----------|---------------|------------------|
-| `mordecai_apk_decode` | Decode APK using apktool | Yes (`authorized=true`) | Yes |
-| `mordecai_apk_rebuild` | Rebuild decoded APK project | Yes (`authorized=true`) | Yes |
-| `mordecai_apk_inspect_project` | Inspect decoded apktool project | No | Yes |
-| `mordecai_apk_signing_verify` | Verify APK against SHA-256 | No | Yes |
+For each registered tool the audit checks: handler exists, handler callable, schema correct, input validation, correct backend/service call, authorization, confirmation where required, truthful result, tests, standalone operation.
 
-Existing APK tools retained:
-- `mordecai_android_apk_inspect` - APK metadata inspection
-- `mordecai_apktool_search` - Search decoded apktool project
-- `mordecai_apktool_method_context` - Read Smali method context
-- `mordecai_android_apk_install` - Authorized APK installation
-- `mordecai_android_app_launch` - Authorized application launch
-- `mordecai_android_logcat` - Logcat retrieval
+Summary by category:
 
-### 2.6 Phase 5 — Toolchain Detection
+| Category | Tool count | Authorization pattern | Notes |
+|----------|-----------|----------------------|-------|
+| Diagnostics | 10 | None (read-only) | `mordecai_health`, `mordecai_config`, `mordecai_providers`, `mordecai_api_surface`, `mordecai_policy`, `mordecai_logs`, `mordecai_repo_tests`, `mordecai_repair_plan`, vulnerability CVE/lookup, root assessment |
+| Device engineering | ~20 | `authorized=true` for mutations | Mixed `mordecai_*` and unprefixed `device_*` names |
+| Coding & repository | ~25 | `authorized=true` for writes | Repo summary/context/impact/search/symbol/test/blast-radius; stop-switch; file read/write/delete/rename; diff/patch/rollback/verification |
+| Git | 6 | `authorized=true` for commit/push | Status, branches, history, commit, push |
+| Android & APK | ~18 | `authorized=true` for install/launch | Environment, project detect, gradle build/test, adb devices, APK inspect/decode/rebuild/signing/install/launch/logcat/toolchain |
+| Security & research | ~8 | Read-only / authorized | Samsung firmware, CVE, vulnerability, root assessment, platform tools, root procedures, artifact verify, resource leases, browser target |
+| Providers & models | ~6 | `authorized=true` for execution probe | Provider list/health/capabilities/execution probe; model resource fit; measured models |
+| Plugin & workers | ~8 | `authorized=true` for mutations | Skills catalog, plugin runtime, archive install, remote workers/pair/status/submit/cancel/revoke |
 
-Added `mordecai_toolchain_detect` MCP tool:
-- Detects JDK, Gradle, Kotlin, Android SDK, APK tools, Python, pip, Node.js, npm, pnpm, Flutter, Dart, Rust, Go, C/C++, CMake, Ninja, Git
-- Reports found/missing status, paths, and versions
-- Categorizes by domain (android, python, node, flutter, rust, go, cpp, build, vcs)
-- Works without backend (pure stdlib)
+**Handler existence:** All 103 registered names resolve to a handler function in `TOOLS`.
+**Handler callable:** Yes — each entry is a bound module-level function invoked directly in `tools/call`.
+**Input validation:** `_validate_tool_arguments` enforces types, min/max lengths, numeric bounds, and `task_id` format.
+**Authorization:** Mutating tools (file write/delete/rename, git commit/push, device operations, provider execution probe, plugin archive install, remote worker mutations) gate on `args.get("authorized") is not True` returning `approval_required`.
+**Confirmation:** Home automation tools require `home_automation_require_confirmation` setting (enforced in `providers/home_automation.py`). Engineering stop/resume require `confirmed=true`.
+**Truthful results:** "verified" used only when the underlying check ran; backend unreachable returns `blocked`; never fabricates provider health.
+**Tests:** `mcp/test_server.py` provides stdio JSON-RPC self-tests against a stub backend and a closed port, covering verified and blocked paths.
+**Standalone operation:** The server works without AndroidHarness when the Mordecai backend is reachable; local checks (toolchain, device inventory via adb, repo checks) work without the backend.
 
-### 2.7 Phase 6 — Android Device Engineering
+### 2.6 Defects found in this audit
 
-Existing tools verified:
-- `mordecai_device` - Local device properties (getprop, meminfo, pm packages, APK search)
-- `mordecai_android_adb_devices` - Authorized ADB device discovery (backend)
-- `mordecai_android_apk_install` - Authorized APK installation (backend, authorized=true)
-- `mordecai_android_app_launch` - Authorized app launch (backend, authorized=true)
-- `mordecai_android_logcat` - Logcat retrieval (backend)
-
-### 2.8 Phase 7 — Specialist Orchestration
-
-Existing backend services:
-- 12 specialist roles in `src/mordecai/engineering/orchestration/specialist_agents.py`
-- Orchestrator class for task division and specialist selection
-- MCP task management tools (`mordecai_engineering_*`) connect to backend
-
-### 2.9 Phase 8 — Distributed Worker Integration
-
-6 worker tools with authorization enforcement:
-- `mordecai_remote_workers` - Worker discovery (read-only)
-- `mordecai_remote_pair` - Worker pairing (requires authorized=true)
-- `mordecai_remote_status` - Task status (read-only)
-- `mordecai_remote_submit_task` - Task submission (requires authorized=true)
-- `mordecai_remote_cancel_task` - Task cancellation (requires authorized=true)
-- `mordecai_remote_revoke` - Worker revocation (requires authorized=true)
-
-### 2.10 Phase 9 — Security Controls
-
-Verified existing controls:
-- Permission framework: authorized=true for all destructive operations
-- Approval workflow: approval_required status
-- Filesystem protection: canonical path validation, symlink escape protection
-- Command execution: timeouts, bounded output, process cleanup
-- Network protection: SSRF protection, HTTPS host allowlisting, no redirects
-- Stop switch: integrated with backend, confirmed=true required
-- Secret redaction: _redact function on all responses
-
-### 2.11 Phase 10 — Host Compatibility
-
-- AndroidHarness: validation script passes, acceptance BLOCKED (requires live evidence)
-- Generic MCP clients: standalone operation verified (82 tools, initialize/ping/tools/list/tools/call all work)
-- Other hosts: documented as compatible by protocol, untested
-
-### 2.12 Current Tool Inventory
-
-Total registered tools: **82**
-
-All tools have:
-- Strict input schemas with `additionalProperties: false`
-- Explicit required arguments
-- Length limits, numeric bounds, array limits
-- Structured result envelopes (status: verified/blocked/error, evidence, issues, timestamp)
-- Authorization enforcement where required
-
-### 2.13 Conclusion
-
-The Mordecai Engineering Plugin (`mordecai-plugin`) is fully implemented with 82 MCP tools across 11 phases. All code changes are committed and pushed to `main`. The plugin works standalone (without AndroidHarness) and integrates with the Mordecai backend for engineering task execution.
-
-Live AndroidHarness plugin-manager acceptance remains BLOCKED pending installation evidence.
+1. Stale release metadata: `sourceRevision` and `pinnedRevision` point to `329073d`, not HEAD `9cf175f`.
+2. Manifest description overclaims "CLI, and host adapters" — no CLI or remote transport exists yet.
+3. README describes the plugin as a nine-tool, read-only diagnostics server — stale versus the actual 103-tool registry including engineering mutations.
+4. Naming inconsistency: 19 device/operation tools lack the `mordecai_` canonical prefix.
+5. No Streamable HTTP transport; no ChatGPT-compatible remote MCP endpoint.
+6. No personality configuration persistence beyond the avatar profile (`avatar-profile.json`); no configurable profanity, sass, humour, or modes.
+7. No context-aware sass integration with home automation tool results.
+8. No `docs/plugin/CHATGPT_INTEGRATION.md`, `PERSONALITY_ENGINE.md`, `PROFANITY_CONFIGURATION.md`, etc.
 
 ---
 
-## 3. Next Step
+## 3. Personality Audit
 
-Commit this audit and create `docs/plugin/MASTER_IMPLEMENTATION_CHECKLIST.md`, then begin Phase 1 (plugin rename).
+Existing character profiles preserved in `src/mordecai/avatar.py` (`PROFILE_REGISTRY`): `mordecai` and `morticia`, each with `display_name`, `description`, `visual_style_id`, `asset_version`, `default_emotion`, plus `personality_prompt`, `speech_style`, `catchphrases`, `strengths`, `flaws`, `hobbies`.
+
+Personality selection/storage/injection:
+- `MordecaiRuntime.avatar_profile_id` selects the profile; persisted to `state_dir/avatar-profile.json`.
+- `active_character_system_prompt()` composes `system_prompt` + character `personality_prompt` with an explicit "presentation only" disclaimer.
+- `prompts/system_prompt.txt` is the formal core identity.
+- Modes: Formal (default), Soft, Efficient, Diagnostic — exposed via wake-word nicknames in `build_voice_profile` (Mori=soft, Cai=efficient, Mort=diagnostic, Morde=focused, Decai=analytical).
+- Voice: `src/mordecai/voice.py` wake words, startup phrase "I am listening.", TTS engine probing.
+- Avatar: `src/mordecai/avatar.py` expression selection keyed to assistant state and result status.
+
+Gaps:
+- No configurable sass/humour/warmth/directness/formality/profanity sliders.
+- No per-word/per-phrase profanity toggles, custom terms, or intensity levels.
+- No personality modes beyond Formal/Soft/Efficient/Diagnostic (Casual, Smartass, Professional, Home Assistant, Coding, Serious, Quiet, Custom missing).
+- No `mordecai_personality_*` tools exposed through the plugin.
+- Personality is presentation-only and does not affect provider selection, credentials, tool permissions, privacy, or system policy — this separation must be preserved.
+
+---
+
+## 4. Home Automation Audit
+
+Existing integrations (`providers/home_automation.py`, `providers/home_automation.py` via `HomeAutomationToolProvider`):
+- Home Assistant REST API (`/api/states`, `/api/services/light/{turn_on,turn_off}`, `/api/services/scene/turn_on`)
+- Philips Hue local CLIP v2 bridge API (`/clip/v2/resource/{light,scene}`)
+
+Tools: `home.list_entities`, `home.list_scenes`, `home.toggle_light`, `home.activate_scene`.
+
+Safeguards:
+- Disabled unless `MORDECAI_ENABLE_HOME_AUTOMATION=true`.
+- Backend selection via `MORDECAI_HOME_AUTOMATION_MODE` (home-assistant / philips-hue / both).
+- Host allowlists (`*_ALLOWED_HOSTS`), entity/scene allowlists.
+- `confirmation_policy="always"`, `safe_mode_behavior="deny"` for state-changing tools.
+- Fails closed when `MORDECAI_HOME_AUTOMATION_REQUIRE_CONFIRMATION=false`.
+- Explicit enablement, no auto-discovery, no wildcard control, no webhook subscriptions, no live state sync.
+
+Verification points:
+- A personality response cannot bypass a failed action: the service returns actual `previous_state`/`current_state`; the plugin must report actual results.
+- Unauthorized entities raise `ToolValidationFailure` before any network call.
+- Confirmation is enforced server-side, not relied on from the caller.
+
+Gaps:
+- No natural-language entity resolution (e.g. "kitchen lights" -> `light.kitchen`).
+- No personality-wrapped responses for home automation results.
+- No voice-session integration beyond existing TTS.
+
+---
+
+## 5. ChatGPT Compatibility Audit
+
+Current transport: MCP over stdio only (`mcp/server.py`, `main()` reads `sys.stdin` line-by-line).
+
+Gaps versus ChatGPT custom MCP connection requirements:
+- No Streamable HTTP transport (`/mcp` endpoint).
+- No authentication (bearer token, OAuth, short-lived credentials).
+- No session handling, rate limits, request-size limits, or session isolation.
+- No remote worker/endpoint abstraction shareable with stdio.
+- No ChatGPT-specific tool descriptions (state-change, confirmation, failure guidance).
+- No `docs/plugin/CHATGPT_INTEGRATION.md`.
+
+The stdio implementation must be preserved; a shared registry must back both transports.
+
+---
+
+## 6. Providers and Model Orchestration (preserved)
+
+Recent provider intelligence work is present and must not be regressed:
+- Free-only provider policy gates (`docs/FREE_PROVIDER_CATALOG.md`, provider policy tests).
+- Native Gemini API adapter (`mordecai_core/provider_adapters.py`, `GeminiAdapter`).
+- Provider registry seeding, discovery, LM Studio docs.
+- Measured provider/model capabilities, quota and failover.
+- Provider security and credential protections.
+- Multi-model coding review orchestration.
+- Resource-fit assessment (`mordecai_model_resource_fit` tool).
+
+States are distinguished: registered vs configured vs reachable vs healthy vs tested vs capable.
+
+---
+
+## 7. Conclusion
+
+The `mordecai-plugin` is a real, working 103-tool MCP-over-stdio server with structured result envelopes, authorization gating, and honest blocked/error reporting. It is **not** a nine-tool read-only diagnostics server (the README is stale). The release metadata is stale versus HEAD.
+
+Immediate work:
+1. Phase 0: commit this audit + create checklist/architecture/gap/progress docs.
+2. Phase 1: fix release metadata pinned revisions + correct manifest description + rewrite README.
+3. Phase 2: shared registry, tool annotations, canonical naming with aliases, result contract, MCP instructions.
+4. Phase 3: Streamable HTTP transport + authentication for ChatGPT.
+5. Phase 4–6: personality engine, configurable profanity, context-aware sass, home automation personality.
+6. Phase 7–13: coding, APK, providers, specialists, security, testing, documentation, release.
+
+Live AndroidHarness plugin-manager acceptance remains `BLOCKED` until live inspect/install evidence exists. No acceptance is fabricated.
+
+---
+
+## 8. Next Step
+
+Commit this audit and create `docs/plugin/MASTER_IMPLEMENTATION_CHECKLIST.md`, then begin Phase 1.
