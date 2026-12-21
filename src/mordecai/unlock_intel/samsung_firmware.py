@@ -5,6 +5,8 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
+from mordecai.unlock_intel.pydantic_compat import to_json_dict
+
 
 class FirmwareEvidenceStatus(str, Enum):
     VERIFIED = "verified"
@@ -203,8 +205,8 @@ def parse_samsung_fingerprint(model: str | None = None, fingerprint: str | None 
     return {
         "model": normalized_model,
         "incremental_build": normalized_build,
-        "reference": reference.model_dump(mode="json") if reference else None,
-        "privileged_surface_reference": privileged.model_dump(mode="json") if privileged else None,
+        "reference": to_json_dict(reference) if reference else None,
+        "privileged_surface_reference": to_json_dict(privileged) if privileged else None,
         "status": "matched_exact_build" if reference else "unknown_or_not_cataloged",
         "exploit_payload_integration": False,
         "modifying_operation_allowed": False,
