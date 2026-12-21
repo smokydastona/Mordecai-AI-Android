@@ -1,119 +1,180 @@
 # Mordecai Engineering — AndroidHarness Plugin
 
-A universal engineering integration between **AndroidHarness** and
-**Mordecai** (`ai.mordecai.shell` + FastAPI backend). It exposes the
-host-independent Mordecai engineering core (repository intelligence,
-coding operations, patch application, verification, APK engineering,
-toolchain management, Android device lab, task management, specialist
-orchestration) through MCP, CLI, and host adapters.
+A universal engineering integration between **AndroidHarness** and **Mordecai** (`ai.mordecai.shell` + FastAPI backend). It exposes the host-independent Mordecai engineering core (repository intelligence, coding operations, patch application, verification, APK engineering, toolchain management, Android device lab, task management, specialist orchestration, configurable personality, and home automation) through MCP.
 
-The read-only **diagnostics** capability is retained as a specialist
-module: it gives the agent evidence-backed visibility into Mordecai so
-defects can be found, reproduced, and repaired fast — without ever
-dressing up an unrun check as a pass.
+**Canonical identity:** `mordecai-plugin`
+**Display name:** Mordecai Engineering
+**Version:** 2.0.0
+**MCP protocol:** 2024-11-05
+**Transports:** MCP stdio + MCP Streamable HTTP
+
+---
 
 ## What it exposes
 
-An MCP server (`mcp/server.py`, Python standard library only — no
-dependencies to install) with nine tools:
+The plugin maintains one **shared, transport-independent tool registry** (`mcp/registry.py`) with **76 registered canonical tools** (plus backward-compatible aliases for legacy short names such as `device_inventory`, `device_inspect`, `device_capabilities`). The same registry serves both the stdio MCP server (`mcp/server.py`, Python standard library only) and the Streamable HTTP MCP server (`mcp/http_server.py`).
 
-| Tool | Live source |
-|------|-------------|
-| `mordecai_health` | `GET /health` |
-| `mordecai_config` | `GET /api/status`, `GET /api/runtime/capabilities` (secret-looking keys redacted) |
-| `mordecai_providers` | `GET /api/runtime/provider-health`, `/api/runtime/provider-registry`, `/api/local-models`, `/api/voice/engines` |
-| `mordecai_api_surface` | `GET /openapi.json` enumeration |
-| `mordecai_policy` | `GET /api/policy/audits`; optional `probe=true` executes a real loopback `/api/fetch` that SSRF policy must deny |
-| `mordecai_logs` | `GET /api/events`, `/api/proxy/logs`, `/api/runtime/latency` |
-| `mordecai_repo_tests` | git state, `compileall`, `pytest --collect-only`, optional docs-sync test run (in the Mordecai checkout) |
-| `mordecai_vulnerability_cve_lookup` | Read-only NVD CVE lookup; no exploitability or payload claim |
-| `mordecai_vulnerability_assessment` | Exact-device advisory applicability; no exploitability claim |
-| `mordecai_root_assessment` | Read-only root and recovery assessment |
-| `mordecai_root_platform_tools` | Read-only adb/fastboot discovery; no mutation |
-| `mordecai_root_procedures` | Registered procedure inventory; disabled procedures remain blocked |
-| `mordecai_root_artifact_verify` | Verify staged artifact SHA-256; no flashing |
-| `mordecai_apktool_method_context` | Bounded read-only Smali method text and invocation evidence |
-| `mordecai_samsung_firmware_reference` | Read-only exact SM-X520/SM-G990B firmware catalog lookup; no exploit or mutation |
-| `mordecai_device` | `getprop`, `/proc/meminfo`, `pm` presence of `ai.mordecai.shell`/`com.termux`, debug APK + `aapt2` badging |
-| `mordecai_repair_plan` | Re-runs decisive checks; emits evidence-cited recommendations and an explicit *insufficient-evidence* list |
-| `mordecai_repo_blast_radius` | Read-only reverse-dependency impact closure with heuristic confidence and `[cite:path:start-end]` edge provenance |
-| `mordecai_engineering_stop_status` | Read-only global engineering stop-switch status |
-| `mordecai_engineering_stop` | Mutating operator-confirmed global engineering stop; requires `confirmed=true` |
-| `mordecai_engineering_resume` | Mutating operator-confirmed stop-switch clear; requires `confirmed=true` |
+### Capability categories
 
-Plus the `mordecai-diagnostics` skill (`skills/mordecai-diagnostics/SKILL.md`)
-teaching the agent the diagnostic flow and the reporting vocabulary
-(VERIFIED / WORKING WITH LIMITATIONS / PARTIAL / BLOCKED / NOT IMPLEMENTED).
-The skill is retained as a specialist module of the `mordecai-plugin`
-plugin.
+| Category | Tools | Description |
+|----------|-------|-------------|
+| Diagnostics | 7 | Health, config, providers, API surface, policy audits, logs, repository tests — all read-only with verified/blocked/error results |
+| Device engineering | 20 | Inventory, inspect, capabilities, bootloader, root status, health, eligibility, compatibility, method research, operation plan/approve/status, root permissions, backup, recovery, connections |
+| Home automation | 4 | `home.list_entities`, `home.list_scenes`, `home.toggle_light`, `home.activate_scene` — policy-gated, allowlisted, confirmation-required |
+| Android / APK | 4 | ADB devices, APK install, app launch, logcat (via backend) |
+| Engineering tasks | 8 | Create, run, status, events, pause, resume, cancel, verify persistent engineering tasks |
+| Repository intelligence | 7 | Summary, context, impact, search, symbol lookup, test discovery, blast radius |
+| Personality | 9 | Get/list/update/set_mode/get_vocabulary/update_vocabulary/add_term/remove_term/reset — Mordecai & Morticia profiles |
+| Providers & models | 6 | List, health, capabilities, execution probe, model resource fit, measured models |
+| Plugin & runtime | 3 | Skills catalog, plugin runtime, plugin archive install |
+| Remote workers | 6 | Workers, pair, status, submit task, cancel task, revoke |
+| Other | 2 | Repair plan, toolchain detect |
 
-## Honesty contract
+Every tool result carries a structured envelope: `status` (verified/blocked/error/partial/approval_required/not_run), tool name, summary, timestamp, evidence, and issues. `blocked` is never reported as success.
 
-- Every result carries `status: verified | blocked | error` **and** the
-  verbatim evidence behind it.
-- `verified` is emitted only when the check ran and matched the documented
-  expectation.
-- `blocked` (backend unreachable, repo missing, binary absent) is never
-  reported as success.
-- Provider/model/engine registration is reported exactly as served and is
-  **never** claimed as proof that inference/synthesis/transcription works.
-- The only mutating-adjacent action in the whole plugin is the opt-in
-  policy probe (a loopback fetch that must be denied); everything else is
-  GET/read-only.
+### Honesty contract
+
+- `verified` is emitted only when the underlying check actually ran and produced expected evidence.
+- `blocked` (backend unreachable, repo missing, binary absent, authorization denied) is never presented as a pass.
+- Provider/model registration is reported exactly as served and is **never** claimed as proof that inference works.
+- Home automation state changes require explicit confirmation where configured; personality never conceals failures.
+- Secrets are never embedded in the manifest and never returned through tool output.
+
+---
+
+## Transports
+
+### 1. MCP stdio (AndroidHarness + generic MCP clients)
+
+Launched by AndroidHarness through `plugin.json` or directly:
+
+```bash
+python3 mordecai-plugin/mcp/server.py
+```
+
+Protocol: MCP over stdio, newline-delimited JSON-RPC 2.0. Methods: `initialize`, `ping`, `tools/list`, `tools/call`.
+
+### 2. MCP Streamable HTTP (ChatGPT + remote clients)
+
+```bash
+cd mordecai-plugin/mcp
+export MORDECIA_MCP_TOKENS='{"chatgpt": {"token": "...", "scopes": ["mcp:read", "mcp:write"], "user": "chatgpt"}}'
+python3 http_server.py
+```
+
+Server listens on `http://127.0.0.1:8765/mcp` by default (configurable via `MORDECIA_MCP_HOST` / `MORDECIA_MCP_PORT`).
+
+The remote endpoint requires bearer-token authentication (configured via `MORDECIA_MCP_TOKENS` environment variable). It is **never** exposed unauthenticated.
+
+For private local deployments, use a supported secure MCP tunnel rather than opening arbitrary public inbound ports. ChatGPT web cannot directly access a local stdio server.
+
+---
+
+## Personality engine
+
+The plugin includes a configurable personality engine with two independent character profiles:
+
+- **Mordecai** — gruff but warm, quick-witted, skeptical, practical, dryly humorous
+- **Morticia** — sharp-witted, observant, confident, sarcastic, direct, protective
+
+Personality is configurable per profile:
+- Character, sass, sarcasm, humour, warmth, directness, formality, profanity, profanity intensity, catchphrase frequency, response length, task seriousness, voice expressiveness
+
+Modes: Formal, Soft, Efficient, Diagnostic, Casual, Smartass, Professional, Home Assistant, Coding, Serious, Quiet, Custom
+
+Profanity is a real configurable vocabulary system — individual words and phrases can be toggled, custom entries added/removed, global disable supported. Profanity never alters code, tool arguments, file contents, or technical data.
+
+Personality tools: `mordecai_personality_get`, `mordecai_personality_list_profiles`, `mordecai_personality_update`, `mordecai_personality_set_mode`, `mordecai_personality_get_vocabulary`, `mordecai_personality_update_vocabulary`, `mordecai_personality_add_term`, `mordecai_personality_remove_term`, `mordecai_personality_reset`.
+
+Personality is presentation only — it never changes provider selection, credentials, tool permissions, privacy, or system policy.
+
+---
+
+## Home automation
+
+Integrates with the existing Mordecai home automation path:
+
+- **Home Assistant REST API** — entity listing, scene listing, light toggling, scene activation
+- **Philips Hue local CLIP v2 bridge API** — light control, scenes
+
+Safeguards: explicit enablement, host allowlists, entity/scene allowlists, outbound proxy, policy enforcement, explicit confirmation for state-changing actions, fail-closed behavior.
+
+No webhook subscriptions, no live state synchronization, no unrestricted device discovery.
+
+Personality responses reflect actual execution results — success or failure.
+
+---
 
 ## Configuration
 
 | Env var | Default | Meaning |
 |---------|---------|---------|
-| `MORDECAI_BASE_URL` | `http://127.0.0.1:8000` | Backend base URL |
-| `MORDECAI_REPO_DIR` | auto-detect (cwd, `cwd/mordecai`, harness workspace) | Mordecai checkout for repo/device checks |
-| `MORDECAI_ENGINEERING_API_TOKEN` | unset | Optional bearer token sent to mutating engineering/chat backend routes |
+| `MORDECAI_BASE_URL` | `http://127.0.0.1:8000` | Mordecai backend base URL (loopback HTTP or paired HTTPS only) |
+| `MORDECAI_REPO_DIR` | auto-detect | Mordecai checkout for repo/device checks |
+| `MORDECIA_MCP_TOKENS` | unset | JSON map of token_id → {token, scopes, user, expires_at} for HTTP transport auth |
+| `MORDECIA_MCP_HOST` | `127.0.0.1` | HTTP transport bind host |
+| `MORDECIA_MCP_PORT` | `8765` | HTTP transport bind port |
+| `MORDECAI_PAIRED_HTTPS_HOSTS` | unset | Comma-separated paired HTTPS hosts |
 
-The `base_url` argument is not accepted. Configure `MORDECAI_BASE_URL` as loopback HTTP or add an exact host to `MORDECAI_PAIRED_HTTPS_HOSTS` for paired HTTPS. Coding, repository, provider, diff, and verification tools call Mordecai through the authenticated backend contract; remote-worker tools remain blocked until pairing exists.
+---
 
-## Lifecycle and Compatibility
+## Lifecycle and compatibility
 
-The repository has a repository-owned lifecycle policy at `lifecycle-policy.json`.
-`scripts/validate_androidharness_plugin.py` validates manifest semver/freshness,
-MCP protocol and tool-schema/registry dispatch, Python runtime compatibility,
-release metadata and explicit blocked/approval states. The dedicated
-`.github/workflows/androidharness-plugin.yml` workflow runs it on a weekly schedule
-and by manual dispatch, plus MCP and pytest coverage.
+The repository has a repository-owned lifecycle policy at `lifecycle-policy.json`. `scripts/validate_androidharness_plugin.py` validates manifest semver/freshness, MCP protocol and tool-schema/registry dispatch, Python runtime compatibility, release metadata and explicit blocked/approval states. The `.github/workflows/androidharness-plugin.yml` workflow runs it on a weekly schedule and by manual dispatch.
 
-The pinned source and upstream compatibility record is
-`upstream-compatibility.json`. It records `BLOCKED` until live AndroidHarness
-plugin-manager inspect/install evidence exists. The compatibility script does
-not install, update or mutate a plugin and never converts repository checks into
-an upstream acceptance claim.
+The pinned source and upstream compatibility record is `upstream-compatibility.json`. It records `BLOCKED` until live AndroidHarness plugin-manager inspect/install evidence exists.
 
 ```bash
 python scripts/validate_androidharness_plugin.py
 python scripts/androidharness_plugin_compat.py --json
 ```
 
+---
+
 ## Install (AndroidHarness)
 
-Install from this source (owner/repo `smokydastona/Mordecai-AI-Android`,
-plugin root = this directory) via the Plugins page / `app_plugins`
-inspect→install flow, or point the MCP client at `mcp/server.py` directly
-with `python3`.
+Install from this source (owner/repo `smokydastona/Mordecai-AI-Android`, plugin root = `mordecai-plugin/`) via the Plugins page / `app_plugins` inspect→install flow, or point the MCP client at `mcp/server.py` directly with `python3`.
+
+---
 
 ## Self-test
 
 ```bash
 cd mcp && python3 -m unittest test_server -v
+cd mcp && python3 -m unittest test_http_server -v
 ```
 
-The tests spawn the real server over stdio JSON-RPC against a stub
-Mordecai backend and a closed port, proving both the `verified` paths
-(including secret redaction and the policy-probe interpretation) and the
-`blocked` paths.
+The stdio tests spawn the real server over stdio JSON-RPC against a stub Mordecai backend. The HTTP tests exercise the Streamable HTTP transport, authentication, tool listing, and tool calls.
+
+---
 
 ## Layout
 
 ```
-plugin.json                       plugin manifest (skills + MCP stdio server)
-skills/mordecai-diagnostics/      SKILL.md — diagnostic workflow & honesty rules
-mcp/server.py                     MCP diagnostics server (stdlib only)
-mcp/test_server.py                stdio self-tests against a stub backend
+mordecai-plugin/
+├── plugin.json                       plugin manifest (skills + MCP stdio + HTTP transports)
+├── instructions.md                   agent instructions
+├── CHANGELOG.md                      lifecycle changelog
+├── release-metadata.json             release metadata (source revision, status, acceptance)
+├── upstream-compatibility.json       upstream compatibility record (BLOCKED pending live evidence)
+├── lifecycle-policy.json             repository-owned lifecycle policy
+├── README.md                         this file
+├── skills/mordecai-diagnostics/      SKILL.md — diagnostic workflow & honesty rules
+├── mcp/
+│   ├── server.py                     MCP stdio server (stdlib only, 103 tool entries)
+│   ├── http_server.py                MCP Streamable HTTP server (shares registry)
+│   ├── auth.py                       bearer-token auth with scopes, rotation, revocation
+│   ├── registry.py                   shared authoritative tool registry (76 canonical tools)
+│   ├── test_server.py                stdio self-tests
+│   └── test_http_server.py           HTTP transport self-tests
 ```
+
+---
+
+## Known limitations
+
+- **Live AndroidHarness acceptance:** `BLOCKED` — requires live plugin-manager inspect/install evidence.
+- **ChatGPT availability:** Custom MCP connections depend on ChatGPT plan, region, and client (web/desktop/mobile). Not universally available.
+- **Home automation:** No webhook subscriptions, no live state sync, no unrestricted discovery. Entity/scene allowlists are enforced.
+- **APK engineering:** Decoding and rebuilding supported when tooling (apktool, aapt2, apksigner, zipalign) is available. Missing tooling is reported honestly. No original source recovery from decompiled APKs.
+- **Personality:** Preserves existing Mordecai/Morticia profiles; does not create a competing personality system.
