@@ -152,19 +152,17 @@ Live-provider smoke tests (`tests/test_provider_smoke_live.py`) are disabled by 
 
 ### Verified locally
 
-204 provider/policy/quota/router tests pass. Pre-existing environment failures unrelated to this work: pydantic v1/v2 mismatch on this device (pydantic-core cannot be rebuilt without maturin), missing `libssl.so.4` for `cryptography`, and fastapi/pydantic incompatibility; these affect `tests/test_api.py`, `tests/test_runtime_v1_contract.py`, and `tests/test_secure_credentials.py` collection only.
+204 provider/policy/quota/router tests pass. Pre-existing environment failures unrelated to this work: pydantic v1/v2 mismatch on this device (pydantic-core cannot be rebuilt without maturin), missing `libssl.so.4` for `cryptography`, and fastapi/pydantic incompatibility; these affect `tests/test_api.py`, `tests/test_runtime_v1_contract.py`, and `tests/test_secure_credentials.py` collection only. Two further failures in `tests/test_policy_protection.py` are pre-existing: this environment has Pydantic 1.10.13, while `src/mordecai/store.py` uses the Pydantic v2 `model_dump()` API (self-improvement subsystem, not provider intelligence).
 
 ## Related docs
 
-* `docs/FREE_PROVIDER_CATALOG.md` — provider catalog entries (planned)
-* `docs/PROVIDER_DISCOVERY.md` — discovery source operation (planned)
-* `docs/PROVIDER_SECURITY.md` — security requirements (planned)
-* `docs/PROVIDER_ROUTING.md` — routing and failover (planned)
-* `docs/LOCAL_INFERENCE.md` — Ollama/LM Studio/llama.cpp setup (see `docs/LOCAL_INFERENCE_LM_STUDIO.md`)
-* `docs/GITHUB_MODELS_SETUP.md` — GitHub Models setup (planned)
-* `docs/GEMINI_SETUP.md` — Gemini setup (planned)
-* `docs/CLOUDFLARE_WORKERS_AI_SETUP.md` — Cloudflare setup (planned)
-* `docs/ANTHROPIC_COMPATIBILITY.md` — Anthropic compatibility (planned)
-* `docs/CODING_MODEL_BENCHMARKS.md` — benchmark methodology (planned)
-
-Documents marked "(planned)" describe behavior not yet implemented in code and tests; they are not accepted as implemented until verified.
+* `docs/FREE_PROVIDER_CATALOG.md` — provider catalog entries and classification
+* `docs/PROVIDER_DISCOVERY.md` — discovery source operation, caching, conflict resolution and provenance
+* `docs/PROVIDER_SECURITY.md` — security requirements and SSRF/redaction controls
+* `docs/PROVIDER_ROUTING.md` — routing and failover
+* `docs/LOCAL_INFERENCE.md` — Ollama/LM Studio/llama.cpp setup (see also `docs/LOCAL_INFERENCE_LM_STUDIO.md`)
+* `docs/GITHUB_MODELS_SETUP.md` — GitHub Models setup
+* `docs/GEMINI_SETUP.md` — Gemini setup
+* `docs/CLOUDFLARE_WORKERS_AI_SETUP.md` — Cloudflare setup
+* `docs/ANTHROPIC_COMPATIBILITY.md` — Anthropic compatibility
+* `docs/CODING_MODEL_BENCHMARKS.md` — benchmark methodology
