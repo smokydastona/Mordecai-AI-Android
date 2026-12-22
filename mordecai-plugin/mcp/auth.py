@@ -47,20 +47,27 @@ class AuthManager:
             return
         try:
             data = json.loads(raw)
-        except json.JSONDecodeError:
-            return
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"MORDECIA_MCP_TOKENS contains malformed JSON: {exc}") from exc
         if not isinstance(data, dict):
-            return
+            raise ValueError("MORDECIA_MCP_TOKENS must decode to a JSON object")
         now = time.time()
         for token_id, entry in data.items():
             if not isinstance(entry, dict):
-                continue
+                raise ValueError(f"MORDECIA_MCP_TOKENS entry {token_id!r} must be a JSON object")
             token = entry.get("token")
+            if not token or not isinstance(token, str):
+                raise ValueError(f"MORDECIA_MCP_TOKENS entry {token_id!r} has an invalid token")
             scopes = entry.get("scopes", [])
+            if not isinstance(scopes, list) or not all(isinstance(s, str) for s in scopes):
+                raise ValueError(f"MORDECIA_MCP_TOKENS entry {token_id!r} has malformed scopes")
             user = entry.get("user", "unknown")
+            if not isinstance(user, str):
+                raise ValueError(f"MORDECIA_MCP_TOKENS entry {token_id!r} has an invalid user")
             expires_at = entry.get("expires_at")
-            if not token:
-                continue
+            if expires_at is not None:
+                if isinstance(expires_at, bool) or not isinstance(expires_at, (int, float)):
+                    raise ValueError(f"MORDECIA_MCP_TOKENS entry {token_id!r} has an invalid expires_at")
             self._tokens[token_id] = AuthToken(
                 token_id=token_id,
                 token=token,
@@ -70,6 +77,15 @@ class AuthManager:
                 expires_at=expires_at,
             )
             self._token_hashes[_sha256(token)] = token_id
+
+    def is_configured(self) -> bool:
+        """Return True only when at least one bearer token has been loaded.
+
+        Missing or empty authentication configuration must never result in
+        anonymous access; callers treat False as a startup failure for
+        network-capable HTTP deployments.
+        """
+        return bool(self._tokens)
 
     # ------------------------------------------------------------------
     # Token validation

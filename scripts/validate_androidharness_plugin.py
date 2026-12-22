@@ -6,6 +6,7 @@ import argparse
 import importlib.util
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -73,8 +74,15 @@ def validate() -> dict:
         errors.append("manifest MCP registration is missing")
     else:
         for server_name, server in mcp.items():
-            if server_name != stable:
-                errors.append(f"MCP server key must remain {stable!r}")
+            # R003 #4: Allow the stable identity key plus approved
+            # transport-specific identifiers (e.g. "{stable}-http",
+            # "{stable}-stdio"). Anything else is rejected.
+            if server_name != stable and not (
+                isinstance(server_name, str)
+                and server_name.startswith(stable + "-")
+                and server_name[len(stable) + 1 :].isalpha()
+            ):
+                errors.append(f"MCP server key must remain {stable!r} or an approved transport-specific identifier")
             if not isinstance(server, dict):
                 errors.append(f"MCP server {server_name} must be an object")
                 continue
@@ -155,6 +163,16 @@ def validate() -> dict:
         errors.append("release metadata sourceRevision is not a full git revision")
     if compatibility_revision != pinned_revision:
         errors.append("upstream compatibility pinnedRevision differs from release sourceRevision")
+
+    # R003 #6: Validate source revision against the actual Git HEAD.
+    try:
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        head = None
+    if head is None:
+        errors.append("unable to resolve Git HEAD for source revision validation")
+    elif pinned_revision != head:
+        errors.append(f"release metadata sourceRevision {pinned_revision[:12]}... does not match Git HEAD {head[:12]}...")
 
     if compatibility.get("acceptedByPluginManager") is not False:
         errors.append("upstream compatibility may not claim acceptance")

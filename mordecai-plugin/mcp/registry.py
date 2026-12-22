@@ -1274,3 +1274,496 @@ register(ToolEntry(
         "preset": {"type": "string", "minLength": 1, "maxLength": 64}
     }
 ))
+
+
+# ===========================================================================
+# Git / source control (mutation tools require approval where destructive)
+# ===========================================================================
+register(ToolEntry(
+    name="mordecai_git_status",
+    aliases=["git_status"],
+    description="Read-only git status: branch, dirty state, staged/unstaged changes for a local checkout.",
+    schema={"type": "object", "properties": {"repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.git.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Git Status", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_git_branch",
+    aliases=["git_branch"],
+    description="Read-only git branch listing for a local checkout.",
+    schema={"type": "object", "properties": {"repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.git.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Git Branch", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_git_log",
+    aliases=["git_log"],
+    description="Read-only git commit history for a local checkout, bounded by limit.",
+    schema={"type": "object", "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 200}, "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.git.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Git Log", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_git_commit",
+    aliases=["git_commit"],
+    description="Create a git commit on a local checkout. Requires explicit authorization (authorized=true).",
+    schema={"type": "object", "properties": {"message": {"type": "string", "minLength": 1, "maxLength": 2000}, "authorized": {"type": "boolean"}, "add_all": {"type": "boolean"}, "files": {"type": "array", "items": {"type": "string", "maxLength": 4096}, "maxItems": 100}, "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["message", "authorized"], "additionalProperties": False},
+    permissions=["mordecai.git.write"],
+    risk="high_mutation",
+    approval=True,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="Git Commit", destructiveHint=False, idempotentHint=False),
+))
+register(ToolEntry(
+    name="mordecai_git_push",
+    aliases=["git_push"],
+    description="Push git commits to a remote. Requires explicit authorization (authorized=true).",
+    schema={"type": "object", "properties": {"authorized": {"type": "boolean"}, "remote": {"type": "string", "minLength": 1, "maxLength": 128}, "branch": {"type": "string", "minLength": 1, "maxLength": 128}, "force": {"type": "boolean"}, "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["authorized"], "additionalProperties": False},
+    permissions=["mordecai.git.write"],
+    risk="high_mutation",
+    approval=True,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="Git Push", destructiveHint=False, idempotentHint=False),
+))
+
+# ===========================================================================
+# File and patch operations
+# ===========================================================================
+register(ToolEntry(
+    name="mordecai_get_diff",
+    aliases=["git_diff", "mordecai_get_file_changes"],
+    description="Read-only working-tree diff for a local checkout.",
+    schema={"type": "object", "properties": {"repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.git.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Git Diff", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_read_file",
+    aliases=["read_file"],
+    description="Read a file from the workspace, path-confinement enforced, size and UTF-8 bounds applied.",
+    schema={"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 4096}, "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["path"], "additionalProperties": False},
+    permissions=["mordecai.files.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Read File", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_write_file",
+    aliases=["write_file"],
+    description="Create or modify a file in the workspace. Requires explicit authorization (authorized=true).",
+    schema={"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 4096}, "content": {"type": "string"}, "authorized": {"type": "boolean"}, "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["path", "content", "authorized"], "additionalProperties": False},
+    permissions=["mordecai.files.write"],
+    risk="low_mutation",
+    approval=False,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="Write File", destructiveHint=False, idempotentHint=False),
+))
+register(ToolEntry(
+    name="mordecai_delete_file",
+    aliases=["delete_file"],
+    description="Delete a file from the workspace. Destructive; requires explicit authorization (authorized=true).",
+    schema={"type": "object", "properties": {"path": {"type": "string", "minLength": 1, "maxLength": 4096}, "authorized": {"type": "boolean"}, "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["path", "authorized"], "additionalProperties": False},
+    permissions=["mordecai.files.delete"],
+    risk="destructive",
+    approval=True,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="Delete File", destructiveHint=True, idempotentHint=False),
+))
+register(ToolEntry(
+    name="mordecai_rename_file",
+    aliases=["rename_file"],
+    description="Rename or move a file in the workspace. Requires explicit authorization (authorized=true).",
+    schema={"type": "object", "properties": {"source": {"type": "string", "minLength": 1, "maxLength": 4096}, "destination": {"type": "string", "minLength": 1, "maxLength": 4096}, "authorized": {"type": "boolean"}, "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["source", "destination", "authorized"], "additionalProperties": False},
+    permissions=["mordecai.files.write"],
+    risk="low_mutation",
+    approval=False,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="Rename File", destructiveHint=False, idempotentHint=False),
+))
+register(ToolEntry(
+    name="mordecai_apply_patch",
+    aliases=["apply_patch"],
+    description="Apply a unified diff patch to the workspace. Requires explicit authorization (authorized=true).",
+    schema={"type": "object", "properties": {"patch": {"type": "string", "minLength": 1}, "authorized": {"type": "boolean"}, "dry_run": {"type": "boolean"}, "repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["patch", "authorized"], "additionalProperties": False},
+    permissions=["mordecai.files.write"],
+    risk="high_mutation",
+    approval=True,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="Apply Patch", destructiveHint=False, idempotentHint=False),
+))
+register(ToolEntry(
+    name="mordecai_rollback_file",
+    aliases=["rollback_file"],
+    description="Roll back a file to a previously captured state by task and file path. Requires explicit authorization.",
+    schema={"type": "object", "properties": {"task_id": {"type": "string", "minLength": 1, "maxLength": 128}, "file": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["task_id", "file"], "additionalProperties": False},
+    permissions=["mordecai.files.write"],
+    risk="high_mutation",
+    approval=True,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="Rollback File", destructiveHint=False, idempotentHint=False),
+))
+register(ToolEntry(
+    name="mordecai_get_verification_evidence",
+    aliases=["get_verification_evidence"],
+    description="Retrieve persisted verification evidence for a completed task.",
+    schema={"type": "object", "properties": {"task_id": {"type": "string", "minLength": 1, "maxLength": 128}}, "required": ["task_id"], "additionalProperties": False},
+    permissions=["mordecai.verification.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Verification Evidence", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_review_patch",
+    aliases=["review_patch"],
+    description="Review a proposed patch without applying it; reports safety and impact findings.",
+    schema={"type": "object", "properties": {"repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.review.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Review Patch", readOnlyHint=True, idempotentHint=True),
+))
+
+# ===========================================================================
+# Root / security / device-engineering helpers
+# ===========================================================================
+register(ToolEntry(
+    name="mordecai_samsung_firmware_reference",
+    aliases=["samsung_firmware_reference"],
+    description="Read-only Samsung firmware reference lookup (model, incremental build, repository).",
+    schema={"type": "object", "properties": {"model": {"type": "string", "minLength": 1, "maxLength": 32}, "incremental_build": {"type": "string", "minLength": 1, "maxLength": 64}, "repository": {"type": "string", "minLength": 1, "maxLength": 128}}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.root.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Samsung Firmware Reference", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_vulnerability_cve_lookup",
+    aliases=["vulnerability_cve_lookup"],
+    description="Look up a CVE advisory. Opt-in permits online NVD lookup.",
+    schema={"type": "object", "properties": {"cve_id": {"type": "string", "minLength": 5, "maxLength": 64, "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"}, "opt_in": {"type": "boolean"}}, "required": ["cve_id"], "additionalProperties": False},
+    permissions=["mordecai.security.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="CVE Lookup", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_vulnerability_assessment",
+    aliases=["vulnerability_assessment"],
+    description="Assess vulnerability advisories against a device profile.",
+    schema={"type": "object", "properties": {"device_profile": {"type": "object"}, "advisories": {"type": "array", "items": {"type": "object"}}}, "required": ["device_profile"], "additionalProperties": False},
+    permissions=["mordecai.security.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Vulnerability Assessment", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_root_assessment",
+    aliases=["root_assessment"],
+    description="Read-only root/security assessment of the host or connected device.",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.root.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Root Assessment", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_root_platform_tools",
+    aliases=["root_platform_tools"],
+    description="Read-only inventory of root-related platform tools present on the host.",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.root.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Root Platform Tools", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_root_procedures",
+    aliases=["root_procedures"],
+    description="Read-only documentation of available root procedures; never executes them.",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.root.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Root Procedures", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_root_artifact_verify",
+    aliases=["root_artifact_verify"],
+    description="Verify a root artifact's SHA-256 against an expected digest.",
+    schema={"type": "object", "properties": {"artifact_path": {"type": "string", "minLength": 1, "maxLength": 4096}, "sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9A-Fa-f]{64}$"}}, "required": ["artifact_path", "sha256"], "additionalProperties": False},
+    permissions=["mordecai.root.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Root Artifact Verify", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_resource_leases",
+    aliases=["resource_leases"],
+    description="Read-only listing of active resource leases (processes, locks, allocations).",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.resource.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Resource Leases", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_browser_authorize_target",
+    aliases=["browser_authorize_target"],
+    description="Authorize a browsing target with scoped origins and file paths. Requires explicit authorization.",
+    schema={"type": "object", "properties": {"url": {"type": "string", "minLength": 1, "maxLength": 4096}, "target_type": {"type": "string", "enum": ["page"]}, "allowed_origins": {"type": "array", "items": {"type": "string", "maxLength": 2048}}, "allowed_file_paths": {"type": "array", "items": {"type": "string", "maxLength": 4096}}}, "required": ["url", "target_type"], "additionalProperties": False},
+    permissions=["mordecai.browser.write"],
+    risk="low_mutation",
+    approval=True,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="Browser Authorize Target", destructiveHint=False, idempotentHint=False),
+))
+
+# ===========================================================================
+# APK engineering
+# ===========================================================================
+register(ToolEntry(
+    name="mordecai_apktool_search",
+    aliases=["apktool_search"],
+    description="Search an APK project via apktool for resources, classes and methods.",
+    schema={"type": "object", "properties": {"project": {"type": "string", "minLength": 1, "maxLength": 4096}, "pattern": {"type": "string", "minLength": 1, "maxLength": 4000}, "offset": {"type": "integer", "minimum": 0, "maximum": 10000}, "count": {"type": "integer", "minimum": 1, "maximum": 1000}}, "required": ["project", "pattern"], "additionalProperties": False},
+    permissions=["mordecai.apk.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="APKtool Search", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_apktool_method_context",
+    aliases=["apktool_method_context"],
+    description="Retrieve apktool method context for a smali file and signature.",
+    schema={"type": "object", "properties": {"project": {"type": "string", "minLength": 1, "maxLength": 4096}, "smali_file": {"type": "string", "minLength": 1, "maxLength": 4096}, "signature": {"type": "string", "minLength": 1, "maxLength": 4000}}, "required": ["project", "smali_file", "signature"], "additionalProperties": False},
+    permissions=["mordecai.apk.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="APKtool Method Context", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_android_environment",
+    aliases=["android_environment"],
+    description="Read-only Android environment detection (SDK, toolchains, connected devices).",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.android.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Android Environment", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_android_project_detect",
+    aliases=["android_project_detect"],
+    description="Detect an Android project and its Gradle configuration in a directory.",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.android.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Android Project Detect", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_android_gradle_build",
+    aliases=["android_gradle_build"],
+    description="Run a Gradle build for an Android project. Requires explicit authorization (authorized=true).",
+    schema={"type": "object", "properties": {"authorized": {"type": "boolean"}, "timeout_seconds": {"type": "integer", "minimum": 30, "maximum": 18000}}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.android.build"],
+    risk="high_mutation",
+    approval=False,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="Android Gradle Build", destructiveHint=False, idempotentHint=False),
+))
+register(ToolEntry(
+    name="mordecai_android_gradle_test",
+    aliases=["android_gradle_test"],
+    description="Run Android Gradle tests. Read-only verification of test outcomes.",
+    schema={"type": "object", "properties": {"authorized": {"type": "boolean"}, "timeout_seconds": {"type": "integer", "minimum": 30, "maximum": 18000}}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.android.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Android Gradle Test", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_android_apk_inspect",
+    aliases=["android_apk_inspect"],
+    description="Inspect an APK file: package, permissions, signatures, SDK levels.",
+    schema={"type": "object", "properties": {"apk_path": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["apk_path"], "additionalProperties": False},
+    permissions=["mordecai.apk.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="APK Inspect", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_apk_decode",
+    aliases=["apk_decode"],
+    description="Decode an APK to a smali/resource project. Destructive-ish (writes output); requires explicit authorization (authorized=true).",
+    schema={"type": "object", "properties": {"apk_path": {"type": "string", "minLength": 1, "maxLength": 4096}, "output": {"type": "string", "minLength": 1, "maxLength": 4096}, "authorized": {"type": "boolean"}}, "required": ["apk_path", "output", "authorized"], "additionalProperties": False},
+    permissions=["mordecai.apk.write"],
+    risk="low_mutation",
+    approval=True,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="APK Decode", destructiveHint=False, idempotentHint=False),
+))
+register(ToolEntry(
+    name="mordecai_apk_rebuild",
+    aliases=["apk_rebuild"],
+    description="Rebuild a decoded APK project. Requires explicit authorization (authorized=true).",
+    schema={"type": "object", "properties": {"project": {"type": "string", "minLength": 1, "maxLength": 4096}, "authorized": {"type": "boolean"}}, "required": ["project", "authorized"], "additionalProperties": False},
+    permissions=["mordecai.apk.write"],
+    risk="high_mutation",
+    approval=True,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="APK Rebuild", destructiveHint=False, idempotentHint=False),
+))
+register(ToolEntry(
+    name="mordecai_apk_inspect_project",
+    aliases=["apk_inspect_project"],
+    description="Inspect a decoded APK project structure.",
+    schema={"type": "object", "properties": {"project": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": ["project"], "additionalProperties": False},
+    permissions=["mordecai.apk.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="APK Inspect Project", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_apk_signing_verify",
+    aliases=["apk_signing_verify"],
+    description="Verify APK signing certificate and SHA-256 digest.",
+    schema={"type": "object", "properties": {"artifact_path": {"type": "string", "minLength": 1, "maxLength": 4096}, "sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9A-Fa-f]{64}$"}}, "required": ["artifact_path", "sha256"], "additionalProperties": False},
+    permissions=["mordecai.apk.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="APK Signing Verify", readOnlyHint=True, idempotentHint=True),
+))
+
+# ===========================================================================
+# Device engineering (mordecai_-prefixed canonical names for device tools)
+# ===========================================================================
+register(ToolEntry(
+    name="mordecai_device",
+    aliases=["device"],
+    description="Host/device runtime summary: getprop, memory, package presence, APK discovery.",
+    schema={"type": "object", "properties": {"repo_dir": {"type": "string", "minLength": 1, "maxLength": 4096}}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.device.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Device", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_device_logcat",
+    aliases=["device_logcat"],
+    description="Bounded logcat retrieval from a connected device.",
+    schema={"type": "object", "properties": {"device_serial": {"type": "string", "maxLength": 128}, "lines": {"type": "integer", "minimum": 1, "maximum": 2000}, "package": {"type": "string", "maxLength": 256}}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.device.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Device Logcat", readOnlyHint=True, idempotentHint=True),
+))
+
+# ===========================================================================
+# Engineering task lifecycle (stop / resume / stop-status)
+# ===========================================================================
+register(ToolEntry(
+    name="mordecai_engineering_stop",
+    aliases=["engineering_stop"],
+    description="Stop an owned engineering task. Requires explicit authorization (confirmed=true).",
+    schema={"type": "object", "properties": {"confirmed": {"type": "boolean"}, "reason": {"type": "string", "minLength": 1, "maxLength": 1000}}, "required": ["confirmed"], "additionalProperties": False},
+    permissions=["mordecai.engineering.write"],
+    risk="high_mutation",
+    approval=True,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="Engineering Stop", destructiveHint=False, idempotentHint=False),
+))
+register(ToolEntry(
+    name="mordecai_engineering_stop_status",
+    aliases=["engineering_stop_status"],
+    description="Read-only stop/status check for an engineering task.",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.engineering.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Engineering Stop Status", readOnlyHint=True, idempotentHint=True),
+))
+register(ToolEntry(
+    name="mordecai_engineering_resume",
+    aliases=["engineering_resume"],
+    description="Resume an owned engineering task. Requires explicit authorization (confirmed=true).",
+    schema={"type": "object", "properties": {"confirmed": {"type": "boolean"}}, "required": ["confirmed"], "additionalProperties": False},
+    permissions=["mordecai.engineering.write"],
+    risk="high_mutation",
+    approval=True,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="Engineering Resume", destructiveHint=False, idempotentHint=False),
+))

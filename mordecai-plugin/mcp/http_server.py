@@ -43,6 +43,7 @@ from mcp.server import (  # noqa: E402
     tool_policy,
     tool_logs,
     tool_repo_tests,
+    tool_device,
     tool_device_inventory,
     tool_device_inspect,
     tool_device_capabilities,
@@ -63,6 +64,7 @@ from mcp.server import (  # noqa: E402
     tool_device_recovery_plan,
     tool_device_connection_list,
     tool_device_connection_inspect,
+    tool_device_logcat,
     tool_repair_plan,
     tool_engineering_create_task,
     tool_engineering_task_action,
@@ -174,6 +176,8 @@ _HANDLER_MAP: list[tuple[str, Any]] = [
     ("device_recovery_plan", tool_device_recovery_plan),
     ("device_connection_list", tool_device_connection_list),
     ("device_connection_inspect", tool_device_connection_inspect),
+    ("mordecai_device", tool_device),
+    ("mordecai_device_logcat", tool_device_logcat),
     ("mordecai_repair_plan", tool_repair_plan),
     ("mordecai_engineering_create_task", tool_engineering_create_task),
     # Lambda-wrapped action handlers (take (action, args))
@@ -255,6 +259,40 @@ for _name, _fn in _HANDLER_MAP:
     HANDLERS[_name] = _fn
 
 # ---------------------------------------------------------------------------
+# Blocked handlers for registered tools that have no transport implementation
+# (personality and home-automation capabilities). These return an honest
+# "blocked" envelope instead of "No handler", so every advertised tool has an
+# executable handler (R002 #8).
+# ---------------------------------------------------------------------------
+
+def _blocked_handler(args: dict) -> dict:
+    """Return a blocked envelope for tools not implemented on this transport."""
+    from mcp.server import _envelope
+    # args may contain the tool name context; we can't know the canonical name
+    # here, so return a generic blocked envelope. The caller (tools/call) knows
+    # the canonical name and will wrap it.
+    return {"status": "blocked", "reason": "Not implemented on this transport", "evidence": {}}
+
+
+_BLOCKED_TOOLS = [
+    "home.activate_scene",
+    "home.list_entities",
+    "home.list_scenes",
+    "home.toggle_light",
+    "mordecai_personality_add_term",
+    "mordecai_personality_get",
+    "mordecai_personality_get_vocabulary",
+    "mordecai_personality_list_profiles",
+    "mordecai_personality_remove_term",
+    "mordecai_personality_reset",
+    "mordecai_personality_set_mode",
+    "mordecai_personality_update",
+    "mordecai_personality_update_vocabulary",
+]
+for _blocked_name in _BLOCKED_TOOLS:
+    HANDLERS[_blocked_name] = _blocked_handler
+
+# ---------------------------------------------------------------------------
 # Auth manager (singleton)
 # ---------------------------------------------------------------------------
 
@@ -272,6 +310,12 @@ class MCPServerSession:
     last_accessed: float
     client_info: dict[str, Any] | None = None
     capabilities: dict[str, Any] | None = None
+    # Bound authenticated principal (R001 #4). A session is bound to the
+    # first principal that successfully authenticates on it; reuse by a
+    # different principal is rejected.
+    bound_user: str | None = None
+    bound_token_id: str | None = None
+    bound_at: float | None = None
 
 
 _sessions: dict[str, MCPServerSession] = {}
@@ -300,6 +344,27 @@ async def _cleanup_sessions(max_age_seconds: float = 3600.0) -> None:
         dead = [sid for sid, s in _sessions.items() if now - s.last_accessed > max_age_seconds]
         for sid in dead:
             del _sessions[sid]
+
+
+def _bind_session_principal(sess: MCPServerSession, auth_token: Any) -> str | None:
+    """Bind a session to an authenticated principal (R001 #4).
+
+    A session is bound to the first principal that authenticates on it.
+    Reuse of the same session by a different principal is rejected.
+    Returns None on success, or an error message string on rejection.
+    """
+    if auth_token is None:
+        return "Authentication required"
+    user = getattr(auth_token, "user", None)
+    token_id = getattr(auth_token, "token_id", None)
+    if sess.bound_user is not None and sess.bound_token_id is not None:
+        if sess.bound_user != user or sess.bound_token_id != token_id:
+            return "Session is bound to a different principal"
+    if sess.bound_user is None:
+        sess.bound_user = user
+        sess.bound_token_id = token_id
+        sess.bound_at = time.time()
+    return None
 
 
 async def _session_cleanup_loop() -> None:
@@ -348,6 +413,10 @@ async def _handle_jsonrpc(message: dict[str, Any], session_id: str | None = None
         if sess:
             sess.client_info = client_info
             sess.capabilities = capabilities
+            if auth_token is not None:
+                err = _bind_session_principal(sess, auth_token)
+                if err is not None:
+                    return _jsonrpc_error(msg_id, -32003, err)
         return _jsonrpc_response(msg_id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {
@@ -369,7 +438,14 @@ async def _handle_jsonrpc(message: dict[str, Any], session_id: str | None = None
 
     if method == "tools/list":
         if auth_token is not None and not auth_manager.has_scope(auth_token, "mcp:read"):
-            return _jsonrpc_error(msg_id, -32003, "Unauthorized: mcp:read scope required")
+            return _jsonrpc_error(msg_id, -32005, "Unauthorized: mcp:read scope required")
+        # Bind the session to the authenticated principal (R001 #4).
+        if session_id:
+            async with _sessions_lock:
+                if session_id in _sessions:
+                    bind_err = _bind_session_principal(_sessions[session_id], auth_token)
+                    if bind_err is not None:
+                        return _jsonrpc_error(msg_id, -32005, bind_err)
         tools = []
         for entry in list_all():
             tools.append({
@@ -395,7 +471,16 @@ async def _handle_jsonrpc(message: dict[str, Any], session_id: str | None = None
 
         required_scope = required_scope_for(tool_entry.risk)
         if auth_token is not None and not auth_manager.has_scope(auth_token, required_scope):
-            return _jsonrpc_error(msg_id, -32003, f"Unauthorized: {required_scope} scope required")
+            return _jsonrpc_error(msg_id, -32005, f"Unauthorized: {required_scope} scope required")
+
+        # Bind the session to the authenticated principal and reject reuse by
+        # a different principal (R001 #4).
+        if session_id:
+            async with _sessions_lock:
+                if session_id in _sessions:
+                    bind_err = _bind_session_principal(_sessions[session_id], auth_token)
+                    if bind_err is not None:
+                        return _jsonrpc_error(msg_id, -32003, bind_err)
 
         if tool_entry.approval:
             arguments = params.get("arguments") or {}
@@ -484,9 +569,13 @@ async def mcp_endpoint(request: Request) -> JSONResponse:
 
     method = message.get("method")
 
-    if method != "initialize" and auth_token is None:
-        if auth_manager._tokens:
-            return JSONResponse(_jsonrpc_error(message.get("id"), -32003, "Authentication required"), status_code=401)
+    # Protected MCP operations always require a valid bearer token. The
+    # initialize/ping handshake methods remain unauthenticated; everything
+    # else (tools/list, tools/call, ...) is protected. Anonymous fallback is
+    # never permitted, even when no tokens are configured — startup fails
+    # closed in that case instead (see main() / lifespan).
+    if method not in ("initialize", "ping") and auth_token is None:
+        return JSONResponse(_jsonrpc_error(message.get("id"), -32003, "Authentication required"), status_code=401)
 
     resp = await _handle_jsonrpc(message, session_id=mcp_session_id, auth_token=auth_token)
     if resp is None:
@@ -536,6 +625,15 @@ app = Starlette(routes=routes, lifespan=lifespan)
 
 
 def main() -> int:
+    # R001 #1: Missing/empty authentication configuration is a startup failure
+    # for network-capable HTTP deployments. Never fall back to anonymous access.
+    if not auth_manager.is_configured():
+        print(
+            "FATAL: MORDECIA_MCP_TOKENS is not configured or empty; refusing to start "
+            "the MCP Streamable HTTP transport without authentication.",
+            file=sys.stderr,
+        )
+        return 2
     host = os.environ.get("MORDECIA_MCP_HOST", "127.0.0.1")
     port = int(os.environ.get("MORDECIA_MCP_PORT", "8765"))
     log_level = os.environ.get("MORDECIA_MCP_LOG_LEVEL", "info")
