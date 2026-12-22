@@ -3,7 +3,7 @@
   "name": "mordecai-plugin",
   "version": "2.0.0",
   "pluginRoot": "mordecai-plugin",
-  "sourceRevision": "bcf10bb18360201ff901cc9af31d46e899494055",
+  "sourceRevision": "e561cba9258b67b0c5031cf2a326fcb64e961b77",
   "mcpProtocol": "2024-11-05",
   "pythonMinimum": "3.12",
   "transports": ["stdio", "streamable-http"],
