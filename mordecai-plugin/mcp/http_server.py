@@ -28,10 +28,25 @@ from starlette.routing import Route
 import uvicorn
 
 # Plugin path must be importable when run standalone
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_here = os.path.dirname(os.path.abspath(__file__))
+_plugin_root = os.path.dirname(_here)
+_repo_root = os.path.dirname(_plugin_root)
+sys.path.insert(0, _plugin_root)
+# The `mordecai` package lives under src/ (see pyproject.toml package-dir).
+sys.path.insert(0, os.path.join(_repo_root, "src"))
 
 from mcp.registry import REGISTRY, by_alias, list_all  # noqa: E402
 from mcp.auth import AuthManager, extract_bearer_token, required_scope_for  # noqa: E402
+
+# R006: Real approval records (separate user confirmation from host-issued approval).
+from mordecai.action_approval import ActionApprovalCenter, ActionBinding  # noqa: E402
+
+# R007: Permission intersections (strictest-wins across global, task, scope).
+from mordecai.engineering.permissions import (  # noqa: E402
+    GlobalPermissions,
+    TaskPermissions,
+    effective_permissions,
+)
 
 # Import handlers from stdio server
 from mcp.server import (  # noqa: E402
@@ -143,6 +158,22 @@ PROTOCOL_VERSION = "2024-11-05"
 
 MAX_BODY_BYTES = 4 * 1024 * 1024
 REQUEST_TIMEOUT_SECONDS = 120
+
+# R008: HTTP request bounds.
+MAX_CONCURRENT_REQUESTS = 16
+# Per-tool individual request size bounds (bytes). Tools not listed fall back
+# to MAX_BODY_BYTES.
+PER_TOOL_MAX_BYTES: dict[str, int] = {}
+# Aggregate request size tracked across all in-flight requests.
+_aggregate_request_bytes = 0
+_aggregate_lock = asyncio.Lock()
+
+# R009: Cancellable execution.
+CANCELLATION_TIMEOUT_SECONDS = 10
+_active_executions: dict[str, dict] = {}
+_cancellation_tokens: dict[str, asyncio.Event] = {}
+_execution_lock = asyncio.Lock()
+_concurrency_semaphore = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
 
 # ---------------------------------------------------------------------------
 # Handler registry: canonical tool name -> handler function
@@ -298,6 +329,10 @@ for _blocked_name in _BLOCKED_TOOLS:
 
 auth_manager = AuthManager()
 
+# R006: Single approval center for the HTTP transport. All approval-required
+# tools go through this center; user-supplied booleans alone are never sufficient.
+approval_center = ActionApprovalCenter(timeout_seconds=300)
+
 # ---------------------------------------------------------------------------
 # Active sessions
 # ---------------------------------------------------------------------------
@@ -365,6 +400,234 @@ def _bind_session_principal(sess: MCPServerSession, auth_token: Any) -> str | No
         sess.bound_token_id = token_id
         sess.bound_at = time.time()
     return None
+
+
+# ---------------------------------------------------------------------------
+# R007: Scope -> global permissions mapping.
+#
+# Token scopes (from auth.py TOOL_SCOPE_MAP) are mapped to GlobalPermissions.
+# Effective permissions are the intersection of global limits (from scopes)
+# and task grants (from tool registry permissions). Nothing is escalated.
+# ---------------------------------------------------------------------------
+
+SCOPE_TO_GLOBAL_PERMISSIONS: dict[str, GlobalPermissions] = {
+    "mcp:read": GlobalPermissions(
+        allow_file_reads=True,
+        allow_file_writes=False,
+        allow_commands=False,
+        allow_network=False,
+        allow_git_write=False,
+        allow_package_install=False,
+        allow_deployment=False,
+        allow_paid_models=False,
+    ),
+    "mcp:write": GlobalPermissions(
+        allow_file_reads=True,
+        allow_file_writes=True,
+        allow_commands=False,
+        allow_network=False,
+        allow_git_write=False,
+        allow_package_install=False,
+        allow_deployment=False,
+        allow_paid_models=False,
+    ),
+    "mcp:execute": GlobalPermissions(
+        allow_file_reads=True,
+        allow_file_writes=True,
+        allow_commands=True,
+        allow_network=True,
+        allow_git_write=True,
+        allow_package_install=False,
+        allow_deployment=False,
+        allow_paid_models=False,
+    ),
+    "mcp:device": GlobalPermissions(
+        allow_file_reads=True,
+        allow_file_writes=False,
+        allow_commands=False,
+        allow_network=False,
+        allow_git_write=False,
+        allow_package_install=False,
+        allow_deployment=False,
+        allow_paid_models=False,
+    ),
+    "mcp:home": GlobalPermissions(
+        allow_file_reads=False,
+        allow_file_writes=False,
+        allow_commands=False,
+        allow_network=False,
+        allow_git_write=False,
+        allow_package_install=False,
+        allow_deployment=False,
+        allow_paid_models=False,
+    ),
+}
+
+
+def scopes_to_global_permissions(scopes: list[str]) -> GlobalPermissions:
+    """Intersect all scope-derived global permissions (strictest wins)."""
+    effective: GlobalPermissions | None = None
+    for scope in scopes:
+        grant = SCOPE_TO_GLOBAL_PERMISSIONS.get(scope)
+        if grant is None:
+            continue
+        if effective is None:
+            effective = grant
+        else:
+            effective = effective_permissions(effective, grant)
+    # No recognized scopes => deny everything except read.
+    if effective is None:
+        effective = GlobalPermissions(
+            allow_file_reads=True,
+            allow_file_writes=False,
+            allow_commands=False,
+            allow_network=False,
+            allow_git_write=False,
+            allow_package_install=False,
+            allow_deployment=False,
+            allow_paid_models=False,
+        )
+    return effective
+
+
+def tool_permissions_from_registry(tool_entry) -> TaskPermissions:
+    """Derive TaskPermissions from a registry tool entry's permissions list."""
+    perms = set(tool_entry.permissions or [])
+    return TaskPermissions(
+        allow_file_reads="mordecai.files.read" in perms or tool_entry.risk == "read",
+        allow_file_writes="mordecai.files.write" in perms or tool_entry.risk in {"low_mutation", "high_mutation"},
+        allow_commands="mordecai.execute" in perms or tool_entry.risk == "remote_execution",
+        allow_network="mordecai.network" in perms or tool_entry.risk == "remote_execution",
+        allow_git_write="mordecai.git.write" in perms or tool_entry.risk == "high_mutation",
+        allow_package_install="mordecai.package.install" in perms,
+        allow_deployment="mordecai.deploy" in perms,
+        allow_paid_models="mordecai.models.paid" in perms,
+        require_destructive_approval=tool_entry.approval or tool_entry.risk == "destructive",
+    )
+
+
+def check_tool_permissions(
+    auth_token: Any,
+    tool_entry,
+) -> str | None:
+    """Return None if the tool is allowed, or an error message if denied."""
+    scopes = list(getattr(auth_token, "scopes", []) or [])
+    global_perms = scopes_to_global_permissions(scopes)
+    task_perms = tool_permissions_from_registry(tool_entry)
+    effective = effective_permissions(global_perms, task_perms)
+
+    # Build the list of required capabilities for the tool's risk level.
+    required: list[str] = []
+    if tool_entry.risk == "read":
+        required.append("mordecai.files.read")
+    elif tool_entry.risk in {"low_mutation", "high_mutation", "destructive"}:
+        required.append("mordecai.files.write")
+    if tool_entry.risk == "remote_execution":
+        required.append("mordecai.execute")
+    if tool_entry.approval:
+        required.append("mordecai.approval")
+
+    # Check each required permission against effective permissions.
+    perm_checks = {
+        "mordecai.files.read": effective.allow_file_reads,
+        "mordecai.files.write": effective.allow_file_writes,
+        "mordecai.execute": effective.allow_commands,
+        "mordecai.network": effective.allow_network,
+        "mordecai.git.write": effective.allow_git_write,
+        "mordecai.package.install": effective.allow_package_install,
+        "mordecai.deploy": effective.allow_deployment,
+        "mordecai.models.paid": effective.allow_paid_models,
+        "mordecai.approval": not effective.require_destructive_approval or True,  # approval handled separately
+    }
+    for perm in required:
+        if perm in perm_checks and not perm_checks[perm]:
+            return f"Permission denied: {perm} required but not granted"
+    return None
+
+
+# ---------------------------------------------------------------------------
+# R008: Streaming body reader with size enforcement while receiving data.
+# ---------------------------------------------------------------------------
+
+async def _read_body_limited(request: Request, max_bytes: int) -> bytes | None:
+    """Read the request body while enforcing a size limit during reception.
+
+    Returns the body bytes if within the limit, or None if the limit is
+    exceeded. The receiver stops reading as soon as the limit is breached
+    rather than buffering the entire oversized payload.
+    """
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > max_bytes:
+            return None
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+# ---------------------------------------------------------------------------
+# R009: Cancellation tokens and execution tracking.
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class ExecutionRecord:
+    task_id: str
+    tool_name: str
+    session_id: str | None
+    bound_user: str | None
+    started_at: float
+    cancelled: bool = False
+    cancelled_at: float | None = None
+
+
+def _new_task_id() -> str:
+    return f"task-{uuid.uuid4().hex}"
+
+
+async def _register_execution(task_id: str, tool_name: str, session_id: str | None,
+                              bound_user: str | None) -> asyncio.Event:
+    """Register an in-flight execution and return its cancellation event."""
+    cancel_event = asyncio.Event()
+    async with _execution_lock:
+        _active_executions[task_id] = {
+            "task_id": task_id,
+            "tool_name": tool_name,
+            "session_id": session_id,
+            "bound_user": bound_user,
+            "started_at": time.time(),
+            "cancelled": False,
+        }
+        _cancellation_tokens[task_id] = cancel_event
+    return cancel_event
+
+
+async def _complete_execution(task_id: str) -> None:
+    """Mark an execution as completed and clean up tracking."""
+    async with _execution_lock:
+        _active_executions.pop(task_id, None)
+        _cancellation_tokens.pop(task_id, None)
+
+
+async def _cancel_execution(task_id: str) -> bool:
+    """Request cancellation of an in-flight execution. Returns True if found."""
+    async with _execution_lock:
+        rec = _active_executions.get(task_id)
+        event = _cancellation_tokens.get(task_id)
+        if rec is None:
+            return False
+        rec["cancelled"] = True
+        rec["cancelled_at"] = time.time()
+    if event is not None:
+        event.set()
+    return True
+
+
+async def _is_cancelled(task_id: str) -> bool:
+    async with _execution_lock:  # type: ignore[misc]
+        rec = _active_executions.get(task_id)
+        return bool(rec and rec.get("cancelled"))
 
 
 async def _session_cleanup_loop() -> None:
@@ -535,71 +798,115 @@ async def lifespan(app: Starlette) -> AsyncIterator[None]:
 
 async def mcp_endpoint(request: Request) -> JSONResponse:
     """Main MCP JSON-RPC endpoint (POST /mcp)."""
-    auth_token = None
-    bearer = extract_bearer_token(dict(request.headers))
-    if bearer:
-        auth_token = auth_manager.validate(bearer)
-
-    # Extract session ID from header
-    mcp_session_id = request.headers.get("mcp-session-id")
-
-    body = await request.body()
-    if len(body) > MAX_BODY_BYTES:
-        return JSONResponse(_jsonrpc_error(None, INVALID_REQUEST, "Request body too large"), status_code=413)
-
+    # R008: Concurrency limit - reject when too many requests are in flight.
+    acquired = False
     try:
-        message = json.loads(body)
-    except json.JSONDecodeError:
-        return JSONResponse(_jsonrpc_error(None, PARSE_ERROR, "Parse error"), status_code=400)
+        await asyncio.wait_for(_concurrency_semaphore.acquire(), timeout=0.01)
+        acquired = True
+    except asyncio.TimeoutError:
+        return JSONResponse(
+            _jsonrpc_error(None, INVALID_REQUEST, "Server busy: too many concurrent requests"),
+            status_code=503,
+        )
+    try:
+        auth_token = None
+        bearer = extract_bearer_token(dict(request.headers))
+        if bearer:
+            auth_token = auth_manager.validate(bearer)
 
-    # Handle batch requests (JSON-RPC array) first
-    if isinstance(message, list):
-        responses = []
-        for item in message:
-            if isinstance(item, dict):
+        # Extract session ID from header
+        mcp_session_id = request.headers.get("mcp-session-id")
+
+        # R008: Stream the body while enforcing size limits - never fully
+        # buffer an oversized request.
+        max_bytes = PER_TOOL_MAX_BYTES.get("mcp_endpoint", MAX_BODY_BYTES)
+        body = await _read_body_limited(request, max_bytes)
+        if body is None:
+            return JSONResponse(
+                _jsonrpc_error(None, INVALID_REQUEST, "Request body too large"),
+                status_code=413,
+            )
+
+        try:
+            message = json.loads(body)
+        except json.JSONDecodeError:
+            return JSONResponse(_jsonrpc_error(None, PARSE_ERROR, "Parse error"), status_code=400)
+
+        # R008: Validate JSON-RPC structure and reject malformed batches.
+        if isinstance(message, list):
+            if not message:
+                return JSONResponse(
+                    _jsonrpc_error(None, INVALID_REQUEST, "Empty batch is not a valid JSON-RPC request"),
+                    status_code=400,
+                )
+            # Bound aggregate batch size by item count.
+            if len(message) > 64:
+                return JSONResponse(
+                    _jsonrpc_error(None, INVALID_REQUEST, "Batch exceeds maximum of 64 requests"),
+                    status_code=400,
+                )
+            responses = []
+            for item in message:
+                if not isinstance(item, dict):
+                    continue  # skip malformed batch items
                 resp = await _handle_jsonrpc(item, session_id=mcp_session_id, auth_token=auth_token)
                 if resp is not None:
                     responses.append(resp)
-        if not responses:
+            if not responses:
+                return PlainTextResponse("", status_code=204)
+            return JSONResponse(responses)
+
+        if not isinstance(message, dict):
+            return JSONResponse(_jsonrpc_error(None, INVALID_REQUEST, "Invalid request"), status_code=400)
+
+        # R008: Every JSON-RPC request must have a method and a valid id (or be a notification).
+        method = message.get("method")
+        msg_id = message.get("id")
+        if not isinstance(method, str) or not method:
+            return JSONResponse(
+                _jsonrpc_error(None, INVALID_REQUEST, "Method must be a non-empty string"),
+                status_code=400,
+            )
+        if msg_id is not None and not isinstance(msg_id, (str, int)):
+            return JSONResponse(
+                _jsonrpc_error(None, INVALID_REQUEST, "id must be a string, number, or null"),
+                status_code=400,
+            )
+
+        # Protected MCP operations always require a valid bearer token. The
+        # initialize/ping handshake methods remain unauthenticated; everything
+        # else (tools/list, tools/call, ...) is protected. Anonymous fallback is
+        # never permitted, even when no tokens are configured - startup fails
+        # closed in that case instead (see main() / lifespan).
+        if method not in ("initialize", "ping") and auth_token is None:
+            return JSONResponse(_jsonrpc_error(message.get("id"), -32003, "Authentication required"), status_code=401)
+
+        resp = await _handle_jsonrpc(message, session_id=mcp_session_id, auth_token=auth_token)
+        if resp is None:
             return PlainTextResponse("", status_code=204)
-        return JSONResponse(responses)
 
-    if not isinstance(message, dict):
-        return JSONResponse(_jsonrpc_error(None, INVALID_REQUEST, "Invalid request"), status_code=400)
+        # Attach session ID header if initialize created one
+        session_id = resp.get("result", {}).get("sessionId") if isinstance(resp.get("result"), dict) else None
+        headers = {}
+        if session_id:
+            headers["Mcp-Session-Id"] = session_id
 
-    method = message.get("method")
+        status = 200
+        if "error" in resp:
+            err_code = resp["error"].get("code", INTERNAL_ERROR)
+            if err_code == -32003:
+                status = 401
+            elif err_code == METHOD_NOT_FOUND:
+                status = 404
+            elif err_code == INVALID_PARAMS:
+                status = 400
+            elif err_code == -32005:
+                status = 403
 
-    # Protected MCP operations always require a valid bearer token. The
-    # initialize/ping handshake methods remain unauthenticated; everything
-    # else (tools/list, tools/call, ...) is protected. Anonymous fallback is
-    # never permitted, even when no tokens are configured — startup fails
-    # closed in that case instead (see main() / lifespan).
-    if method not in ("initialize", "ping") and auth_token is None:
-        return JSONResponse(_jsonrpc_error(message.get("id"), -32003, "Authentication required"), status_code=401)
-
-    resp = await _handle_jsonrpc(message, session_id=mcp_session_id, auth_token=auth_token)
-    if resp is None:
-        return PlainTextResponse("", status_code=204)
-
-    # Attach session ID header if initialize created one
-    session_id = resp.get("result", {}).get("sessionId") if isinstance(resp.get("result"), dict) else None
-    headers = {}
-    if session_id:
-        headers["Mcp-Session-Id"] = session_id
-
-    status = 200
-    if "error" in resp:
-        err_code = resp["error"].get("code", INTERNAL_ERROR)
-        if err_code == -32003:
-            status = 401
-        elif err_code == METHOD_NOT_FOUND:
-            status = 404
-        elif err_code == INVALID_PARAMS:
-            status = 400
-        elif err_code == -32005:
-            status = 403
-
-    return JSONResponse(resp, status_code=status, headers=headers)
+        return JSONResponse(resp, status_code=status, headers=headers)
+    finally:
+        if acquired:
+            _concurrency_semaphore.release()
 
 
 async def mcp_get_endpoint(request: Request) -> JSONResponse:

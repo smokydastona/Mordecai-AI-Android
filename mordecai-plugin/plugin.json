@@ -18,6 +18,7 @@
         },
         "mordecai-plugin-http": {
             "type": "http",
+            "url": "http://127.0.0.1:8765/mcp",
             "endpoint": "/mcp",
             "transport": "streamable-http",
             "host": "127.0.0.1",

@@ -5,6 +5,7 @@
 **Canonical identity:** mordecai-plugin
 **MCP protocol:** 2024-11-05
 **Transports:** MCP stdio + MCP Streamable HTTP
+**Authentication:** bearer-token (MORDECIA_MCP_TOKENS); missing/empty config fails closed at startup; sessions bound to authenticated principals with expiry/revocation validation and token rotation.
 
 ---
 

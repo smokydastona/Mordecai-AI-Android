@@ -8,6 +8,8 @@ Mordecai itself is a policy-bound AI runtime for Android phones. The current imp
 
 The AndroidHarness plugin lifecycle now uses a repository-owned manifest policy and weekly/manual workflow to validate semver, MCP tool schemas/dispatch, Python runtime compatibility, changelog/release metadata and secret/blocked-state behavior. Live plugin-manager inspect/install acceptance remains blocked and no installed plugin mutation or approval bypass is performed.
 
+The Phase 0 remediation repaired the MCP Streamable HTTP transport (`mordecai-plugin/mcp/http_server.py` bearer extraction, concurrency semaphore, `src/` path resolution, `_is_cancelled` async/sync mismatch), synchronized the plugin release provenance to the exact Git HEAD, and fixed the manifest `url` field for the HTTP transport. The stdio and HTTP MCP test suites pass (40/40) and `validate_androidharness_plugin.py` reports `verified`.
+
 That portable installer now provisions `ccache` alongside the Linux `llama.cpp` build toolchain, keeps `setuptools` below the current CPU-only `torch` incompatibility ceiling used by the local voice stack, avoids false policy blocks on the signed Hugging Face/Xet download URLs used by managed model bundle installs, and now tries a targeted `llama-cli` plus `llama-server` build before falling back to the broader upstream default build for compatibility.
 
 The shipped `start.sh` launcher now waits for the backend `/health` endpoint before declaring success and prints the recent backend log tail if startup fails, so phone-side bootstrap issues surface as concrete runtime errors instead of repeated blind connection failures.

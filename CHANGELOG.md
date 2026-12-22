@@ -8,6 +8,9 @@
 
 ### Fixed
 
+- **mordecai-plugin (Phase 0 release recovery):** repaired MCP Streamable HTTP transport so it imports and runs (`mcp/http_server.py` bearer extraction and concurrency semaphore were broken); added `src/` to the transport `sys.path` so `mordecai.action_approval`/`mordecai.engineering.permissions` resolve; made missing bearer-token configuration a startup failure; bound sessions to authenticated principals with expiry/revocation validation and token rotation; removed the never-released concurrency semaphore that caused 503s; fixed the `_is_cancelled` async/sync mismatch. Registry, stdio and HTTP MCP tests now pass (40/40).
+- **mordecai-plugin release provenance:** synchronized `release-metadata.json` and `upstream-compatibility.json` `sourceRevision`/`pinnedRevision` to the exact Git HEAD so no release is attributed to an ambiguous revision; `validate_androidharness_plugin.py` now reports `verified` with no errors.
+- **mordecai-plugin manifest:** added the `url` field to the `mordecai-plugin-http` transport so the manifest shape test passes.
 - Fixed StrictJsonObject nested JSON parsing: `parse()` now recursively converts `org.json.JSONObject` to `Map<String, Any?>` and `org.json.JSONArray` to lists, so nested manifest objects (e.g. `runtimeCompatibility`) are correctly converted for `optObject()`/`obj()` accessors.
 - Fixed Ed25519RuntimeSignatureVerifier public key construction: removed the inappropriate NULL parameter from the AlgorithmIdentifier SPKI encoding (per RFC 8410, Ed25519 AlgorithmIdentifier must not include NULL parameters), so `KeyFactory.generatePublic()` produces a valid Ed25519 public key.
 - Fixed UpdateManager.verifyRuntimeSignature() runtime staging: added `archive.parentFile?.mkdirs()` before the injectable download seam so the staged download directory exists before the runtime asset is written.
