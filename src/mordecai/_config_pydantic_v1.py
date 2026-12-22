@@ -83,6 +83,95 @@ class Settings(BaseModel):
     enable_android_control: bool = False
     enable_mode_b: bool = False
     enable_home_automation: bool = False
+    home_automation_require_confirmation: bool = True
+    enable_coding_paid_models: bool = False
+    enable_daemon_mode: bool = False
+    allow_git_push: bool = False
+    auto_apply_improvements: bool = False
+    max_log_entries: int = 500
+    max_requests_per_minute: int = 30
+    max_response_bytes: int = 10_000_000
+    proxy_timeout_seconds: float = 20.0
+    model_routing_preference: str = "automatic"
+    selected_model_profile: Optional[str] = None
+    openai_base_url: Optional[str] = None
+    openai_api_key: Optional[str] = None
+    openai_model: Optional[str] = None
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_model: Optional[str] = None
+    home_assistant_access_token: Optional[str] = None
+    home_assistant_allowed_hosts: list[str] = Field(default_factory=list)
+    philips_hue_application_key: Optional[str] = None
+    philips_hue_allowed_hosts: list[str] = Field(default_factory=list)
+    provider_custom_headers: dict[str, dict[str, str]] = Field(default_factory=dict)
+    provider_proxy_urls: dict[str, str] = Field(default_factory=dict)
+    provider_keys: dict[str, list[str]] = Field(default_factory=dict, repr=False)
+    provider_fallback_order: list[str] = Field(default_factory=list)
+    wake_words: list[str] = Field(default_factory=lambda: ["Mordecai", "Mori", "Cai"])
+    allowed_android_packages: list[str] = Field(default_factory=lambda: ["com.termux", "ai.mordecai.shell"])
+    allowed_domains: list[str] = Field(
+        default_factory=lambda: [
+            "api.duckduckgo.com",
+            "api.github.com",
+            "api.openai.com",
+            "api.anthropic.com",
+            "generativelanguage.googleapis.com",
+            "openrouter.ai",
+            "github.com",
+            "hf.co",
+            "huggingface.co",
+            "cas-bridge.xethub.hf.co",
+            "cdn-lfs.hf.co",
+            "cdn-lfs-us-1.hf.co",
+            "cdn-lfs-eu-1.hf.co",
+            "pypi.org",
+            "docs.python.org",
+            "duckduckgo.com",
+            "html.duckduckgo.com",
+            "services.nvd.nist.gov",
+            "api.osv.dev",
+            "api.groq.com",
+            "api.sambanova.ai",
+            "api.cloudflare.com",
+            "ai-gateway.kilo.ai",
+            "api.axforge.ai",
+            "gen.pollinations.ai",
+            "api.clod.io",
+            "oai.endpoints.kepler.ai.cloud.ovh.net",
+            "inpherio.co.uk",
+            "api.cohere.ai",
+        ]
+    )
+    system_prompt_path: Optional[Path] = None
+    avatar_assets_dir: Optional[Path] = None
+    home_automation_mode: str = "both"
+    home_assistant_base_url: Optional[str] = None
+    home_assistant_allowed_entity_ids: list[str] = Field(default_factory=list)
+    home_assistant_allowed_scene_ids: list[str] = Field(default_factory=list)
+    philips_hue_bridge_url: Optional[str] = None
+    philips_hue_allowed_light_ids: list[str] = Field(default_factory=list)
+    philips_hue_allowed_scene_ids: list[str] = Field(default_factory=list)
+
+    def configured_home_automation_backends(self) -> tuple[str, ...]:
+        if not self.enable_home_automation:
+            return ()
+        backends: list[str] = []
+        if self.home_automation_mode in {"home-assistant", "both"} and self.home_assistant_base_url and self.home_assistant_access_token:
+            backends.append("home-assistant")
+        if self.home_automation_mode in {"philips-hue", "both"} and self.philips_hue_bridge_url and self.philips_hue_application_key:
+            backends.append("philips-hue")
+        return tuple(backends)
+
+    def configured_home_automation_hosts(self) -> tuple[str, ...]:
+        from urllib.parse import urlparse
+        hosts: list[str] = []
+        for url in (self.home_assistant_base_url, self.philips_hue_bridge_url):
+            if not url:
+                continue
+            hostname = urlparse(url).hostname
+            if hostname and hostname not in hosts:
+                hosts.append(hostname)
+        return tuple(hosts)
 
     @root_validator(pre=False)
     def resolve_paths(cls, values):  # type: ignore[override]
@@ -137,6 +226,7 @@ class Settings(BaseModel):
         return values
 
 
+@lru_cache(maxsize=1)
 def get_settings() -> Settings:
     """Return a cached :class:`Settings` instance built from the environment."""
     return Settings()

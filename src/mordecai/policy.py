@@ -125,19 +125,24 @@ class PolicyEngine:
             decision = PolicyDecision(False, "Only http and https URLs are allowed")
             return self._record_decision("url", url, decision) if audit else decision
         hostname = (parsed.hostname or "").lower()
+
+        # Configured home-automation hosts bypass the domain allowlist - they
+        # are operator-configured LAN devices (Home Assistant, Hue bridge).
+        # Check this first so configured home hosts are not blocked by the
+        # general domain allowlist.
+        if self._is_configured_home_host(hostname):
+            decision = PolicyDecision(True, "allowed")
+            return self._record_decision("url", url, decision) if audit else decision
+
         if hostname not in self.settings.allowed_domains:
             decision = PolicyDecision(False, f"Domain '{parsed.hostname}' is not on the allowlist")
             return self._record_decision("url", url, decision) if audit else decision
-        # SSRF hardening (applies even to allowlisted hosts): block
-        # loopback/private/link-local/reserved destinations unless the
-        # host is an explicitly configured home-automation host, which
-        # legitimately lives on the LAN. Host-allowlisting alone does
-        # not stop an allowlisted name resolving to a private IP.
-        if not self._is_configured_home_host(hostname):
-            blocked_reason = self._ssrf_block_reason(hostname)
-            if blocked_reason is not None:
-                decision = PolicyDecision(False, blocked_reason)
-                return self._record_decision("url", url, decision) if audit else decision
+        # SSRF hardening (applies to non-home hosts): block loopback/private/
+        # link-local/reserved destinations.
+        blocked_reason = self._ssrf_block_reason(hostname)
+        if blocked_reason is not None:
+            decision = PolicyDecision(False, blocked_reason)
+            return self._record_decision("url", url, decision) if audit else decision
         decision = PolicyDecision(True, "allowed")
         return self._record_decision("url", url, decision) if audit else decision
 
