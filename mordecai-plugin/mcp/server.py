@@ -2065,6 +2065,38 @@ def tool_plugin_runtime(args: dict) -> dict:
     return _backend_json_tool("mordecai_plugin_runtime", args, "GET", "/api/plugins/runtime")
 
 
+def tool_plugin_manifest_audit(args: dict) -> dict:
+    """Audit the locally loaded registry against the stdio implementation."""
+    del args
+    registered = set(REGISTRY)
+    implemented = set(TOOLS)
+    advertised = {item["name"] for item in TOOLS_LIST}
+    schema_mismatches = sorted(
+        name for name in advertised
+        if name in TOOL_DEFINITIONS and TOOL_DEFINITIONS[name] != REGISTRY[name].schema
+    )
+    missing_registry = sorted(implemented - registered)
+    missing_handlers = sorted(registered - implemented)
+    issues = []
+    if missing_registry:
+        issues.append("implemented tools are absent from the canonical registry")
+    if missing_handlers:
+        issues.append("registry tools have no stdio handler")
+    if schema_mismatches:
+        issues.append("advertised tool schemas differ from the canonical registry")
+    status = "verified" if not issues else "blocked"
+    evidence = {
+        "registry_count": len(registered),
+        "implemented_count": len(implemented),
+        "advertised_count": len(advertised),
+        "missing_registry": missing_registry,
+        "missing_handlers": missing_handlers,
+        "schema_mismatches": schema_mismatches,
+    }
+    summary = "Registry, implementation and advertised tool surfaces are aligned." if not issues else "; ".join(issues)
+    return _envelope("mordecai_plugin_manifest_audit", status, summary, evidence, issues)
+
+
 def tool_measured_models(args: dict) -> dict:
     del args
     return _backend_json_tool("mordecai_measured_models", args, "GET", "/api/runtime/models/discover")
@@ -2284,6 +2316,7 @@ TOOLS = {
     "mordecai_model_resource_fit": (tool_model_resource_fit, "Retrieve local-model resource metadata for fit assessment."),
     "mordecai_skills_catalog": (tool_skills_catalog, "Retrieve discovered enabled skills from bundled, user and project roots."),
     "mordecai_plugin_runtime": (tool_plugin_runtime, "Retrieve hash-pinned local plugin discovery and approval state."),
+    "mordecai_plugin_manifest_audit": (tool_plugin_manifest_audit, "Audit registry-backed tool availability and schema parity."),
     "mordecai_plugin_archive_install": (tool_plugin_archive_install, "Install a workspace-contained ZIP plugin archive only with explicit authorization."),
     "mordecai_measured_models": (tool_measured_models, "Probe configured provider model endpoints; never report registration as inference."),
     "mordecai_remote_workers": (tool_remote_workers, "Discover loopback/LAN Mordecai workers without pairing or executing tasks."),

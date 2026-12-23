@@ -831,6 +831,19 @@ register(ToolEntry(
 ))
 
 register(ToolEntry(
+    name="mordecai_plugin_manifest_audit",
+    aliases=[],
+    description="Compare registry-backed tool availability and schemas across the plugin transport implementation.",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["mordecai.plugin.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=True,
+    annotations=_annotations(title="Plugin Manifest Audit", readOnlyHint=True, idempotentHint=True),
+))
+
+register(ToolEntry(
     name="mordecai_plugin_archive_install",
     aliases=[],
     description="Install a workspace-contained ZIP plugin archive only with explicit authorization.",
