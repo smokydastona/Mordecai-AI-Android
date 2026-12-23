@@ -1,0 +1,19 @@
+# Mordecai OS — Raspberry Pi Edition first-boot configuration
+# Edit this file before first boot, or provide via USB/Network at boot time.
+# Values can also be set interactively during first boot.
+
+hostname: "mordecai-pi"
+
+# Wi-Fi configuration (optional - Ethernet will be used if no Wi-Fi configured)
+wifi_ssid: ""
+wifi_password: ""
+
+# User account to create
+username: "mordecai"
+
+# Enable SSH on first boot (optional, disabled by default for security)
+enable_ssh: false
+
+# Mordecai operating mode (desktop, headless, ai-server, hive-coordinator, development, home-assistant)
+# This can be overridden by the mode.conf file in the image
+mordecai_mode: "desktop"

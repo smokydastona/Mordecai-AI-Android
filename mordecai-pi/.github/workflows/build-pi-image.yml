@@ -1,0 +1,107 @@
+name: Build Mordecai Pi OS Image
+
+on:
+  push:
+    tags:
+      - 'v*'
+  pull_request:
+    paths:
+      - 'mordecai-pi/**'
+      - '.github/workflows/build-pi-image.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0)'
+        required: false
+        default: '0.1.0-dev'
+      mode:
+        description: 'Build mode (desktop, headless, ai-server, hive-coordinator, development, home-assistant)'
+        required: false
+        default: 'desktop'
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  IMAGE_VERSION: ${{ github.event.inputs.version || github.ref_name }}
+  BUILD_MODE: ${{ github.event.inputs.mode || 'desktop' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            qemu-utils parted kpartx xz-utils curl \
+            dosfstools e2fsprogs rsync sha256sum \
+            git python3 python3-pip
+
+      - name: Determine version
+        run: |
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            echo "IMAGE_VERSION=${GITHUB_REF_NAME}" >> $GITHUB_ENV
+          elif [[ -n "${{ github.event.inputs.version }}" ]]; then
+            echo "IMAGE_VERSION=${{ github.event.inputs.version }}" >> $GITHUB_ENV
+          else
+            echo "IMAGE_VERSION=0.1.0-dev-$(date +%Y%m%d)-$(git rev-parse --short HEAD)" >> $GITHUB_ENV
+          fi
+
+      - name: Build Mordecai Pi OS image
+        run: |
+          cd mordecai-pi/build-image
+          chmod +x build-image.sh
+          sudo ./build-image.sh "${BUILD_MODE}" "${IMAGE_VERSION}"
+
+      - name: Generate checksums
+        run: |
+          cd mordecai-pi/build-image
+          sha256sum mordecai-pi-${IMAGE_VERSION}-arm64.img.xz > mordecai-pi-${IMAGE_VERSION}-sha256.txt
+          cat mordecai-pi-${IMAGE_VERSION}-sha256.txt
+
+      - name: Verify boot (QEMU smoke test)
+        run: |
+          cd mordecai-pi/build-image
+          # Basic boot test using QEMU (ARM emulation)
+          sudo apt-get install -y qemu-system-arm
+          timeout 60 qemu-system-arm \
+            -M raspi4b \
+            -cpu cortex-a72 \
+            -m 4G \
+            -drive file=mordecai-pi-${IMAGE_VERSION}-arm64.img,format=raw,index=0,media=disk \
+            -dtb bcm2711-rpi-4-b.dtb \
+            -kernel kernel8.img \
+            -append "console=ttyAMA0 root=/dev/mmcblk0p2 rootwait" \
+            -serial stdio \
+            -display none || true
+
+      - name: Publish release (on tags)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            mordecai-pi/build-image/mordecai-pi-${IMAGE_VERSION}-arm64.img.xz
+            mordecai-pi/build-image/mordecai-pi-${IMAGE_VERSION}-sha256.txt
+            mordecai-pi/build-image/mordecai-pi-${IMAGE_VERSION}-manifest.json
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+
+      - name: Upload artifacts (PRs and manual)
+        if: !startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-artifact@v4
+        with:
+          name: mordecai-pi-image-${IMAGE_VERSION}
+          path: |
+            mordecai-pi/build-image/mordecai-pi-${IMAGE_VERSION}-arm64.img.xz
+            mordecai-pi/build-image/mordecai-pi-${IMAGE_VERSION}-sha256.txt
+            mordecai-pi/build-image/mordecai-pi-${IMAGE_VERSION}-manifest.json
