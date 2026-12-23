@@ -1,0 +1,13 @@
+{
+  "status": "verified",
+  "manifestVersion": "2.0.0",
+  "serverVersion": "2.0.0",
+  "mcpProtocol": "2024-11-05",
+  "pythonRuntime": "3.14",
+  "pythonMinimum": "3.12",
+  "pluginRoot": "mordecai-plugin",
+  "stableIdentity": "mordecai-plugin",
+  "acceptanceStatus": "BLOCKED",
+  "installedPluginMutationAttempted": false,
+  "errors": []
+}
