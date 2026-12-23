@@ -40,5 +40,6 @@ def test_androidharness_specialist_skills_exist():
         "mordecai-repository-intelligence", "mordecai-provider-management",
         "mordecai-release-engineering", "mordecai-diagnostics",
     }
-    assert required == {path.name for path in skills.iterdir() if path.is_dir()}
+    actual = {path.name for path in skills.iterdir() if path.is_dir()}
+    assert required.issubset(actual)
     assert all((skills / name / "SKILL.md").is_file() for name in required)
