@@ -15,6 +15,8 @@ from urllib.request import Request, urlopen
 
 from pydantic import BaseModel, Field
 
+from mordecai.unlock_intel.pydantic_compat import to_json_dict
+
 
 class OperationExecutionState(str, Enum):
     DISCOVERED = "DISCOVERED"
@@ -218,7 +220,7 @@ class DeviceOperationJournal:
         payload = self._load()
         if contract.operation_id in payload["operations"]:
             return False
-        payload["operations"][contract.operation_id] = contract.model_dump(mode="json")
+        payload["operations"][contract.operation_id] = to_json_dict(contract)
         payload["transitions"].append({
             "operation_id": contract.operation_id,
             "state": "DISCOVERED",

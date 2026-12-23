@@ -1,4 +1,5 @@
 from pathlib import Path
+from datetime import UTC, datetime, timedelta
 
 from mordecai.unlock_intel.root_operations import (
     AdbDeviceService,
@@ -111,3 +112,71 @@ def test_artifact_verifier_rejects_wrong_hash_and_traversal(tmp_path: Path) -> N
         pass
     assert not verifier.safe_archive_member("../escape.bin")
     assert verifier.safe_archive_member("payload/boot.img")
+
+
+def _base_authorization() -> OperationAuthorization:
+    return OperationAuthorization(
+        operation_id="op-bootloader-unlock",
+        user_id="local-owner",
+        device_fingerprint="model:Pixel 8|codename:shiba|build:TEST",
+        operation_type="partition_write",
+        procedure_id="google-pixel-flashing-unlock-v1",
+        procedure_version="1",
+        artifact_hashes=["a" * 64],
+        partition_targets=["boot"],
+        risk_classification="irreversible",
+        expires_at=datetime.now(UTC) + timedelta(minutes=10),
+    )
+
+
+def test_authorization_cannot_be_reused_for_different_operation() -> None:
+    authorization = _base_authorization()
+    service = DeviceAuthorizationService()
+    assert service.is_valid(
+        authorization,
+        "op-bootloader-unlock",
+        "model:Pixel 8|codename:shiba|build:TEST",
+        "google-pixel-flashing-unlock-v1",
+        "1",
+        ["a" * 64],
+        ["boot"],
+    )
+    # Same everything, different operation id -> rejected.
+    assert not service.is_valid(
+        authorization,
+        "op-root-install",
+        "model:Pixel 8|codename:shiba|build:TEST",
+        "google-pixel-flashing-unlock-v1",
+        "1",
+        ["a" * 64],
+        ["boot"],
+    )
+
+
+def test_authorization_cannot_be_reused_for_different_partition() -> None:
+    authorization = _base_authorization()
+    service = DeviceAuthorizationService()
+    assert not service.is_valid(
+        authorization,
+        "op-bootloader-unlock",
+        "model:Pixel 8|codename:shiba|build:TEST",
+        "google-pixel-flashing-unlock-v1",
+        "1",
+        ["a" * 64],
+        ["recovery"],
+    )
+
+
+def test_expired_authorization_is_rejected() -> None:
+    expired = _base_authorization()
+    expired.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+    service = DeviceAuthorizationService()
+    assert not service.is_valid(
+        expired,
+        "op-bootloader-unlock",
+        "model:Pixel 8|codename:shiba|build:TEST",
+        "google-pixel-flashing-unlock-v1",
+        "1",
+        ["a" * 64],
+        ["boot"],
+    )

@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from mordecai.unlock_intel.capability_profiles import profile_for_codename
 from mordecai.unlock_intel.models import DeviceProfile
+from mordecai.unlock_intel.pydantic_compat import to_json_dict
 from mordecai.unlock_intel.root_engine import RootDiscoveryEngine
 from mordecai.unlock_intel.vulnerability import AdvisoryRecord, VulnerabilityIntelligenceEngine
 
@@ -52,9 +53,9 @@ class DeviceIntelligenceEngine:
         plan.append("Verify exact-device recovery and backups before separately authorized consequential actions.")
         return DipeReport(
             device=profile,
-            root_assessment=root.model_dump(mode="json"),
-            vulnerability_assessment=vulnerability.model_dump(mode="json"),
-            capability_profile=capability.model_dump(mode="json") if capability else None,
+            root_assessment=to_json_dict(root),
+            vulnerability_assessment=to_json_dict(vulnerability),
+            capability_profile=to_json_dict(capability) if capability else None,
             apk_analysis=apk_analysis,
             engineering_plan=plan,
         )
