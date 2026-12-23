@@ -32,7 +32,7 @@ dependencies = [
 dev = [
     "pytest>=8.3,<9.0",
     "numpy>=1.26,<3.0",
-    "Pillow>=10.0,<13.0"
+    "Pillow>=13.0.0,<14.0"
 ]
 
 [tool.setuptools]

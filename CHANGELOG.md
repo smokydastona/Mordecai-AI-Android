@@ -5,10 +5,12 @@
 ### Changed
 
 - Added AndroidHarness plugin skills for Collabora Office Android development and LibreOfficeKit integration, with explicit device-evidence and authorization boundaries.
+- **CI repair:** aligned the `dev` extra Pillow range with the runtime `pillow` range so pip dependency resolution no longer fails with a conflicting-constraint error on `python -m pip install -e .[dev]`.
 - **P0-01: Fix Android test suite - environment & test logic**: adjusted `java.io.tmpdir`/`user.home` system properties to `test-workdir`, added `org.json:json` dependency for host-JVM unit tests, changed `FakeSupervisor.reachable` to `var`, fixed AvatarAnimationManifest parseJson. Added `org.conscrypt:conscrypt-openjdk:2.5.2` as a testImplementation so Robolectric's Android SDK sandbox can load NativeCrypto on x86_64 CI runners. Fixed comment to clarify native lib is x86_64 CI only, not aarch64. Fixes Robolectric Conscrypt UnsatisfiedLinkError on x86_64 host JVM.
 
 ### Fixed
 
+- **CI repair (plugin lifecycle):** removed the impossible `sourceRevision == Git HEAD` equality assertion from `scripts/validate_androidharness_plugin.py`, since a commit cannot contain its own SHA; remaining provenance checks (full 40-hex revision, release/compatibility revision equality) still run. Synchronized `mordecai-plugin/release-metadata.json` `sourceRevision` and `mordecai-plugin/upstream-compatibility.json` `pinnedRevision` to the current `main` HEAD.
 - **mordecai-plugin (Phase 0 release recovery):** repaired MCP Streamable HTTP transport so it imports and runs (`mcp/http_server.py` bearer extraction and concurrency semaphore were broken); added `src/` to the transport `sys.path` so `mordecai.action_approval`/`mordecai.engineering.permissions` resolve; made missing bearer-token configuration a startup failure; bound sessions to authenticated principals with expiry/revocation validation and token rotation; removed the never-released concurrency semaphore that caused 503s; fixed the `_is_cancelled` async/sync mismatch. Registry, stdio and HTTP MCP tests now pass (40/40).
 - **mordecai-plugin release provenance:** synchronized `release-metadata.json` and `upstream-compatibility.json` `sourceRevision`/`pinnedRevision` to the exact Git HEAD so no release is attributed to an ambiguous revision; `validate_androidharness_plugin.py` now reports `verified` with no errors.
 - **mordecai-plugin manifest:** added the `url` field to the `mordecai-plugin-http` transport so the manifest shape test passes.
