@@ -1,0 +1,4 @@
+# MordePi Version
+# This is the canonical version source for all Mordecai Engineering build targets.
+# All targets (Ubuntu, Windows, APK, MordePi) MUST reference this file for version parity.
+version: 1.0.0

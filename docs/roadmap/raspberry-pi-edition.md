@@ -51,6 +51,40 @@ Three deployment targets:
 7. **Plugin architecture sync** — Kept synchronized with `mordecai-plugin`
 8. **No paid cloud services** — All local or self-hosted
 9. **Hardware feature documentation** — Explicit local vs external provider documentation
+10. **Continuous parity (hard requirement)** — Windows, Ubuntu, APK and MordePi build targets
+    are always in sync and released together. See [Build Target Parity](#build-target-parity-hard-requirement).
+
+---
+
+## Build Target Parity (Hard Requirement)
+
+**All four build targets must always be in sync and maintain continuous parity:**
+
+| Target | Artifact | Workflow |
+|--------|----------|----------|
+| **Ubuntu** | Test + validation artifacts | `.github/workflows/ci.yml` (`test` job, `Mordecai_Engineering-Ubuntu`) |
+| **Windows** | Test + validation artifacts | `.github/workflows/ci.yml` (`test` job, `Mordecai_Engineering-Windows`) |
+| **APK** | `Mordecai_Engineering-<version>.apk` | `.github/workflows/release.yml` |
+| **MordePi** | `mordepi-<version>-arm64.img.xz` | `.github/workflows/build-mordepi-image.yml` |
+
+### Requirements
+
+- A single canonical version in [`mordepi/VERSION`](../mordepi/VERSION) governs all targets.
+- No target ships a release without the others — a release tag `v<version>` builds **all four**.
+- The `parity-check` CI job runs on every push and PR and **fails the build** when any target
+  drifts from the others.
+- `mordepi/parity_check.sh` is the executable contract. It verifies workflow wiring, the six
+  MordePi modes, shared-core (no-fork) packaging and script syntax.
+
+### Enforcement
+
+```bash
+# Run locally before pushing
+./mordepi/parity_check.sh
+```
+
+The `parity-check` job `needs: [mordepi, android-shell, test]` and fails the entire CI pipeline
+when parity is broken. Windows, Ubuntu, APK and MordePi stay synchronized by construction.
 
 ---
 

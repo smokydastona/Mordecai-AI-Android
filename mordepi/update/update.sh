@@ -158,7 +158,7 @@ rollback() {
 
     if [[ ! -d "${backup_path}" ]]; then
         die "Backup directory not found: ${backup_path}"
-    }
+    fi
 
     # Stop Mordecai service
     systemctl stop mordecai.service 2>/dev/null || true
