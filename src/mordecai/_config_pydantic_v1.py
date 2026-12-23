@@ -119,6 +119,8 @@ class Settings(BaseSettings):
     openai_base_url: Optional[str] = None
     openai_api_key: Optional[str] = None
     openai_model: Optional[str] = None
+    engineering_api_token: Optional[str] = None
+    device_pairing_secret: Optional[str] = None
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: Optional[str] = None
     home_assistant_access_token: Optional[str] = None

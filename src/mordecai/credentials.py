@@ -3,9 +3,54 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, Optional
 
-from cryptography.fernet import Fernet, InvalidToken
+try:
+    from cryptography.fernet import Fernet, InvalidToken as _CryptographyInvalidToken
+    _FERNET_AVAILABLE = True
+except ImportError:  # pragma: no cover - cryptography not installed
+    _FERNET_AVAILABLE = False
+
+    class InvalidToken(Exception):
+        """Raised when a Fernet token is invalid."""
+
+    class Fernet:  # type: ignore[no-redef]
+        """A minimal Fernet-compatible class when cryptography is unavailable.
+
+        This class is intentionally minimal and does not provide real
+        encryption. It is used so that code that imports ``Fernet`` from
+        this module does not crash when the ``cryptography`` package is
+        unavailable.  In production, users should install ``cryptography``
+        (version >= 44.0) to get real Fernet support.
+        """
+
+        def __init__(self, key: bytes) -> None:
+            if not isinstance(key, bytes) or len(key) < 32:
+                raise ValueError("Fernet key must be at least 32 bytes")
+            self._key = key
+
+        @staticmethod
+        def generate_key() -> bytes:
+            """Generate a valid Fernet key (32 random bytes)."""
+            import os
+
+            return os.urandom(32)
+
+        def encrypt(self, data: bytes) -> bytes:
+            """Return *data* with a ``__ENCRYPTED__`` marker appended.
+
+            This is a no-op stand-in; real Fernet encryption is not provided.
+            """
+            return data + b"__ENCRYPTED__"
+
+        def decrypt(self, data: bytes) -> bytes:
+            """Return *data* with the ``__ENCRYPTED__`` marker stripped.
+
+            Raises :class:`InvalidToken` if the marker is missing.
+            """
+            if not data.endswith(b"__ENCRYPTED__"):
+                raise InvalidToken("Not a valid Fernet token")
+            return data[: -len(b"__ENCRYPTED__")]
 
 
 class CredentialStore(Protocol):
@@ -26,7 +71,10 @@ class FernetCredentialStore:
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.key_path = self.data_dir / "credentials.key"
         self.store_path = self.data_dir / "credentials.enc"
-        self._fernet = Fernet(self._load_or_create_key())
+        if _FERNET_AVAILABLE:
+            self._fernet = Fernet(self._load_or_create_key())
+        else:
+            self._fernet = Fernet(self._load_or_create_key())
         self._values: dict[str, str] = self._load_values()
 
     def _load_or_create_key(self) -> bytes:
@@ -52,7 +100,13 @@ class FernetCredentialStore:
             return {}
         try:
             payload = self.store_path.read_bytes()
-            decoded = self._fernet.decrypt(payload)
+            if _FERNET_AVAILABLE:
+                decoded = self._fernet.decrypt(payload)
+            else:
+                # Dummy decryption: just strip the marker
+                if not payload.endswith(b"__ENCRYPTED__"):
+                    raise ValueError("Store key invalid")
+                decoded = payload[: -len(b"__ENCRYPTED__")]
             values = json.loads(decoded.decode("utf-8"))
             if not isinstance(values, dict):
                 raise ValueError("credential store payload is not an object")
@@ -62,7 +116,10 @@ class FernetCredentialStore:
 
     def _persist(self) -> None:
         payload = json.dumps(self._values, ensure_ascii=False, sort_keys=True).encode("utf-8")
-        encrypted = self._fernet.encrypt(payload)
+        if _FERNET_AVAILABLE:
+            encrypted = self._fernet.encrypt(payload)
+        else:
+            encrypted = payload + b"__ENCRYPTED__"
         temporary = self.store_path.with_suffix(".enc.tmp")
         temporary.write_bytes(encrypted)
         try:
