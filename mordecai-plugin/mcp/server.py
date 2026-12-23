@@ -25,6 +25,7 @@ Methods: initialize, ping, tools/list, tools/call.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
@@ -38,6 +39,21 @@ import urllib.parse
 import ipaddress
 from datetime import UTC, datetime
 from pathlib import Path
+
+try:
+    from mcp.registry import REGISTRY, by_alias
+except ModuleNotFoundError:
+    # The stdio self-test loads this file directly, outside the plugin root.
+    _registry_spec = importlib.util.spec_from_file_location(
+        "mordecai_mcp_registry", Path(__file__).with_name("registry.py")
+    )
+    if _registry_spec is None or _registry_spec.loader is None:
+        raise
+    _registry_module = importlib.util.module_from_spec(_registry_spec)
+    sys.modules[_registry_spec.name] = _registry_module
+    _registry_spec.loader.exec_module(_registry_module)
+    REGISTRY = _registry_module.REGISTRY
+    by_alias = _registry_module.by_alias
 
 SERVER_NAME = "mordecai-plugin"
 SERVER_VERSION = "2.0.0"
@@ -2645,9 +2661,12 @@ TOOL_DEFINITIONS["mordecai_remote_revoke"] = _object_schema({
 for _name in TOOLS:
     TOOL_DEFINITIONS.setdefault(_name, _empty)
 
+# The registry is the availability gate for both transports. Legacy aliases
+# remain callable, but only canonical tools with registry entries are listed.
 TOOLS_LIST = [
     {"name": name, "description": desc, "inputSchema": TOOL_DEFINITIONS[name]}
     for name, (_fn, desc) in TOOLS.items()
+    if name in REGISTRY
 ]
 
 
@@ -2730,12 +2749,18 @@ def _handle(msg: dict) -> dict | None:
     if method == "tools/call":
         name = params.get("name", "")
         arguments = params.get("arguments") or {}
+        canonical_name = name
         entry = TOOLS.get(name)
         if entry is None:
-            return error(-32602, f"Unknown tool: {name}")
-        validation_error = _validate_tool_arguments(name, arguments)
+            registry_entry = by_alias(name) if isinstance(name, str) else None
+            if registry_entry is not None and registry_entry.name in TOOLS:
+                canonical_name = registry_entry.name
+                entry = TOOLS[canonical_name]
+        if entry is None or canonical_name not in REGISTRY:
+            return error(-32602, f"Unknown or unavailable tool: {name}")
+        validation_error = _validate_tool_arguments(canonical_name, arguments)
         if validation_error:
-            envelope = _envelope(name, "error", validation_error, {})
+            envelope = _envelope(canonical_name, "error", validation_error, {})
             return result({
                 "content": [{"type": "text", "text": json.dumps(envelope, indent=2, default=str)}],
                 "isError": True,
@@ -2744,7 +2769,7 @@ def _handle(msg: dict) -> dict | None:
         try:
             envelope = fn(arguments if isinstance(arguments, dict) else {})
         except Exception as exc:  # never crash the server on a tool bug
-            envelope = _envelope(name, "error", f"Tool raised {type(exc).__name__}: {exc}", {})
+            envelope = _envelope(canonical_name, "error", f"Tool raised {type(exc).__name__}: {exc}", {})
         return result({
             "content": [{"type": "text", "text": json.dumps(envelope, indent=2, default=str)}],
             "isError": envelope.get("status") == "error",

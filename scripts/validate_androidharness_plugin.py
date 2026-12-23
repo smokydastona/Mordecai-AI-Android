@@ -117,11 +117,13 @@ def validate() -> dict:
             tools_list = getattr(module, "TOOLS_LIST", [])
             if not isinstance(tools, dict) or not tools:
                 errors.append("MCP registry is empty")
-            if len(tools_list) != len(tools):
-                errors.append("MCP tools/list length differs from MCP registry")
             listed_names = {item.get("name") for item in tools_list if isinstance(item, dict)}
-            if listed_names != set(tools):
-                errors.append("MCP tools/list names differ from MCP registry")
+            registry_names = set(getattr(module, "REGISTRY", {}))
+            available_names = set(tools) & registry_names
+            if listed_names != available_names:
+                errors.append("MCP tools/list names differ from registry-backed available tools")
+            if not listed_names <= registry_names:
+                errors.append("MCP tools/list contains a tool absent from the canonical registry")
             for item in tools_list:
                 if not isinstance(item, dict):
                     errors.append("MCP tool list entry is not an object")

@@ -180,6 +180,8 @@ class DiagnosticsServerTest(unittest.TestCase):
         self.assertEqual(resp["result"]["serverInfo"]["name"], "mordecai-plugin")
         tools = self.client.call("tools/list")["result"]["tools"]
         names = {t["name"] for t in tools}
+        self.assertTrue(names <= set(SERVER_MODULE.REGISTRY))
+        self.assertNotIn("mordecai_get_file_changes", names)
         for tool in tools:
             assert tool["inputSchema"].get("additionalProperties") is False
         for expected in ["mordecai_health", "mordecai_config", "mordecai_providers",
