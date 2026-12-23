@@ -1,0 +1,1585 @@
+{
+  "exported_at": null,
+  "manifest_version": "0.1.0",
+  "tool_count": 44,
+  "tools": {
+    "analyze_crash": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: analyze_crash",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Analyze Crash",
+      "output_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "analyze_crash",
+      "tool_version": "d17415389e63ea817aa421e313151d06094871468b52b91ab7a03a5c37b0e7ed"
+    },
+    "apply_patch": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Context\u2011checked patch application.",
+      "input_schema": {
+        "properties": {
+          "patch": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Apply Patch",
+      "output_schema": {
+        "properties": {
+          "applied": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "WRITE",
+      "requires_operator_approval": true,
+      "risk_level": "medium",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 60,
+      "tool_id": "apply_patch",
+      "tool_version": "8930eb55de01f92e860491fbb476f71a49b8f5e82e539a559307826ddc90db0a"
+    },
+    "benchmark": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Measured performance testing.",
+      "input_schema": {
+        "properties": {
+          "runs": {
+            "type": "integer"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Benchmark",
+      "output_schema": {
+        "properties": {
+          "metrics": {
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "EXECUTE",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 120,
+      "tool_id": "benchmark",
+      "tool_version": "46adff90aab8b4333e6eb70c2fa07e5780de3a1cf45ea6c9d2a9475271198f78"
+    },
+    "cancel_task": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: cancel_task",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Cancel Task",
+      "output_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "permission_scope": "DESTRUCTIVE",
+      "requires_operator_approval": true,
+      "risk_level": "high",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "cancel_task",
+      "tool_version": "8a3a9ee76392d161b2d6f7924138995ad79cce60b7d900af71458d5d92cebbac"
+    },
+    "change_impact": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Affected dependency and test analysis.",
+      "input_schema": {
+        "properties": {
+          "changed_files": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 10000,
+      "name": "Change Impact",
+      "output_schema": {
+        "properties": {
+          "affected_symbols": {
+            "type": "array"
+          },
+          "affected_tests": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 60,
+      "tool_id": "change_impact",
+      "tool_version": "3756b8556fe45cdcd98f7b98f0ad15c2eac73524f472314011a2566a6c6081b4"
+    },
+    "create_checkpoint": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Durable task checkpoint.",
+      "input_schema": {
+        "properties": {
+          "payload": {
+            "type": "object"
+          },
+          "task_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 5000,
+      "name": "Create Checkpoint",
+      "output_schema": {
+        "properties": {
+          "checkpoint_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "WRITE",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "create_checkpoint",
+      "tool_version": "d30f2b455a4f86eec38fd02c275f8ff76c58ef4878a7a316eb2b1e3fe38e4c68"
+    },
+    "create_directory": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: create_directory",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Create Directory",
+      "output_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "permission_scope": "WRITE",
+      "requires_operator_approval": false,
+      "risk_level": "medium",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "create_directory",
+      "tool_version": "af735848723a1f69f1ffff530c60dd1cd72f9280b7f5aac47333da29bdbd37bf"
+    },
+    "create_file": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: create_file",
+      "input_schema": {
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Create File",
+      "output_schema": {
+        "properties": {
+          "bytes_written": {
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "snapshot_dir": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "WRITE",
+      "requires_operator_approval": false,
+      "risk_level": "medium",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "create_file",
+      "tool_version": "5efef7f867a8a47eb1218ea5abd5e2a5733639299ff50b6929abafa811c8cbb9"
+    },
+    "delete_file": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Explicitly approved deletion.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 5000,
+      "name": "Delete File",
+      "output_schema": {
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "DESTRUCTIVE",
+      "requires_operator_approval": true,
+      "risk_level": "high",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "delete_file",
+      "tool_version": "45ab6856a7b0c63092fa02739317bb5eef3b2bf316f1a987fb9274c08b2f3a5d"
+    },
+    "detect_project_type": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Detect common project manifests in the workspace or a confined subdirectory.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Detect Project Type",
+      "output_schema": {
+        "properties": {
+          "manifests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "path": {
+            "type": "string"
+          },
+          "project_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "detect_project_type",
+      "tool_version": "eca93b48d5030607ccfe5ab6314d23a00a1a3fd867225d02820cc1d442f9b1ff"
+    },
+    "documentation_search": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Case-insensitive literal search over bounded project documentation files.",
+      "input_schema": {
+        "properties": {
+          "query": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Documentation Search",
+      "output_schema": {
+        "properties": {
+          "files_scanned": {
+            "type": "integer"
+          },
+          "query": {
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "documentation_search",
+      "tool_version": "535712453cc42e15ebe727a330ef7c47df1f822533dab38fbf997f7835c92a49"
+    },
+    "edit_file": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: edit_file",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Edit File",
+      "output_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "permission_scope": "WRITE",
+      "requires_operator_approval": false,
+      "risk_level": "medium",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 60,
+      "tool_id": "edit_file",
+      "tool_version": "4f5ce06dde08268783367d60ec2ca00d20e310fc704002b6f6895d0f291a753c"
+    },
+    "find_references": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Find literal text references in indexed workspace files; regex metacharacters are treated literally.",
+      "input_schema": {
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Find References",
+      "output_schema": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "references": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "find_references",
+      "tool_version": "8cffcd1d410923c2517081adf098e31d43395be0db57fdb346210333af2726b1"
+    },
+    "find_symbol": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: find_symbol",
+      "input_schema": {
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Find Symbol",
+      "output_schema": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "symbols": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "find_symbol",
+      "tool_version": "1f29380ac31a0989ff69823e172caa19c78e3341afda73a056dab3277b3c7c8d"
+    },
+    "get_diff": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: get_diff",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Get Diff",
+      "output_schema": {
+        "properties": {
+          "changed_files": {
+            "type": "integer"
+          },
+          "diff": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "get_diff",
+      "tool_version": "0fdc887ea728668b5b5984e8adf46203b5ae7565574e6c96b4dcd1155bd8d5da"
+    },
+    "get_execution_capabilities": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Report the current sandbox and host isolation capabilities without executing commands.",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Get Execution Capabilities",
+      "output_schema": {
+        "properties": {
+          "namespace_isolation_available": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "strong_isolation_available": {
+            "type": "boolean"
+          },
+          "tools": {
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "get_execution_capabilities",
+      "tool_version": "9ad16507e5ec74ba0ddfe9cea01d2d4bbe0cd973f9fa4b1b327c566b0f786830"
+    },
+    "get_file_metadata": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Return the size and extension of one confined workspace file.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Get File Metadata",
+      "output_schema": {
+        "properties": {
+          "extension": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "get_file_metadata",
+      "tool_version": "1cacfbb4911e1553234818aeaf45280d1908677be2632cd065fb7f938fa0da57"
+    },
+    "get_task_status": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: get_task_status",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Get Task Status",
+      "output_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "get_task_status",
+      "tool_version": "6e1296085ac56b0c2ef6e1948eea012f725700dba1d4a47357ed54fa2c7a33bd"
+    },
+    "git_branch": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Read-only, bounded list of local branches.",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 8000,
+      "name": "Git Branch",
+      "output_schema": {
+        "properties": {
+          "branches": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 10,
+      "tool_id": "git_branch",
+      "tool_version": "0e37069d9d460650fe0282cffee7c460b87feb252b76b4937046e389e9c2068d"
+    },
+    "git_checkout": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: git_checkout",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Git Checkout",
+      "output_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "permission_scope": "WRITE",
+      "requires_operator_approval": true,
+      "risk_level": "high",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 60,
+      "tool_id": "git_checkout",
+      "tool_version": "fb9994b73bfd8311018528bd3c7b5a452c61662e68cc030d3282bfdd78464bcc"
+    },
+    "git_commit": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Authorized commit.",
+      "input_schema": {
+        "properties": {
+          "files": {
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 5000,
+      "name": "Git Commit",
+      "output_schema": {
+        "properties": {
+          "commit_hash": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "GIT_COMMIT",
+      "requires_operator_approval": true,
+      "risk_level": "high",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "git_commit",
+      "tool_version": "5a986f098fc342c0e9ea6f875798dd07b2b5e645f4154e68684751f5321c33d5"
+    },
+    "git_create_branch": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: git_create_branch",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Git Create Branch",
+      "output_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "permission_scope": "WRITE",
+      "requires_operator_approval": true,
+      "risk_level": "medium",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 60,
+      "tool_id": "git_create_branch",
+      "tool_version": "e4a0abdc702e6a0312afe371f85e77c71253bad606dab625cda6dc3c2cca729b"
+    },
+    "git_diff": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Read-only, bounded diff of staged and unstaged changes from HEAD.",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 8000,
+      "name": "Git Diff",
+      "output_schema": {
+        "properties": {
+          "diff": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 10,
+      "tool_id": "git_diff",
+      "tool_version": "e6a87a64c7a1f5b52ba8caf75dd8ecf122e4cd1bdb2ca4e369d9baa605ae0fac"
+    },
+    "git_log": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Read-only, bounded summary of up to 20 recent commits.",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 12000,
+      "name": "Git Log",
+      "output_schema": {
+        "properties": {
+          "commits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 10,
+      "tool_id": "git_log",
+      "tool_version": "9666b25505c45aaea80332ed883efe936cc2d801a098717fb2fa437630b996d5"
+    },
+    "git_status": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Read-only, bounded working-tree status and branch summary.",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 12000,
+      "name": "Git Status",
+      "output_schema": {
+        "properties": {
+          "branch_status": {
+            "type": "string"
+          },
+          "dirty": {
+            "type": "boolean"
+          },
+          "entries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 10,
+      "tool_id": "git_status",
+      "tool_version": "18d3507c265d0c1a9a2a5132e234443de5a9791e913cf818e6c6c9ef382def39"
+    },
+    "inspect_build_failure": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: inspect_build_failure",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Inspect Build Failure",
+      "output_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "inspect_build_failure",
+      "tool_version": "6cb2141dcf333f68ec2d311553ab84c0de43a8a2772bde17435226fc80a0984e"
+    },
+    "inspect_dependencies": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Inspect bounded PEP 621, npm package.json, and requirements.txt manifests.",
+      "input_schema": {
+        "properties": {
+          "package": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 24000,
+      "name": "Inspect Dependencies",
+      "output_schema": {
+        "properties": {
+          "dependencies": {
+            "items": {
+              "properties": {
+                "group": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "requirement": {
+                  "type": "string"
+                },
+                "requirement_truncated": {
+                  "type": "boolean"
+                },
+                "source": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "dependency_count": {
+            "type": "integer"
+          },
+          "manifests": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "package": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "unresolved_entries": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "unsupported_manifests": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "inspect_dependencies",
+      "tool_version": "9ee8becd3664353017fe93c120e07047a9ad9d50c04788644e32196846b89f43"
+    },
+    "inspect_errors": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Structured failure analysis.",
+      "input_schema": {
+        "properties": {
+          "error_output": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 10000,
+      "name": "Inspect Errors",
+      "output_schema": {
+        "properties": {
+          "affected_files": {
+            "type": "array"
+          },
+          "root_cause": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "inspect_errors",
+      "tool_version": "3e0709b52f7965607a1db21fc06e4c72fca83ef4edc2e463a1bb0f88dd39c0af"
+    },
+    "inspect_test_failure": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: inspect_test_failure",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Inspect Test Failure",
+      "output_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "inspect_test_failure",
+      "tool_version": "ac14de6b1f8d635d91dc8fcd4bb6142cde49ec63b6c58fc7698b933e98dadde8"
+    },
+    "list_files": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Workspace tree exploration.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 10000,
+      "name": "List Files",
+      "output_schema": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "path": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "list_files",
+      "tool_version": "8f98ca0a894d0b9e4c252688c2ee3e2ed60268a47634829463104cddffd51291"
+    },
+    "patch_preview": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Preview patch before applying.",
+      "input_schema": {
+        "properties": {
+          "patch": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Patch Preview",
+      "output_schema": {
+        "properties": {
+          "preview": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "patch_preview",
+      "tool_version": "6bda3806d37aeb8975e218f80fe6651cd38419a8a5640983bc40ec48a2fa3584"
+    },
+    "read_file": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Bounded text and source inspection inside the workspace.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Read File",
+      "output_schema": {
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "read_file",
+      "tool_version": "423939ad91d58cfb7ccc575395887dd5aae6f3aabc40f2fe7a5837e19d893647"
+    },
+    "read_multiple_files": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Read up to five confined text files, with each result capped at 4,000 characters.",
+      "input_schema": {
+        "properties": {
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "paths"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Read Multiple Files",
+      "output_schema": {
+        "properties": {
+          "files": {
+            "items": {
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "truncated": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "read_multiple_files",
+      "tool_version": "ac7f7317e3ea2f43226c4a77a504521a774dc2f50196ca37d257bdacaf462870"
+    },
+    "repository_context": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Retrieve relevant source context within a bounded character budget.",
+      "input_schema": {
+        "properties": {
+          "budget_chars": {
+            "maximum": 12000,
+            "minimum": 1000,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 50000,
+      "name": "Repository Context",
+      "output_schema": {
+        "properties": {
+          "context": {
+            "items": {
+              "properties": {
+                "chars": {
+                  "type": "integer"
+                },
+                "citation": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "integer"
+                },
+                "symbols": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "text_truncated": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 60,
+      "tool_id": "repository_context",
+      "tool_version": "ae1be7cfc98774ffe49de68f28db869ab2fe01a3c3aaceae14c2c152b86ea2f0"
+    },
+    "repository_tree": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "List workspace files recursively, optionally starting at a confined directory.",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Repository Tree",
+      "output_schema": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "path": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "repository_tree",
+      "tool_version": "74af838c111c092eb1da7c2f6560b08a2b1f2f6fec67aaa30416951e9056ff27"
+    },
+    "restore_checkpoint": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Recover interrupted work.",
+      "input_schema": {
+        "properties": {
+          "checkpoint_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 10000,
+      "name": "Restore Checkpoint",
+      "output_schema": {
+        "properties": {
+          "restored": {
+            "type": "boolean"
+          },
+          "task": {
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "restore_checkpoint",
+      "tool_version": "74558348e5b635b33082ffa6f150eb315924e9406d1bceaf1fcb637970c7b96a"
+    },
+    "rollback_file": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Mordecai coding-engine tool: rollback_file",
+      "input_schema": {
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Rollback File",
+      "output_schema": {
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "rolled_back": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "WRITE",
+      "requires_operator_approval": true,
+      "risk_level": "high",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 60,
+      "tool_id": "rollback_file",
+      "tool_version": "126676414db3f40096e3f1d312a52170c832b4cd6f0e75abc39ec87e3e8816aa"
+    },
+    "run_build": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Platform\u2011specific build.",
+      "input_schema": {
+        "properties": {
+          "build_system": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 50000,
+      "name": "Run Build",
+      "output_schema": {
+        "properties": {
+          "artifacts": {
+            "type": "array"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "BUILD",
+      "requires_operator_approval": true,
+      "risk_level": "high",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 600,
+      "tool_id": "run_build",
+      "tool_version": "c9ecdce65efbb78ef5430e9051f9e7a8fd75bc8de13cdba5a142260509aae064"
+    },
+    "run_command": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Sandboxed argv execution.",
+      "input_schema": {
+        "properties": {
+          "argv": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "argv"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 50000,
+      "name": "Run Command",
+      "output_schema": {
+        "properties": {
+          "argv": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "exit_code": {
+            "type": "integer"
+          },
+          "stderr": {
+            "type": "string"
+          },
+          "stdout": {
+            "type": "string"
+          },
+          "timed_out": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "EXECUTE",
+      "requires_operator_approval": true,
+      "risk_level": "high",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 120,
+      "tool_id": "run_command",
+      "tool_version": "76f72b232d5925cae156bdd7700342a9f9c4f01783c166383c1a6e4785092ccd"
+    },
+    "run_linter": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Static analysis.",
+      "input_schema": {
+        "properties": {
+          "paths": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 30000,
+      "name": "Run Linter",
+      "output_schema": {
+        "properties": {
+          "issues": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "ANALYZE",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 120,
+      "tool_id": "run_linter",
+      "tool_version": "8768b5e71fdc9f7bd6c4a6354b13f47df103f87f87c71a90b2259b0d197dddf1"
+    },
+    "run_tests": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Targeted and full test execution.",
+      "input_schema": {
+        "properties": {
+          "test_paths": {
+            "type": "array"
+          },
+          "timeout": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 50000,
+      "name": "Run Tests",
+      "output_schema": {
+        "properties": {
+          "failures": {
+            "type": "array"
+          },
+          "passed": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "EXECUTE",
+      "requires_operator_approval": true,
+      "risk_level": "medium",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 300,
+      "tool_id": "run_tests",
+      "tool_version": "9b46e6d5f2dde3dfee416e66c9487183523394fad95a5380a258dd1f066a0c6d"
+    },
+    "search_files": {
+      "audit_required": true,
+      "cancellation_supported": true,
+      "description": "Regex and literal repository search.",
+      "input_schema": {
+        "properties": {
+          "pattern": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pattern"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 10000,
+      "name": "Search Files",
+      "output_schema": {
+        "properties": {
+          "hits": {
+            "type": "array"
+          },
+          "pattern": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "low",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 30,
+      "tool_id": "search_files",
+      "tool_version": "3c99ddf2b96dd78056e05e11dfdd9d4004ca8f602e7c0a7f3301514b8bfc9f08"
+    },
+    "verify_change": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Independent verification.",
+      "input_schema": {
+        "properties": {
+          "diff": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "max_output_bytes": 20000,
+      "name": "Verify Change",
+      "output_schema": {
+        "properties": {
+          "evidence": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "READ",
+      "requires_operator_approval": false,
+      "risk_level": "medium",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 60,
+      "tool_id": "verify_change",
+      "tool_version": "cfd633c2980d135eb3af2e3ce015ae33164f3906180f1f2abcb97c68d08c8f3d"
+    },
+    "write_file": {
+      "audit_required": true,
+      "cancellation_supported": false,
+      "description": "Controlled file creation and updates.",
+      "input_schema": {
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "type": "object"
+      },
+      "max_output_bytes": 100000,
+      "name": "Write File",
+      "output_schema": {
+        "properties": {
+          "bytes_written": {
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "snapshot_dir": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "permission_scope": "WRITE",
+      "requires_operator_approval": false,
+      "risk_level": "medium",
+      "schema_version": "0.1.0",
+      "timeout_seconds": 60,
+      "tool_id": "write_file",
+      "tool_version": "bd39957b6eb35f1d2449a1c96694d6bb7f2a64bac1ffb29ace3b7bfb83fd80bf"
+    }
+  }
+}

@@ -6,6 +6,13 @@ from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field, HttpUrl
 
+from mordecai_core.models.local_models import (
+    ModelFamily,
+    AcceptanceStatus,
+    ModelCapability,
+    ModelLicense,
+)
+
 
 class ChatTurnOptions(BaseModel, frozen=True):
     mode: Literal["chat", "plan", "code", "auto"] = "auto"
@@ -557,6 +564,10 @@ class LocalModelProfileSnapshot(BaseModel):
     runtime_fit: str | None = None
     integration_tier: str | None = None
     install_asset_ids: list[str] = Field(default_factory=list)
+    family_id: ModelFamily | None = None
+    acceptance_status: AcceptanceStatus | None = None
+    capabilities: tuple[ModelCapability, ...] = ()
+    license: ModelLicense | None = None
 
 
 class LocalModelAssetSnapshot(BaseModel):
@@ -578,6 +589,8 @@ class LocalModelAssetSnapshot(BaseModel):
     requires_operator_approval: bool = False
     install_notes: str | None = None
     archive_format: str | None = None
+    version: str | None = None
+    license: str | None = None
 
 
 class LocalModelBundleSnapshot(BaseModel):

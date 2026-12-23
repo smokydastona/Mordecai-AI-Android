@@ -1,0 +1,37 @@
+# Mordecai QLoRA Phase 4 configuration — v0.1.0
+# These are starting hyperparameters, not guaranteed optimal values.
+
+base_model: "Qwen/Qwen2.5-3B-Instruct"
+quantization: "4bit-nf4"
+adapter_type: "lora"
+lora_rank: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+epochs: 3
+learning_rate: 2.0e-4
+max_sequence_length: 2048
+batch_size: 1
+gradient_accumulation_steps: 8
+eval_split: 0.15
+seed: 42
+export: "merged_gguf_q4_km"
+assistant_only_loss: true
+gradient_checkpointing: true
+mixed_precision: "bf16"
+optimizer: "paged_adamw_32bit"
+lr_scheduler: "cosine"
+warmup_ratio: 0.03
+weight_decay: 0.01
+max_grad_norm: 1.0
+save_steps: 50
+logging_steps: 10
+evaluation_strategy: "steps"
+evaluation_steps: 50

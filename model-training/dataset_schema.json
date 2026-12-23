@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Mordecai Reviewed Training Example",
+  "description": "Schema for a single reviewed training example used to train Mordecai AI model-family adapters.",
+  "type": "object",
+  "required": ["example_id", "task_family", "conversation", "provenance"],
+  "properties": {
+    "example_id": {
+      "type": "string",
+      "description": "Unique identifier for this reviewed example."
+    },
+    "task_family": {
+      "type": "string",
+      "description": "Task family this example belongs to (coding, android, device, smart_home, etc.)."
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": ["trivial", "easy", "medium", "hard", "expert"],
+      "description": "Human-assessed difficulty tier."
+    },
+    "conversation": {
+      "type": "array",
+      "description": "Turn-by-turn conversation with tool calls and results.",
+      "items": {
+        "type": "object",
+        "required": ["role", "content"],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["user", "assistant", "tool"]
+          },
+          "content": {
+            "type": "string"
+          },
+          "tool_calls": {
+            "type": "array",
+            "description": "Structured tool calls made by the assistant.",
+            "items": {
+              "type": "object",
+              "required": ["tool", "arguments"],
+              "properties": {
+                "tool": {"type": "string"},
+                "arguments": {"type": "object"},
+                "result": {"type": "object"},
+                "error": {"type": "string"}
+              }
+            }
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "ISO-8601 timestamp."
+          }
+        }
+      }
+    },
+    "reviewed_by": {
+      "type": "string",
+      "description": "Reviewer who verified this example."
+    },
+    "review_status": {
+      "type": "string",
+      "enum": ["pending", "approved", "rejected"],
+      "description": "Review disposition."
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["repository", "revision", "task_path"],
+      "properties": {
+        "repository": {"type": "string"},
+        "revision": {"type": "string"},
+        "task_path": {"type": "string"},
+        "model_family": {
+          "type": "string",
+          "enum": ["lumina", "omnis", "caelum", "spectrum", "neuralis"],
+          "description": "Target model family for this example."
+        }
+      }
+    },
+    "secrets_scrubbed": {
+      "type": "boolean",
+      "description": "True if all secrets and personal data have been scrubbed."
+    },
+    "duplicate_of": {
+      "type": "string",
+      "description": "If this is a duplicate, the example_id it duplicates."
+    },
+    "failure_recovery": {
+      "type": "boolean",
+      "description": "True if this example demonstrates failure recovery (bad action then corrected action)."
+    },
+    "tool_schema_version": {
+      "type": "string",
+      "description": "Version of the tool schema used when this example was created."
+    }
+  }
+}

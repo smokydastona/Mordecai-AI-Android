@@ -16,6 +16,7 @@ from mordecai.local_models import LocalModelService
 from mordecai_core.events import EventBus
 from mordecai_core.provider_contracts import ProviderCatalog
 from mordecai_core.provider_registry import ProviderRegistry
+from mordecai_core.tool_execution import ToolCallRequest, ToolCallResult, ToolExecutionInterface
 from mordecai_core.tool_registry import RuntimeContext, ToolExecutionRequest, ToolExecutionResult, ToolManifest, ToolRegistry
 from mordecai_core.tools.file_ops import FileTools
 from providers.android_control import AndroidControlToolProvider
@@ -57,6 +58,31 @@ class RuntimeComponents:
                 context=context or RuntimeContext(session_id="runtime", granted_permissions=frozenset()),
                 timeout_seconds=timeout_seconds,
                 max_retries=max_retries,
+            )
+        )
+
+    async def execute_model_tool(
+        self,
+        tool_name: str,
+        arguments: dict[str, object] | None = None,
+        context: RuntimeContext | None = None,
+        *,
+        request_id: str | None = None,
+        require_approval_tool_ids: frozenset[str] | None = None,
+        pre_approved_tool_ids: frozenset[str] | None = None,
+    ) -> ToolCallResult:
+        """Execute a model-generated structured tool call through validation."""
+        interface = ToolExecutionInterface(
+            self.tool_registry,
+            context or RuntimeContext(session_id="runtime", granted_permissions=frozenset()),
+            require_approval_tool_ids=require_approval_tool_ids,
+            pre_approved_tool_ids=pre_approved_tool_ids,
+        )
+        return await interface.execute(
+            ToolCallRequest(
+                tool_name=tool_name,
+                arguments=arguments or {},
+                request_id=request_id,
             )
         )
 

@@ -1,0 +1,44 @@
+{
+  "example_id": "mordecai-read-file-001",
+  "task_family": "coding",
+  "difficulty": "easy",
+  "conversation": [
+    {
+      "role": "user",
+      "content": "Read the file at path README.md",
+      "tool_calls": [],
+      "timestamp": "2026-12-23T14:00:00Z"
+    },
+    {
+      "role": "assistant",
+      "content": "I will read README.md using the read_file tool.",
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "arguments": {"path": "README.md"},
+          "result": {"path": "README.md", "text": "# Mordecai\n\nMordecai-AI-Android is ...", "truncated": false},
+          "error": null,
+          "timestamp": "2026-12-23T14:00:01Z"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Read complete.",
+      "tool_calls": [],
+      "timestamp": "2026-12-23T14:00:01Z"
+    }
+  ],
+  "reviewed_by": "system",
+  "review_status": "approved",
+  "provenance": {
+    "repository": "Mordecai-AI-Android",
+    "revision": "c2b0871",
+    "task_path": "README.md",
+    "model_family": "lumina"
+  },
+  "secrets_scrubbed": true,
+  "duplicate_of": null,
+  "failure_recovery": false,
+  "tool_schema_version": "0.1.0"
+}

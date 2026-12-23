@@ -1,0 +1,61 @@
+{
+  "example_id": "mordecai-edit-file-001",
+  "task_family": "coding",
+  "difficulty": "medium",
+  "conversation": [
+    {
+      "role": "user",
+      "content": "Replace the placeholder body in src/mordecai/credentials.py with proper encryption.",
+      "tool_calls": [],
+      "timestamp": "2026-12-23T14:05:00Z"
+    },
+    {
+      "role": "assistant",
+      "content": "I will inspect the current credentials.py first, then apply a targeted edit to implement authenticated fallback encryption.",
+      "tool_calls": [
+        {
+          "tool": "read_file",
+          "arguments": {"path": "src/mordecai/credentials.py"},
+          "result": {"path": "src/mordecai/credentials.py", "text": "...placeholder...", "truncated": false},
+          "error": null,
+          "timestamp": "2026-12-23T14:05:01Z"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "Applying the encryption fix now.",
+      "tool_calls": [
+        {
+          "tool": "edit_file",
+          "arguments": {
+            "path": "src/mordecai/credentials.py",
+            "old_string": "return data + b\"__ENCRYPTED__\"",
+            "new_string": "return self._MAGIC + base64.urlsafe_b64encode(nonce + tag + ciphertext)"
+          },
+          "result": {"path": "src/mordecai/credentials.py", "applied": true},
+          "error": null,
+          "timestamp": "2026-12-23T14:05:05Z"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Edit applied successfully.",
+      "tool_calls": [],
+      "timestamp": "2026-12-23T14:05:05Z"
+    }
+  ],
+  "reviewed_by": "system",
+  "review_status": "approved",
+  "provenance": {
+    "repository": "Mordecai-AI-Android",
+    "revision": "c2b0871",
+    "task_path": "src/mordecai/credentials.py",
+    "model_family": "caelum"
+  },
+  "secrets_scrubbed": true,
+  "duplicate_of": null,
+  "failure_recovery": false,
+  "tool_schema_version": "0.1.0"
+}

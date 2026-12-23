@@ -15,7 +15,7 @@ from mordecai.models import LocalModelActionResult, LocalModelAssetSnapshot, Loc
 from mordecai.policy import PolicyEngine
 from mordecai.proxy import DownloadProgress, SafeHttpClient
 from mordecai.store import StateStore
-from mordecai_core.models.local_models import LocalModelRegistry, ModelProfile
+from mordecai_core.models.local_models import LocalModelRegistry, ModelProfile, ModelFamily, AcceptanceStatus, ModelCapability, ModelLicense
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +37,7 @@ class ManagedModelAsset:
     install_notes: str | None = None
     archive_format: str | None = None
     version: str | None = None
+    license: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -261,11 +262,72 @@ class LocalModelService:
                 modality="chat",
                 filename="Qwen2.5-3B-Instruct-Q4_K_M.gguf",
                 source_url="https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf?download=true",
-                description="Recommended small GGUF chat model for phone-hosted llama.cpp inference.",
+                description="Legacy GGUF chat model for phone-hosted llama.cpp inference (aliased to Mordecai Omnis).",
                 max_bytes=3_000_000_000,
                 runtime_fit="phone",
                 integration_tier="managed",
-                install_notes="Chat runtime asset for the phone starter bundle.",
+                install_notes="Chat runtime asset for the phone starter bundle. License: qwen-research.",
+            ),
+            ManagedModelAsset(
+                asset_id="qwen3-1.7b-instruct-q4km",
+                display_name="Qwen3 1.7B Instruct Q4_K_M",
+                profile_name="mordecai-lumina",
+                modality="chat",
+                filename="Qwen3-1.7B-Instruct-Q4_K_M.gguf",
+                source_url="https://huggingface.co/Qwen/Qwen3-1.7B-Instruct-GGUF/resolve/main/qwen3-1.7b-instruct-q4_k_m.gguf?download=true",
+                description="Qwen3 1.7B Instruct GGUF — Mordecai Lumina lightweight model for phones.",
+                max_bytes=1_500_000_000,
+                runtime_fit="phone",
+                integration_tier="managed",
+                install_notes="Mordecai Lumina: lightweight intelligence, conversation, automation.",
+                license="apache-2.0",
+                version="1.0.0",
+            ),
+            ManagedModelAsset(
+                asset_id="qwen3-4b-instruct-q4km",
+                display_name="Qwen3 4B Instruct Q4_K_M",
+                profile_name="mordecai-omnis",
+                modality="chat",
+                filename="Qwen3-4B-Instruct-Q4_K_M.gguf",
+                source_url="https://huggingface.co/Qwen/Qwen3-4B-Instruct-GGUF/resolve/main/qwen3-4b-instruct-q4_k_m.gguf?download=true",
+                description="Qwen3 4B Instruct GGUF — Mordecai Omnis general-purpose model.",
+                max_bytes=3_500_000_000,
+                runtime_fit="phone",
+                integration_tier="managed",
+                install_notes="Mordecai Omnis: general-purpose intelligence, reasoning, tool orchestration.",
+                license="apache-2.0",
+                version="1.0.0",
+            ),
+            ManagedModelAsset(
+                asset_id="mordecai-caelum-q4km",
+                display_name="Mordecai Caelum Q4_K_M (coding adapter)",
+                profile_name="mordecai-caelum",
+                modality="chat",
+                filename="Mordecai-Caelum-Q4_K_M.gguf",
+                source_url=None,
+                description="Mordecai Caelum specialized coding adapter — exported from verified QLoRA training.",
+                max_bytes=4_000_000_000,
+                runtime_fit="mini_pc",
+                integration_tier="managed",
+                install_notes="Mordecai Caelum: advanced coding, debugging, software engineering. Weights are produced by Phase 4/5 tooling, not auto-downloaded.",
+                requires_operator_approval=True,
+                version="0.1.0",
+            ),
+            ManagedModelAsset(
+                asset_id="qwen3.5-4b-q4km",
+                display_name="Qwen3.5-4B Q4_K_M (vision)",
+                profile_name="mordecai-spectrum",
+                modality="chat",
+                filename="Qwen3.5-4B-Q4_K_M.gguf",
+                source_url=None,
+                description="Qwen3.5-4B GGUF — Mordecai Spectrum multimodal model.",
+                max_bytes=3_500_000_000,
+                runtime_fit="mini_pc",
+                integration_tier="managed",
+                install_notes="Mordecai Spectrum: vision, image recognition, screen analysis.",
+                license="apache-2.0",
+                requires_operator_approval=True,
+                version="1.0.0",
             ),
             ManagedModelAsset(
                 asset_id="piper-en-us-lessac-medium-onnx",
@@ -422,6 +484,10 @@ class LocalModelService:
             runtime_fit=profile.runtime_fit,
             integration_tier=profile.integration_tier,
             install_asset_ids=list(profile.install_asset_ids or []),
+            family_id=profile.family_id,
+            acceptance_status=profile.acceptance_status,
+            capabilities=profile.capabilities,
+            license=profile.license,
         )
 
     def _asset_snapshot(self, asset: ManagedModelAsset) -> LocalModelAssetSnapshot:
@@ -445,6 +511,8 @@ class LocalModelService:
             requires_operator_approval=asset.requires_operator_approval,
             install_notes=asset.install_notes,
             archive_format=asset.archive_format,
+            version=asset.version,
+            license=asset.license,
         )
 
     def _asset_by_id(self, asset_id: str) -> ManagedModelAsset:
