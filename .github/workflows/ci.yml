@@ -31,6 +31,38 @@ jobs:
       - name: Verify changelog and docs updates
         run: python scripts/check_docs_sync.py
 
+  mordepi:
+    name: MordePi Script Validation
+    runs-on: ubuntu-latest
+    needs: docs-sync
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Validate MordePi shell scripts
+        run: |
+          find mordepi -name '*.sh' -print0 | while IFS= read -r -d '' f; do
+            echo "Checking $f"
+            bash -n "$f" || exit 1
+          done
+
+      - name: Validate MordePi Python
+        run: |
+          python -m py_compile mordepi/hardware/detect.py
+          echo "Python syntax OK"
+
+      - name: Validate MordePi structure
+        run: |
+          test -f mordepi/README.md
+          test -f mordepi/build-image/build-image.sh
+          test -f mordepi/first-boot/run-first-boot.sh
+          test -f mordepi/hardware/detect.py
+          test -f mordepi/update/update.sh
+          test -f mordepi/update/rollback.sh
+          test -f mordepi/plugin-integration/plugin-bridge.sh
+          echo "MordePi structure OK"
+
   android-shell:
     name: Android Shell Build
     runs-on: ubuntu-latest
