@@ -28,6 +28,10 @@ That portable installer now provisions `ccache` alongside the Linux `llama.cpp` 
 
 The shipped `start.sh` launcher now waits for the backend `/health` endpoint before declaring success and prints the recent backend log tail if startup fails, so phone-side bootstrap issues surface as concrete runtime errors instead of repeated blind connection failures.
 
+## Current audit and compatibility status
+
+The pydantic v1 compatibility path now uses environment-backed `BaseSettings` and resolves the same runtime prompt/avatar defaults as the pydantic v2 path. Focused compatibility tests pass in the AndroidHarness environment. The current zero-trust audit artifacts are in [`docs/audit/FULL_SYSTEM_AUDIT.md`](docs/audit/FULL_SYSTEM_AUDIT.md), [`docs/audit/DEFECT_REGISTER.json`](docs/audit/DEFECT_REGISTER.json), and [`docs/audit/RELEASE_ACCEPTANCE_MATRIX.json`](docs/audit/RELEASE_ACCEPTANCE_MATRIX.json). They record full-test, production-signing, physical-device, native-inference, distributed-trust, and MordePi blockers explicitly; this source revision is not release-ready.
+
 ## Dual assistant avatars
 
 The Android chat and accessibility overlay support two independently persisted assistant identities:

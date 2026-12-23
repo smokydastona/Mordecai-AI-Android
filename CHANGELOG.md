@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Restored pydantic v1 configuration parity: environment variables are parsed through `BaseSettings`, runtime prompt/avatar defaults resolve consistently, and compatibility regression coverage now exercises the supported on-device path.
+- Added the current-revision audit inventory, dependency/reference graphs, defect register, remediation tracker, execution evidence and release acceptance matrix under `docs/audit/`. The audit records external release, runtime, hardware and CI blockers without treating source presence as acceptance evidence.
 - Added AndroidHarness plugin skills for Collabora Office Android development and LibreOfficeKit integration, with explicit device-evidence and authorization boundaries.
 - **CI repair (plugin MCP):** changed pydantic `regex=` to `pattern=` in `src/mordecai/_config_pydantic_v1.py` (pydantic v2 compatibility); fixed `mordecai-plugin/mcp/test_http_server.py` import path; added `"lines"` to blocked-branch evidence in `tool_device_logcat`.
 - **CI repair:** aligned the `dev` extra Pillow range with the runtime `pillow` range so pip dependency resolution no longer fails with a conflicting-constraint error on `python -m pip install -e .[dev]`.
