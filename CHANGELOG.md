@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Updated plugin documentation to describe the registry-backed capability surface, disabled capabilities, and authorization boundaries accurately.
 - Consolidated plugin transport availability through the canonical registry, synchronized loaded schemas across stdio and HTTP, added `mordecai_plugin_manifest_audit`, and disabled unimplemented personality/home-automation entries instead of advertising placeholders.
 - Restored pydantic v1 configuration parity: environment variables are parsed through `BaseSettings`, runtime prompt/avatar defaults resolve consistently, and compatibility regression coverage now exercises the supported on-device path.
 - Added the current-revision audit inventory, dependency/reference graphs, defect register, remediation tracker, execution evidence and release acceptance matrix under `docs/audit/`. The audit records external release, runtime, hardware and CI blockers without treating source presence as acceptance evidence.
