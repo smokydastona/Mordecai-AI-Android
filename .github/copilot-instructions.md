@@ -142,6 +142,11 @@ Non-negotiables:
 - Node.js floor is 24 everywhere: every pinned GitHub Action major must natively declare a Node 24+ runtime in its upstream `action.yml` (verified 2026-12-13 for checkout/setup-python/setup-java/setup-android/upload-artifact/download-artifact/codeql-action — `download-artifact` was upgraded v5→v8 for this), keep `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` as a belt-and-braces env, and keep `.nvmrc` pinning Node 24 for any local JS tooling. `tests/test_node24_workflows.py` enforces the floor; a new action requires an upstream runtime audit before it is added.
 - AndroidHarness plugin lifecycle validation must preserve the `mordecai-plugin` identity and existing `mordecai-plugin/` root. New lifecycle workflows may validate manifests/MCP/Python compatibility and generate evidence artifacts, but must never install or mutate an installed plugin, bypass host approval, or fabricate upstream plugin-manager acceptance.
 
+## CI Repair Notes
+
+- **PersonalityMode import:** `src/mordecai/_config_pydantic_v1.py` must export `PersonalityMode` and `PersonalityModeConfig` classes; `src/mordecai/engineering/voices.py` imports them from that module. The `PersonalityConfig` requires `default_mode` and `modes` fields.
+- **Build target parity:** `mordepi/VERSION` is the canonical version source (`version: 1.0.0`). All CI targets (Ubuntu, Windows, APK, MordePi) must derive their version from `mordepi/VERSION`. The `parity-check` job in `.github/workflows/ci.yml` uses `mordepi/parity_check.sh` and must not use `if: always()` to conceal failed or skipped prerequisite builds.
+
 ## Common commands
 
 - Install: `python -m pip install -e .[dev]`

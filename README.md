@@ -14,6 +14,10 @@ The Phase 0 remediation repaired the MCP Streamable HTTP transport (`mordecai-pl
 
 **CI Repair (2026-12-23):** Aligned the `dev` extra Pillow version range with the runtime `pillow` range to fix a conflicting-constraint pip resolution failure. Removed the impossible `sourceRevision == Git HEAD` equality check from `scripts/validate_androidharness_plugin.py` — a commit cannot contain its own SHA — while preserving all other provenance validations (full 40-hex revision format, release/compatibility revision equality). Synchronized `release-metadata.json` `sourceRevision` and `upstream-compatibility.json` `pinnedRevision` to the current `main` HEAD.
 
+- **CI repair (PersonalityMode import):** fixed `ImportError: cannot import name 'PersonalityMode' from 'mordecai._config_pydantic_v1'` by adding `PersonalityMode` and `PersonalityModeConfig` classes to `_config_pydantic_v1.py`; fixed corrupted `voices.py` with duplicated imports and methods.
+- **CI repair:** added `mordepi/VERSION` as canonical version source (`version: 1.0.0`), `mordepi/parity_check.sh` for build target parity validation, and `parity-check` job to `.github/workflows/ci.yml`.
+- **MordePi:** added `docs/roadmap/raspberry-pi-edition.md` with roadmap details and mode documentation.
+
 That portable installer now provisions `ccache` alongside the Linux `llama.cpp` build toolchain, keeps `setuptools` below the current CPU-only `torch` incompatibility ceiling used by the local voice stack, avoids false policy blocks on the signed Hugging Face/Xet download URLs used by managed model bundle installs, and now tries a targeted `llama-cli` plus `llama-server` build before falling back to the broader upstream default build for compatibility.
 
 The shipped `start.sh` launcher now waits for the backend `/health` endpoint before declaring success and prints the recent backend log tail if startup fails, so phone-side bootstrap issues surface as concrete runtime errors instead of repeated blind connection failures.

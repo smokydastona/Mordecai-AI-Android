@@ -44,10 +44,23 @@ class PersonalityProfile(BaseModel):
     settings: PersonalitySettings = Field(..., description="Personality settings")
 
 
+class PersonalityMode(BaseModel):
+    mode: str = Field(..., description="Mode name")
+    description: str = Field(..., description="Mode description")
+    default_profile: str = Field(..., description="Default profile for this mode")
+    settings: PersonalitySettings = Field(..., description="Personality settings for this mode")
+
+
+class PersonalityModeConfig(BaseModel):
+    modes: list[PersonalityMode] = Field(..., description="List of personality modes")
+
+
 class PersonalityConfig(BaseModel):
     profiles: list[PersonalityProfile] = Field(..., description="List of personality profiles")
     default_profile: str = Field(..., description="Default profile name")
+    default_mode: str = Field(..., description="Default mode name")
     current_mode: str = Field(..., description="Current personality mode")
+    modes: PersonalityModeConfig = Field(..., description="Modes configuration")
 
 
 class Settings(BaseModel):
@@ -253,6 +266,8 @@ __all__ = [
     "PersonalitySettings",
     "PersonalityProfile",
     "PersonalityConfig",
+    "PersonalityMode",
+    "PersonalityModeConfig",
     "Settings",
     "get_settings",
     "ensure_state_dirs",

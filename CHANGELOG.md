@@ -8,6 +8,9 @@
 - **CI repair (plugin MCP):** changed pydantic `regex=` to `pattern=` in `src/mordecai/_config_pydantic_v1.py` (pydantic v2 compatibility); fixed `mordecai-plugin/mcp/test_http_server.py` import path; added `"lines"` to blocked-branch evidence in `tool_device_logcat`.
 - **CI repair:** aligned the `dev` extra Pillow range with the runtime `pillow` range so pip dependency resolution no longer fails with a conflicting-constraint error on `python -m pip install -e .[dev]`.
 - **P0-01: Fix Android test suite - environment & test logic**: adjusted `java.io.tmpdir`/`user.home` system properties to `test-workdir`, added `org.json:json` dependency for host-JVM unit tests, changed `FakeSupervisor.reachable` to `var`, fixed AvatarAnimationManifest parseJson. Added `org.conscrypt:conscrypt-openjdk:2.5.2` as a testImplementation so Robolectric's Android SDK sandbox can load NativeCrypto on x86_64 CI runners. Fixed comment to clarify native lib is x86_64 CI only, not aarch64. Fixes Robolectric Conscrypt UnsatisfiedLinkError on x86_64 host JVM.
+- **CI repair (PersonalityMode import):** fixed `ImportError: cannot import name 'PersonalityMode' from 'mordecai._config_pydantic_v1'` by adding `PersonalityMode` and `PersonalityModeConfig` classes to `_config_pydantic_v1.py`; fixed corrupted `voices.py` with duplicated imports and methods.
+- **CI repair:** added `mordepi/VERSION` as canonical version source (`version: 1.0.0`), `mordepi/parity_check.sh` for build target parity validation, and `parity-check` job to `.github/workflows/ci.yml`.
+- **MordePi:** added `docs/roadmap/raspberry-pi-edition.md` with roadmap details and mode documentation.
 
 ### Fixed
 

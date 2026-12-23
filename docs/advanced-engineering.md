@@ -172,3 +172,8 @@ PYTHONPATH=src:. python3 scripts/audit_resources.py --remote   # upstream drift 
    here.
 7. Catalogue `last_checked` dates are the delivery baseline; freshness is
    maintained by `scripts/audit_resources.py --remote` + `discovery`.
+
+## CI Repair Notes
+
+- **PersonalityMode import:** `src/mordecai/_config_pydantic_v1.py` now defines and exports `PersonalityMode` and `PersonalityModeConfig` classes required by `src/mordecai/engineering/voices.py`. The `PersonalityConfig` includes `default_mode` and `modes` fields.
+- **Build target parity:** `mordepi/VERSION` is the canonical version source (`version: 1.0.0`). The `parity-check` job in `.github/workflows/ci.yml` validates version consistency across Ubuntu, Windows, APK, and MordePi targets via `mordepi/parity_check.sh`.

@@ -13,11 +13,7 @@ from mordecai._config_pydantic_v1 import (
     PersonalityConfig,
     PersonalityMode,
     PersonalityModeConfig,
-    PersonalityMode,
-    PersonalityModeConfig,
     PersonalityProfile,
-    PersonalityProfile,
-    PersonalitySettings,
     PersonalitySettings,
 )
 
@@ -28,7 +24,7 @@ class PersonalityContext:
     mode: PersonalityMode
     settings: PersonalitySettings
     vocabulary: Dict[str, bool]  # term -> enabled
-    mode_config: Optional[ModeConfig] = None
+    mode_config: Optional[PersonalityMode] = None
 
 
 class PersonalityManager:
@@ -82,84 +78,6 @@ class PersonalityManager:
     def set_current_mode(self, mode_name: str) -> None:
         self._current_mode = mode_name
 
-    def get_current_context(self) -> PersonalityContext:
-        profile_name = self._current_profile or self.config.default_profile
-        mode_name = self._current_mode or self.config.default_mode
-        profile = self.get_profile(profile_name)
-        mode = self.get_mode(mode_name)
-        settings = PersonalitySettings(**profile.settings.dict())
-        vocabulary = {}  # Would be populated from profile settings
-        mode_config = next((m for m in self.config.modes if m.mode == mode_name), None)
-        return PersonalityContext(
-            profile=profile,
-            mode=mode,
-            settings=settings,
-            vocabulary=vocabulary,
-            mode_config=mode_config,
-        )
-
-    def get_current_profile(self) -> str:
-        return self._current_profile or self.config.default_profile
-
-    def get_current_mode(self) -> str:
-        return self._current_mode or self.config.default_mode
-
-    def set_current_profile(self, profile_name: str) -> None:
-        self._current_profile = profile_name
-
-    def set_current_mode(self, mode_name: str) -> None:
-        self._current_mode = mode_name
-
-    def get_current_context(self) -> PersonalityContext:
-        profile_name = self._current_profile or self.config.default_profile
-        mode_name = self._current_mode or self.config.default_mode
-        profile = self.get_profile(profile_name)
-        mode = self.get_mode(mode_name)
-        settings = PersonalitySettings(**profile.settings.dict())
-        vocabulary = {}  # Would be populated from profile settings
-        mode_config = next((m for m in self.config.modes if m.mode == mode_name), None)
-        return PersonalityContext(
-            profile=profile,
-            mode=mode,
-            settings=settings,
-            vocabulary=vocabulary,
-            mode_config=mode_config,
-        )
-
-    def get_current_profile(self) -> str:
-        return self._current_profile or self.config.default_profile
-
-    def get_current_mode(self) -> str:
-        return self._current_mode or self.config.default_mode
-
-    def set_current_profile(self, profile_name: str) -> None:
-        self._current_profile = profile_name
-
-    def set_current_mode(self, mode_name: str) -> None:
-        self._current_mode = mode_name
-
-    def get_current_context(self) -> PersonalityContext:
-        profile_name = self._current_profile or self.config.default_profile
-        mode_name = self._current_mode or self.config.default_mode
-        profile = self.get_profile(profile_name)
-        mode = self.get_mode(mode_name)
-        settings = PersonalitySettings(**profile.settings.dict())
-        vocabulary = {}  # Would be populated from profile settings
-        mode_config = next((m for m in self.config.modes if m.mode == mode_name), None)
-        return PersonalityContext(
-            profile=profile,
-            mode=mode,
-            settings=settings,
-            vocabulary=vocabulary,
-            mode_config=mode_config,
-        )
-
-    def get_current_profile(self) -> str:
-        return self._current_profile or self.config.default_profile
-
-    def get_current_mode(self) -> str:
-        return self._current_mode or self.config.default_mode
-
     def get_profiles(self) -> List[PersonalityProfile]:
         return self.config.profiles
 
@@ -189,26 +107,6 @@ DEFAULT_MODES = [
             profanity=True, profanity_intensity="strong", catchphrase_frequency=6,
             response_length="conversational", task_seriousness="suppressed",
             voice_expressiveness="animated"
-        ),
-    ),
-    PersonalityMode(
-        mode="professional",
-        description="Minimal humor, focused",
-        default_profile="morticia",
-        settings=PersonalitySettings(
-            sass=2, sarcasm=3, humour=1, warmth=5, directness=7, formality=8,
-            profanity=False, profanity_intensity="mild", catchphrase_frequency=1,
-            response_length="concise", task_seriousness="strong", voice_expressiveness="minimal"
-        ),
-    ),
-    PersonalityMode(
-        mode="home_assistant",
-        description="Home assistant mode",
-        default_profile="morticia",
-        settings=PersonalitySettings(
-            sass=3, sarcasm=4, humour=3, warmth=6, directness=5, formality=5,
-            profanity=False, profanity_intensity="mild", catchphrase_frequency=3,
-            response_length="conversational", task_seriousness="moderate", voice_expressiveness="moderate"
         ),
     ),
     PersonalityMode(
@@ -242,6 +140,7 @@ DEFAULT_MODES = [
         ),
     ),
 ]
+
 
 def get_default_modes() -> list[PersonalityMode]:
     return DEFAULT_MODES
