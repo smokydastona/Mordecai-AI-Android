@@ -167,8 +167,8 @@ jobs:
           mkdir -p artifacts/release
           apk_path="$(find android-shell/build/outputs/apk/release -name '*.apk' -type f | head -n 1)"
           test -n "$apk_path"
-          cp "$apk_path" artifacts/release/mordecai-${{ inputs.version }}.apk
-          sha256sum artifacts/release/mordecai-${{ inputs.version }}.apk | tee artifacts/release/mordecai-${{ inputs.version }}.sha256
+          cp "$apk_path" artifacts/release/Mordecai_Engineering-${{ inputs.version }}.apk
+          sha256sum artifacts/release/Mordecai_Engineering-${{ inputs.version }}.apk | tee artifacts/release/Mordecai_Engineering-${{ inputs.version }}.sha256
 
       - name: Create immutable draft release
         id: create_release
@@ -194,7 +194,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "$RELEASE_TAG" artifacts/release/mordecai-${{ inputs.version }}.apk
+        run: gh release upload "$RELEASE_TAG" artifacts/release/Mordecai_Engineering-${{ inputs.version }}.apk
 
       - name: Resolve uploaded APK URL
         id: release_asset
@@ -202,7 +202,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          asset_url="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" --jq '.assets[] | select(.name=="mordecai-${{ inputs.version }}.apk") | .browser_download_url')"
+          asset_url="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" --jq '.assets[] | select(.name=="Mordecai_Engineering-${{ inputs.version }}.apk") | .browser_download_url')"
           test -n "$asset_url"
           echo "url=$asset_url" >> "$GITHUB_OUTPUT"
 
@@ -214,7 +214,7 @@ jobs:
           if [[ "$channel" == "prerelease" ]]; then channel="beta"; fi
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
           echo "timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-          cert_sha256="$(keytool -printcert -jarfile "artifacts/release/mordecai-${{ inputs.version }}.apk" \
+          cert_sha256="$(keytool -printcert -jarfile "artifacts/release/Mordecai_Engineering-${{ inputs.version }}.apk" \
             | awk -F': ' '/^SHA256:/{print $2; exit}' | tr -d ':' | tr 'A-F' 'a-f')"
           echo "cert_sha256=$cert_sha256" >> "$GITHUB_OUTPUT"
           test -n "$cert_sha256"
@@ -223,7 +223,7 @@ jobs:
       - name: Generate and sign release manifest
         run: |
           python scripts/release/generate_manifest.py \
-            --apk "artifacts/release/mordecai-${{ inputs.version }}.apk" \
+            --apk "artifacts/release/Mordecai_Engineering-${{ inputs.version }}.apk" \
             --asset-url "${{ steps.release_asset.outputs.url }}" \
             --version "${{ inputs.version }}" \
             --version-code "${{ github.run_number }}" \
@@ -245,7 +245,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release upload "$RELEASE_TAG" artifacts/release/mordecai-release-v1.json artifacts/release/mordecai-release-v1.sig artifacts/release/mordecai-${{ inputs.version }}.sha256
+          gh release upload "$RELEASE_TAG" artifacts/release/mordecai-release-v1.json artifacts/release/mordecai-release-v1.sig artifacts/release/Mordecai_Engineering-${{ inputs.version }}.sha256
 
   # Gate 4: Verify signature + publish (manual approval gate)
   publish:

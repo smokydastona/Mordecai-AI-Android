@@ -155,15 +155,15 @@ jobs:
           mkdir -p artifacts
           apk_path="$(find android-shell/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -n 1)"
           test -n "$apk_path"
-          cp "$apk_path" artifacts/android-shell-debug.apk
+          cp "$apk_path" artifacts/Mordecai_Engineering.apk
 
       - name: Upload Android shell artifacts
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: android-shell-debug-apk
+          name: Mordecai_Engineering
           path: |
-            artifacts/android-shell-debug.apk
+            artifacts/Mordecai_Engineering.apk
             android-shell/build/reports/**
           if-no-files-found: warn
 
@@ -182,14 +182,14 @@ jobs:
       - name: Download Android shell artifact
         uses: actions/download-artifact@v8
         with:
-          name: android-shell-debug-apk
+          name: Mordecai_Engineering
           path: artifacts/release
 
       - name: Resolve Android shell release asset path
         id: resolve_android_shell_asset
         shell: bash
         run: |
-          apk_path="$(find artifacts/release -type f -name 'android-shell-debug.apk' | head -n 1)"
+          apk_path="$(find artifacts/release -type f -name 'Mordecai_Engineering.apk' | head -n 1)"
           test -n "$apk_path"
           printf 'apk_path=%s\n' "$apk_path" >> "$GITHUB_OUTPUT"
 
@@ -198,8 +198,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release delete android-shell-latest --yes --cleanup-tag || true
-          gh release create android-shell-latest "${{ steps.resolve_android_shell_asset.outputs.apk_path }}" \
+          gh release delete Mordecai_Engineering-latest --yes --cleanup-tag || true
+          gh release create Mordecai_Engineering-latest "${{ steps.resolve_android_shell_asset.outputs.apk_path }}" \
             --title "Android Shell Latest" \
             --notes "Rolling Android shell debug APK for automated phone installs.\n\nCommit: ${{ github.sha }}\nVersion code: ${{ needs.android-shell.outputs.version_code }}\nVersion name: ${{ needs.android-shell.outputs.version_name }}" \
             --target "${{ github.sha }}"
@@ -212,6 +212,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        display: [Mordecai_Engineering-Ubuntu, Mordecai_Engineering-Windows]
         python-version: ['3.12']
 
     steps:
@@ -266,6 +267,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ci-debug-${{ matrix.os }}
+          name: ci-debug-${{ matrix.display }}
           path: artifacts/
           if-no-files-found: warn

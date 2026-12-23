@@ -83,6 +83,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: mordecai-android-shell-debug-apk
+          name: Mordecai_Engineering
           path: android-shell/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
