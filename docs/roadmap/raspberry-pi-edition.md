@@ -1,4 +1,4 @@
-# Mordecai OS — Raspberry Pi Edition
+# MordePi
 
 **Status:** Roadmap — Phase 0 Planning  
 **Target:** First-class dedicated Raspberry Pi OS distribution  
@@ -58,17 +58,17 @@ Three deployment targets:
 
 | Artifact | Description |
 |----------|-------------|
-| `mordecai-pi-<version>-<arch>.img.xz` | Compressed flashable disk image |
-| `mordecai-pi-<version>-sha256.txt` | SHA-256 checksums |
-| `mordecai-pi-<version>-manifest.json` | Release manifest with hardware support matrix |
-| `mordecai-pi-<version>-recovery.img.xz` | Recovery/rollback image |
+| `mordepi-<version>-<arch>.img.xz` | Compressed flashable disk image |
+| `mordepi-<version>-sha256.txt` | SHA-256 checksums |
+| `mordepi-<version>-manifest.json` | Release manifest with hardware support matrix |
+| `mordepi-<version>-recovery.img.xz` | Recovery/rollback image |
 
 ---
 
 ## Build Pipeline
 
 ```
-Source code → Image build (GitHub Actions) → Signed image → GitHub Release → User flash → First-boot config → Running Mordecai Pi
+Source code → Image build (GitHub Actions) → Signed image → GitHub Release → User flash → First-boot config → Running MordePi
 ```
 
 The build uses a Raspberry Pi OS chroot, installs Mordecai from the same source as mobile/desktop, configures all modes, and compresses the result as `.img.xz`.
@@ -127,7 +127,7 @@ The build uses a Raspberry Pi OS chroot, installs Mordecai from the same source 
 ## File Layout (Planned)
 
 ```
-mordecai-pi/
+mordepi/
 ├── build-image.sh              # Main image creation script
 ├── first-boot/                 # First-boot configuration system
 │   ├── setup-wifi.sh
@@ -169,7 +169,7 @@ mordecai-pi/
 1. **Based on Raspberry Pi OS** — Uses official Raspberry Pi OS as the base, not a custom Linux distribution
 2. **Shares Mordecai core** — The same `mordecai-core` Python package used by mobile and desktop
 3. **mordecai-plugin integration** — The Pi edition uses the same plugin protocol and infrastructure
-4. **No forking** — Mordecai Pi OS is a distribution packaging of Mordecai, not a separate application
+4. **No forking** — MordePi OS is a distribution packaging of Mordecai, not a separate application
 5. **No paid cloud services** — All AI routing uses local models or user-configured external providers
 
 ---
