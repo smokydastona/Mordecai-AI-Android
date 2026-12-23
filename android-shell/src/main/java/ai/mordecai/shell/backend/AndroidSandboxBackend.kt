@@ -218,10 +218,13 @@ class AndroidSandboxBackend(
         sessions[sessionId] ?: throw IllegalArgumentException("Unknown terminal session")
     }
 
-    override suspend fun terminateSession(sessionId: String) = withContext(Dispatchers.IO) {
-        val session = sessions.remove(sessionId) ?: return@withContext
-        session.process.destroy()
-        if (session.process.isAlive) session.process.destroyForcibly()
+    override suspend fun terminateSession(sessionId: String): Boolean = withContext(Dispatchers.IO) {
+        val removed = sessions.remove(sessionId)
+        if (removed != null) {
+            removed.process.destroy()
+            if (removed.process.isAlive) removed.process.destroyForcibly()
+        }
+        removed != null
     }
 
     private fun confinedCwd(requested: String): File {

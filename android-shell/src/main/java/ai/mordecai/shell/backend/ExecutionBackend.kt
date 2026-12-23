@@ -56,7 +56,7 @@ interface ExecutionBackend {
     suspend fun readSession(sessionId: String): TerminalOutput
     suspend fun writeSession(sessionId: String, input: ByteArray)
     suspend fun resizeSession(sessionId: String, columns: Int, rows: Int)
-    suspend fun terminateSession(sessionId: String)
+    suspend fun terminateSession(sessionId: String): Boolean
 }
 
 object ExecutionBackends {
