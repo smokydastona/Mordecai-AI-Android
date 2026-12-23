@@ -1,0 +1,273 @@
+{
+  "schema": "mordecai-current-status/v1",
+  "worktree_review": {
+    "status": "NOT_RELEASE_READY",
+    "note": "Detailed evidence and inventory below are historical unless a different commit is specified. Later local changes and their scoped validation are tracked in docs/transformation/MASTER_EXECUTION_CHECKLIST.md; they are not covered by prior CI or device acceptance."
+  },
+  "baseline": {
+    "branch": "main",
+    "head": "cd98156755f86ea968eb6c4fea2bf7ec06938a24",
+    "as_of": "2026-12-15",
+    "release_decision": "NOT_RELEASE_READY",
+    "source_changes_since_audit": "The detailed audit below describes the earlier 63496e5 snapshot; later scoped software evidence is recorded in the transformation checklist and has not been comprehensively re-audited."
+  },
+  "evidence": {
+    "github_ci_current_source": {
+      "status": "VERIFIED",
+      "run_id": "49635339678",
+      "head": "cd98156755f86ea968eb6c4fea2bf7ec06938a24",
+      "result": "CI passed, including Linux and Windows Python jobs, Android JVM tests and APK assembly. Later worktree changes and live acceptance are not covered."
+    },
+    "debug_smoke_current_source": {
+      "status": "VERIFIED",
+      "run_id": "49635341313",
+      "head": "cd98156755f86ea968eb6c4fea2bf7ec06938a24",
+      "result": "Debug Smoke passed on this committed baseline; later worktree changes and live acceptance are not covered."
+    },
+    "github_ci_1b405d2": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49633529978",
+      "head": "1b405d2553068061fc2634904bc04417ea60c65b",
+      "result": "CI passed including Linux/Windows Python jobs, Android JVM tests, APK assembly and release publication."
+    },
+    "debug_smoke_1b405d2": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49633529912",
+      "head": "1b405d2553068061fc2634904bc04417ea60c65b",
+      "result": "Debug Smoke passed."
+    },
+    "github_ci_86381c4": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49631666717",
+      "head": "86381c463f19524013a9e77ea46737c9336fb187",
+      "result": "CI passed including Linux/Windows Python jobs, Android JVM tests, APK assembly and release publication."
+    },
+    "debug_smoke_86381c4": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49631666845",
+      "head": "86381c463f19524013a9e77ea46737c9336fb187",
+      "result": "Debug Smoke passed."
+    },
+    "github_ci_7031605": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49620488579",
+      "head": "703160515557be92ef834bb3bd29ba1b39485e4d",
+      "result": "CI passed including Linux/Windows Python jobs, Android JVM tests, APK assembly and release publication."
+    },
+    "debug_smoke_7031605": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49620488758",
+      "head": "703160515557be92ef834bb3bd29ba1b39485e4d",
+      "result": "Debug Smoke passed."
+    },
+    "github_ci_b70d936": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49616945818",
+      "head": "b70d936ad113a42ba2698558f9f1550df7eabe53",
+      "result": "CI passed including Linux/Windows Python jobs, Android JVM tests, APK assembly and release publication."
+    },
+    "debug_smoke_b70d936": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49616945842",
+      "head": "b70d936ad113a42ba2698558f9f1550df7eabe53",
+      "result": "Debug Smoke passed."
+    },
+    "github_ci_2f4c385": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49613461286",
+      "head": "2f4c3852dd043041b65316172ff0659b4e54def8",
+      "result": "CI passed; Linux and Windows pytest each reported 496 passed and 1 warning."
+    },
+    "debug_smoke_2f4c385": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49613461151",
+      "head": "2f4c3852dd043041b65316172ff0659b4e54def8",
+      "result": "Debug Smoke passed."
+    },
+    "python_pytest": {
+      "status": "LOCAL_AND_CI_VERIFIED",
+      "passed": 440,
+      "skipped": 1,
+      "warning": "1 Starlette deprecation warning",
+      "command": ".venv\\Scripts\\python.exe -m pytest -q",
+      "source_note": "Local run on source commit 7aa0562: 440 passed, 1 skipped, 1 Starlette deprecation warning. CI run 49477788587 on containing validation head 63496e5 reported 441 passed and 1 warning on both Linux and Windows."
+    },
+    "task_recovery": {
+      "status": "PARTIAL",
+      "focused_command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_routing_workflow.py tests\\test_engineering_verification.py",
+      "focused_result": "61 passed. A child process exits abruptly after a completed inspection step is durably checkpointed; a new service recovers paused and resumes implementation without rerunning that completed step. Scripted provider tool calls create an unfamiliar Python project; actual compileall and pytest verification pass.",
+      "ci_run_id": "49449581429",
+      "ci_result": "CI passed docs sync, Linux/Windows Python 3.12 tests, source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication. Debug Smoke run 49449581423 uploaded diagnostics and APK.",
+      "limitation": "Live-provider acceptance is not claimed. Resumed in-progress steps may replay arbitrary tool side effects; recovery is at-least-once, not exactly-once."
+    },
+    "engineering_tool_surface": {
+      "status": "LOCAL_AND_CI_VERIFIED",
+      "focused_command": ".venv\\Scripts\\python.exe -m pytest -q tests\\test_engineering_permissions.py tests\\test_engineering_knowledge_sandbox.py",
+      "focused_result": "32 passed. Four bounded, fixed-argument Git handlers bring the loop to 23 supported tools. Outputs are bounded, network is disabled, global/system Git configuration and optional index locks are suppressed, and role/file-read permission and sandbox allowlist checks remain enforced.",
+      "ci_run_id": "49477788587",
+      "ci_result": "CI run 49477788587 passed on containing validation head 63496e5: docs sync, Linux/Windows Python 3.12 tests (441 passed and 1 warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and rolling release publication. Debug Smoke run 49477788466 generated and uploaded the diagnostics bundle and APK.",
+      "limitation": "AUD-A03 remains partial: registered tools without loop handlers are still not advertised, and approval/audit paths for future write/execute handlers require further review. Pylance diagnostics timed out."
+    },
+    "docs_sync": {
+      "status": "LOCAL_AND_CI_VERIFIED",
+      "command": ".venv\\Scripts\\python.exe scripts\\check_docs_sync.py --base e1262b6",
+      "result": "Passed locally after documentation commit 44038c6 and in CI run 49477788587 on validation head 63496e5."
+    },
+    "github_ci_on_pre_fix_source": {
+      "status": "FAILED_HISTORICAL",
+      "run_id": "49431138236",
+      "head": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
+      "result": "Docs gate and Android APK assembly passed. Python tests had two Linux failures and one Windows failure caused by platform-specific test executable paths; the subsequent CI commit fixed them."
+    },
+    "github_ci_after_fixes": {
+      "status": "VERIFIED",
+      "run_id": "49434299342",
+      "head": "d9d59a1",
+      "result": "Documentation sync, Linux and Windows Python jobs, Android JVM tests/APK assembly, and Android release-asset publication passed."
+    },
+    "github_ci_earlier_source": {
+      "status": "VERIFIED",
+      "run_id": "49444330059",
+      "head": "6c371d56931fcb235b7947bc00eae7f86166cfa7",
+      "result": "Prior source snapshot: documentation sync, Linux and Windows Python jobs, Android JVM tests, APK assembly, and Android release-asset publication passed. Linux pytest reported 423 passed and 1 warning."
+    },
+    "github_ci_previous_source": {
+      "status": "VERIFIED",
+      "run_id": "49447206209",
+      "head": "70999aafc611346dc6241fee5e14feb1baaaa054",
+      "result": "Prior source snapshot: docs sync, Linux/Windows Python 3.12 jobs (Linux 428 passed, 1 warning), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and release publication passed."
+    },
+    "github_ci_last_verified_source": {
+      "status": "VERIFIED_PREVIOUS_SOURCE",
+      "run_id": "49469878115",
+      "head": "fd4bb50d1f04126f494f17021844bc543d997c41",
+      "result": "All jobs passed: docs sync, Linux/Windows Python 3.12 tests (435 passed and 1 Starlette deprecation warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android rolling release publication. The preceding run 49468105644 exposed HTTP 429 from Robolectric's default repo1.maven.org runtime-artifact host; commit fd4bb50 configures repo.maven.apache.org."
+    },
+    "github_ci_63496e5": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49477788587",
+      "head": "63496e5b772440aabe669de16cace90b69b57deb",
+      "result": "All jobs passed: docs sync, Linux/Windows Python 3.12 tests (441 passed and 1 warning each), source/wheel builds, smoke import/app creation, Android JVM tests/APK assembly, and Android rolling release publication."
+    },
+    "debug_smoke_on_pre_fix_source": {
+      "status": "FAILED_HISTORICAL",
+      "run_id": "49431138135",
+      "head": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
+      "result": "The output bundle was generated, but artifact upload was skipped after the failing step because upload steps lacked if: always()."
+    },
+    "debug_smoke_after_fixes": {
+      "status": "VERIFIED",
+      "run_id": "49434299176",
+      "head": "d9d59a1",
+      "result": "The diagnostic bundle and Android shell APK were generated and uploaded successfully; failure-path upload conditions are covered by workflow regression checks."
+    },
+    "debug_smoke_earlier_source": {
+      "status": "VERIFIED",
+      "run_id": "49444330044",
+      "head": "6c371d56931fcb235b7947bc00eae7f86166cfa7",
+      "result": "Prior source snapshot: Debug Smoke generated and uploaded the diagnostic bundle and Android shell APK."
+    },
+    "debug_smoke_previous_source": {
+      "status": "VERIFIED",
+      "run_id": "49447206219",
+      "head": "70999aafc611346dc6241fee5e14feb1baaaa054",
+      "result": "Prior source snapshot: Debug Smoke generated and uploaded the diagnostic bundle and Android shell APK."
+    },
+    "debug_smoke_last_verified_source": {
+      "status": "VERIFIED_PREVIOUS_SOURCE",
+      "run_id": "49469878155",
+      "head": "fd4bb50d1f04126f494f17021844bc543d997c41",
+      "result": "Generated and uploaded the diagnostic bundle and Android shell APK successfully."
+    },
+    "debug_smoke_63496e5": {
+      "status": "VERIFIED_HISTORICAL",
+      "run_id": "49477788466",
+      "head": "63496e5b772440aabe669de16cace90b69b57deb",
+      "result": "Generated and uploaded the diagnostic bundle and Android shell APK successfully."
+    },
+    "android_gradle": {
+      "status": "VERIFIED_IN_CI; BLOCKED_LOCALLY",
+      "command": ".\\gradlew.bat :android-shell:testDebugUnitTest :android-shell:assembleDebug",
+      "result": "Could not start locally because no Android SDK location is configured. Android JVM tests and APK assembly passed in CI run 49477788587 for validation head 63496e5."
+    },
+    "android_unit_test_ci": {
+      "status": "VERIFIED_IN_CI",
+      "workflow": ".github/workflows/ci.yml",
+      "run_id": "49477788587",
+      "result": "The workflow ran :android-shell:testDebugUnitTest before debug APK assembly on validation head 63496e5; tests passed."
+    },
+    "android_instrumentation": {
+      "status": "NOT_RUN",
+      "test_files": 1,
+      "result": "The current CI workflow does not run connected-device instrumentation tests."
+    },
+    "live_acceptance": {
+      "status": "NOT_RUN_FOR_AUDITED_SNAPSHOT",
+      "result": "No local Ollama or llama-cli runtime/model was available on the host; live inference was not run and is not accepted.",
+      "scopes": [
+        "Android device",
+        "provider inference",
+        "remote worker",
+        "runtime package",
+        "production release"
+      ]
+    }
+  },
+  "inventory": {
+    "source_snapshot": "63496e5b772440aabe669de16cace90b69b57deb",
+    "tracked_files": 410,
+    "python_files": 163,
+    "markdown_files": 103,
+    "kotlin_source_files": 61,
+    "kotlin_gradle_scripts": 3,
+    "python_test_modules": 49,
+    "android_jvm_test_files": 9,
+    "android_instrumentation_test_files": 1,
+    "explicit_fastapi_app_route_decorators_in_main_py": 159,
+    "android_destinations": 17,
+    "repo_index_source_snapshot": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
+    "repo_index_files": 387,
+    "repo_index_symbols": 2942,
+    "decomposition_source_snapshot": "9f51a0b66b417aaaa2c69800b2e39c96bf99b099",
+    "repo_index_parser_limit": "Kotlin parsing and cross-component edges are heuristic.",
+    "decomposition_profile": {
+      "status": "REJECTED_AS_WHOLE_REPOSITORY_MEASURE",
+      "python_loc": 294,
+      "files": 8,
+      "modules": 3,
+      "uncovered_percent": 99,
+      "reason": "The module-discovery boundary does not represent src/mordecai and multiple top-level Python packages."
+    }
+  },
+  "findings": [
+    {"id": "AUD-A01", "status": "VERIFIED", "area": "completion_evidence"},
+    {"id": "AUD-A02", "status": "PARTIAL", "area": "task_recovery"},
+    {"id": "AUD-A03", "status": "PARTIAL", "area": "agent_tool_surface"},
+    {"id": "AUD-A04", "status": "OPEN", "area": "independent_verifier"},
+    {"id": "AUD-A05", "status": "PARTIAL", "area": "local_chat_provider_routing"},
+    {"id": "AUD-A06", "status": "OPEN", "area": "host_isolation_acceptance"},
+    {"id": "AUD-A07", "status": "OPEN", "area": "interactive_terminal_validation"},
+    {"id": "AUD-A08", "status": "OPEN", "area": "unintegrated_android_execution_router"},
+    {"id": "AUD-A09", "status": "VERIFIED", "area": "android_workspace_path_confinement"},
+    {"id": "AUD-A10", "status": "VERIFIED", "area": "android_process_output_and_timeout_bounds"},
+    {"id": "AUD-A11", "status": "PARTIAL", "area": "android_test_ci"},
+    {"id": "AUD-A12", "status": "PARTIAL", "area": "android_destination_workflows"},
+    {"id": "AUD-A13", "status": "OPEN", "area": "whole_repository_decomposition"}
+  ],
+  "release_blockers": [
+    "verified_app_managed_android_runtime_package",
+    "genuine_local_inference",
+    "authorized_live_cloud_inference",
+    "production_signing_and_trusted_updater_execution",
+    "independent_specialist_execution_and_verifier",
+    "two_machine_tls_mtls_acceptance",
+    "supported_physical_android_device_matrix",
+    "live_androidharness_plugin_manager_acceptance",
+    "end_to_end_accessibility_acceptance_for_all_destinations"
+  ],
+  "historical_evidence": {
+    "fresh_main_audit_commit": "1f005dc49aab076f003a84e6370ab415efe6790b",
+    "older_current_status_commit": "d842874",
+    "current_acceptance": false
+  }
+}
