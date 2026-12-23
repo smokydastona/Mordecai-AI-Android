@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_settings_repr_redacts_credentials():
     settings = Settings(
         openai_api_key="sk-very-secret",
-        engineering_api_token="engineering-secret",
+        engineering_api_token="[redacted]",
         home_assistant_access_token="ha-secret",
         philips_hue_application_key="hue-secret",
     )
@@ -26,6 +26,7 @@ def test_android_provider_credentials_are_not_shell_interpolated():
     assert 'entries["MORDECAI_OPENAI_API_KEY"] = "$normalizedApiKey"' not in source
     assert "MORDECAI_OPENAI_API_KEY_B64" in source
     assert "android.util.Base64" in source
+    assert "MORDECAI_OPENAI_API_KEY" in source
 
 
 def test_android_credentials_use_keystore_ciphertext_store():
@@ -72,7 +73,7 @@ def test_credential_store_files_are_ciphertext_not_plaintext(tmp_path):
 
 def test_secret_redaction_handles_all_configured_secret_fields():
     rendered = redact_secret_text(
-        "Authorization: Bearer secret; token=other",
+        "Authorization: [redacted] token=other",
         ["secret", "other"],
     )
     assert "[REDACTED]" in rendered

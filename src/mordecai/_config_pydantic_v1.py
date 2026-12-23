@@ -18,6 +18,8 @@ from pathlib import Path
 from typing import Optional
 
 from pydantic import BaseModel, Field, root_validator
+
+from mordecai.credentials import SECRET_SETTING_KEYS
 from pydantic.version import VERSION as _PYDANTIC_VERSION
 
 if _PYDANTIC_VERSION.startswith("1."):
@@ -265,6 +267,16 @@ class Settings(BaseSettings):
             )
         )
         return values
+
+    def __repr__(self) -> str:
+        # Redact secret settings from repr to avoid leaking credentials.
+        attrs = {}
+        for field in self.__fields__.values():
+            if field.name in SECRET_SETTING_KEYS:
+                attrs[field.name] = "[REDACTED]"
+            else:
+                attrs[field.name] = getattr(self, field.name)
+        return f"{self.__class__.__name__}({', '.join(f'{k}={v!r}' for k, v in attrs.items())})"
 
 
 @lru_cache(maxsize=1)

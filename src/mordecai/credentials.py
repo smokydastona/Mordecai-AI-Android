@@ -8,21 +8,24 @@ from typing import Protocol, Optional
 try:
     from cryptography.fernet import Fernet, InvalidToken as _CryptographyInvalidToken
     _FERNET_AVAILABLE = True
-except ImportError:  # pragma: no cover - cryptography not installed
+except (ImportError, OSError):  # pragma: no cover - cryptography not installed/broken
     _FERNET_AVAILABLE = False
 
     class InvalidToken(Exception):
         """Raised when a Fernet token is invalid."""
 
     class Fernet:  # type: ignore[no-redef]
-        """A minimal Fernet-compatible class when cryptography is unavailable.
+        """A minimal authenticated-encryption fallback when ``cryptography``
+        is unavailable or its native extension fails to load.
 
-        This class is intentionally minimal and does not provide real
-        encryption. It is used so that code that imports ``Fernet`` from
-        this module does not crash when the ``cryptography`` package is
-        unavailable.  In production, users should install ``cryptography``
-        (version >= 44.0) to get real Fernet support.
+        The fallback uses SHA-256 in counter mode as an unkeyed keystream
+        XORed with the plaintext plus an HMAC-SHA256 authentication tag.
+        It is not byte-compatible with real Fernet tokens, but it does
+        ensure that secrets are never written to disk as plaintext and
+        that tampering is detected.
         """
+
+        _MAGIC = b"MC1:"
 
         def __init__(self, key: bytes) -> None:
             if not isinstance(key, bytes) or len(key) < 32:
@@ -31,26 +34,58 @@ except ImportError:  # pragma: no cover - cryptography not installed
 
         @staticmethod
         def generate_key() -> bytes:
-            """Generate a valid Fernet key (32 random bytes)."""
+            """Generate a valid Fernet-shaped key (32 random bytes)."""
+            import base64
             import os
 
-            return os.urandom(32)
+            return base64.urlsafe_b64encode(os.urandom(32))
+
+        def _keystream(self, nonce: bytes, length: int) -> bytes:
+            import hashlib
+
+            out = bytearray()
+            counter = 0
+            while len(out) < length:
+                block = hashlib.sha256(self._key + nonce + counter.to_bytes(8, "big")).digest()
+                out.extend(block)
+                counter += 1
+            return bytes(out[:length])
+
+        def _tag(self, nonce: bytes, ciphertext: bytes) -> bytes:
+            import hashlib
+            import hmac
+
+            return hmac.new(self._key, nonce + ciphertext, hashlib.sha256).digest()
 
         def encrypt(self, data: bytes) -> bytes:
-            """Return *data* with a ``__ENCRYPTED__`` marker appended.
+            import base64
+            import os
 
-            This is a no-op stand-in; real Fernet encryption is not provided.
-            """
-            return data + b"__ENCRYPTED__"
+            nonce = os.urandom(16)
+            stream = self._keystream(nonce, len(data))
+            ciphertext = bytes(a ^ b for a, b in zip(data, stream))
+            tag = self._tag(nonce, ciphertext)
+            return self._MAGIC + base64.urlsafe_b64encode(nonce + tag + ciphertext)
 
         def decrypt(self, data: bytes) -> bytes:
-            """Return *data* with the ``__ENCRYPTED__`` marker stripped.
+            import base64
+            import hashlib
+            import hmac
 
-            Raises :class:`InvalidToken` if the marker is missing.
-            """
-            if not data.endswith(b"__ENCRYPTED__"):
+            if not data.startswith(self._MAGIC):
                 raise InvalidToken("Not a valid Fernet token")
-            return data[: -len(b"__ENCRYPTED__")]
+            try:
+                raw = base64.urlsafe_b64decode(data[len(self._MAGIC):])
+            except Exception:
+                raise InvalidToken("Not a valid Fernet token")
+            if len(raw) < 48:
+                raise InvalidToken("Not a valid Fernet token")
+            nonce, tag, ciphertext = raw[:16], raw[16:48], raw[48:]
+            expected = hmac.new(self._key, nonce + ciphertext, hashlib.sha256).digest()
+            if not hmac.compare_digest(tag, expected):
+                raise InvalidToken("Invalid auth tag")
+            stream = self._keystream(nonce, len(ciphertext))
+            return bytes(a ^ b for a, b in zip(ciphertext, stream))
 
 
 class CredentialStore(Protocol):
@@ -71,10 +106,7 @@ class FernetCredentialStore:
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.key_path = self.data_dir / "credentials.key"
         self.store_path = self.data_dir / "credentials.enc"
-        if _FERNET_AVAILABLE:
-            self._fernet = Fernet(self._load_or_create_key())
-        else:
-            self._fernet = Fernet(self._load_or_create_key())
+        self._fernet = Fernet(self._load_or_create_key())
         self._values: dict[str, str] = self._load_values()
 
     def _load_or_create_key(self) -> bytes:
@@ -100,13 +132,7 @@ class FernetCredentialStore:
             return {}
         try:
             payload = self.store_path.read_bytes()
-            if _FERNET_AVAILABLE:
-                decoded = self._fernet.decrypt(payload)
-            else:
-                # Dummy decryption: just strip the marker
-                if not payload.endswith(b"__ENCRYPTED__"):
-                    raise ValueError("Store key invalid")
-                decoded = payload[: -len(b"__ENCRYPTED__")]
+            decoded = self._fernet.decrypt(payload)
             values = json.loads(decoded.decode("utf-8"))
             if not isinstance(values, dict):
                 raise ValueError("credential store payload is not an object")
@@ -116,10 +142,7 @@ class FernetCredentialStore:
 
     def _persist(self) -> None:
         payload = json.dumps(self._values, ensure_ascii=False, sort_keys=True).encode("utf-8")
-        if _FERNET_AVAILABLE:
-            encrypted = self._fernet.encrypt(payload)
-        else:
-            encrypted = payload + b"__ENCRYPTED__"
+        encrypted = self._fernet.encrypt(payload)
         temporary = self.store_path.with_suffix(".enc.tmp")
         temporary.write_bytes(encrypted)
         try:
