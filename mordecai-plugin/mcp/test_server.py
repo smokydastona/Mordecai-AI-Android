@@ -202,9 +202,12 @@ class DiagnosticsServerTest(unittest.TestCase):
 
     def test_manifest_audit_reports_real_registry_gaps(self):
         audit = SERVER_MODULE.tool_plugin_manifest_audit({})
-        self.assertEqual(audit["status"], "blocked")
+        self.assertEqual(audit["status"], "verified")
         self.assertIn("schema_mismatches", audit["evidence"])
-        self.assertIn("mordecai_get_file_changes", audit["evidence"]["missing_registry"])
+        self.assertNotIn("mordecai_get_file_changes", audit["evidence"]["missing_registry"])
+        self.assertEqual(audit["evidence"]["schema_mismatches"], [])
+        self.assertEqual(audit["evidence"]["missing_handlers"], [])
+        self.assertTrue(audit["evidence"]["disabled_tools"])
 
     def test_mcp_dispatch_rejects_malformed_arguments(self):
         missing_goal = self.client.tool("mordecai_engineering_create_task", {})

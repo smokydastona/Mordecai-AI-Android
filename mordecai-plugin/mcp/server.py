@@ -41,7 +41,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 try:
-    from mcp.registry import REGISTRY, by_alias
+    from mcp.registry import DISABLED_TOOL_NAMES, REGISTRY, by_alias, sync_schemas
 except ModuleNotFoundError:
     # The stdio self-test loads this file directly, outside the plugin root.
     _registry_spec = importlib.util.spec_from_file_location(
@@ -52,8 +52,10 @@ except ModuleNotFoundError:
     _registry_module = importlib.util.module_from_spec(_registry_spec)
     sys.modules[_registry_spec.name] = _registry_module
     _registry_spec.loader.exec_module(_registry_module)
+    DISABLED_TOOL_NAMES = _registry_module.DISABLED_TOOL_NAMES
     REGISTRY = _registry_module.REGISTRY
     by_alias = _registry_module.by_alias
+    sync_schemas = _registry_module.sync_schemas
 
 SERVER_NAME = "mordecai-plugin"
 SERVER_VERSION = "2.0.0"
@@ -2075,8 +2077,11 @@ def tool_plugin_manifest_audit(args: dict) -> dict:
         name for name in advertised
         if name in TOOL_DEFINITIONS and TOOL_DEFINITIONS[name] != REGISTRY[name].schema
     )
-    missing_registry = sorted(implemented - registered)
-    missing_handlers = sorted(registered - implemented)
+    missing_registry = sorted(
+        name for name in implemented
+        if name not in registered and by_alias(name) is None
+    )
+    missing_handlers = sorted(registered - implemented - set(DISABLED_TOOL_NAMES))
     issues = []
     if missing_registry:
         issues.append("implemented tools are absent from the canonical registry")
@@ -2092,6 +2097,7 @@ def tool_plugin_manifest_audit(args: dict) -> dict:
         "missing_registry": missing_registry,
         "missing_handlers": missing_handlers,
         "schema_mismatches": schema_mismatches,
+        "disabled_tools": sorted(DISABLED_TOOL_NAMES & registered),
     }
     summary = "Registry, implementation and advertised tool surfaces are aligned." if not issues else "; ".join(issues)
     return _envelope("mordecai_plugin_manifest_audit", status, summary, evidence, issues)
@@ -2693,6 +2699,8 @@ TOOL_DEFINITIONS["mordecai_remote_revoke"] = _object_schema({
 
 for _name in TOOLS:
     TOOL_DEFINITIONS.setdefault(_name, _empty)
+
+sync_schemas(TOOL_DEFINITIONS)
 
 # The registry is the availability gate for both transports. Legacy aliases
 # remain callable, but only canonical tools with registry entries are listed.

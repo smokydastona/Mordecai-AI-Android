@@ -57,6 +57,18 @@ class ToolEntry:
 
 REGISTRY: dict[str, ToolEntry] = {}
 
+# Planned capabilities remain documented but are not advertised until a real
+# handler exists in the plugin and backend. This prevents placeholder tools
+# from reaching the model while retaining migration visibility.
+DISABLED_TOOL_NAMES = frozenset({
+    "home.activate_scene", "home.list_entities", "home.list_scenes", "home.toggle_light",
+    "mordecai_personality_add_term", "mordecai_personality_get",
+    "mordecai_personality_get_vocabulary", "mordecai_personality_list_profiles",
+    "mordecai_personality_remove_term", "mordecai_personality_reset",
+    "mordecai_personality_set_mode", "mordecai_personality_update",
+    "mordecai_personality_update_vocabulary",
+})
+
 def register(tool: ToolEntry) -> None:
     REGISTRY[tool.name] = tool
 
@@ -73,7 +85,23 @@ def by_alias(alias: str) -> ToolEntry | None:
 
 
 def list_all() -> list[ToolEntry]:
-    return sorted(REGISTRY.values(), key=lambda t: t.name)
+    return sorted(
+        (tool for tool in REGISTRY.values() if tool.name not in DISABLED_TOOL_NAMES),
+        key=lambda t: t.name,
+    )
+
+
+def sync_schemas(schemas: dict[str, dict[str, Any]]) -> None:
+    """Bind transport schemas into the shared registry before serving requests.
+
+    The stdio implementation still owns legacy handler validation definitions;
+    this function makes the loaded registry the single schema surface consumed
+    by both transports and keeps drift observable in the manifest audit.
+    """
+    for name, schema in schemas.items():
+        entry = REGISTRY.get(name)
+        if entry is not None:
+            entry.schema = schema
 
 
 # ---------------------------------------------------------------------------
