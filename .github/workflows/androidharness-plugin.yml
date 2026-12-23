@@ -29,6 +29,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .[dev]
+
       - name: Validate repository lifecycle policy
         run: python scripts/validate_androidharness_plugin.py --write-artifacts artifacts/androidharness-plugin
 
