@@ -15,7 +15,7 @@ dressing up an unrun check as a pass.
 ## What it exposes
 
 An MCP server (`mcp/server.py`, Python standard library only — no
-dependencies to install) with nine tools:
+dependencies to install) with a registry-backed tool surface. The table below lists representative tools; `tools/list` is generated from the canonical registry and excludes disabled capabilities:
 
 | Tool | Live source |
 |------|-------------|
@@ -57,9 +57,9 @@ plugin.
   reported as success.
 - Provider/model/engine registration is reported exactly as served and is
   **never** claimed as proof that inference/synthesis/transcription works.
-- The only mutating-adjacent action in the whole plugin is the opt-in
-  policy probe (a loopback fetch that must be denied); everything else is
-  GET/read-only.
+- Mutating, device, package, remote-worker, and deployment tools require
+  explicit authorization, scoped credentials, and where configured a separate
+  approval record. Tools without real handlers are disabled and not advertised.
 
 ## Configuration
 
