@@ -81,7 +81,7 @@ Non-negotiables:
 - The Android shell CI build must run `:android-shell:testDebugUnitTest` before APK assembly. Debug Smoke diagnostic workflows must preserve pytest, app-smoke and Gradle output files and upload them with `if: always()` on failure; never stop before artifact collection at a redirected command.
 - The CI release-publication job must resolve the downloaded Android shell APK path from the artifact directory before invoking `gh release create`, because `download-artifact` can preserve upload subdirectories.
 - The Android shell CI build must keep stamping monotonic APK version metadata into the Gradle build from `mordepi/VERSION` plus the workflow run number so phone-side APK update checks can trust `versionCode` and `versionName` across pushes.
-- Build target parity must read `mordepi/VERSION`; the parity job may use `if: always()` to report failures, but it must fail when MordePi, Android shell, or Python prerequisites are skipped or unsuccessful. The MordePi image workflow must reject tag or manual versions that differ from the canonical version.
+- Build target parity must read `mordepi/VERSION`; the parity job may use `if: always()` to report failures, but it must fail when MordePi, Android shell, or Python prerequisites are skipped or unsuccessful. The MordePi image workflow must reject tag or manual versions that differ from the canonical version and publish tagged images through the authenticated GitHub CLI.
 
 ## Root and Privilege Access Policy
 

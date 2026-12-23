@@ -16,7 +16,7 @@
 
 - **CI repair (voice imports):** restored the voice-design re-exports in `src/mordecai/engineering/voices.py` so the legacy flat imports used by `mordecai.voice` and the engineering voice tests resolve again.
 - **CI repair (parity gate):** the parity job now fails when MordePi, Android shell, or Python tests do not succeed; the MordePi image workflow path filter now names the actual workflow file.
-- **CI compatibility:** synchronized canonical-structure assertions with the `Mordecai_Engineering` APK artifact/release names and upgraded the MordePi workflow checkout action to the Node 24-compatible major.
+- **CI compatibility:** synchronized canonical-structure assertions with the `Mordecai_Engineering` APK artifact/release names, upgraded MordePi actions to Node 24-compatible majors, and replaced the unaudited release action with the GitHub CLI.
 
 
 - **CI repair (plugin lifecycle):** removed the impossible `sourceRevision == Git HEAD` equality assertion from `scripts/validate_androidharness_plugin.py`, since a commit cannot contain its own SHA; remaining provenance checks (full 40-hex revision, release/compatibility revision equality) still run. Synchronized `mordecai-plugin/release-metadata.json` `sourceRevision` and `mordecai-plugin/upstream-compatibility.json` `pinnedRevision` to the current `main` HEAD.
