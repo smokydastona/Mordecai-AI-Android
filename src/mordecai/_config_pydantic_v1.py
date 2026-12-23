@@ -173,7 +173,7 @@ class Settings(BaseModel):
                 hosts.append(hostname)
         return tuple(hosts)
 
-    @root_validator(pre=False)
+    @root_validator(pre=False, skip_on_failure=True)
     def resolve_paths(cls, values):  # type: ignore[override]
         """Derive install/data/state/log/cache/models directories."""
         workspace_dir = values.get("workspace_dir")
