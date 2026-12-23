@@ -1,0 +1,46 @@
+{
+  "schema": "mordecai-execution-evidence/v1",
+  "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+  "generated_at_utc": "2026-12-23T14:08:01.701466+00:00",
+  "environment": {
+    "os": "Android/Linux userspace",
+    "arch": "aarch64",
+    "python": "3.14.10",
+    "java": "21.0.13.1",
+    "memory_kb": 7242452,
+    "free_storage_note": "approximately 2.0G free on /data at audit time"
+  },
+  "commands": [
+    {
+      "command": "git fetch origin",
+      "status": "PASSED",
+      "evidence": "origin/main equals HEAD 71e0a01677dbb0004d574c67fa0a328c651ca6ca"
+    },
+    {
+      "command": "git ls-files",
+      "status": "PASSED",
+      "evidence": "730 tracked files"
+    },
+    {
+      "command": "python3 -m pytest -q",
+      "status": "FAILED",
+      "evidence": "collection errors: pydantic v1/FastAPI mismatch and missing libssl.so.4"
+    },
+    {
+      "command": "python3 -m pytest -q tests --ignore=tests/test_api.py --ignore=tests/test_runtime_v1_contract.py --ignore=tests/test_secure_credentials.py",
+      "status": "FAILED",
+      "evidence": "692 passed, 6 failed, 6 skipped before config remediation"
+    },
+    {
+      "command": "./gradlew :android-shell:testDebugUnitTest --no-daemon",
+      "status": "FAILED",
+      "evidence": "local Gradle startup then Robolectric Conscrypt NativeCrypto failures"
+    }
+  ],
+  "physical_acceptance": {
+    "android": "BLOCKED",
+    "raspberry_pi": "BLOCKED",
+    "multi_device": "BLOCKED"
+  },
+  "secret_scan": "No credentials were added; generated artifacts contain no secret values."
+}

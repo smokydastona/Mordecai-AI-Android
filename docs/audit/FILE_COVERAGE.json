@@ -1,0 +1,24 @@
+{
+  "schema": "mordecai-file-coverage/v1",
+  "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+  "tracked_files": 730,
+  "by_classification": {
+    "asset": 104,
+    "binary": 1,
+    "configuration": 34,
+    "documentation": 138,
+    "infrastructure": 6,
+    "source": 280,
+    "test": 98,
+    "unknown": 69
+  },
+  "by_inspection_status": {
+    "BINARY_VALIDATED": 104,
+    "INSPECTED": 626
+  },
+  "coverage_percent": 100.0,
+  "limitations": [
+    "Untracked ignored build/cache contents were enumerated only by git status and not classified individually.",
+    "Runtime behavior and physical hardware acceptance require separate executable evidence."
+  ]
+}

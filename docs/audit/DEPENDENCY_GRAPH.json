@@ -1,0 +1,19 @@
+{
+  "schema": "mordecai-dependency-graph/v1",
+  "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+  "manifests": [
+    ".github/workflows/androidharness-plugin.yml",
+    ".github/workflows/build-mordepi-image.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/codeql.yml",
+    ".github/workflows/debug-smoke.yml",
+    ".github/workflows/release.yml",
+    "android-shell/build.gradle.kts",
+    "build.gradle.kts",
+    "pyproject.toml",
+    "settings.gradle.kts"
+  ],
+  "dependencies": [],
+  "method": "manifest inventory; dependency resolution not asserted without install/build evidence",
+  "status": "PARTIALLY_INSPECTED"
+}

@@ -25,6 +25,14 @@ def test_settings_preserve_custom_state_dir_when_provided(tmp_path):
     assert settings.data_dir == custom_state.resolve()
 
 
+def test_pydantic_v1_settings_resolve_runtime_asset_defaults(tmp_path):
+    settings = Settings(workspace_dir=tmp_path)
+
+    assert settings.system_prompt_path == (tmp_path / "prompts" / "system_prompt.txt").resolve()
+    assert settings.avatar_assets_dir is not None
+    assert settings.avatar_assets_dir.exists()
+
+
 def test_local_model_execution_limits_are_configurable():
     settings = Settings(local_model_timeout_seconds=600, local_model_max_output_tokens=1024)
 

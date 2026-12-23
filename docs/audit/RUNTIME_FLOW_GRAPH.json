@@ -1,0 +1,14 @@
+{
+  "schema": "mordecai-runtime-flow-graph/v1",
+  "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+  "flows": [
+    "Android startup",
+    "Python API startup",
+    "task execution",
+    "plugin dispatch",
+    "update verification",
+    "MordePi boot"
+  ],
+  "status": "PARTIALLY_INSPECTED",
+  "evidence_boundary": "static source inventory only at this checkpoint"
+}

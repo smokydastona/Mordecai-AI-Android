@@ -1,0 +1,16 @@
+{
+  "schema": "mordecai-service-interaction-graph/v1",
+  "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+  "nodes": [
+    "Android shell",
+    "Python API",
+    "Mordecai Core",
+    "MCP stdio/http",
+    "MordePi",
+    "providers",
+    "workers"
+  ],
+  "edges": [],
+  "status": "PARTIALLY_INSPECTED",
+  "note": "Nodes are source-discovered product areas; runtime interaction edges require executable integration evidence."
+}

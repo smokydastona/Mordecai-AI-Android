@@ -1,0 +1,243 @@
+{
+  "schema": "mordecai-defect-register/v1",
+  "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+  "generated_at_utc": "2026-12-23T14:08:01.701466+00:00",
+  "findings": [
+    {
+      "id": "AUD-CONFIG-001",
+      "title": "Pydantic v1 compatibility omitted runtime asset defaults and environment parsing",
+      "severity": "HIGH",
+      "category": "functional correctness",
+      "confidence": "HIGH",
+      "affected_files": [
+        "src/mordecai/_config_pydantic_v1.py",
+        "src/mordecai/agent.py",
+        "tests/test_config.py"
+      ],
+      "exact_source_lines": [
+        "src/mordecai/_config_pydantic_v1.py:66-78",
+        "src/mordecai/_config_pydantic_v1.py:227-255",
+        "src/mordecai/agent.py:366-370"
+      ],
+      "affected_symbols": [
+        "Settings",
+        "Settings.resolve_paths",
+        "MordecaiRuntime._load_system_prompt"
+      ],
+      "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+      "evidence": "TEST_REPRODUCED: runtime composition failed on pydantic 1 because system_prompt_path was None; environment-backed home automation settings were not loaded.",
+      "reproduction": "Run Python tests in the AndroidHarness environment with pydantic 1.10.13; architecture foundation tests fail before the patch.",
+      "immediate_cause": "The v1 Settings implementation inherited BaseModel and left system_prompt_path/avatar_assets_dir unset during path resolution.",
+      "underlying_cause": "The v1 compatibility implementation did not share the v2 behavioral contract.",
+      "architectural_cause": "Configuration ownership was duplicated across version-specific models without contract parity enforcement.",
+      "process_cause": "Existing compatibility tests did not cover defaults and environment parsing under pydantic v1.",
+      "system_impact": "Runtime startup and tool registration can fail on the documented Android/Termux pydantic v1 path.",
+      "failure_scenario": "A supported pydantic v1 host starts runtime without MORDECAI_SYSTEM_PROMPT_PATH.",
+      "recommended_fix": "Use BaseSettings for v1 environment parsing, resolve prompt/avatar defaults, and retain contract tests.",
+      "dependencies": [
+        "pydantic v1 runtime",
+        "configuration contract tests"
+      ],
+      "regression_test_requirements": [
+        "default asset path test",
+        "environment parsing test",
+        "runtime composition test"
+      ],
+      "current_status": "REMEDIATED_LOCALLY_UNCOMMITTED"
+    },
+    {
+      "id": "AUD-ENV-001",
+      "title": "AndroidHarness Python environment is incompatible with declared dependency set",
+      "severity": "HIGH",
+      "category": "build/runtime environment",
+      "confidence": "HIGH",
+      "affected_files": [
+        "pyproject.toml",
+        "tests/test_api.py",
+        "tests/test_secure_credentials.py"
+      ],
+      "exact_source_lines": [
+        "pyproject.toml:12-20"
+      ],
+      "affected_symbols": [
+        "project dependencies"
+      ],
+      "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+      "evidence": "TEST_REPRODUCED: installed pydantic is 1.10.13 and pydantic-settings is absent while FastAPI collection expects pydantic v2; cryptography import fails because libssl.so.4 is unavailable.",
+      "reproduction": "python3 -m pytest -q; collection fails in tests/test_api.py and tests/test_secure_credentials.py.",
+      "immediate_cause": "The app-owned interpreter has stale/incomplete packages relative to pyproject.toml.",
+      "underlying_cause": "The harness package environment is not a project-isolated installation of declared dependencies.",
+      "architectural_cause": "Validation depends on ambient interpreter state.",
+      "process_cause": "No bootstrap check rejects incompatible package versions before test collection.",
+      "system_impact": "Local full Python validation is blocked and failures can be mistaken for source regressions.",
+      "failure_scenario": "An agent runs pytest in the app-owned environment and receives collection errors before product tests execute.",
+      "recommended_fix": "Provide a reproducible project environment or CI-only dependency installation and report ambient mismatch explicitly.",
+      "dependencies": [
+        "Linux package manager",
+        "available storage"
+      ],
+      "regression_test_requirements": [
+        "dependency preflight",
+        "clean CI test run"
+      ],
+      "current_status": "EXTERNALLY_BLOCKED"
+    },
+    {
+      "id": "AUD-ANDROID-001",
+      "title": "Local Android unit test execution fails before behavioral assertions",
+      "severity": "HIGH",
+      "category": "test and verification",
+      "confidence": "HIGH",
+      "affected_files": [
+        "android-shell/build.gradle.kts",
+        "android-shell/src/test"
+      ],
+      "exact_source_lines": [
+        "android-shell/build.gradle.kts:95-105",
+        "android-shell/build.gradle.kts:147-149"
+      ],
+      "affected_symbols": [
+        "testOptions",
+        "conscrypt-openjdk dependency"
+      ],
+      "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+      "evidence": "TEST_REPRODUCED: testDebugUnitTest reaches test execution but all Robolectric tests fail with org.conscrypt.NativeCrypto.clinit UnsatisfiedLinkError; SDK platform android-35 is in an inconsistent duplicate location.",
+      "reproduction": "Set GRADLE_USER_HOME and java.io.tmpdir to writable harness paths, then run ./gradlew :android-shell:testDebugUnitTest --no-daemon.",
+      "immediate_cause": "The local Robolectric/Conscrypt runtime cannot load NativeCrypto in this AndroidHarness environment.",
+      "underlying_cause": "The local SDK and native dependency layout differs from the CI host assumptions.",
+      "architectural_cause": "The project has no host-independent Android test preflight or alternate local verification path.",
+      "process_cause": "CI evidence is not automatically tied to the current local source checkout.",
+      "system_impact": "Physical or local Android acceptance cannot be inferred from this run.",
+      "failure_scenario": "A local build reports compilation progress but behavioral JVM tests fail during Robolectric setup.",
+      "recommended_fix": "Repair the local SDK/Conscrypt environment or rely on current-SHA CI; add explicit test-environment diagnostics.",
+      "dependencies": [
+        "Android SDK",
+        "Robolectric native runtime"
+      ],
+      "regression_test_requirements": [
+        "current-SHA CI unit tests",
+        "clean local Robolectric run"
+      ],
+      "current_status": "EXTERNALLY_BLOCKED"
+    },
+    {
+      "id": "AUD-RELEASE-001",
+      "title": "Production release trust is not independently configured or accepted",
+      "severity": "CRITICAL",
+      "category": "security/release",
+      "confidence": "HIGH",
+      "affected_files": [
+        ".github/workflows/release.yml",
+        "scripts/release/generate_manifest.py",
+        "android-shell/src/main/java/ai/mordecai/shell/update"
+      ],
+      "exact_source_lines": [
+        "android-shell/build.gradle.kts:7-17"
+      ],
+      "affected_symbols": [
+        "release signing configuration",
+        "update verification"
+      ],
+      "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+      "evidence": "DOCUMENTED_LIMITATION: current release readiness explicitly blocks trusted production keys, signed assets and physical updater acceptance; no production credentials are present.",
+      "reproduction": "Inspect release workflow, signing environment declarations and release readiness documents; do not create or invent credentials.",
+      "immediate_cause": "Trusted production signing material and end-to-end update acceptance are unavailable in this environment.",
+      "underlying_cause": "Release trust depends on external key custody and device acceptance.",
+      "architectural_cause": "Build-time signing and runtime update verification cannot be proved by source inspection alone.",
+      "process_cause": "No authorized release key or physical acceptance device was provided.",
+      "system_impact": "A production release cannot be classified READY.",
+      "failure_scenario": "An unsigned or test-signed artifact is presented as a trusted update.",
+      "recommended_fix": "Run authorized key-backed release and interrupted-update acceptance; preserve fail-closed behavior otherwise.",
+      "dependencies": [
+        "release credentials",
+        "authorized Android device"
+      ],
+      "regression_test_requirements": [
+        "tampered artifact",
+        "invalid signature",
+        "interrupted download",
+        "rollback"
+      ],
+      "current_status": "BLOCKED_EXTERNAL_REQUIREMENT"
+    },
+    {
+      "id": "AUD-RUNTIME-001",
+      "title": "Native local inference and app-managed runtime remain unverified",
+      "severity": "CRITICAL",
+      "category": "deployment/runtime",
+      "confidence": "HIGH",
+      "affected_files": [
+        "scripts/proot-setup.sh",
+        "scripts/runtime",
+        "android-shell/src/main/java/ai/mordecai/shell/runtime"
+      ],
+      "exact_source_lines": [
+        "docs/audit/RELEASE_READINESS.md:10-15"
+      ],
+      "affected_symbols": [
+        "runtime provisioning",
+        "local model execution"
+      ],
+      "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+      "evidence": "DOCUMENTED_LIMITATION: repository records Termux/proot scripts and model catalog/provisioning surfaces, but no runnable app-managed native runtime or sustained inference evidence exists here.",
+      "reproduction": "Inspect runtime scripts and deployment matrix; no model weights or native inference binary is available in the workspace environment.",
+      "immediate_cause": "No authorized model artifact/device runtime was available for execution.",
+      "underlying_cause": "Provisioning and capability declaration are ahead of acceptance evidence.",
+      "architectural_cause": "Runtime adapters exist separately from verifiable model execution.",
+      "process_cause": "Physical device and model credentials/hardware are external requirements.",
+      "system_impact": "Local inference and standalone runtime claims remain blocked.",
+      "failure_scenario": "A catalog or rule-based fallback is interpreted as real local inference.",
+      "recommended_fix": "Provision a supported artifact and measure load, memory, thermal, latency and recovery on target hardware.",
+      "dependencies": [
+        "model artifact",
+        "authorized device"
+      ],
+      "regression_test_requirements": [
+        "real model load",
+        "sustained inference",
+        "restart/recovery"
+      ],
+      "current_status": "BLOCKED_EXTERNAL_REQUIREMENT"
+    },
+    {
+      "id": "AUD-PI-001",
+      "title": "MordePi image and physical boot acceptance are not available",
+      "severity": "HIGH",
+      "category": "deployment",
+      "confidence": "HIGH",
+      "affected_files": [
+        "mordepi",
+        "docs/roadmap/raspberry-pi-edition.md"
+      ],
+      "exact_source_lines": [
+        "mordepi/VERSION:1",
+        "mordepi/parity_check.sh:1"
+      ],
+      "affected_symbols": [
+        "image build",
+        "first boot"
+      ],
+      "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+      "evidence": "DOCUMENTED_LIMITATION: source scripts and parity checks exist, but no flashable image artifact or Raspberry Pi 4/5 physical boot evidence is present.",
+      "reproduction": "Inspect mordepi build/image directories and release matrix; no physical Raspberry Pi is attached to this session.",
+      "immediate_cause": "Hardware and image publication/boot evidence are unavailable.",
+      "underlying_cause": "Distribution packaging is not equivalent to a tested release image.",
+      "architectural_cause": "MordePi is represented by source/build scaffolding rather than a verified deployment artifact.",
+      "process_cause": "No authorized Raspberry Pi hardware was provided.",
+      "system_impact": "MordePi production release gate is blocked.",
+      "failure_scenario": "An image build is reported as proof of first boot and service startup.",
+      "recommended_fix": "Build a flashable ARM64 image and run first boot, persistence, networking, credentials, hive, update and recovery acceptance on Pi 4/5.",
+      "dependencies": [
+        "Raspberry Pi hardware",
+        "image builder"
+      ],
+      "regression_test_requirements": [
+        "image integrity",
+        "physical boot",
+        "service startup",
+        "recovery"
+      ],
+      "current_status": "BLOCKED_EXTERNAL_REQUIREMENT"
+    }
+  ]
+}

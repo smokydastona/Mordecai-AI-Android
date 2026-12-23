@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from pydantic import BaseModel, Field, root_validator
+from pydantic import BaseModel, BaseSettings, Field, root_validator
 
 
 class PersonalitySettings(BaseModel):
@@ -63,16 +63,17 @@ class PersonalityConfig(BaseModel):
     modes: PersonalityModeConfig = Field(..., description="Modes configuration")
 
 
-class Settings(BaseModel):
+class Settings(BaseSettings):
     """Runtime settings, pydantic v1 implementation.
 
     Mirrors the pydantic v2 :class:`mordecai._config_pydantic_v2.Settings`
-    surface so :mod:`mordecai.config` behaves identically on pydantic 1.x.
-    Extra constructor arguments are ignored so callers on newer hosts can pass
-    fields this v1 build does not model without failing.
+    surface so environment parsing and direct construction behave consistently
+    on pydantic 1.x.
     """
 
     class Config:
+        env_prefix = "MORDECAI_"
+        case_sensitive = False
         extra = "ignore"
 
     app_name: str = "Mordecai"
@@ -97,6 +98,8 @@ class Settings(BaseModel):
     enable_mode_b: bool = False
     enable_home_automation: bool = False
     home_automation_require_confirmation: bool = True
+    enable_coding_writes: bool = False
+    enable_coding_commands: bool = False
     enable_coding_paid_models: bool = False
     enable_daemon_mode: bool = False
     allow_git_push: bool = False
@@ -236,6 +239,23 @@ class Settings(BaseModel):
         values["log_dir"] = _default(values.get("log_dir"), "logs")
         values["cache_dir"] = _default(values.get("cache_dir"), "cache")
         values["models_dir"] = _default(values.get("models_dir"), "models")
+        system_prompt_path = values.get("system_prompt_path")
+        values["system_prompt_path"] = (
+            Path(system_prompt_path).expanduser().resolve()
+            if system_prompt_path is not None
+            else workspace_dir / "prompts" / "system_prompt.txt"
+        )
+        avatar_assets_dir = values.get("avatar_assets_dir")
+        repo_avatar_assets_dir = Path(__file__).resolve().parents[2] / "assets" / "avatar"
+        values["avatar_assets_dir"] = (
+            Path(avatar_assets_dir).expanduser().resolve()
+            if avatar_assets_dir is not None
+            else (
+                workspace_dir / "assets" / "avatar"
+                if (workspace_dir / "assets" / "avatar").exists()
+                else repo_avatar_assets_dir
+            )
+        )
         return values
 
 

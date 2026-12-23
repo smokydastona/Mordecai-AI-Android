@@ -1,0 +1,59 @@
+{
+  "schema": "mordecai-release-acceptance/v1",
+  "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+  "decision": "NOT_READY",
+  "gates": [
+    {
+      "gate": "Python tests",
+      "status": "BLOCKED",
+      "evidence": "Ambient pydantic/cryptography mismatch prevents full collection"
+    },
+    {
+      "gate": "Android JVM tests",
+      "status": "BLOCKED",
+      "evidence": "Local Conscrypt NativeCrypto failure; current-SHA CI required"
+    },
+    {
+      "gate": "APK build",
+      "status": "UNVERIFIED",
+      "evidence": "Build did not reach a successful completion in this environment"
+    },
+    {
+      "gate": "Production signing",
+      "status": "BLOCKED",
+      "evidence": "No authorized production signing credentials"
+    },
+    {
+      "gate": "Updater recovery",
+      "status": "BLOCKED",
+      "evidence": "No physical authorized device acceptance"
+    },
+    {
+      "gate": "Local inference",
+      "status": "BLOCKED",
+      "evidence": "No runnable model artifact/hardware evidence"
+    },
+    {
+      "gate": "MordePi physical boot",
+      "status": "BLOCKED",
+      "evidence": "No Raspberry Pi hardware/image evidence"
+    },
+    {
+      "gate": "Distributed trust",
+      "status": "BLOCKED",
+      "evidence": "No authorized two-device TLS/mTLS evidence"
+    },
+    {
+      "gate": "Audit coverage",
+      "status": "PARTIAL",
+      "evidence": "730 tracked files inventoried; runtime and physical acceptance remain separate evidence domains"
+    }
+  ],
+  "release_blockers": [
+    "AUD-RELEASE-001",
+    "AUD-RUNTIME-001",
+    "AUD-PI-001",
+    "AUD-ANDROID-001",
+    "AUD-ENV-001"
+  ]
+}

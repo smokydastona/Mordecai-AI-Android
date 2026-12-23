@@ -1,0 +1,19 @@
+{
+  "schema": "mordecai-configuration-graph/v1",
+  "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+  "sources": [
+    "pyproject.toml",
+    "build.gradle.kts",
+    "android-shell/build.gradle.kts",
+    ".env.example",
+    "mordepi/VERSION",
+    "mordecai-plugin/plugin.json",
+    "mordecai-plugin/release-metadata.json"
+  ],
+  "status": "INSPECTED",
+  "conflicts_to_review": [
+    "version sources",
+    "release signing environment",
+    "provider configuration"
+  ]
+}
