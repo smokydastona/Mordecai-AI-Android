@@ -290,40 +290,6 @@ for _name, _fn in _HANDLER_MAP:
     HANDLERS[_name] = _fn
 
 # ---------------------------------------------------------------------------
-# Blocked handlers for registered tools that have no transport implementation
-# (personality and home-automation capabilities). These return an honest
-# "blocked" envelope instead of "No handler", so every advertised tool has an
-# executable handler (R002 #8).
-# ---------------------------------------------------------------------------
-
-def _blocked_handler(args: dict) -> dict:
-    """Return a blocked envelope for tools not implemented on this transport."""
-    from mcp.server import _envelope
-    # args may contain the tool name context; we can't know the canonical name
-    # here, so return a generic blocked envelope. The caller (tools/call) knows
-    # the canonical name and will wrap it.
-    return {"status": "blocked", "reason": "Not implemented on this transport", "evidence": {}}
-
-
-_BLOCKED_TOOLS = [
-    "home.activate_scene",
-    "home.list_entities",
-    "home.list_scenes",
-    "home.toggle_light",
-    "mordecai_personality_add_term",
-    "mordecai_personality_get",
-    "mordecai_personality_get_vocabulary",
-    "mordecai_personality_list_profiles",
-    "mordecai_personality_remove_term",
-    "mordecai_personality_reset",
-    "mordecai_personality_set_mode",
-    "mordecai_personality_update",
-    "mordecai_personality_update_vocabulary",
-]
-for _blocked_name in _BLOCKED_TOOLS:
-    HANDLERS[_blocked_name] = _blocked_handler
-
-# ---------------------------------------------------------------------------
 # Auth manager (singleton)
 # ---------------------------------------------------------------------------
 
@@ -711,6 +677,11 @@ async def _handle_jsonrpc(message: dict[str, Any], session_id: str | None = None
                         return _jsonrpc_error(msg_id, -32005, bind_err)
         tools = []
         for entry in list_all():
+            # Advertise only tools with a real HTTP handler. A registry entry
+            # without a transport implementation is a capability gap, not a
+            # callable tool, and must not be presented to the model.
+            if entry.name not in HANDLERS:
+                continue
             tools.append({
                 "name": entry.name,
                 "description": entry.description,
@@ -731,6 +702,8 @@ async def _handle_jsonrpc(message: dict[str, Any], session_id: str | None = None
             return _jsonrpc_error(msg_id, METHOD_NOT_FOUND, f"Unknown tool: {tool_name_raw}")
 
         canonical_name = tool_entry.name
+        if canonical_name not in HANDLERS:
+            return _jsonrpc_error(msg_id, METHOD_NOT_FOUND, f"Tool is not implemented on HTTP transport: {canonical_name}")
 
         required_scope = required_scope_for(tool_entry.risk)
         if auth_token is not None and not auth_manager.has_scope(auth_token, required_scope):

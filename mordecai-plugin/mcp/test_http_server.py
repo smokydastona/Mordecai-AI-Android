@@ -198,6 +198,32 @@ def test_missing_auth_rejected() -> None:
         pass
 
 
+def test_tools_list_excludes_unimplemented_registry_entries() -> None:
+    _configure_auth(TOKENS)
+    import mcp.http_server as http_server_mod
+
+    server = _TestServer()
+    server.start()
+    try:
+        code, body, session_id = _initialize(server, READ_HEADERS)
+        assert code == 200, f"Expected 200, got {code}: {body}"
+        headers = _headers_with_session(READ_HEADERS, session_id)
+        code, body = server.post(
+            "/mcp",
+            {"jsonrpc": "2.0", "id": 20, "method": "tools/list"},
+            headers=headers,
+        )
+        assert code == 200, f"Expected 200, got {code}: {body}"
+        names = {tool["name"] for tool in body["result"]["tools"]}
+        assert names == set(http_server_mod.HANDLERS) & set(http_server_mod.REGISTRY)
+        assert not names.intersection({
+            "home.activate_scene", "home.list_entities", "home.list_scenes", "home.toggle_light",
+            "mordecai_personality_get", "mordecai_personality_update",
+        })
+    finally:
+        pass
+
+
 def test_invalid_token_rejected() -> None:
     _configure_auth(TOKENS)
     server = _TestServer()
