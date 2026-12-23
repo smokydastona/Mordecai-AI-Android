@@ -38,6 +38,22 @@ and desktop deployments.
 - **Development** — Full coding and engineering environment
 - **Home Assistant** — Smart-home integration
 
+## Mordecai AI model family
+
+MordePi uses the same model-family contract as Android and desktop deployments:
+
+- `mordecai-lumina` — lightweight phone and Pi conversation/automation
+- `mordecai-omnis` — general reasoning and tool orchestration
+- `mordecai-caelum` — coding and engineering workloads
+- `mordecai-spectrum` — vision and screen analysis
+- `mordecai-neuralis` — cloud and distributed workloads
+
+The Hive Coordinator may delegate work to a worker only after checking its
+reported RAM, disk, GPU, network, thermal, and acceptance capabilities. A model
+being installed or executable is not sufficient for production routing;
+production routing requires explicit inference-tested or production-accepted
+status. No model weights are embedded in the MordePi image by default.
+
 ## Project Structure
 
 ```

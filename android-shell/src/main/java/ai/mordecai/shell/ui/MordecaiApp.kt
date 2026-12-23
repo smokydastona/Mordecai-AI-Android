@@ -1329,8 +1329,10 @@ private fun ModelsScreen(ui: AppUiState, viewModel: AppViewModel) {
             WarmCard {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(name, style = MordecaiTypography.titleSmall)
-                    Text("Provider: ${profile.optString("provider")} · ${profile.optString("modality")}", style = MordecaiTypography.bodySmall)
-                    Text("Model available: ${profile.optBoolean("model_available")}", style = MordecaiTypeSupporting)
+                    val family = profile.optString("family_id").ifBlank { "legacy profile" }
+                    val acceptance = profile.optString("acceptance_status").ifBlank { "configured" }
+                    Text("Family: $family · Provider: ${profile.optString("provider")} · ${profile.optString("modality")}", style = MordecaiTypography.bodySmall)
+                    Text("Acceptance: $acceptance · Model available: ${profile.optBoolean("model_available")}", style = MordecaiTypeSupporting)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         WarmTextButton(onClick = { viewModel.activateModel(name) }, enabled = profile.optBoolean("model_available") || profile.optString("provider") == "rule-based") { Text("Activate") }
                         WarmTextButton(onClick = { viewModel.removeModel(name) }) { Text("Remove") }
