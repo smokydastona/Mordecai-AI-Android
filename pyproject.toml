@@ -4,7 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mordecai-ai"
-version = "0.1.0"
+# Keep package metadata aligned with the canonical release version in mordepi/VERSION.
+version = "1.0.0"
 description = "Mordecai: a sandboxed, policy-driven AI runtime for a repurposed Android device"
 readme = "README.md"
 requires-python = ">=3.12"

@@ -14,6 +14,10 @@
 
 ### Fixed
 
+- **CI repair (voice imports):** restored the voice-design re-exports in `src/mordecai/engineering/voices.py` so the legacy flat imports used by `mordecai.voice` and the engineering voice tests resolve again.
+- **CI repair (parity gate):** the parity job now fails when MordePi, Android shell, or Python tests do not succeed; the MordePi image workflow path filter now names the actual workflow file.
+
+
 - **CI repair (plugin lifecycle):** removed the impossible `sourceRevision == Git HEAD` equality assertion from `scripts/validate_androidharness_plugin.py`, since a commit cannot contain its own SHA; remaining provenance checks (full 40-hex revision, release/compatibility revision equality) still run. Synchronized `mordecai-plugin/release-metadata.json` `sourceRevision` and `mordecai-plugin/upstream-compatibility.json` `pinnedRevision` to the current `main` HEAD.
 - **mordecai-plugin (Phase 0 release recovery):** repaired MCP Streamable HTTP transport so it imports and runs (`mcp/http_server.py` bearer extraction and concurrency semaphore were broken); added `src/` to the transport `sys.path` so `mordecai.action_approval`/`mordecai.engineering.permissions` resolve; made missing bearer-token configuration a startup failure; bound sessions to authenticated principals with expiry/revocation validation and token rotation; removed the never-released concurrency semaphore that caused 503s; fixed the `_is_cancelled` async/sync mismatch. Registry, stdio and HTTP MCP tests now pass (40/40).
 - **mordecai-plugin release provenance:** synchronized `release-metadata.json` and `upstream-compatibility.json` `sourceRevision`/`pinnedRevision` to the exact Git HEAD so no release is attributed to an ambiguous revision; `validate_androidharness_plugin.py` now reports `verified` with no errors.

@@ -73,6 +73,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Enforce prerequisite results
+        if: ${{ needs.mordepi.result != 'success' || needs.android-shell.result != 'success' || needs.test.result != 'success' }}
+        run: |
+          echo "One or more required build targets did not succeed; refusing to report parity."
+          echo "mordepi=${{ needs.mordepi.result }} android-shell=${{ needs.android-shell.result }} test=${{ needs.test.result }}"
+          exit 1
+
       - name: Run parity check
         id: parity
         run: |
@@ -161,7 +168,8 @@ jobs:
         id: android_shell_version
         shell: bash
         run: |
-          base_version="$(python -c "from pathlib import Path; import re; content = Path('pyproject.toml').read_text(encoding='utf-8'); match = re.search(r'^version = \"([^\"]+)\"', content, re.MULTILINE); print(match.group(1) if match else (_ for _ in ()).throw(SystemExit('Unable to resolve project version from pyproject.toml')))")"
+          base_version="$(awk '$1 == "version:" {print $2; exit}' mordepi/VERSION)"
+          test -n "$base_version"
           short_sha="${GITHUB_SHA::7}"
           version_code="${GITHUB_RUN_NUMBER}"
           version_name="${base_version}+build.${GITHUB_RUN_NUMBER}.${short_sha}"

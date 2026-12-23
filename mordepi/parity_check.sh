@@ -1,114 +1,95 @@
 #!/usr/bin/env bash
 # Mordecai Engineering — Build Target Parity Verification
-# Hard requirement: Windows, Ubuntu, APK, and MordePi builds are always in sync
-# and maintain continuous parity. This script verifies that all four targets
-# reference the same release version and the same commit state.
-#
-# Run in CI on every push and PR. Fails if any target is out of sync.
+# Hard requirement: Windows, Ubuntu, APK, and MordePi use the canonical release
+# version in mordepi/VERSION. Package metadata may mirror that value, but must
+# never silently drift.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+ERRORS=0
+fail() {
+    echo "FAIL: $*"
+    ERRORS=$((ERRORS + 1))
+}
+ok() { echo "OK: $*"; }
+
+extract_version() {
+    awk '$1 == "version:" { print $2; exit }' "$1"
+}
+
+semver='^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$'
+
 echo "=== Mordecai Engineering — Build Target Parity Check ==="
 
-ERRORS=0
-
-# 1. Verify canonical MordePi version file exists and is well-formed
+# 1. Resolve and validate the only release-version source.
 if [[ ! -f mordepi/VERSION ]]; then
     echo "FAIL: mordepi/VERSION not found"
     exit 1
 fi
-MORDEPI_VERSION="$(grep -E '^version:' mordepi/VERSION | awk '{print $2}')"
-if [[ -z "$MORDEPI_VERSION" ]]; then
-    echo "FAIL: mordepi/VERSION has no version: line"
+MORDECAI_VERSION="$(extract_version mordepi/VERSION)"
+if [[ -z "$MORDECAI_VERSION" || ! "$MORDECAI_VERSION" =~ $semver ]]; then
+    echo "FAIL: mordepi/VERSION has no valid semantic version"
     exit 1
 fi
-echo "MordePi version: ${MORDEPI_VERSION}"
+echo "Canonical release version: ${MORDECAI_VERSION}"
 
-# 2. Verify build workflow references MordePi path and produces all four targets
-for target in "mordepi" "android-shell" "ubuntu-latest" "windows-latest"; do
-    if ! grep -q "$target" .github/workflows/ci.yml; then
-        echo "FAIL: ci.yml does not reference ${target}"
-        ERRORS=$((ERRORS + 1))
-    else
-        echo "OK: ci.yml references ${target}"
-    fi
-done
-
-# 3. Verify release workflow produces Mordecai_Engineering APK and MordePi image
-if ! grep -q "Mordecai_Engineering-" .github/workflows/release.yml; then
-    echo "FAIL: release.yml does not produce Mordecai_Engineering APK"
-    ERRORS=$((ERRORS + 1))
+# 2. Verify the Python package metadata mirrors the canonical release version.
+PYTHON_VERSION="$(awk -F'"' '$1 ~ /^version = / { print $2; exit }' pyproject.toml)"
+if [[ "$PYTHON_VERSION" != "$MORDECAI_VERSION" ]]; then
+    fail "pyproject.toml version ${PYTHON_VERSION:-<missing>} differs from canonical ${MORDECAI_VERSION}"
 else
-    echo "OK: release.yml produces Mordecai_Engineering APK"
+    ok "Python package metadata matches canonical version ${MORDECAI_VERSION}"
 fi
 
-if ! grep -q "mordepi" .github/workflows/build-mordepi-image.yml; then
-    echo "FAIL: build-mordepi-image.yml does not reference mordepi"
-    ERRORS=$((ERRORS + 1))
-else
-    echo "OK: build-mordepi-image.yml references mordepi"
-fi
-
-# 4. Verify all six MordePi modes exist
-MODES="desktop headless ai-server hive-coordinator development home-assistant"
-for mode in $MODES; do
-    if [[ ! -f "mordepi/modes/${mode}/README.md" ]]; then
-        echo "FAIL: mordepi/modes/${mode}/README.md missing"
-        ERRORS=$((ERRORS + 1))
+# 3. Verify workflows read the canonical source instead of unrelated defaults.
+for file in .github/workflows/ci.yml .github/workflows/build-mordepi-image.yml; do
+    if grep -Eq 'mordepi/VERSION|mordepi/\\?VERSION' "$file"; then
+        ok "$file reads mordepi/VERSION"
     else
-        echo "OK: MordePi mode ${mode} present"
+        fail "$file does not read mordepi/VERSION"
     fi
 done
-
-# 5. Verify MordePi core scripts exist
-for script in \
-    mordepi/build-image/build-image.sh \
-    mordepi/first-boot/run-first-boot.sh \
-    mordepi/update/update.sh \
-    mordepi/update/rollback.sh \
-    mordepi/plugin-integration/plugin-bridge.sh \
-    mordepi/hardware/detect.py; do
-    if [[ ! -f "$script" ]]; then
-        echo "FAIL: ${script} missing"
-        ERRORS=$((ERRORS + 1))
-    else
-        echo "OK: ${script} present"
-    fi
-done
-
-# 6. Verify the shared core is not forked — mordepi references mordecai_core and mordecai-plugin
-if ! grep -q "mordecai_core\|mordecai-plugin" mordepi/build-image/build-image.sh; then
-    echo "FAIL: mordepi build-image.sh does not install the shared Mordecai core"
-    ERRORS=$((ERRORS + 1))
+if grep -q 'MORDECAI_ANDROID_VERSION_NAME' .github/workflows/ci.yml; then
+    ok "Android workflow exposes the canonical version through MORDECAI_ANDROID_VERSION_NAME"
 else
-    echo "OK: MordePi installs the shared Mordecai core (no fork)"
+    fail "Android workflow does not expose canonical version metadata"
+fi
+if grep -q 'IMAGE_VERSION=\$canonical_version' .github/workflows/build-mordepi-image.yml; then
+    ok "MordePi image workflow uses the canonical version"
+else
+    fail "MordePi image workflow does not use the canonical version"
 fi
 
-# 7. Syntax-check all MordePi shell scripts
-while IFS= read -r -d '' f; do
-    if ! bash -n "$f"; then
-        echo "FAIL: syntax error in ${f}"
-        ERRORS=$((ERRORS + 1))
-    fi
+# 4. Verify all four target jobs and their required build paths.
+for target in mordepi android-shell ubuntu-latest windows-latest; do
+    if grep -q "$target" .github/workflows/ci.yml; then ok "ci.yml references ${target}"; else fail "ci.yml does not reference ${target}"; fi
+done
+if grep -q 'Mordecai_Engineering-' .github/workflows/release.yml; then ok "release.yml produces Mordecai_Engineering APK"; else fail "release.yml does not produce Mordecai_Engineering APK"; fi
+
+# 5. Verify the six documented MordePi modes and build scripts.
+for mode in desktop headless ai-server hive-coordinator development home-assistant; do
+    if [[ -f "mordepi/modes/${mode}/README.md" ]]; then ok "MordePi mode ${mode} present"; else fail "mordepi/modes/${mode}/README.md missing"; fi
+done
+for script in mordepi/build-image/build-image.sh mordepi/first-boot/run-first-boot.sh mordepi/update/update.sh mordepi/update/rollback.sh mordepi/plugin-integration/plugin-bridge.sh mordepi/hardware/detect.py; do
+    if [[ -f "$script" ]]; then ok "${script} present"; else fail "${script} missing"; fi
+done
+
+# 6. Ensure MordePi packages the shared core and plugin bridge.
+if grep -qE 'mordecai_core|mordecai-plugin' mordepi/build-image/build-image.sh; then ok "MordePi installs the shared Mordecai core"; else fail "MordePi build does not install the shared core"; fi
+if grep -q 'mordecai-plugin' mordepi/plugin-integration/plugin-bridge.sh; then ok "MordePi plugin integration references mordecai-plugin"; else fail "MordePi plugin integration is not wired to mordecai-plugin"; fi
+
+# 7. Validate scripts and Python syntax.
+while IFS= read -r -d '' file; do
+    if bash -n "$file"; then ok "${file} shell syntax"; else fail "${file} shell syntax"; fi
 done < <(find mordepi -name '*.sh' -print0)
-echo "OK: all MordePi shell scripts pass bash -n"
+if python3 -m py_compile mordepi/hardware/detect.py; then ok "MordePi Python syntax"; else fail "MordePi Python syntax"; fi
 
-# 8. Syntax-check MordePi Python
-if ! python3 -m py_compile mordepi/hardware/detect.py; then
-    echo "FAIL: syntax error in mordepi/hardware/detect.py"
-    ERRORS=$((ERRORS + 1))
-else
-    echo "OK: MordePi Python syntax valid"
-fi
-
-echo ""
-if [[ $ERRORS -gt 0 ]]; then
-    echo "❌ PARITY CHECK FAILED: ${ERRORS} error(s). Windows, Ubuntu, APK and MordePi must stay in sync."
+echo
+if (( ERRORS > 0 )); then
+    echo "PARITY CHECK FAILED: ${ERRORS} error(s)."
     exit 1
 fi
-
-echo "✅ PARITY CHECK PASSED: Windows, Ubuntu, APK and MordePi are in sync (version ${MORDEPI_VERSION})."
-exit 0
+echo "PARITY CHECK PASSED: Windows, Ubuntu, APK and MordePi share release version ${MORDECAI_VERSION}."

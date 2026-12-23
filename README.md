@@ -18,6 +18,11 @@ The Phase 0 remediation repaired the MCP Streamable HTTP transport (`mordecai-pl
 - **CI repair:** added `mordepi/VERSION` as canonical version source (`version: 1.0.0`), `mordepi/parity_check.sh` for build target parity validation, and `parity-check` job to `.github/workflows/ci.yml`.
 - **MordePi:** added `docs/roadmap/raspberry-pi-edition.md` with roadmap details and mode documentation.
 
+
+
+- **CI repair (voice imports):** restored the voice-design re-exports (`probe_engines`, `voice_design_summary`, `ACCENT_STYLES`, `select_profile`, `generation_payload`, `phone_fit`, `DEFAULT_PROFILE_ID`, `KOKORO_ALTERNATIVE`, `VOICE_DESIGN_PROFILES`) in `src/mordecai/engineering/voices.py` so legacy flat imports resolve again.
+- **CI repair (parity gate):** the `parity-check` job now fails when any required dependency (MordePi, Android shell, Python test) does not succeed, and the MordePi image workflow path filter references the actual workflow file.
+
 That portable installer now provisions `ccache` alongside the Linux `llama.cpp` build toolchain, keeps `setuptools` below the current CPU-only `torch` incompatibility ceiling used by the local voice stack, avoids false policy blocks on the signed Hugging Face/Xet download URLs used by managed model bundle installs, and now tries a targeted `llama-cli` plus `llama-server` build before falling back to the broader upstream default build for compatibility.
 
 The shipped `start.sh` launcher now waits for the backend `/health` endpoint before declaring success and prints the recent backend log tail if startup fails, so phone-side bootstrap issues surface as concrete runtime errors instead of repeated blind connection failures.

@@ -176,4 +176,5 @@ PYTHONPATH=src:. python3 scripts/audit_resources.py --remote   # upstream drift 
 ## CI Repair Notes
 
 - **PersonalityMode import:** `src/mordecai/_config_pydantic_v1.py` now defines and exports `PersonalityMode` and `PersonalityModeConfig` classes required by `src/mordecai/engineering/voices.py`. The `PersonalityConfig` includes `default_mode` and `modes` fields.
-- **Build target parity:** `mordepi/VERSION` is the canonical version source (`version: 1.0.0`). The `parity-check` job in `.github/workflows/ci.yml` validates version consistency across Ubuntu, Windows, APK, and MordePi targets via `mordepi/parity_check.sh`.
+- **Build target parity:** `mordepi/VERSION` is the canonical version source (`version: 1.0.0`). The `parity-check` job in `.github/workflows/ci.yml` validates version consistency across Ubuntu, Windows, APK, and MordePi targets via `mordepi/parity_check.sh`. The gate also fails when any required target job is skipped or unsuccessful, and the MordePi image workflow rejects tag or manual versions that differ from the canonical value.
+- **Voice import compatibility:** `src/mordecai/engineering/voices.py` re-exports the voice-design API from `engineering.orchestration.voices`, preserving the flat import path used by the runtime and regression tests.
