@@ -1,6 +1,6 @@
 {
   "schema": "mordecai-defect-register/v1",
-  "source_revision": "71e0a01677dbb0004d574c67fa0a328c651ca6ca",
+  "source_revision": "485cf0756f87d29718370a47db1edc77c6851133",
   "generated_at_utc": "2026-12-23T14:08:01.701466+00:00",
   "findings": [
     {
