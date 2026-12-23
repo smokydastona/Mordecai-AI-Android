@@ -1,88 +1,129 @@
-# Mordecai Repository Inventory
+# Repository Inventory
 
-This document records the tracked file inventory for the Mordecai repository as of commit `cd98156` (CI `49635339678` and Debug Smoke `49635341313`). It serves as the authoritative source for file counts, distribution by type, and key structural elements. All counts are derived from the current source tree and are subject to change with repository evolution.
+**Snapshot commit:** `7aa056278a764627a259a412384b05dfb6b67279`
+**Branch:** `main`
+**Date:** 2026-12-15
+**Scope:** Tracked repository files at the snapshot commit. Existing untracked
+`.vscode/` and `artifacts/` content is excluded and preserved.
 
-## File Distribution by Type
+## Repository size and layout
 
-| Type | Count | Description |
-|------|-------|-------------|
-| Python (.py) | 163 | Core implementation modules, including engine, providers, and utilities |
-| Kotlin (.kt) | 103 | Android shell and UI components |
-| Markdown (.md) | 103 | Documentation files, including audit reports, design documents, and guides |
-| Python test modules | 49 | Pytest test files organized by functionality |
-| Android JVM test files | 9 | Robolectric and instrumentation tests for Android components |
-| Compose destinations | 17 | Navigation destinations in the Android Compose shell |
-| Other files | 32 | Configuration files, scripts, and miscellaneous assets |
+`git ls-files` reports **410 tracked files**. Counts below are file counts, not
+lines of code. The repository-index and decomposition tools do not produce a
+reliable full-repository LOC total for this mixed `src/` plus multi-package
+layout, so no LOC total is asserted.
 
-## Key Structural Elements
+| Top-level path | Tracked files | Contents |
+|---|---:|---|
+| `docs/` | 79 | Architecture, operations, audits, design, validation, and historical evidence |
+| `src/` | 75 | FastAPI application, policy, integrations, engineering workflow, and runtime services |
+| `android-shell/` | 75 | Compose Android app, Android services, JVM tests, and instrumentation test |
+| `tests/` | 49 | Python backend tests |
+| `androidharness-mordecai-plugin/` | 21 | Plugin manifest, skill, MCP diagnostics server, and lifecycle assets |
+| `mordecai_core/` | 18 | Runtime composition, contracts, registry, models, and safety primitives |
+| `scripts/` | 13 | Local startup, validation, and device/bootstrap scripts |
+| `debug-bundle/` | 12 | Tracked diagnostic support files; not counted as source modules |
+| `assets/` | 12 | Bundled static assets |
+| `.github/` | 11 | CI, release, lifecycle workflows, and repository instructions |
+| `providers/` | 8 | Provider adapters and provider support |
+| `self_mod/` | 6 | Self-improvement support |
+| `voice/` | 5 | Voice services |
+| `net_proxy/` | 5 | Outbound proxy and network policy support |
+| `sandbox/` | 5 | Sandbox support |
+| `gradle/` | 2 | Gradle wrapper configuration |
+| `android/` | 2 | Android support assets |
+| `prompts/` | 1 | System prompt |
+| Repository root | 11 | Python/Gradle manifests, launchers, README, changelog, and environment example |
 
-### Main Application Modules
-- `android-shell/` - Native Android app shell with Compose UI and lifecycle management
-- `mordecai_core/` - Logical core of the AI runtime with API definitions and provider contracts
-- `src/mordecai/` - Packaged implementation of the Mordecai runtime
+| Tracked extension | Files |
+|---|---:|
+| `.py` | 163 |
+| `.md` | 103 |
+| `.kt` | 61 |
+| `.xml` | 13 |
+| `.txt` | 13 |
+| `.json` | 12 |
+| `.svg` | 12 |
+| `.yml` | 9 |
+| `.sh` | 7 |
+| `.kts` | 3 |
+| `.properties` | 2 |
+| `.ps1` | 2 |
+| Other extensions and extensionless files | 8 |
 
-### Core Implementation Submodules
-- `src/mordecai/agent.py` - Main agent loop and task execution engine
-- `src/mordecai/android_control.py` - Android device control hooks and permissions
-- `src/mordecai/config.py` - Configuration management and settings
-- `src/mordecai/dashboard.py` - Dashboard interface and status display
-- `src/mordecai/git_tools.py` - Git integration for backups and status
-- `src/mordecai/main.py` - Application entry point and orchestration
-- `src/mordecai/models.py` - Model management and registry
-- `src/mordecai/policy.py` - Policy engine and safety enforcement
-- `src/mordecai/providers.py` - Provider management and tool registration
-- `src/mordecai/proxy.py` - Network proxy and outbound filtering
-- `src/mordecai/self_improvement.py` - Self-improvement and code modification workflow
-- `src/mordecai/store.py` - Persistent storage management
-- `src/mordecai/voice.py` - Voice processing and synthesis
-- `src/mordecai/watchdog.py` - System monitoring and health checks
+The Python project packages declared by [pyproject.toml](../../pyproject.toml)
+are `mordecai`, `mordecai.engineering`, `mordecai_core` and its `tools`,
+`models`, and `safety` subpackages, `providers`, `self_mod`, `net_proxy`, and
+`voice`. The Android Gradle build includes `:android-shell`.
 
-### Android Shell Components
-- `android-shell/src/main/java/ai/mordecai/shell/` - Shell application implementation
-- `android-shell/src/main/java/ai/mordecai/shell/backend/` - Backend services and API endpoints
-- `android-shell/src/main/java/ai/mordecai/shell/ui/` - UI components and Compose destinations
-- `android-shell/src/main/java/ai/mordecai/shell/runtime/` - Runtime management and installation
-- `android-shell/src/main/java/ai/mordecai/shell/terminal/` - Terminal session management
+## Runtime and build manifests
 
-### Scripts and Utilities
-- `scripts/proot-setup.sh` - Proot-distro setup for portable Mode A deployment
-- `scripts/first_boot.sh` - First boot verification and setup
-- `scripts/start.sh` - Backend startup and smoke check
-- `scripts/stop.sh` - Backend shutdown and cleanup
-- `scripts/update.sh` - Update management and release operations
+### Python backend
 
-### Documentation
-- `docs/architecture.md` - High-level architectural overview
-- `docs/android_setup.md` - Android device setup instructions
-- `docs/android-shell.md` - Android shell build and deployment guide
-- `docs/debugging-guide.md` - Debugging procedures and common issues
-- `docs/home_automation.md` - Home automation configuration and usage
-- `docs/phase1-contract.md` - Phase 1 contract and requirements
-- `docs/phase1-install.md` - Phase 1 installation instructions
-- `docs/modeA-vs-modeB.md` - Mode A and Mode B operational differences
-- `docs/persona.md` - Assistant persona definitions
-- `docs/mordecai_persona.md` - Detailed persona documentation
+- Minimum interpreter: Python `>=3.12`.
+- Runtime dependencies: `cryptography >=44,<47`, `fastapi >=0.115,<1`,
+  `httpx >=0.28,<1`, `psutil >=6.1,<7` outside Android, `pyyaml >=6,<7`,
+  `pydantic-settings >=2.6,<3`, and `uvicorn >=0.32,<1`.
+- Development extra: `pytest >=8.3,<9`.
+- CI runs Python 3.12 on Ubuntu and Windows, compiles the package surface,
+  builds sdist/wheel distributions, runs pytest, and smoke-imports `create_app`.
 
-## Tracked File Inventory
+### Android shell
 
-The repository contains **404 tracked files** across the following categories:
+- One Android application module: `:android-shell`.
+- Android Gradle Plugin `8.7.3`, Kotlin `2.0.21`, JDK/JVM target 17.
+- `compileSdk`/`targetSdk` 35; `minSdk` 26.
+- Main libraries include AndroidX, Compose Material 3, Navigation Compose,
+  Rosemoe editor, Termux terminal view/emulator, ZXing, and coroutines-test,
+  Robolectric, and JUnit for unit tests.
+- CI runs `:android-shell:testDebugUnitTest` before assembling the debug APK.
+  The ten tracked Android test files comprise nine JVM test files and one
+  instrumentation test file; the instrumentation test is not run by the current
+  CI workflow.
+- Local Gradle validation is blocked in the current environment because no
+  Android SDK location is configured. This is not a compile or test result.
 
-- **163 Python files** (.py) - Core implementation modules
-- **103 Kotlin files** (.kt) - Android shell and UI components  
-- **103 Markdown files** (.md) - Documentation and guides
-- **49 Python test modules** - Pytest test files
-- **9 Android JVM test files** - Robolectric and instrumentation tests
-- **17 Compose destinations** - Navigation destinations in the Android shell
-- **32 Other files** - Configuration, scripts, and miscellaneous assets
+### Other tracked execution surfaces
 
-## Runtime Architecture Snapshot
+- `.github/workflows/ci.yml` contains documentation-sync, Android APK build and
+  rolling-release publication, plus the Python Linux/Windows matrix.
+- The AndroidHarness diagnostics plugin is a separate MCP server surface. Its
+  lifecycle workflow validates compatibility and artifacts; it does not install
+  or mutate a host-installed plugin.
+- `.env.example`, Gradle release environment variables, and repository
+  instructions describe configuration boundaries; no secret values are included
+  in this inventory.
 
-The runtime architecture is source-anchored with the following key components:
+## API and app surface counts
 
-- **Execution Engine**: `src/mordecai/agent.py` and `src/mordecai/engineering/agent_loop.py`
-- **Provider System**: `src/mordecai/providers.py` with registry-backed tool descriptors
-- **Sandbox System**: `src/mordecai/engineering/sandbox.py` with argv-allowlisted execution
-- **API Layer**: `docs/transformation/RUNTIME_ARCHITECTURE.md` documents the complete request/response flow
-- **Evidence Tracking**: All execution and verification events are recorded with task-linked timestamps and executor identity
+- `src/mordecai/main.py` contains **159 explicit `@app` route decorators**.
+  This is a source count, not a claim about a dynamically registered runtime
+  route table.
+- The Compose navigation inventory contains **17 destinations**.
+- The Python test directory contains **49 tracked Python test modules**.
+- Android unit and instrumentation test files total **10**.
 
-The inventory is updated through automated analysis tools and manual verification. All file counts and distribution metrics are derived from the current source tree without heuristic estimation.
+## Analyzer evidence and limitations
+
+- A repository index run, with local state, build/cache directories,
+  `.vscode/`, and `artifacts/` excluded, indexed **387 files and 2,942 symbols**.
+  It found 163 Python files and 61 Kotlin/Gradle-Kotlin files. Kotlin parsing and
+  cross-component dependency extraction were heuristic; the index is a search
+  aid, not a complete semantic graph.
+- Tree-sitter was unavailable during that run. Cross-component edges were
+  checked against source for the runtime relationships documented in
+  [DEPENDENCY_GRAPH.md](DEPENDENCY_GRAPH.md).
+- The decomposition helper's Python profile reported **294 LOC, 8 files, 3
+  modules, and 99% of project code outside discovered modules**. That result is
+  rejected as a whole-repository size estimate: its discovered-module boundary
+  does not represent this repository's `src/mordecai` and multiple top-level
+  Python packages. It is not substituted with a hand-computed LOC estimate.
+- Counts are reproducible from tracked files; runtime behavior, dependency
+  reachability, and external acceptance require separate evidence.
+
+## Evidence references
+
+- [Current status](../audit/CURRENT_STATUS.md)
+- [Transformation checklist](MASTER_EXECUTION_CHECKLIST.md)
+- [Dependency graph](DEPENDENCY_GRAPH.md)
+- [Runtime architecture](RUNTIME_ARCHITECTURE.md)
