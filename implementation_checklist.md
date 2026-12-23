@@ -2,11 +2,12 @@
 
 ## Current Status
 - Branch: main
-- Commit: be30182 (1 ahead of d7d8c8f)
-- Audit Score: 78/100 (progress from 58/100)
-- Python tests: 710 passed, 69 failed (environment/dependency issues), 6 skipped
-- Android build: compileDebugKotlin succeeds (71s)  
-- Android unit tests: 154 completed, 65 failed (NativeCrypto - environment issue)
+- Latest pushed commits: `2c6cee8` (model contract, training kit, tool execution, routing) and `74f966d` (experience candidates, Android/MordePi model-family display)
+- Health score: not recalculated to 100; focused new-feature validation passes, but the full suite remains blocked by an environment dependency mismatch
+- Focused validation: 38 passed
+- Full Python suite on 2026-12-23: 722 passed, 67 failed, 6 skipped
+- Full-suite failure cause: Starlette `TestClient` is incompatible with installed `httpx` (`Client.__init__()` rejects the `app` keyword); failures are environment/dependency failures, not Phase 6/7 focused-test failures
+- Android build: prior committed baseline build passed; current local Gradle invocation is blocked by native-platform/AAPT2 runtime setup on this device
 
 ## Rubric Definition
 1. Build reproducibility: 18 points (Android build now reproducible with env vars)
@@ -154,13 +155,18 @@
 - [x] Verify signing and metadata
 
 ### 8.3 Release preparation
-- [x] Run complete Python test suite
-- [x] Run Android unit and instrumentation tests (65 env-related failures)
-- [x] Assemble and verify debug APK
-- [x] Run documentation synchronization
-- [x] Run MordePi shell and Python validation
+- [x] Run focused model-family, tool-execution, routing, and experience-candidate tests: 38 passed
+- [ ] Full Python suite: 722 passed, 67 failed, 6 skipped; failures require dependency compatibility repair
+- [ ] Android build on this device: blocked by Gradle native-platform/AAPT2 runtime setup
+- [x] Run model-schema exporter: 44 tools exported, manifest validated
+- [x] Run reviewed dataset exporter: 1 train + 1 eval example exported
+- [x] Run QLoRA CPU-safe dry run: configuration and dataset validated
+- [x] Run GGUF verifier pass/fail checks
+- [x] Implement model-to-tool validation, permissions, approvals, and bounded execution
+- [x] Implement capability-aware model-family routing
+- [x] Implement verified experience candidate review/export gates
+- [x] Integrate model-family acceptance display into Android and MordePi documentation
 - [x] Inspect complete diff
-- [x] Commit each validated phase separately
-- [x] Push commits to remote
-- [x] Verify remote commit hashes and CI results
-- [x] Recalculate health score after each phase
+- [x] Commit validated phases: `2c6cee8`, `74f966d`
+- [x] Push commits to remote and verify successful push output
+- [ ] Recalculate a release health score after resolving the remaining full-suite and device blockers
