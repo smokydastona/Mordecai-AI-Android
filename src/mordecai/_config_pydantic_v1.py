@@ -28,11 +28,11 @@ class PersonalitySettings(BaseModel):
     directness: int = Field(5, ge=0, le=10, description="Directness level (0-10)")
     formality: int = Field(5, ge=0, le=10, description="Formality level (0-10)")
     profanity: bool = Field(False, description="Enable profanity")
-    profanity_intensity: str = Field("moderate", description="Profanity intensity level", regex="^(mild|moderate|strong|strongest)$")
+    profanity_intensity: str = Field("moderate", description="Profanity intensity level", pattern="^(mild|moderate|strong|strongest)$")
     catchphrase_frequency: int = Field(3, ge=0, le=10, description="How often catchphrases appear (0-10)")
-    response_length: str = Field("conversational", description="Response length", regex="^(concise|conversational|verbose)$")
-    task_seriousness: str = Field("suppressed", description="How to suppress personality during serious tasks", regex="^(suppressed|moderate|strong)$")
-    voice_expressiveness: str = Field("moderate", description="Voice expressiveness level", regex="^(minimal|moderate|animated)$")
+    response_length: str = Field("conversational", description="Response length", pattern="^(concise|conversational|verbose)$")
+    task_seriousness: str = Field("suppressed", description="How to suppress personality during serious tasks", pattern="^(suppressed|moderate|strong)$")
+    voice_expressiveness: str = Field("moderate", description="Voice expressiveness level", pattern="^(minimal|moderate|animated)$")
 
 
 class PersonalityProfile(BaseModel):

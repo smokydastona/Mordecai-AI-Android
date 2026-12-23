@@ -524,7 +524,7 @@ def tool_device_logcat(args: dict) -> dict:
     if r.get("error") or r.get("exit_code") != 0:
         return _envelope("mordecai_device_logcat", "blocked",
                          f"logcat retrieval unavailable (exit={r.get('exit_code')}, error={r.get('error')}).",
-                         {"cmd": cmd, "error": r.get("error")})
+                         {"cmd": cmd, "lines": lines, "error": r.get("error")})
     text = (r.get("stdout_tail") or "")
     if package:
         kept = [ln for ln in text.splitlines() if package in ln]

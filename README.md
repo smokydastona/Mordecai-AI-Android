@@ -643,3 +643,5 @@ The installer can also add an optional debugging toolkit when you set `MORDECAI_
 - The dashboard now surfaces policy-audit history, provider-health status, request-latency summaries, planner execution timelines, filtered proxy activity, Android diagnostics, and candidate test output in addition to the earlier runtime trace and capability views.
 - Proxy activity can now be filtered directly in the console by search text, HTTP method, domain, and allow or deny decision before escalating to external tooling.
 - The Android diagnostics panel can trigger new Mode B captures for battery, logcat, process-memory, and thermal state while preserving the resulting records under the runtime state directory.
+
+- CI repair: fixed pydantic v2 compatibility, MCP test import path, and device_logcat blocked-branch evidence.

@@ -40,3 +40,7 @@ Live plugin-manager inspect/install acceptance remains `BLOCKED`. No installed p
 ## Installation
 
 AndroidHarness compatibility must be verified against the host's actual MCP discovery and tool invocation. The plugin remains a stdlib-only MCP server; live backend auth remains an external deployment contract.
+
+## CI Repair Note
+
+Fixed pydantic v2 regex-to-pattern compatibility, MCP test import path, and device_logcat blocked-branch evidence.
