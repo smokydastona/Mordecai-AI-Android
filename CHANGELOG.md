@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Fixed the pydantic v1 compatibility module so direct imports on pydantic v2 use `pydantic-settings.BaseSettings`; CI no longer fails during collection because the compatibility shim imports the wrong BaseSettings class.
 - Updated plugin documentation to describe the registry-backed capability surface, disabled capabilities, and authorization boundaries accurately.
 - Consolidated plugin transport availability through the canonical registry, synchronized loaded schemas across stdio and HTTP, added `mordecai_plugin_manifest_audit`, and disabled unimplemented personality/home-automation entries instead of advertising placeholders.
 - Restored pydantic v1 configuration parity: environment variables are parsed through `BaseSettings`, runtime prompt/avatar defaults resolve consistently, and compatibility regression coverage now exercises the supported on-device path.

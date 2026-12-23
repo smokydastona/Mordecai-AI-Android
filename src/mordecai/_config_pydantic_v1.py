@@ -17,7 +17,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from pydantic import BaseModel, BaseSettings, Field, root_validator
+from pydantic import BaseModel, Field, root_validator
+from pydantic.version import VERSION as _PYDANTIC_VERSION
+
+if _PYDANTIC_VERSION.startswith("1."):
+    from pydantic import BaseSettings
+else:
+    from pydantic_settings import BaseSettings
 
 
 class PersonalitySettings(BaseModel):

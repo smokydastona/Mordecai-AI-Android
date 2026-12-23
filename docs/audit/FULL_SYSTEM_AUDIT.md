@@ -20,7 +20,7 @@ See [`DEFECT_REGISTER.json`](DEFECT_REGISTER.json) for structured findings. The 
 
 ## Plugin registry remediation
 
-The plugin now uses registry-backed availability and synchronized runtime schemas across stdio and Streamable HTTP. `mordecai_plugin_manifest_audit` is verified locally; thirteen planned personality/home-automation entries remain disabled because no real handlers exist. Disabled capabilities are not advertised to MCP clients. Plugin README claims were synchronized with the actual registry and authorization model.
+The plugin now uses registry-backed availability and synchronized runtime schemas across stdio and Streamable HTTP. `mordecai_plugin_manifest_audit` is verified locally; thirteen planned personality/home-automation entries remain disabled because no real handlers exist. Disabled capabilities are not advertised to MCP clients. Plugin README claims were synchronized with the actual registry and authorization model. The pydantic v1 compatibility module now imports `BaseSettings` from `pydantic-settings` when loaded under pydantic v2, addressing the current-SHA CI collection failure.
 
 ## Evidence boundary
 
