@@ -30,6 +30,8 @@ The shipped `start.sh` launcher now waits for the backend `/health` endpoint bef
 
 ## Current audit and compatibility status
 
+The plugin registry now gates both MCP transports. `mordecai_plugin_manifest_audit` reports registry, handler, advertised-tool and schema parity. Legacy aliases remain callable without duplicate advertisement; unavailable personality and home-automation capabilities are disabled until real handlers exist.
+
 The pydantic v1 compatibility path now uses environment-backed `BaseSettings` and resolves the same runtime prompt/avatar defaults as the pydantic v2 path. Focused compatibility tests pass in the AndroidHarness environment. The current zero-trust audit artifacts are in [`docs/audit/FULL_SYSTEM_AUDIT.md`](docs/audit/FULL_SYSTEM_AUDIT.md), [`docs/audit/DEFECT_REGISTER.json`](docs/audit/DEFECT_REGISTER.json), and [`docs/audit/RELEASE_ACCEPTANCE_MATRIX.json`](docs/audit/RELEASE_ACCEPTANCE_MATRIX.json). They record full-test, production-signing, physical-device, native-inference, distributed-trust, and MordePi blockers explicitly; this source revision is not release-ready.
 
 ## Dual assistant avatars

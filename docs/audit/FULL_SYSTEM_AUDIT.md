@@ -18,6 +18,10 @@ See [`DEFECT_REGISTER.json`](DEFECT_REGISTER.json) for structured findings. The 
 - Local Android Robolectric tests are blocked by Conscrypt native loading and an inconsistent local Android SDK platform location.
 - Production signing, physical Android update acceptance, local inference, distributed TLS trust, and Raspberry Pi boot are not verified.
 
+## Plugin registry remediation
+
+The plugin now uses registry-backed availability and synchronized runtime schemas across stdio and Streamable HTTP. `mordecai_plugin_manifest_audit` is verified locally; thirteen planned personality/home-automation entries remain disabled because no real handlers exist. Disabled capabilities are not advertised to MCP clients.
+
 ## Evidence boundary
 
 A source inventory, static graphs, and focused test results do not prove runtime isolation, physical acceptance, real inference, distributed execution, or trusted release behavior.

@@ -32,7 +32,8 @@ def test_plugin_lifecycle_manifest_matches_server_and_release():
 def test_mcp_registry_schema_and_dispatch_are_aligned():
     server = _load_server_module()
     assert server.PROTOCOL_VERSION == "2024-11-05"
-    assert set(server.TOOLS) == {tool["name"] for tool in server.TOOLS_LIST}
+    # Legacy aliases remain callable but are not duplicated in tools/list.
+    assert set(server.TOOLS) - {"mordecai_get_file_changes"} == {tool["name"] for tool in server.TOOLS_LIST}
 
     for tool in server.TOOLS_LIST:
         schema = tool["inputSchema"]
