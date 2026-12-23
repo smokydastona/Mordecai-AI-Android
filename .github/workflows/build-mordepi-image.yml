@@ -24,6 +24,7 @@ permissions:
   packages: write
 
 env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   IMAGE_VERSION: ${{ github.event.inputs.version || github.ref_name }}
   BUILD_MODE: ${{ github.event.inputs.mode || 'desktop' }}
 
@@ -34,7 +35,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -89,19 +90,20 @@ jobs:
 
       - name: Publish release (on tags)
         if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            mordepi/build-image/mordepi-${IMAGE_VERSION}-arm64.img.xz
-            mordepi/build-image/mordepi-${IMAGE_VERSION}-sha256.txt
-            mordepi/build-image/mordepi-${IMAGE_VERSION}-manifest.json
-          generate_release_notes: true
-          draft: false
-          prerelease: false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "v${IMAGE_VERSION}" \
+            "mordepi/build-image/mordepi-${IMAGE_VERSION}-arm64.img.xz" \
+            "mordepi/build-image/mordepi-${IMAGE_VERSION}-sha256.txt" \
+            "mordepi/build-image/mordepi-${IMAGE_VERSION}-manifest.json" \
+            --generate-notes \
+            --title "MordePi OS ${IMAGE_VERSION}"
 
       - name: Upload artifacts (PRs and manual)
         if: "!startsWith(github.ref, 'refs/tags/')"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mordepi-image-${IMAGE_VERSION}
           path: |

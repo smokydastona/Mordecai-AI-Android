@@ -22,6 +22,7 @@ The Phase 0 remediation repaired the MCP Streamable HTTP transport (`mordecai-pl
 
 - **CI repair (voice imports):** restored the voice-design re-exports (`probe_engines`, `voice_design_summary`, `ACCENT_STYLES`, `select_profile`, `generation_payload`, `phone_fit`, `DEFAULT_PROFILE_ID`, `KOKORO_ALTERNATIVE`, `VOICE_DESIGN_PROFILES`) in `src/mordecai/engineering/voices.py` so legacy flat imports resolve again.
 - **CI repair (parity gate):** the `parity-check` job now fails when any required dependency (MordePi, Android shell, Python test) does not succeed, and the MordePi image workflow path filter references the actual workflow file.
+- **Workflow compatibility:** the MordePi workflow uses Node 24-compatible action versions and the CI structure tests assert the current `Mordecai_Engineering` APK artifact and rolling-release names.
 
 That portable installer now provisions `ccache` alongside the Linux `llama.cpp` build toolchain, keeps `setuptools` below the current CPU-only `torch` incompatibility ceiling used by the local voice stack, avoids false policy blocks on the signed Hugging Face/Xet download URLs used by managed model bundle installs, and now tries a targeted `llama-cli` plus `llama-server` build before falling back to the broader upstream default build for compatibility.
 

@@ -260,11 +260,11 @@ def test_ci_workflow_publishes_android_shell_release_asset():
 
     assert 'name: Publish Android Shell Release Asset' in workflow
     assert 'name: Stage Android shell release asset' in workflow
-    assert 'artifacts/android-shell-debug.apk' in workflow
+    assert 'artifacts/Mordecai_Engineering.apk' in workflow
     assert 'name: Resolve Android shell release asset path' in workflow
-    assert "find artifacts/release -type f -name 'android-shell-debug.apk'" in workflow
+    assert "find artifacts/release -type f -name 'Mordecai_Engineering.apk'" in workflow
     assert 'GH_REPO: ${{ github.repository }}' in workflow
-    assert 'gh release create android-shell-latest' in workflow
+    assert 'gh release create Mordecai_Engineering-latest' in workflow
 
 
 def test_android_ci_runs_jvm_tests_and_debug_smoke_uploads_after_failure():
