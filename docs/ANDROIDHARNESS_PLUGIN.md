@@ -13,6 +13,15 @@ The plugin uses stdlib MCP over newline-delimited JSON-RPC. Backend access defau
 - Providers: list, health, capabilities, execution probe with authorization, resource fit.
 - Remote: explicit blocked status until pairing and revocation infrastructure exists.
 
+## Office development skills
+
+The `mordecai-collabora-android` skill covers Collabora Office Android builds and
+engine cross-compilation; `mordecai-libreoffice-android` covers LibreOfficeKit
+integration, conversion and tiled rendering. The Collabora guidance requires
+explicit authorization before installing or launching an app. Both skills
+distinguish CI builds from physical-device acceptance and call for device
+evidence for device claims.
+
 ## Verification
 
 `15` unittest cases pass locally, including external URL rejection, redirect blocking, oversized response limits, tool enumeration, and fail-closed remote/sensitive operations.
