@@ -16,3 +16,9 @@ android-shell/build/
 # AndroidHarness runtime scratch and background job logs — never commit.
 .harness/
 .harness-scratch/
+
+# External tool repos (referenced via skills, not committed)
+/adt/
+/aapt2-termux/
+/buildAPKs/
+/android-build-tools/
