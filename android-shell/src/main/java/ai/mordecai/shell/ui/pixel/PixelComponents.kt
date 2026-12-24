@@ -459,7 +459,7 @@ fun PixelProgressBar(
                     ) {
                         if (segmentOn) {
                             Box(
-                                modifier = Modifier.fillMaxSize().background(fillColor.toColor())
+                                modifier = Modifier.fillMaxSize().background(fillColor)
                             ) { }
                         }
                     }

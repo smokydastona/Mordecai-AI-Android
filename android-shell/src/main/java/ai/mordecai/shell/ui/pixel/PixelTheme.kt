@@ -50,8 +50,8 @@ val PixelDarkColors: ColorScheme = darkColorScheme(
     outlineVariant = PixelColors.OutlineVariant.toColor(),
     error = PixelColors.Copper.toColor(),
     onError = PixelColors.TextOnError.toColor(),
-    errorContainer = 0xFF3E2A23.toColor(),
-    onErrorContainer = 0xFFFFE5D8.toColor()
+    errorContainer = 0xFF3E2A23.toInt().toColor(),
+    onErrorContainer = 0xFFFFE5D8.toInt().toColor()
 )
 
 @Composable

@@ -789,9 +789,12 @@ private fun TerminalScreen() {
     }
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         WarmStatusCard("Execution profile", "Android sandbox", workspaceDir.absolutePath)
-        PixelTerminalFrame(modifier = Modifier.fillMaxSize()) {
-            MordecaiTerminal(modifier = Modifier.fillMaxSize(), sessionId = terminalSessionId, workingDirectory = workspaceDir)
-        }
+        PixelTerminalFrame(
+            modifier = Modifier.fillMaxSize(),
+            content = {
+                MordecaiTerminal(modifier = Modifier.fillMaxSize(), sessionId = terminalSessionId, workingDirectory = workspaceDir)
+            },
+        )
     }
 }
 
@@ -897,9 +900,12 @@ private fun FilesScreen() {
             ) { Text("Save as") }
         }
         if (message.isNotBlank()) Text(message, style = MordecaiTypeSupporting)
-        PixelEditorFrame(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            MordecaiEditor(text = editorText, modifier = Modifier.fillMaxSize(), onTextChanged = { editorText = it })
-        }
+        PixelEditorFrame(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            content = {
+                MordecaiEditor(text = editorText, modifier = Modifier.fillMaxSize(), onTextChanged = { editorText = it })
+            },
+        )
     }
 }
 

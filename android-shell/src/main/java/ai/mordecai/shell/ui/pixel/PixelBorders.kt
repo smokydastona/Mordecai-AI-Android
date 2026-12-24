@@ -1,6 +1,7 @@
 package ai.mordecai.shell.ui.pixel
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -37,8 +38,8 @@ data class PixelNineSlice(
     val edgeHorizontal: EdgeMode,
     val edgeVertical: EdgeMode,
     val centerMode: CenterMode = CenterMode.Scale,
-    val contentPadding: androidx.compose.ui.unit.PaddingValues =
-        androidx.compose.ui.unit.PaddingValues(0.dp),
+    val contentPadding: PaddingValues =
+        PaddingValues(0.dp),
     val supportsClipping: Boolean = true,
     val supportsScrollContainer: Boolean = true,
     val responsive: Boolean = true
