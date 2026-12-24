@@ -8,5 +8,7 @@ The Android shell's Lantern & Iron layer is compiled as part of both the main CI
 - `PixelTypeStyles` uses `FontFamily.Default` and `FontFamily.Monospace` fallbacks until the named pixel and body fonts are bundled as Android resources. Token sizes remain sourced from `PixelType.Size`.
 - Integer palette tokens are converted through `Int.toColor()` at the boundary; already-created `Color` values are not converted a second time.
 - Shared components and the icon catalog must be imported by the shell before the Kotlin compiler can resolve their composable contracts.
+- Frame components that declare `content` before `modifier` must receive the slot by name when a modifier is supplied; this keeps the slot in a composable context instead of relying on an invalid trailing-lambda call.
+- `PaddingValues` comes from `androidx.compose.foundation.layout`, and `Color` values must be passed directly to drawing modifiers; only integer palette literals use `Int.toColor()`.
 
 The asset validators remain active. This repair does not delete or replace avatar, icon, or state artwork.
