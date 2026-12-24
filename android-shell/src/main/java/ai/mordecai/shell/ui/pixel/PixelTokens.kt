@@ -1,5 +1,6 @@
 package ai.mordecai.shell.ui.pixel
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -49,6 +50,9 @@ object PixelColors {
     val OutlineDefault = 0xFF4A4D50.toInt()
     val OutlineVariant = 0xFF6B645A.toInt()
 }
+
+/** Convert an ARGB token integer into a Compose color. */
+fun Int.toColor(): Color = Color(this)
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Spacing (4dp base grid)

@@ -31,9 +31,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.OutlinedTextField
@@ -52,7 +48,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -313,7 +308,11 @@ fun WarmSwitch(
 
 @Composable
 fun WarmDrawerSheet(content: @Composable () -> Unit) {
-    ModalDrawerSheet() {
+    ModalDrawerSheet(
+        drawerContainerColor = PixelColors.Forest.toColor(),
+        drawerContentColor = PixelColors.Parchment.toColor(),
+        drawerShape = PixelShape.Factory.Md,
+    ) {
         content()
     }
 }
@@ -326,14 +325,16 @@ fun WarmNavigationItem(
     onClick: () -> Unit,
 ) {
     val icon = AppDestinations.fromRoute(route)?.icon
-    NavigationDrawerItem(
-        label = { Text(label, style = MordecaiTypeBody) },
-        icon = {
-            Icon(imageVector = icon, contentDescription = label)
-        },
+    PixelNavigationItem(
+        label = label,
         selected = selected,
         onClick = onClick,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+        modifier = Modifier.padding(horizontal = PixelSpacing.Sm, vertical = 2.dp),
+        icon = {
+            if (icon != null) {
+                Icon(imageVector = icon, contentDescription = label)
+            }
+        },
     )
 }
 
@@ -346,6 +347,11 @@ fun WarmTopAppBar(
     TopAppBar(
         title = title,
         navigationIcon = navigationIcon,
+        colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+            containerColor = PixelColors.Midnight.toColor(),
+            titleContentColor = PixelColors.Parchment.toColor(),
+            navigationIconContentColor = PixelColors.Brass.toColor(),
+        ),
     )
 }
 
@@ -534,7 +540,7 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     enabled = false,
                 )
-                TextButton(onClick = {}) { Text("Pair later") }
+                PixelButton(onClick = {}) { Text("Pair later") }
             }
         }
 
@@ -666,13 +672,13 @@ private fun ChatScreen(ui: AppUiState, viewModel: AppViewModel) {
 @Composable
 private fun WarmChatBubble(message: Any, profileId: String) {
     val isAssistant = message::class.simpleName == "AssistantMessage" || message is Map<*, *>
-    Card(
+    PixelCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isAssistant) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            if (isAssistant) PixelColors.Sage.toColor() else PixelColors.OutlineDefault.toColor(),
         ),
         shape = PixelShape.Factory.Lg,
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -1028,10 +1034,14 @@ private fun DevicesScreen(ui: AppUiState, viewModel: AppViewModel) {
     pendingRootOption?.let { option ->
         AlertDialog(
             onDismissRequest = { pendingRootOption = null },
-            title = { Text("Confirm ${option.optString("title")}", style = MordecaiTypography.titleSmall) },
-            text = { Text("This route may involve irreversible or destructive device changes. Mordecai will remain in research-only mode unless you explicitly approve a separate privileged action.\n\n${option.optString("description")}", style = MordecaiTypeBody) },
+            shape = PixelShape.Factory.Md,
+            containerColor = PixelColors.Forest.toColor(),
+            titleContentColor = PixelColors.Parchment.toColor(),
+            textContentColor = PixelColors.TextSecondary.toColor(),
+            title = { Text("Confirm ${option.optString("title")}", style = PixelTypeStyles.Section) },
+            text = { Text("This route may involve irreversible or destructive device changes. Mordecai will remain in research-only mode unless you explicitly approve a separate privileged action.\n\n${option.optString("description")}", style = PixelTypeStyles.Body) },
             confirmButton = {
-                TextButton(onClick = {
+                PixelButton(onClick = {
                     scope.launch {
                         try {
                             pairStatus = viewModel.confirmRootOption(option.optString("id"))
@@ -1042,7 +1052,7 @@ private fun DevicesScreen(ui: AppUiState, viewModel: AppViewModel) {
                     }
                 }) { Text("I understand the risks") }
             },
-            dismissButton = { TextButton(onClick = { pendingRootOption = null }) { Text("Cancel") } },
+            dismissButton = { PixelButton(onClick = { pendingRootOption = null }) { Text("Cancel") } },
         )
     }
 

@@ -55,11 +55,11 @@ XML fallback surfaces:
 |---|-----------|--------|----------|----------------------|
 | 1 | `AppDestinations.kt` | Repeated generic Material icons for unrelated destinations | Lines 22–38 repeat Home, Build, Memory, Extension | Replace with unified pixel icon catalog |
 | 2 | `MordecaiTheme.kt` | Conventional rounded Compose shapes, no pixel-stepped border tokens | Lines 68–71 define rounded corners | Replace with pixel-stepped corner/border tokens |
-| 3 | `MordecaiMicroAnimations.kt` | `MordecaiSuccessPulse` ignores `active`; `visible = true` hard-coded | Line 39 | Parameterize visibility by `active` |
+| 3 | `MordecaiMicroAnimations.kt` | `MordecaiSuccessPulse` ignored `active`; `visible = true` hard-coded | Historical baseline line 39 | Fixed: `AnimatedVisibility.visible = active` |
 | 4 | `panel_background.xml` | Conventional rounded Material fallback panel | Line 3: `android:radius="18dp"` | Replace with pixel-stepped corner border |
-| 5 | `MordecaiApp.kt` | All screens in one large file; duplicate `PixelButton` declarations | Lines 233–273 duplicate `PixelButton` | Consolidate to `PixelComponents.kt` library implementation; split screen modules |
-| 6 | `MordecaiApp.kt` | Missing pixel-component imports | Line 1–92 imports Material controls but not pixel package | Add `ai.mordecai.shell.ui.pixel.*` imports; remove duplicate drawer imports |
-| 7 | `MordecaiApp.kt` | Duplicate `ModalDrawerSheet`/`ModalNavigationDrawer` imports | Lines 43–45 and 56–57 | Remove duplicate import block |
+| 5 | `MordecaiApp.kt` | All screens in one large file; duplicate `PixelButton` declarations | Historical baseline lines 233–273 | Duplicate declaration fixed; screen decomposition remains open |
+| 6 | `MordecaiApp.kt` | Missing pixel-component imports | Historical baseline import block | Fixed in the core shell migration commit |
+| 7 | `MordecaiApp.kt` | Duplicate `ModalDrawerSheet`/`ModalNavigationDrawer` imports | Historical baseline lines 43–45 and 56–57 | Fixed in the core shell migration commit |
 
 ## 3. Visual inconsistencies
 

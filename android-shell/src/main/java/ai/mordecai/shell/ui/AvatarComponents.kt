@@ -9,7 +9,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,11 +18,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ai.mordecai.shell.ui.pixel.PixelButton
+import ai.mordecai.shell.ui.pixel.PixelCard
+import ai.mordecai.shell.ui.pixel.PixelStrokes
+import ai.mordecai.shell.ui.pixel.PixelTypeStyles
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -336,9 +336,9 @@ fun AssistantAvatar(
                 modifier = Modifier.size(sizeDp.dp),
             )
         } else {
-            Card(
+            PixelCard(
                 modifier = Modifier.size(sizeDp.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                border = PixelStrokes.Hairline,
             ) {}
         }
     }
@@ -371,9 +371,9 @@ fun AvatarProfileSelector(
                 "Elderly female New York counterpart"
             }
             val active = activeProfileId == profileId
-            Card(
+            PixelCard(
                 modifier = Modifier.widthIn(max = 170.dp).weight(1f),
-                border = if (active) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+                border = if (active) PixelStrokes.Focus else PixelStrokes.Hairline,
             ) {
                 Column(
                     modifier = Modifier.padding(8.dp),
@@ -381,10 +381,10 @@ fun AvatarProfileSelector(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     AssistantAvatar(profileId, "neutral", 72, "$name neutral portrait")
-                    Text(name, style = MaterialTheme.typography.titleSmall)
-                    Text(description, style = MaterialTheme.typography.bodySmall)
-                    Text(if (active) "Active" else "Select", style = MaterialTheme.typography.labelSmall)
-                    TextButton(onClick = { onSelect(profileId) }, enabled = !active) {
+                    Text(name, style = PixelTypeStyles.Section)
+                    Text(description, style = PixelTypeStyles.Body)
+                    Text(if (active) "Active" else "Select", style = PixelTypeStyles.Caption)
+                    PixelButton(onClick = { onSelect(profileId) }, enabled = !active) {
                         Text(if (active) "Selected" else "Use")
                     }
                 }

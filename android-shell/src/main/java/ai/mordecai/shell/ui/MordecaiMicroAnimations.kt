@@ -36,7 +36,7 @@ fun MordecaiSuccessPulse(
     modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
-        visible = true,
+        visible = active,
         enter = fadeIn(tween(200)),
         exit = fadeOut(tween(200)),
         modifier = modifier,

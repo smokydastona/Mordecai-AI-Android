@@ -3,6 +3,7 @@ package ai.mordecai.shell.overlay
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.WindowManager
@@ -15,6 +16,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import ai.mordecai.shell.ui.AvatarAssetResolver
+import ai.mordecai.shell.ui.pixel.PixelColors
 import kotlin.math.max
 import kotlin.math.min
 
@@ -52,7 +54,7 @@ class MordecaiOverlay(
 
     init {
         rootView.orientation = LinearLayout.VERTICAL
-        rootView.setBackgroundColor(0xE61A1E24.toInt())
+        rootView.setBackgroundColor(0xE610191D.toInt())
         rootView.setPadding(dp(16), dp(16), dp(16), dp(16))
 
         avatarView.setBackgroundColor(0x00000000)
@@ -62,21 +64,20 @@ class MordecaiOverlay(
             bottomMargin = dp(8)
         }
 
-        statusTitle.setTextColor(0xFFFFFFFF.toInt())
+        statusTitle.setTextColor(PixelColors.Parchment)
         statusTitle.textSize = 20f
         statusTitle.setTypeface(Typeface.DEFAULT_BOLD)
         statusTitle.maxLines = 1
         statusTitle.ellipsize = TextUtils.TruncateAt.END
 
-        statusBody.setTextColor(0xFFD2D7E0.toInt())
+        statusBody.setTextColor(PixelColors.TextSecondary)
         statusBody.textSize = 15f
         statusBody.setLineSpacing(0f, 1.1f)
         statusBody.maxLines = 3
         statusBody.ellipsize = TextUtils.TruncateAt.END
 
-        actionButton.text = context.getString(R.string.action_voice_command)
-        actionButton.isAllCaps = false
-        actionButton.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+        stylePixelButton(actionButton, context.getString(R.string.action_voice_command))
+        actionButton.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)).apply {
             topMargin = dp(8)
         }
         actionButton.setOnClickListener { onListenRequested() }
@@ -101,9 +102,8 @@ class MordecaiOverlay(
             }
             actions.forEachIndexed { index, (labelId, action) ->
                 val button = Button(context).apply {
-                    text = context.getString(labelId)
-                    isAllCaps = false
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    stylePixelButton(this, context.getString(labelId))
+                    layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
                         if (index > 0) {
                             marginStart = dp(6)
                         }
@@ -176,6 +176,22 @@ class MordecaiOverlay(
         }
         spriteRunnable = runnable
         spriteHandler.post(runnable)
+    }
+
+    private fun stylePixelButton(button: Button, label: String) {
+        button.text = label
+        button.isAllCaps = false
+        button.setTextColor(PixelColors.TextOnBrass)
+        button.setContentDescription(label)
+        button.minHeight = dp(48)
+        button.minimumHeight = dp(48)
+        button.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 0f
+            setColor(PixelColors.Brass)
+            setStroke(dp(2), PixelColors.OutlineDefault)
+        }
+        button.setPadding(dp(8), 0, dp(8), 0)
     }
 
     private fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).toInt()
