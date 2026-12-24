@@ -391,3 +391,38 @@ def test_general_validator_broken_loop_closure_rejected(tmp_path):
     )
     assert result.loop_closure_discontinuous is True
     assert result.checks["loop_closure_continuous"] is False
+
+
+def test_shipped_avatar_sheets_have_384_unique_frames():
+    """All shipped avatar sheets contain 16 unique frames per expression."""
+    manifest_path = Path("assets/avatar/sprite-manifest.json")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    sheet_hashes = set()
+    total_frames = 0
+
+    for profile, entries in manifest["profiles"].items():
+        for expression, entry in entries.items():
+            path = Path("assets") / entry["path"]
+            with Image.open(path) as sheet:
+                assert sheet.size == (4096, 256), (profile, expression, sheet.size)
+                frame_hashes = []
+                for index in range(16):
+                    frame = sheet.crop((index * 256, 0, (index + 1) * 256, 256)).convert("RGBA")
+                    frame_hashes.append(hashlib.sha256(frame.tobytes()).hexdigest())
+                assert len(set(frame_hashes)) == 16, f"duplicate frame in {profile}/{expression}"
+                assert frame_hashes[0] != frame_hashes[-1], f"duplicate loop endpoint in {profile}/{expression}"
+                sheet_hashes.add(hashlib.sha256(path.read_bytes()).hexdigest())
+                total_frames += len(frame_hashes)
+
+    assert total_frames == 384
+    assert len(sheet_hashes) == 24
+
+
+def test_avatar_expression_recipes_are_distinct_per_profile():
+    """Each profile has a distinct motion recipe for every expression."""
+    from generate_avatar_sprites import mordecai_recipes, morticia_recipes
+
+    for profile, recipes in (("mordecai", mordecai_recipes()), ("morticia", morticia_recipes())):
+        signatures = [repr(recipes[expression]) for expression in EXPRESSIONS]
+        assert len(signatures) == 12, profile
+        assert len(set(signatures)) == 12, f"duplicate motion recipe in {profile}"
