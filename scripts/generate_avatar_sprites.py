@@ -585,6 +585,7 @@ def build_manifest() -> Dict:
         "frame_size": FRAME_SIZE,
         "layout": "horizontal",
         "frames_per_expression": FRAMES_PER_EXPRESSION,
+        "frame_duration_ms": 120,
         "total_expressions": len(EXPRESSIONS),
         "total_frames": len(EXPRESSIONS) * FRAMES_PER_EXPRESSION * len(PROFILES),
         "frame_counts": {expr: FRAMES_PER_EXPRESSION for expr in EXPRESSIONS},

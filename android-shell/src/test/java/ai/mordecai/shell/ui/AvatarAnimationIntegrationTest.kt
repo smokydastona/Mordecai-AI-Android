@@ -40,6 +40,11 @@ class AvatarAnimationIntegrationTest {
         assertEquals(256, AvatarAnimationManifest.frameSize())
     }
 
+    @Test
+    fun manifest_default_frame_duration_is_120_ms() {
+        assertEquals(120L, AvatarAnimationManifest.frameDurationMs())
+    }
+
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // Character selection tests
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -95,6 +100,7 @@ class AvatarAnimationIntegrationTest {
             {
               "frame_size": 256,
               "frames_per_expression": 16,
+              "frame_duration_ms": 140,
               "profiles": {
                 "mordecai": {
                   "neutral": { "frames": 16, "frame_size": 256, "path": "avatar/sprites/mordecai/neutral.png", "sha256": "abc" }
@@ -109,6 +115,7 @@ class AvatarAnimationIntegrationTest {
         assertTrue(AvatarAnimationManifest.isLoaded())
         assertEquals(16, AvatarAnimationManifest.frameCount("mordecai", "neutral"))
         assertEquals(16, AvatarAnimationManifest.frameCount("morticia", "neutral"))
+        assertEquals(140L, AvatarAnimationManifest.frameDurationMs())
     }
 
     @Test

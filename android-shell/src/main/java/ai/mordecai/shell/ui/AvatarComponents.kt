@@ -45,7 +45,7 @@ internal val avatarSheetCache = object : LruCache<String, Bitmap>(24) {}
 internal val avatarFrameCache = object : LruCache<String, Bitmap>(96) {}
 internal val avatarBitmapCache = object : LruCache<String, Bitmap>(24) {}
 
-private const val DEFAULT_FRAME_DURATION_MS = 100L
+private const val DEFAULT_FRAME_DURATION_MS = 120L
 private const val MIN_FRAME_DURATION_MS = 50L
 
 val ALL_EXPRESSIONS = listOf(
@@ -77,6 +77,7 @@ object AvatarAnimationManifest {
     private var loaded = false
     private var frameSize = 256
     private var framesPerExpression = 16
+    private var frameDurationMs = DEFAULT_FRAME_DURATION_MS
 
     fun load(context: Context) {
         if (loaded) return
@@ -92,6 +93,7 @@ object AvatarAnimationManifest {
         val root = JSONObject(json)
         frameSize = root.optInt("frame_size", 256)
         framesPerExpression = root.optInt("frames_per_expression", 16)
+        frameDurationMs = root.optLong("frame_duration_ms", DEFAULT_FRAME_DURATION_MS).coerceAtLeast(MIN_FRAME_DURATION_MS)
         val profilesRoot = root.optJSONObject("profiles")
         if (profilesRoot == null) {
             profiles = emptyMap()
@@ -131,6 +133,8 @@ object AvatarAnimationManifest {
 
     fun frameSize(): Int = frameSize
 
+    fun frameDurationMs(): Long = frameDurationMs
+
     fun sheetPath(profileId: String, expressionId: String): String {
         val safeProfile = if (profileId == "morticia") "morticia" else "mordecai"
         val safeExpression = validExpression(expressionId)
@@ -149,6 +153,7 @@ object AvatarAnimationManifest {
         profiles = emptyMap()
         frameSize = 256
         framesPerExpression = 16
+        frameDurationMs = DEFAULT_FRAME_DURATION_MS
     }
 }
 
@@ -297,7 +302,7 @@ fun AssistantAvatar(
 
     AvatarAnimationManifest.load(context)
     val frameCount = AvatarAnimationManifest.frameCount(profileId, expressionId)
-    val frameDuration = coerceFrameDuration(animationScale)
+    val frameDuration = coerceFrameDuration(animationScale, AvatarAnimationManifest.frameDurationMs())
 
     var frameIndex by remember(profileId, expressionId) { mutableStateOf(0) }
 
@@ -344,8 +349,8 @@ fun AssistantAvatar(
     }
 }
 
-private fun coerceFrameDuration(animationScale: Float): Long {
-    val scaled = (DEFAULT_FRAME_DURATION_MS / animationScale.coerceAtLeast(0.1f)).toLong()
+private fun coerceFrameDuration(animationScale: Float, baseDurationMs: Long): Long {
+    val scaled = (baseDurationMs / animationScale.coerceAtLeast(0.1f)).toLong()
     return scaled.coerceAtLeast(MIN_FRAME_DURATION_MS)
 }
 

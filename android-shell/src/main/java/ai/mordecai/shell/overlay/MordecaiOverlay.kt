@@ -15,6 +15,7 @@ import ai.mordecai.shell.R
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import ai.mordecai.shell.ui.AvatarAnimationManifest
 import ai.mordecai.shell.ui.AvatarAssetResolver
 import ai.mordecai.shell.ui.pixel.PixelColors
 import kotlin.math.max
@@ -155,7 +156,9 @@ class MordecaiOverlay(
 
     private fun renderAvatar(profileId: String, emotion: String) {
         spriteRunnable?.let(spriteHandler::removeCallbacks)
-        val count = AvatarAssetResolver.spriteFrameCounts[emotion] ?: 8
+        AvatarAnimationManifest.load(context)
+        val count = AvatarAnimationManifest.frameCount(profileId, emotion)
+        val frameDurationMs = AvatarAnimationManifest.frameDurationMs()
         val motionScale = runCatching {
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
         }.getOrDefault(1f)
@@ -171,7 +174,7 @@ class MordecaiOverlay(
                     AvatarAssetResolver.loadSpriteFrame(context, profileId, emotion, frame),
                 )
                 frame = (frame + 1) % count
-                spriteHandler.postDelayed(this, 120L)
+                spriteHandler.postDelayed(this, frameDurationMs)
             }
         }
         spriteRunnable = runnable

@@ -199,3 +199,7 @@ Each phase is committed and pushed to `origin/main` before the next begins, per 
 ## 9. Definition of Done (reference)
 
 See the assignment's Definition of Done checklist. Completion requires all 24 animations (16 frames each) verified running in the installed Android application, the design system applied across screens, all tests passing, a successful Android debug build, and the final Git state verified on `origin/main`.
+
+## 10. Subsequent timing integration update
+
+The manifest-driven renderer now consumes `frame_duration_ms` from both the Compose avatar and the accessibility overlay. The checked-in manifests and generator emit `120` milliseconds, with a `50` millisecond lower bound for malformed or overly aggressive values. A missing or unreadable manifest falls back to the same `120` millisecond default. The 12-expression and 16-frame contract is unchanged. Unit coverage verifies the default and a parsed custom duration; `scripts/check_avatar_assets.py` remains the asset integrity gate.

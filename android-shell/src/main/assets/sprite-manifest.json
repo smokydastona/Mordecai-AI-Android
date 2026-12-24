@@ -263,5 +263,6 @@
         "sha256": "5e47ce5216bfb7c671275b8c11ba67825788c78b91139ccb1d127241421ef1f8"
       }
     }
-  }
+  },
+  "frame_duration_ms": 120
 }
