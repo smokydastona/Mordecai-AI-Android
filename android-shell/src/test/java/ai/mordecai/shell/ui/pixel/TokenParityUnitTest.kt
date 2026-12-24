@@ -17,7 +17,8 @@ import java.io.File
  */
 class TokenParityUnitTest {
 
-    private val projectDir = File(System.getProperty("user.dir"))
+    private val projectDir = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        .first { File(it, "design-system").isDirectory }
 
     private fun readJson(relativePath: String): JSONObject {
         val file = File(projectDir, relativePath)

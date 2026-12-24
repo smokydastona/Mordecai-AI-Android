@@ -10,6 +10,6 @@ The Android shell's Lantern & Iron layer is compiled as part of both the main CI
 - Shared components and the icon catalog must be imported by the shell before the Kotlin compiler can resolve their composable contracts.
 - Frame components that declare `content` before `modifier` must receive the slot by name when a modifier is supplied; this keeps the slot in a composable context instead of relying on an invalid trailing-lambda call.
 - `PaddingValues` comes from `androidx.compose.foundation.layout`, and `Color` values must be passed directly to drawing modifiers; only integer palette literals use `Int.toColor()`.
-- JVM unit tests use `kotlin.math.pow`, explicit JSON iterator loops, and boolean assertions so they compile consistently across the CI Kotlin toolchain, including Kotlin versions where infix math syntax and overloaded JUnit integer assertions are rejected.
+- JVM unit tests use `kotlin.math.pow`, explicit JSON iterator loops, boolean assertions, and parent-directory repository-root discovery so they compile and locate design-system fixtures consistently across the CI Kotlin toolchain.
 
 The asset validators remain active. This repair does not delete or replace avatar, icon, or state artwork.
