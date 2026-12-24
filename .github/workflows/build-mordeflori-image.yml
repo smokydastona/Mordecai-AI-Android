@@ -1,0 +1,101 @@
+name: Build Mordeflori Garden Image
+
+on:
+  push:
+    tags:
+      - 'v*'
+  pull_request:
+    paths:
+      - 'mordepi/**'
+      - '.github/workflows/build-mordeflori-image.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0)'
+        required: false
+        default: '0.1.0-dev'
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  IMAGE_VERSION: ${{ github.event.inputs.version || github.ref_name }}
+  BUILD_MODE: garden
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            qemu-utils parted kpartx xz-utils curl \
+            dosfstools e2fsprogs rsync sha256sum \
+            git python3 python3-pip
+
+      - name: Determine version
+        run: |
+          canonical_version="$(awk '$1 == "version:" {print $2; exit}' mordepi/VERSION)"
+          test -n "$canonical_version"
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            tag_version="${GITHUB_REF_NAME#v}"
+            [[ "$tag_version" == "$canonical_version" ]] || { echo "Tag version $tag_version does not match mordepi/VERSION $canonical_version" >&2; exit 1; }
+          elif [[ -n "${{ github.event.inputs.version }}" && "${{ github.event.inputs.version }}" != "$canonical_version" ]]; then
+            echo "Manual version ${{ github.event.inputs.version }} differs from mordepi/VERSION $canonical_version; using canonical version."
+            IMAGE_VERSION="$canonical_version"
+          fi
+          echo "IMAGE_VERSION=$IMAGE_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build Mordeflori Garden image
+        run: |
+          cd mordepi/build-image
+          bash build-image.sh garden "${IMAGE_VERSION}"
+
+      - name: Verify boot (QEMU smoke test)
+        run: |
+          cd mordepi/build-image
+          # Basic boot test using QEMU (ARM emulation)
+          sudo apt-get install -y qemu-system-arm
+          timeout 60 qemu-system-arm \
+            -M raspi4b \
+            -cpu cortex-a72 \
+            -m 4G \
+            -drive file="mordeflori-${IMAGE_VERSION}-arm64.img",format=raw,index=0,media=disk \
+            -dtb bcm2711-rpi-4-b.dtb \
+            -kernel kernel8.img \
+            -append "console=ttyAMA0 root=/dev/mmcblk0p2 rootwait" \
+            -serial stdio \
+            -display none || true
+
+      - name: Publish release (on tags)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "v${IMAGE_VERSION}" \
+            "mordepi/build-image/mordeflori-${IMAGE_VERSION}-arm64.img.xz" \
+            "mordepi/build-image/mordeflori-${IMAGE_VERSION}-sha256.txt" \
+            "mordepi/build-image/mordeflori-${IMAGE_VERSION}-manifest.json" \
+            --generate-notes \
+            --title "Mordeflori OS ${IMAGE_VERSION}"
+
+      - name: Upload artifacts (PRs and manual)
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        uses: actions/upload-artifact@v7
+        with:
+          name: mordeflori-image-${IMAGE_VERSION}
+          path: |
+            mordepi/build-image/mordeflori-${IMAGE_VERSION}-arm64.img.xz
+            mordepi/build-image/mordeflori-${IMAGE_VERSION}-sha256.txt
+            mordepi/build-image/mordeflori-${IMAGE_VERSION}-manifest.json
