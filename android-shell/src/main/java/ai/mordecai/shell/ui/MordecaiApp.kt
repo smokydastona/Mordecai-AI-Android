@@ -90,15 +90,6 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.ui.graphics.Color
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.DeviceHub
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,8 +163,8 @@ fun MordecaiApp(viewModel: AppViewModel) {
                         title = { Text(title, style = MordecaiTypeSection) },
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                Icon(AppDestinations.Home.icon, contentDescription = "Open navigation")
-                            }
+                                    Icon(imageVector = AppDestinations.Home.icon, contentDescription = "Open navigation")
+                                }
                         },
                     )
                 },
@@ -350,9 +341,7 @@ fun WarmNavigationItem(
     NavigationDrawerItem(
         label = { Text(label, style = MordecaiTypeBody) },
         icon = {
-            icon?.let { vector ->
-                Icon(imageVector = vector, contentDescription = label)
-            } ?: Icon(Icons.Filled.Home, contentDescription = null)
+            Icon(imageVector = icon, contentDescription = label)
         },
         selected = selected,
         onClick = onClick,

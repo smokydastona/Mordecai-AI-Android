@@ -45,6 +45,11 @@ fun PixelStatusIndicator(
         PixelStatus.Error -> PixelColors.Error to PixelColors.Copper
         PixelStatus.Success -> PixelColors.Success to PixelColors.Moss
         PixelStatus.Disabled -> PixelColors.Disabled to PixelColors.Disabled
+        PixelStatus.Default -> PixelColors.TextMuted to PixelColors.TextMuted
+        PixelStatus.Focused -> PixelColors.Brass to PixelColors.Brass
+        PixelStatus.Pressed -> PixelColors.Pressed to PixelColors.Pressed
+        PixelStatus.Selected -> PixelColors.Selected to PixelColors.Selected
+        PixelStatus.Loading -> PixelColors.Pending to PixelColors.Lantern
     }
 
     Row(
@@ -52,12 +57,10 @@ fun PixelStatusIndicator(
         verticalAlignment = Alignment.CenterVertically
     ) {
         PixelPanel(
-            modifier = Modifier.size(12.dp),
+            modifier = Modifier.size(6.dp),
             shape = PixelShape.Factory.Full,
-            border = BorderStroke(1.dp, color.toColor())
-        ) {
-            Box(modifier = Modifier.size(6.dp), contentColor = dotColor.toColor()) { }
-        }
+            border = BorderStroke(1.dp, dotColor.toColor())
+        ) { }
 
         label?.let {
             Text(
@@ -380,8 +383,7 @@ fun PixelDivider(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.fillMaxWidth().height(1.dp),
-        contentColor = PixelColors.OutlineVariant.toColor()
+        modifier = modifier.fillMaxWidth().height(1.dp).background(PixelColors.OutlineVariant.toColor())
     ) { }
 }
 

@@ -7,6 +7,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -23,12 +24,12 @@ class PixelShape private constructor(
     private val cornerBottomLeft: Dp
 ) : CornerBasedShape(cornerTopLeft, cornerTopRight, cornerBottomRight, cornerBottomLeft) {
     object Factory {
-        fun None = PixelShape(0.dp, 0.dp, 0.dp, 0.dp)
-        fun Xs = PixelShape(4.dp, 4.dp, 4.dp, 4.dp)
-        fun Sm = PixelShape(8.dp, 8.dp, 8.dp, 8.dp)
-        fun Md = PixelShape(12.dp, 12.dp, 12.dp, 12.dp)
-        fun Lg = PixelShape(16.dp, 16.dp, 16.dp, 16.dp)
-        fun Ornamental = PixelShape(16.dp, 16.dp, 16.dp, 16.dp)
+        val None = PixelShape(Dp.Zero, Dp.Zero, Dp.Zero, Dp.Zero)
+        val Xs = PixelShape(4.dp, 4.dp, 4.dp, 4.dp)
+        val Sm = PixelShape(8.dp, 8.dp, 8.dp, 8.dp)
+        val Md = PixelShape(12.dp, 12.dp, 12.dp, 12.dp)
+        val Lg = PixelShape(16.dp, 16.dp, 16.dp, 16.dp)
+        val Ornamental = PixelShape(16.dp, 16.dp, 16.dp, 16.dp)
     }
 }
 

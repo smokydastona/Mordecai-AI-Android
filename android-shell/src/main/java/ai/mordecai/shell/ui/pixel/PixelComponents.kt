@@ -260,8 +260,7 @@ fun PixelToggle(
         ) {
             if (checked) {
                 Box(
-                    modifier = Modifier.size(24.dp),
-                    contentColor = color
+                    modifier = Modifier.size(24.dp).background(color.toColor())
                 ) {
                     // checked mark drawn via pixel art in screen modules
                 }
@@ -310,8 +309,7 @@ fun PixelCheckbox(
         ) {
             if (checked) {
                 Box(
-                    modifier = Modifier.size(16.dp),
-                    contentColor = color
+                    modifier = Modifier.size(16.dp).background(color.toColor())
                 ) { }
             }
         }
@@ -357,7 +355,7 @@ fun PixelRadioButton(
             border = BorderStroke(2.dp, color)
         ) {
             if (selected) {
-                Box(modifier = Modifier.size(12.dp), contentColor = color) { }
+                Box(modifier = Modifier.size(12.dp).background(color.toColor())) { }
             }
         }
 
@@ -445,8 +443,7 @@ fun PixelProgressBar(
                     ) {
                         if (segmentOn) {
                             Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentColor = fillColor
+                                modifier = Modifier.fillMaxSize().background(fillColor.toColor())
                             ) { }
                         }
                     }
