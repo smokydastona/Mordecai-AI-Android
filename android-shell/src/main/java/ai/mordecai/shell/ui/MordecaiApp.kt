@@ -147,6 +147,7 @@ fun MordecaiApp(viewModel: AppViewModel) {
                         items(AppDestinations.all) { destination ->
                             WarmNavigationItem(
                                 label = destination.label,
+                                route = destination.route,
                                 selected = currentRoute == destination.route,
                                 onClick = {
                                     if (AppDestinations.isValidRoute(destination.route)) {
@@ -234,12 +235,12 @@ fun WarmCard(
         modifier = modifier.border(
             width = 1.dp,
             color = MaterialTheme.colorScheme.outlineVariant,
-            shape = MordecaiShapeMedium,
+            shape = PixelShape.Factory.Md,
         ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
         ),
-        shape = MordecaiShapeMedium,
+        shape = PixelShape.Factory.Md,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
         content()
@@ -262,7 +263,7 @@ fun WarmButton(
             contentColor = MaterialTheme.colorScheme.onPrimary,
             disabledContainerColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f),
         ),
-        shape = MordecaiShapeSmall,
+        shape = PixelShape.Factory.Sm,
     ) {
         content()
     }
@@ -308,7 +309,7 @@ fun WarmOutlinedTextField(
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,
-        shape = MordecaiShapeMedium,
+        shape = PixelShape.Factory.Md,
     )
 }
 
@@ -341,12 +342,18 @@ fun WarmDrawerSheet(content: @Composable () -> Unit) {
 @Composable
 fun WarmNavigationItem(
     label: String,
+    route: String,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val icon = AppDestinations.fromRoute(route)?.icon
     NavigationDrawerItem(
         label = { Text(label, style = MordecaiTypeBody) },
-        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+        icon = {
+            icon?.let { vector ->
+                Icon(imageVector = vector, contentDescription = label)
+            } ?: Icon(Icons.Filled.Home, contentDescription = null)
+        },
         selected = selected,
         onClick = onClick,
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
@@ -704,7 +711,7 @@ private fun WarmChatBubble(message: Any, profileId: String) {
         colors = CardDefaults.cardColors(
             containerColor = if (isAssistant) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
         ),
-        shape = MordecaiShapeLarge,
+        shape = PixelShape.Factory.Lg,
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Row(

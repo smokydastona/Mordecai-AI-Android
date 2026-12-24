@@ -10,7 +10,7 @@ import ai.mordecai.shell.coordinator.ShellCoordinator
 import ai.mordecai.shell.ui.AppViewModel
 import ai.mordecai.shell.ui.HttpShellRepository
 import ai.mordecai.shell.ui.MordecaiApp
-import ai.mordecai.shell.ui.MordecaiTheme
+import ai.mordecai.shell.ui.pixel.PixelTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         )[AppViewModel::class.java]
 
         setContent {
-            MordecaiTheme {
+            PixelTheme {
                 MordecaiApp(viewModel)
             }
         }
