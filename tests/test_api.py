@@ -1137,6 +1137,152 @@ def test_local_model_install_endpoint_extracts_sherpa_archive(tmp_path, monkeypa
     assert any(path.endswith("mordecai-sherpa-setup.txt") for path in payload["extracted_paths"])
 
 
+def test_local_models_catalog_serializes_missing_source_url_as_null(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    response = client.get("/api/local-models")
+    assert response.status_code == 200
+    payload = response.json()
+
+    asset_by_id = {asset["asset_id"]: asset for asset in payload["assets"]}
+
+    # Caelum and Spectrum intentionally have no downloadable artifact yet.
+    caelum = asset_by_id.get("mordecai-caelum-q4km")
+    assert caelum is not None, "mordecai-caelum-q4km asset should exist in catalog"
+    assert caelum["source_url"] is None
+
+    spectrum = asset_by_id.get("qwen3.5-4b-q4km")
+    assert spectrum is not None, "qwen3.5-4b-q4km asset should exist in catalog"
+    assert spectrum["source_url"] is None
+
+
+def test_local_models_catalog_serializes_valid_source_urls(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    response = client.get("/api/local-models")
+    assert response.status_code == 200
+    payload = response.json()
+
+    asset_by_id = {asset["asset_id"]: asset for asset in payload["assets"]}
+
+    qwen = asset_by_id.get("qwen2.5-3b-instruct-q4km")
+    assert qwen is not None
+    assert qwen["source_url"] is not None
+    assert str(qwen["source_url"]).startswith("https://")
+
+    lumina = asset_by_id.get("qwen3-1.7b-instruct-q4km")
+    assert lumina is not None
+    assert lumina["source_url"] is not None
+    assert str(lumina["source_url"]).startswith("https://")
+
+
+def test_local_models_catalog_distinguishes_available_and_unavailable_assets(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    response = client.get("/api/local-models")
+    assert response.status_code == 200
+    payload = response.json()
+
+    asset_by_id = {asset["asset_id"]: asset for asset in payload["assets"]}
+
+    # Assets with downloadable URLs are available for install.
+    qwen = asset_by_id.get("qwen2.5-3b-instruct-q4km")
+    assert qwen is not None
+    assert qwen["source_url"] is not None
+
+    # Assets without downloadable URLs are unavailable but still listed.
+    caelum = asset_by_id.get("mordecai-caelum-q4km")
+    assert caelum is not None
+    assert caelum["source_url"] is None
+
+    # Installed flag must reflect actual disk state, not source URL availability.
+    assert isinstance(qwen["installed"], bool)
+    assert isinstance(caelum["installed"], bool)
+
+
+def test_local_models_install_rejects_asset_without_source_url(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    response = client.post(
+        "/api/local-models/install",
+        json={"asset_ids": ["mordecai-caelum-q4km"]},
+    )
+
+    assert response.status_code == 400
+    assert response.status_code != 200
+
+
+def test_local_models_install_valid_source_uses_mocked_http(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+    settings = get_settings()
+    components = get_runtime_components()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path.endswith("qwen2.5-3b-instruct-q4_k_m.gguf")
+        return httpx.Response(200, content=b"qwen-bytes", request=request)
+
+    client.app.state.local_models = LocalModelService(
+        settings,
+        proxy=type(components.proxy)(
+            settings,
+            components.policy,
+            components.store,
+            client_factory=lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler), follow_redirects=False),
+        ),
+        store=components.store,
+    )
+
+    response = client.post(
+        "/api/local-models/install",
+        json={"asset_ids": ["qwen2.5-3b-instruct-q4km"], "acknowledge_operator_approval": False},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload["installed_assets"]) == 1
+    assert payload["installed_assets"][0]["asset_id"] == "qwen2.5-3b-instruct-q4km"
+    assert (settings.models_dir / "Qwen2.5-3B-Instruct-Q4_K_M.gguf").exists()
+
+
+def test_local_models_json_response_schema_has_required_fields(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    response = client.get("/api/local-models")
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert "models_dir" in payload
+    assert "available_profiles" in payload
+    assert "configured_profiles" in payload
+    assert "profiles" in payload
+    assert "assets" in payload
+    assert "bundles" in payload
+    assert "routing_preference" in payload
+    assert "storage" in payload
+    assert "diagnostics" in payload
+
+    for asset in payload["assets"]:
+        for field in (
+            "asset_id", "display_name", "modality", "filename", "destination",
+            "source_url", "description", "installed",
+        ):
+            assert field in asset, f"Asset {asset.get('asset_id')} missing field {field}"
+
+
+def test_local_models_endpoint_preserves_existing_client_expectations(tmp_path, monkeypatch):
+    client = build_test_client(tmp_path, monkeypatch)
+
+    response = client.get("/api/local-models")
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["configured_profiles"] >= 4
+    assert any(profile["name"] == "whisper-cli" for profile in payload["profiles"])
+    assert any(bundle["bundle_id"] == "phone-starter" for bundle in payload["bundles"])
+    assert any(profile["name"] == "whisper.cpp-base-en" for profile in payload["profiles"])
+    assert any(bundle["bundle_id"] == "voice-asr-whispercpp-phone" for bundle in payload["bundles"])
+
+
 def test_voice_transcribe_endpoint_supports_whisper_cpp_provider(tmp_path, monkeypatch):
     client = build_test_client(tmp_path, monkeypatch)
     settings = get_settings()

@@ -25,7 +25,7 @@ class ManagedModelAsset:
     profile_name: str | None
     modality: str
     filename: str
-    source_url: str
+    source_url: str | None
     description: str
     sha256: str | None = None
     max_bytes: int | None = None
@@ -226,6 +226,11 @@ class LocalModelService:
                 skipped_assets.append(self._asset_snapshot(asset))
                 extracted_paths.extend(self._post_install_paths(asset, destination, extract_if_missing=False))
                 continue
+            if asset.source_url is None:
+                raise RuntimeError(
+                    f"Asset '{asset_id}' ({asset.display_name}) has no downloadable source URL; "
+                    "it is not available for automatic installation. Install it manually or select an asset with a known source."
+                )
             await self.proxy.download_file(
                 asset.source_url,
                 destination,

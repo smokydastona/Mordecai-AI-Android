@@ -577,7 +577,7 @@ class LocalModelAssetSnapshot(BaseModel):
     modality: str
     filename: str
     destination: str
-    source_url: str
+    source_url: str | None = None
     description: str
     executable: bool = False
     installed: bool = False
