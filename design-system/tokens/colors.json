@@ -39,7 +39,7 @@
     "brassDark": { "value": "#8F731E", "purpose": "Primary container for brass accent" }
   },
   "text": {
-    "primary": { "reference": "base.parchment", "contrastOn": ["base.midnight", "surface.panel"], "minContrast": 7.0 },
+    "primary": { "reference": "base.parchment", "purpose": "Primary text on dark surfaces", "contrastOn": ["base.midnight", "surface.panel"], "minContrast": 7.0 },
     "secondary": { "value": "#D8CBBF", "purpose": "Muted cream secondary text", "contrastOn": ["surface.panel"], "minContrast": 4.5 },
     "muted": { "value": "#8B7D6B", "purpose": "Dusty sage supporting text", "contrastOn": ["surface.panel"], "minContrast": 3.0 },
     "onBrass": { "value": "#161B1D", "purpose": "Text on brass accent", "contrastOn": ["base.brass"], "minContrast": 4.5 },
