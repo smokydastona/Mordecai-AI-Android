@@ -2226,6 +2226,174 @@ def tool_rollback_file(args: dict) -> dict:
     return _backend_json_tool("mordecai_rollback_file", args, "POST", f"/api/engineering/tasks/{task_id}/rollback-file", body)
 
 
+def _greenhouse_base_url() -> str:
+    """Resolve the greenhouse controller base URL from env or config."""
+    import os
+    from pathlib import Path
+
+    url = os.environ.get("GREENHOUSE_CONTROLLER_BASE_URL", "").strip()
+    if url:
+        return url.rstrip("/")
+    config_file = Path("/etc/mordepi/garden/defaults.env")
+    if config_file.is_file():
+        for raw in config_file.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = raw.strip()
+            if line.startswith("GREENHOUSE_CONTROLLER_BASE_URL="):
+                url = line.split("=", 1)[1].strip().strip('"').rstrip("/")
+                return url
+    return ""
+
+
+def _greenhouse_request(method: str, path: str, body: dict | None = None) -> dict:
+    """Make a bounded HTTP request to the greenhouse controller."""
+    import json
+    import urllib.error
+    import urllib.request
+
+    base_url = _greenhouse_base_url()
+    if not base_url:
+        return _envelope("greenhouse", "blocked", "GREENHOUSE_CONTROLLER_BASE_URL not configured", {})
+
+    url = f"{base_url.rstrip('/')}/{path.lstrip('/')}"
+    data = None
+    headers = {"Content-Type": "application/json"}
+    if body is not None:
+        data = json.dumps(body).encode("utf-8")
+
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            raw = resp.read()
+            try:
+                parsed = json.loads(raw.decode("utf-8", errors="replace"))
+            except json.JSONDecodeError:
+                parsed = {"raw": raw.decode("utf-8", errors="replace")}
+            return _envelope("greenhouse", "verified", "Greenhouse controller request succeeded", {"controller": base_url, "response": parsed})
+    except urllib.error.HTTPError as exc:
+        return _envelope("greenhouse", "error", f"Greenhouse controller HTTP {exc.code}", {"controller": base_url})
+    except (OSError, urllib.error.URLError) as exc:
+        return _envelope("greenhouse", "blocked", f"Greenhouse controller unreachable: {exc}", {"controller": base_url})
+
+
+def tool_greenhouse_get_state(args: dict) -> dict:
+    del args
+    return _greenhouse_request("GET", "/api/state")
+
+
+def tool_greenhouse_get_state_summary(args: dict) -> dict:
+    del args
+    return _greenhouse_request("GET", "/api/state")
+
+
+def tool_greenhouse_get_actuators(args: dict) -> dict:
+    del args
+    return _greenhouse_request("GET", "/api/control")
+
+
+def tool_greenhouse_get_manual_override(args: dict) -> dict:
+    del args
+    return _greenhouse_request("GET", "/api/control")
+
+
+def tool_greenhouse_get_climate_settings(args: dict) -> dict:
+    del args
+    return _greenhouse_request("GET", "/api/settings/climate")
+
+
+def tool_greenhouse_get_wifi_scan(args: dict) -> dict:
+    del args
+    return _greenhouse_request("GET", "/api/wifi/scan")
+
+
+def tool_greenhouse_set_mode(args: dict) -> dict:
+    if args.get("confirm") is not True:
+        return _envelope("greenhouse.set_mode", "approval_required", "confirm=true is required", {})
+    mode = str(args.get("mode") or "").strip()
+    if mode not in ("AUTO", "OPEN", "CLOSED"):
+        return _envelope("greenhouse.set_mode", "error", "mode must be AUTO, OPEN, or CLOSED", {})
+    return _greenhouse_request("POST", "/api/control/mode", {"mode": mode})
+
+
+def tool_greenhouse_set_manual_override(args: dict) -> dict:
+    if args.get("confirm") is not True:
+        return _envelope("greenhouse.set_manual_override", "approval_required", "confirm=true is required", {})
+    enabled = bool(args.get("enabled"))
+    return _greenhouse_request("POST", "/api/control/manual", {"enabled": enabled})
+
+
+def tool_greenhouse_set_climate_settings(args: dict) -> dict:
+    if args.get("confirm") is not True:
+        return _envelope("greenhouse.set_climate_settings", "approval_required", "confirm=true is required", {})
+    profile = args.get("profile")
+    if not isinstance(profile, dict):
+        return _envelope("greenhouse.set_climate_settings", "error", "profile must be an object", {})
+    return _greenhouse_request("POST", "/api/settings/climate", profile)
+
+
+def _garden_hive_nodes() -> list[str]:
+    import os
+    from pathlib import Path
+
+    raw = os.environ.get("GARDEN_HIVE_NODE_URLS", "")
+    config_file = Path("/etc/mordepi/garden/defaults.env")
+    if not raw and config_file.is_file():
+        for line in config_file.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.strip().startswith("GARDEN_HIVE_NODE_URLS="):
+                raw = line.split("=", 1)[1].strip().strip('"')
+                break
+    return [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+
+
+def _garden_hive_collect(task_type: str, path: str) -> dict:
+    import urllib.error
+    import urllib.request
+
+    nodes = _garden_hive_nodes()
+    if not nodes:
+        return _envelope("garden.hive", "blocked", "GARDEN_HIVE_NODE_URLS not configured", {})
+    results = []
+    for node in nodes:
+        if not node.startswith(("http://", "https://")) or "://" not in node:
+            results.append({"url": node, "status": "blocked", "error": "invalid node URL"})
+            continue
+        try:
+            with urllib.request.urlopen(f"{node}{path}", timeout=10) as response:
+                import json
+                payload = json.loads(response.read().decode("utf-8", errors="replace"))
+            results.append({"url": node, "status": "verified", "payload": payload})
+        except (OSError, urllib.error.URLError, ValueError) as exc:
+            results.append({"url": node, "status": "blocked", "error": str(exc)})
+    return _envelope("garden.hive", "verified", "Read-only hive task completed", {
+        "task_type": task_type,
+        "node_count": len(results),
+        "verified_count": sum(item["status"] == "verified" for item in results),
+        "results": results,
+    })
+
+
+def tool_garden_hive_discover(args: dict) -> dict:
+    del args
+    return _garden_hive_collect("health_check", "/health")
+
+
+def tool_garden_hive_collect_telemetry(args: dict) -> dict:
+    del args
+    return _garden_hive_collect("collect_telemetry", "/api/garden/state")
+
+
+def tool_garden_hive_submit_read_only_task(args: dict) -> dict:
+    task_type = str(args.get("task_type") or "").strip()
+    paths = {
+        "collect_telemetry": "/api/garden/state",
+        "health_check": "/health",
+        "service_status": "/api/garden/summary",
+        "diagnostics": "/api/garden/summary",
+    }
+    if task_type not in paths:
+        return _envelope("garden.hive_submit_read_only_task", "error", "Unsupported read-only hive task", {"allowed": sorted(paths)})
+    return _garden_hive_collect(task_type, paths[task_type])
+
+
 TOOLS = {
     "mordecai_health": (tool_health, "GET /health on the Mordecai backend. Verified ONLY if HTTP 200 with status=ok; unreachable => blocked."),
     "mordecai_config": (tool_config, "GET /api/status + /api/runtime/capabilities (secret-looking keys redacted). Reports runtime config exactly as served."),
@@ -2331,6 +2499,18 @@ TOOLS = {
     "mordecai_remote_submit_task": (tool_remote_submit_task, "Submit an engineering task to a paired worker with idempotency support."),
     "mordecai_remote_cancel_task": (tool_remote_cancel_task, "Cancel an owned remote task only with explicit authorization."),
     "mordecai_remote_revoke": (tool_remote_revoke, "Revoke a paired worker only with explicit authorization."),
+    "greenhouse.get_state": (tool_greenhouse_get_state, "Read the full greenhouse controller state snapshot (read-only). Requires configured greenhouse controller URL."),
+    "greenhouse.get_state_summary": (tool_greenhouse_get_state_summary, "Return a concise greenhouse state summary for dashboards (read-only)."),
+    "greenhouse.get_actuators": (tool_greenhouse_get_actuators, "Read current actuator state (vents, fans, lights) (read-only)."),
+    "greenhouse.get_manual_override": (tool_greenhouse_get_manual_override, "Check manual override status (read-only)."),
+    "greenhouse.get_climate_settings": (tool_greenhouse_get_climate_settings, "Read active climate threshold profile (read-only)."),
+    "greenhouse.get_wifi_scan": (tool_greenhouse_get_wifi_scan, "Scan nearby Wi-Fi APs for onboarding (read-only)."),
+    "greenhouse.set_mode": (tool_greenhouse_set_mode, "Set controller mode (AUTO, OPEN, CLOSED). Requires explicit confirmation and host authorization."),
+    "greenhouse.set_manual_override": (tool_greenhouse_set_manual_override, "Enable or release manual output override. Requires explicit confirmation and host authorization."),
+    "greenhouse.set_climate_settings": (tool_greenhouse_set_climate_settings, "Save climate threshold override. Requires explicit confirmation and host authorization."),
+    "garden.hive_discover": (tool_garden_hive_discover, "Discover configured Garden hive nodes with read-only health checks."),
+    "garden.hive_collect_telemetry": (tool_garden_hive_collect_telemetry, "Collect read-only greenhouse telemetry from Garden hive nodes."),
+    "garden.hive_submit_read_only_task": (tool_garden_hive_submit_read_only_task, "Run an allowlisted read-only task across Garden hive nodes."),
 }
 
 TASK_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
@@ -2696,6 +2876,30 @@ TOOL_DEFINITIONS["mordecai_remote_revoke"] = _object_schema({
     "authorized": {"type": "boolean"},
     "worker_id": {"type": "string", "minLength": 1, "maxLength": 128},
 }, ["authorized", "worker_id"])
+
+TOOL_DEFINITIONS["greenhouse.get_state"] = _object_schema({})
+TOOL_DEFINITIONS["greenhouse.get_state_summary"] = _object_schema({})
+TOOL_DEFINITIONS["greenhouse.get_actuators"] = _object_schema({})
+TOOL_DEFINITIONS["greenhouse.get_manual_override"] = _object_schema({})
+TOOL_DEFINITIONS["greenhouse.get_climate_settings"] = _object_schema({})
+TOOL_DEFINITIONS["greenhouse.get_wifi_scan"] = _object_schema({})
+TOOL_DEFINITIONS["greenhouse.set_mode"] = _object_schema({
+    "mode": {"type": "string", "enum": ["AUTO", "OPEN", "CLOSED"]},
+    "confirm": {"type": "boolean"},
+}, ["mode", "confirm"])
+TOOL_DEFINITIONS["greenhouse.set_manual_override"] = _object_schema({
+    "enabled": {"type": "boolean"},
+    "confirm": {"type": "boolean"},
+}, ["enabled", "confirm"])
+TOOL_DEFINITIONS["greenhouse.set_climate_settings"] = _object_schema({
+    "profile": {"type": "object"},
+    "confirm": {"type": "boolean"},
+}, ["profile", "confirm"])
+TOOL_DEFINITIONS["garden.hive_discover"] = _object_schema({})
+TOOL_DEFINITIONS["garden.hive_collect_telemetry"] = _object_schema({})
+TOOL_DEFINITIONS["garden.hive_submit_read_only_task"] = _object_schema({
+    "task_type": {"type": "string", "enum": ["collect_telemetry", "health_check", "service_status", "diagnostics"]},
+}, ["task_type"])
 
 for _name in TOOLS:
     TOOL_DEFINITIONS.setdefault(_name, _empty)

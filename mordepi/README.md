@@ -1,6 +1,6 @@
-# MordePi
+# Mordeflori
 
-A dedicated, flashable Raspberry Pi OS distribution for Mordecai AI — not an Android app
+**Mordeflori** is the gardening Raspberry Pi OS edition of Mordecai: a dedicated, flashable Raspberry Pi OS distribution for greenhouse automation — not an Android app
 that happens to support Raspberry Pi. This is a first-class Linux distribution built on
 Raspberry Pi OS, sharing the same Mordecai core and plugin infrastructure as the mobile
 and desktop deployments.
@@ -37,10 +37,11 @@ and desktop deployments.
 - **Hive Coordinator** — Coordinate multiple Mordecai devices
 - **Development** — Full coding and engineering environment
 - **Home Assistant** — Smart-home integration
+- **Garden** — Greenhouse control and automation center
 
 ## Mordecai AI model family
 
-MordePi uses the same model-family contract as Android and desktop deployments:
+Mordeflori uses the same model-family contract as Android and desktop deployments:
 
 - `mordecai-lumina` — lightweight phone and Pi conversation/automation
 - `mordecai-omnis` — general reasoning and tool orchestration
@@ -52,7 +53,7 @@ The Hive Coordinator may delegate work to a worker only after checking its
 reported RAM, disk, GPU, network, thermal, and acceptance capabilities. A model
 being installed or executable is not sufficient for production routing;
 production routing requires explicit inference-tested or production-accepted
-status. No model weights are embedded in the MordePi image by default.
+status. No model weights are embedded in the Mordeflori image by default.
 
 ## Project Structure
 
@@ -65,6 +66,7 @@ mordepi/
 ├── update/                # In-place update & rollback
 ├── plugin-integration/    # mordecai-plugin bridge
 ├── recovery/              # Recovery image builder
+├── garden/                # Greenhouse integration services
 └── docs/                  # Documentation
 ```
 

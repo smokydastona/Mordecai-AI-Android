@@ -1,0 +1,11 @@
+[Unit]
+Description=Mordecai Garden Maintenance Service
+After=mordecai-garden.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/mordepi/garden/maintenance.sh
+User=mordecai
+Group=mordecai
+ProtectSystem=full
+ReadWritePaths=/var/lib/mordecai/garden /var/log/mordecai

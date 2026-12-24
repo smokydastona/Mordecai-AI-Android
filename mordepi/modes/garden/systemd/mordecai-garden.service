@@ -1,0 +1,22 @@
+[Unit]
+Description=Mordecai Greenhouse Control Center
+Documentation=https://github.com/smokydastona/Mordecai-AI-Android/tree/main/mordepi/modes/garden/README.md
+After=network.target mordecai.service
+Wants=mordecai.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/mordecai/garden/garden_control_center.py
+Restart=on-failure
+RestartSec=5
+User=mordecai
+Group=mordecai
+EnvironmentFile=/etc/mordepi/garden/defaults.env
+Environment=MORDECAI_MODE=garden
+Environment=MORDECAI_GARDEN_CONFIG=/etc/mordepi/garden/garden-config.yaml
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/mordecai/garden /var/log/mordecai
+
+[Install]
+WantedBy=multi-user.target

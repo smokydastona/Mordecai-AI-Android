@@ -1,0 +1,52 @@
+# Mordecai Garden Mode configuration
+# Installed at /etc/mordepi/garden/garden-config.yaml
+# Edit values here or provide via first-boot config. Secret values must be
+# stored in the Mordecai credential store, not in this file.
+
+garden:
+  mode: garden
+  platform: raspberry-pi
+  version: "1.0.0"
+
+  greenhouse:
+    controller_base_url: ""
+    allowed_device_ids: []
+    api_timeout_seconds: 10
+    max_telemetry_age_seconds: 600
+    firmware_repo: "https://github.com/smokydastona/Solar-LORA-Greenhouse-Automation.git"
+    firmware_branch: "main"
+    firmware_commit: ""
+
+  mqtt:
+    broker_host: ""
+    broker_port: 1883
+    username: ""
+    base_topic: "greenhouse/mini"
+    home_assistant_discovery: false
+    disabled_by_default: true
+
+  home_assistant:
+    discovery_enabled: false
+    integration_prefix: "homeassistant"
+
+  hive:
+    role: "standalone"
+    node_urls: []
+    max_concurrent_tasks: 3
+    allowed_task_types:
+      - "collect_telemetry"
+      - "health_check"
+      - "service_status"
+      - "diagnostics"
+
+  safety:
+    require_confirmation: true
+    deny_actuator_in_safe_mode: true
+    allowlisted_hosts_only: true
+    backup_before_change: true
+
+  maintenance:
+    health_check_interval_seconds: 300
+    backup_interval_seconds: 3600
+    diagnostics_retention_days: 30
+    log_retention_days: 14

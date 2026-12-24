@@ -1,0 +1,12 @@
+[Unit]
+Description=Mordecai Garden Maintenance Timer
+After=mordecai-garden.service
+
+[Timer]
+OnBootSec=10min
+OnUnitSec=1h
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

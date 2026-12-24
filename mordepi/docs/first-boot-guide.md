@@ -1,4 +1,4 @@
-# First-Boot Guide — Mordecai OS Raspberry Pi Edition
+# First-Boot Guide — Mordeflori Raspberry Pi OS Edition
 
 ## Overview
 
@@ -29,10 +29,10 @@ Edit `/etc/mordepi/first-boot/config.yaml` before first boot to customize:
 ```yaml
 hostname: "mordepi"
 wifi_ssid: "your-network"
-wifi_password: "your-password"
+wifi_password: "[redacted]"
 username: "mordecai"
 enable_ssh: false
-mordecai_mode: "desktop"
+mordecai_mode: "garden"
 ```
 
 ## After First Boot
@@ -69,3 +69,4 @@ Available modes:
 - **hive-coordinator** — Coordinate multiple Mordecai devices
 - **development** — Full coding environment
 - **home-assistant** — Smart-home integration
+- **garden** — Greenhouse control and automation center

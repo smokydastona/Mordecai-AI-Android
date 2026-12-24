@@ -8,6 +8,8 @@ from mordecai.android_control import AndroidController
 from mordecai.bootstrap import build_runtime
 from mordecai.git_tools import GitService
 from mordecai.home_automation import HomeAutomationService
+from mordecai.greenhouse import GreenhouseControllerService
+from mordecai.garden_hive import GardenHiveService
 from mordecai.policy import PolicyEngine
 from mordecai.proxy import SafeHttpClient
 from mordecai.self_improvement import SelfImprovementManager
@@ -24,6 +26,8 @@ from providers.accessibility import AccessibilityToolProvider
 from providers.cloud_llm import CloudLLMToolProvider
 from providers.git_ops import GitOpsToolProvider
 from providers.home_automation import HomeAutomationToolProvider
+from providers.greenhouse import GreenhouseToolProvider
+from providers.garden_hive import GardenHiveToolProvider
 from providers.local_llm import LocalLLMToolProvider
 from providers.shell_ops import ShellToolProvider
 
@@ -201,6 +205,14 @@ def _build_tool_registry(
         home_automation = HomeAutomationService(runtime.settings, proxy)
         if home_automation.is_configured():
             providers.append(HomeAutomationToolProvider(home_automation, runtime.settings))
+
+    greenhouse = GreenhouseControllerService(runtime.settings, proxy)
+    if greenhouse.is_configured():
+        providers.append(GreenhouseToolProvider(greenhouse, runtime.settings))
+
+    garden_hive = GardenHiveService(runtime.settings, proxy)
+    if garden_hive.is_configured():
+        providers.append(GardenHiveToolProvider(garden_hive))
     if runtime.settings.enable_android_control:
         providers.extend(
             [

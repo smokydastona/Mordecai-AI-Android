@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# MordePi image build script
-# Creates a flashable .img.xz image based on Raspberry Pi OS with Mordecai preinstalled.
+# Mordeflori image build script
+# Creates a flashable Mordeflori .img.xz image based on Raspberry Pi OS with Mordecai preinstalled.
 #
 # Usage: ./build-image.sh [mode] [version]
-#   mode: desktop | headless | ai-server | hive-coordinator | development | home-assistant
+#   mode: desktop | headless | ai-server | hive-coordinator | development | home-assistant | garden
 #   version: semantic version string (e.g. 1.0.0)
 #
 # Default mode: desktop
@@ -18,14 +18,14 @@ MORDECAI_PI_DIR="${PROJECT_ROOT}/mordepi"
 MODE="${1:-desktop}"
 CANONICAL_VERSION="$(awk '$1 == "version:" {print $2; exit}' "${MORDECAI_PI_DIR}/VERSION")"
 VERSION="${2:-${CANONICAL_VERSION}}"
-IMAGE_NAME="mordepi-${VERSION}-arm64"
+IMAGE_NAME="mordeflori-${VERSION}-arm64"
 IMAGE_FILE="${IMAGE_NAME}.img"
 COMPRESSED_IMAGE="${IMAGE_NAME}.img.xz"
 CHECKSUM_FILE="${IMAGE_NAME}.sha256"
 MANIFEST_FILE="${IMAGE_NAME}-manifest.json"
 
 # Valid modes
-VALID_MODES="desktop headless ai-server hive-coordinator development home-assistant"
+VALID_MODES="desktop headless ai-server hive-coordinator development home-assistant garden"
 
 # Image configuration
 IMG_SIZE_GB=16
@@ -218,7 +218,7 @@ configure_first_boot() {
     # Create first-boot systemd service
     cat > "${root_mnt}/etc/systemd/system/mordepi-first-boot.service" << 'EOF'
 [Unit]
-Description=MordePi First Boot Configuration
+Description=Mordeflori First Boot Configuration
 Before=mordecai.service
 ConditionPathExists=/etc/mordepi/first-boot/pending
 
@@ -308,6 +308,59 @@ EOF
     log "Plugin integration configured."
 }
 
+setup_garden_mode() {
+    local root_mnt="${MORDECAI_PI_DIR}/build-image/mnt/root"
+
+    if [[ "${MODE}" != "garden" ]]; then
+        return 0
+    fi
+
+    log "Setting up garden mode components..."
+
+    # Copy garden service files
+    mkdir -p "${root_mnt}/opt/mordecai/garden"
+    cp -r "${MORDECAI_PI_DIR}/garden/"* "${root_mnt}/opt/mordecai/garden/"
+    chmod +x "${root_mnt}/opt/mordecai/garden/"*.sh "${root_mnt}/opt/mordecai/garden/"*.py 2>/dev/null || true
+
+    # Install garden config templates
+    mkdir -p "${root_mnt}/etc/mordepi/garden"
+    cp "${MORDECAI_PI_DIR}/garden/defaults.env" "${root_mnt}/etc/mordepi/garden/defaults.env"
+    cp "${MORDECAI_PI_DIR}/garden/garden-config.yaml" "${root_mnt}/etc/mordepi/garden/garden-config.yaml"
+    chmod 640 "${root_mnt}/etc/mordepi/garden/defaults.env" "${root_mnt}/etc/mordepi/garden/garden-config.yaml"
+
+    # Install systemd units
+    mkdir -p "${root_mnt}/etc/systemd/system"
+    for unit in \
+        mordecai-garden.service \
+        mordecai-garden-health.service \
+        mordecai-garden-health.timer \
+        mordecai-garden-maintenance.service \
+        mordecai-garden-maintenance.timer \
+        mordecai-garden-backup.service \
+        mordecai-garden-backup.timer \
+        mordecai-plugin-bridge.service; do
+        if [[ -f "${MORDECAI_PI_DIR}/modes/garden/systemd/${unit}" ]]; then
+            cp "${MORDECAI_PI_DIR}/modes/garden/systemd/${unit}" "${root_mnt}/etc/systemd/system/${unit}"
+            chmod 644 "${root_mnt}/etc/systemd/system/${unit}"
+        fi
+    done
+
+    # Enable garden services
+    ln -sf "/etc/systemd/system/mordecai-garden.service" "${root_mnt}/etc/systemd/system/multi-user.target.wants/mordecai-garden.service" 2>/dev/null || true
+    ln -sf "/etc/systemd/system/mordecai-plugin-bridge.service" "${root_mnt}/etc/systemd/system/multi-user.target.wants/mordecai-plugin-bridge.service" 2>/dev/null || true
+    ln -sf "/etc/systemd/system/mordecai-garden-health.timer" "${root_mnt}/etc/systemd/system/timers.target.wants/mordecai-garden-health.timer" 2>/dev/null || true
+    ln -sf "/etc/systemd/system/mordecai-garden-maintenance.timer" "${root_mnt}/etc/systemd/system/timers.target.wants/mordecai-garden-maintenance.timer" 2>/dev/null || true
+    ln -sf "/etc/systemd/system/mordecai-garden-backup.timer" "${root_mnt}/etc/systemd/system/timers.target.wants/mordecai-garden-backup.timer" 2>/dev/null || true
+
+    # Configure mordecai service to run in garden mode
+    if [[ -f "${root_mnt}/etc/systemd/system/mordecai.service" ]]; then
+        sed -i 's/Environment=MORDECAI_MODE=desktop/Environment=MORDECAI_MODE=garden/' \
+            "${root_mnt}/etc/systemd/system/mordecai.service"
+    fi
+
+    log "Garden mode components installed."
+}
+
 unmount_image() {
     local root_mnt="${MORDECAI_PI_DIR}/build-image/mnt/root"
     local boot_mnt="${MORDECAI_PI_DIR}/build-image/mnt/boot"
@@ -358,17 +411,17 @@ generate_manifest() {
     "raspberry_pi_5": {
       "ram": ["4GB", "8GB"],
       "status": "primary",
-      "modes": ["desktop", "headless", "ai-server", "hive-coordinator", "development", "home-assistant"]
+      "modes": ["desktop", "headless", "ai-server", "hive-coordinator", "development", "home-assistant", "garden"]
     },
     "raspberry_pi_4": {
       "ram": ["4GB", "8GB"],
       "status": "primary",
-      "modes": ["desktop", "headless", "ai-server", "hive-coordinator", "development", "home-assistant"]
+      "modes": ["desktop", "headless", "ai-server", "hive-coordinator", "development", "home-assistant", "garden"]
     },
     "raspberry_pi_3": {
       "ram": ["1GB", "2GB"],
       "status": "best-effort",
-      "modes": ["headless", "ai-server", "home-assistant"]
+      "modes": ["headless", "ai-server", "home-assistant", "garden"]
     }
   },
   "modes": [
@@ -377,7 +430,8 @@ generate_manifest() {
     "ai-server",
     "hive-coordinator",
     "development",
-    "home-assistant"
+    "home-assistant",
+    "garden"
   ],
   "first_boot": {
     "wifi": true,
@@ -416,7 +470,7 @@ cleanup() {
 trap cleanup EXIT
 
 main() {
-    log "=== MordePi Image Builder ==="
+    log "=== Mordeflori Image Builder ==="
     log "Mode: ${MODE}"
     log "Version: ${VERSION}"
     log "Output: ${COMPRESSED_IMAGE}"
@@ -437,6 +491,7 @@ main() {
     setup_hardware_detection
     setup_update_system
     setup_plugin_integration
+    setup_garden_mode
     unmount_image
 
     compress_image

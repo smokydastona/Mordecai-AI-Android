@@ -16,6 +16,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, root_validator
 
@@ -177,6 +178,13 @@ class Settings(BaseSettings):
     philips_hue_bridge_url: Optional[str] = None
     philips_hue_allowed_light_ids: list[str] = Field(default_factory=list)
     philips_hue_allowed_scene_ids: list[str] = Field(default_factory=list)
+    greenhouse_controller_base_url: str | None = None
+    greenhouse_allowed_device_ids: list[str] = Field(default_factory=list)
+    garden_hive_node_urls: list[str] = Field(default_factory=list)
+    garden_hive_role: str = "standalone"
+    garden_hive_allowed_task_types: list[str] = Field(default_factory=lambda: [
+        "collect_telemetry", "health_check", "service_status", "diagnostics"
+    ])
 
     def configured_home_automation_backends(self) -> tuple[str, ...]:
         if not self.enable_home_automation:
@@ -202,6 +210,18 @@ class Settings(BaseSettings):
     @root_validator(pre=False, skip_on_failure=True)
     def resolve_paths(cls, values):  # type: ignore[override]
         """Derive install/data/state/log/cache/models directories."""
+        greenhouse_urls = [values.get("greenhouse_controller_base_url"), *values.get("garden_hive_node_urls", [])]
+        greenhouse_hosts = []
+        for url in greenhouse_urls:
+            if url:
+                hostname = urlparse(str(url)).hostname
+                if hostname and hostname not in greenhouse_hosts:
+                    greenhouse_hosts.append(hostname)
+        allowed_domains = list(values.get("allowed_domains") or [])
+        for hostname in greenhouse_hosts:
+            if hostname not in allowed_domains:
+                allowed_domains.append(hostname)
+        values["allowed_domains"] = allowed_domains
         workspace_dir = values.get("workspace_dir")
         if workspace_dir is not None:
             workspace_dir = Path(workspace_dir).expanduser().resolve()

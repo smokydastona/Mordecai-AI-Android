@@ -197,7 +197,9 @@ class DiagnosticsServerTest(unittest.TestCase):
                          "mordecai_provider_execution_probe", "mordecai_remote_workers",
                          "mordecai_samsung_firmware_reference", "mordecai_android_environment", "mordecai_android_project_detect",
                          "mordecai_android_gradle_build", "mordecai_android_gradle_test",
-                         "mordecai_android_apk_inspect"]:
+                         "mordecai_android_apk_inspect", "greenhouse.get_state", "greenhouse.set_mode",
+                         "garden.hive_discover", "garden.hive_collect_telemetry",
+                         "garden.hive_submit_read_only_task"]:
             self.assertIn(expected, names)
 
     def test_manifest_audit_reports_real_registry_gaps(self):
@@ -243,6 +245,12 @@ class DiagnosticsServerTest(unittest.TestCase):
 
         apk_missing = self.client.tool("mordecai_android_apk_inspect", {})
         assert apk_missing["status"] == "error"
+
+    def test_greenhouse_mutations_and_hive_tasks_fail_closed(self):
+        mode = self.client.tool("greenhouse.set_mode", {"mode": "AUTO", "confirm": False})
+        assert mode["status"] == "approval_required"
+        task = self.client.tool("garden.hive_submit_read_only_task", {"task_type": "reboot"})
+        assert task["status"] == "error"
 
     def test_health_verified_against_stub(self):
         env = self.client.tool("mordecai_health")

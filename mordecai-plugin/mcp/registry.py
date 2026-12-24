@@ -1808,3 +1808,154 @@ register(ToolEntry(
     host_compatible=True,
     annotations=_annotations(title="Engineering Resume", destructiveHint=False, idempotentHint=False),
 ))
+
+# --- Greenhouse controller (Solar-LORA-Greenhouse-Automation) ---
+_register_read_only_greenhouse = _annotations(title="Greenhouse Read", readOnlyHint=True, idempotentHint=True)
+
+register(ToolEntry(
+    name="greenhouse.get_state",
+    aliases=["mordecai_greenhouse_get_state"],
+    description="Read the full greenhouse controller state snapshot (read-only).",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["greenhouse.controller.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=False,
+    annotations=_register_read_only_greenhouse,
+))
+
+register(ToolEntry(
+    name="greenhouse.get_state_summary",
+    aliases=["mordecai_greenhouse_get_state_summary"],
+    description="Return a concise greenhouse state summary for dashboards (read-only).",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["greenhouse.controller.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=False,
+    annotations=_register_read_only_greenhouse,
+))
+
+register(ToolEntry(
+    name="greenhouse.get_actuators",
+    aliases=["mordecai_greenhouse_get_actuators"],
+    description="Read current actuator state (vents, fans, lights) (read-only).",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["greenhouse.controller.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=False,
+    annotations=_register_read_only_greenhouse,
+))
+
+register(ToolEntry(
+    name="greenhouse.get_manual_override",
+    aliases=["mordecai_greenhouse_get_manual_override"],
+    description="Check manual override status (read-only).",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["greenhouse.controller.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=False,
+    annotations=_register_read_only_greenhouse,
+))
+
+register(ToolEntry(
+    name="greenhouse.get_climate_settings",
+    aliases=["mordecai_greenhouse_get_climate_settings"],
+    description="Read active climate threshold profile (read-only).",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["greenhouse.controller.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=False,
+    annotations=_register_read_only_greenhouse,
+))
+
+register(ToolEntry(
+    name="greenhouse.get_wifi_scan",
+    aliases=["mordecai_greenhouse_get_wifi_scan"],
+    description="Scan nearby Wi-Fi APs for onboarding (read-only).",
+    schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    permissions=["greenhouse.controller.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=False,
+    annotations=_register_read_only_greenhouse,
+))
+
+register(ToolEntry(
+    name="greenhouse.set_mode",
+    aliases=["mordecai_greenhouse_set_mode"],
+    description="Set controller mode (AUTO, OPEN, CLOSED). Requires explicit confirmation and host authorization.",
+    schema={"type": "object", "properties": {"mode": {"type": "string", "enum": ["AUTO", "OPEN", "CLOSED"]}, "confirm": {"type": "boolean"}}, "required": ["mode", "confirm"], "additionalProperties": False},
+    permissions=["greenhouse.controller.write"],
+    risk="home_automation",
+    approval=True,
+    read_only=False,
+    host_compatible=False,
+    annotations=_annotations(title="Greenhouse Set Mode", destructiveHint=True),
+))
+
+register(ToolEntry(
+    name="greenhouse.set_manual_override",
+    aliases=["mordecai_greenhouse_set_manual_override"],
+    description="Enable or release manual output override. Requires explicit confirmation and host authorization.",
+    schema={"type": "object", "properties": {"enabled": {"type": "boolean"}, "confirm": {"type": "boolean"}}, "required": ["enabled", "confirm"], "additionalProperties": False},
+    permissions=["greenhouse.controller.write"],
+    risk="home_automation",
+    approval=True,
+    read_only=False,
+    host_compatible=False,
+    annotations=_annotations(title="Greenhouse Set Manual Override", destructiveHint=True),
+))
+
+register(ToolEntry(
+    name="greenhouse.set_climate_settings",
+    aliases=["mordecai_greenhouse_set_climate_settings"],
+    description="Save climate threshold override. Requires explicit confirmation and host authorization.",
+    schema={"type": "object", "properties": {"profile": {"type": "object"}, "confirm": {"type": "boolean"}}, "required": ["profile", "confirm"], "additionalProperties": False},
+    permissions=["greenhouse.controller.write"],
+    risk="home_automation",
+    approval=True,
+    read_only=False,
+    host_compatible=False,
+    annotations=_annotations(title="Greenhouse Set Climate Settings", destructiveHint=True),
+))
+
+# --- Garden hive (read-only task aggregation) ---
+for _name, _title, _description in (
+    ("garden.hive_discover", "Garden Hive Discover", "Discover explicitly configured greenhouse hive nodes using read-only health checks."),
+    ("garden.hive_collect_telemetry", "Garden Hive Telemetry", "Collect greenhouse telemetry from configured nodes without changing state."),
+):
+    register(ToolEntry(
+        name=_name,
+        aliases=["mordecai_" + _name.replace(".", "_")],
+        description=_description,
+        schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+        permissions=["garden.hive.read"],
+        risk="read",
+        approval=False,
+        read_only=True,
+        host_compatible=False,
+        annotations=_annotations(title=_title, readOnlyHint=True, idempotentHint=True),
+    ))
+
+register(ToolEntry(
+    name="garden.hive_submit_read_only_task",
+    aliases=["mordecai_garden_hive_submit_read_only_task"],
+    description="Run one allowlisted read-only task across configured greenhouse nodes.",
+    schema={"type": "object", "properties": {"task_type": {"type": "string", "enum": ["collect_telemetry", "health_check", "service_status", "diagnostics"]}}, "required": ["task_type"], "additionalProperties": False},
+    permissions=["garden.hive.read"],
+    risk="read",
+    approval=False,
+    read_only=True,
+    host_compatible=False,
+    annotations=_annotations(title="Garden Hive Read-only Task", readOnlyHint=True, idempotentHint=True),
+))

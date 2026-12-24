@@ -1,4 +1,4 @@
-# Hardware Support — Mordecai OS Raspberry Pi Edition
+# Hardware Support — Mordeflori Raspberry Pi OS Edition
 
 This document explains exactly which hardware features and AI models work locally versus
 through external providers on each supported Raspberry Pi model.
@@ -9,7 +9,7 @@ through external providers on each supported Raspberry Pi model.
 |-------|-----|--------|----------|-------------------|-------------------|
 | Raspberry Pi 5 | 4 GB / 8 GB | Primary | Full | Optional (cloud LLMs, remote MCP) | All modes |
 | Raspberry Pi 4 | 4 GB / 8 GB | Primary | Full | Optional (cloud LLMs, remote MCP) | All modes |
-| Raspberry Pi 3 | 1 GB / 2 GB | Best effort | Limited (small models only) | Required for large models | Headless, AI Server, Home Assistant |
+| Raspberry Pi 3 | 1 GB / 2 GB | Best effort | Limited (small models only) | Required for large models | Headless, AI Server, Home Assistant, Garden |
 
 ## Local AI Capabilities
 

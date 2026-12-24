@@ -75,6 +75,13 @@ class Settings(BaseSettings):
     philips_hue_allowed_hosts: list[str] = Field(default_factory=list)
     philips_hue_allowed_light_ids: list[str] = Field(default_factory=list)
     philips_hue_allowed_scene_ids: list[str] = Field(default_factory=list)
+    greenhouse_controller_base_url: str | None = None
+    greenhouse_allowed_device_ids: list[str] = Field(default_factory=list)
+    garden_hive_node_urls: list[str] = Field(default_factory=list)
+    garden_hive_role: str = "standalone"
+    garden_hive_allowed_task_types: list[str] = Field(default_factory=lambda: [
+        "collect_telemetry", "health_check", "service_status", "diagnostics"
+    ])
     system_prompt_path: Path | None = None
     allowed_domains: list[str] = Field(
         default_factory=lambda: [
@@ -123,10 +130,23 @@ class Settings(BaseSettings):
         self.home_assistant_allowed_scene_ids = self._normalize_identifier_list(self.home_assistant_allowed_scene_ids)
         self.philips_hue_allowed_light_ids = self._normalize_identifier_list(self.philips_hue_allowed_light_ids)
         self.philips_hue_allowed_scene_ids = self._normalize_identifier_list(self.philips_hue_allowed_scene_ids)
+        self.greenhouse_controller_base_url = self._normalize_url(self.greenhouse_controller_base_url)
+        self.greenhouse_allowed_device_ids = self._normalize_identifier_list(self.greenhouse_allowed_device_ids)
+        self.garden_hive_node_urls = [self._normalize_url(url) for url in self.garden_hive_node_urls if self._normalize_url(url)]
+        self.garden_hive_role = self.garden_hive_role.strip().lower()
+        if self.garden_hive_role not in {"standalone", "worker", "coordinator"}:
+            raise ValueError("Unsupported garden hive role")
+        self.garden_hive_allowed_task_types = self._normalize_identifier_list(self.garden_hive_allowed_task_types)
+        greenhouse_hosts = [
+            parsed.hostname
+            for parsed in [urlparse(url) for url in [self.greenhouse_controller_base_url, *self.garden_hive_node_urls] if url]
+            if parsed.hostname
+        ]
         self.allowed_domains = self._merge_allowed_domains(
             self.allowed_domains,
             self.home_assistant_allowed_hosts,
             self.philips_hue_allowed_hosts,
+            greenhouse_hosts,
         )
         workspace_dir = self._normalize_path(self.workspace_dir) if self.workspace_dir else Path.cwd().resolve()
         workspace_dir.mkdir(parents=True, exist_ok=True)

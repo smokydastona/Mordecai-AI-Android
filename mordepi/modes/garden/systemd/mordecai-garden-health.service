@@ -1,0 +1,11 @@
+[Unit]
+Description=Mordecai Garden Health Check
+After=mordecai-garden.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/mordepi/garden/health-check.sh
+User=mordecai
+Group=mordecai
+ProtectSystem=full
+ReadWritePaths=/var/lib/mordecai/garden /var/log/mordecai

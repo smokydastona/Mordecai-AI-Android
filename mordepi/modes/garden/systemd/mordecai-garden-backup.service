@@ -1,0 +1,11 @@
+[Unit]
+Description=Mordecai Garden Backup Service
+After=mordecai-garden.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/mordepi/garden/backup-config.sh
+User=mordecai
+Group=mordecai
+ProtectSystem=full
+ReadWritePaths=/var/lib/mordecai/garden /etc/mordepi/garden /var/log/mordecai

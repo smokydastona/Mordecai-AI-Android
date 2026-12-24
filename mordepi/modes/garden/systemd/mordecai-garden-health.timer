@@ -1,0 +1,12 @@
+[Unit]
+Description=Mordecai Garden Health Check Timer
+After=mordecai-garden.service
+
+[Timer]
+OnBootSec=1min
+OnUnitSec=5min
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

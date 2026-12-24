@@ -1,0 +1,20 @@
+[Unit]
+Description=Mordecai Plugin Bridge (MCP stdio and HTTP)
+After=network.target mordecai-garden.service
+Wants=mordecai-garden.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/mordepi/plugin-bridge.sh start
+ExecStop=/usr/local/bin/mordepi/plugin-bridge.sh stop
+Restart=on-failure
+RestartSec=5
+User=mordecai
+Group=mordecai
+EnvironmentFile=/etc/mordepi/garden/defaults.env
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/run /var/log/mordecai
+
+[Install]
+WantedBy=multi-user.target

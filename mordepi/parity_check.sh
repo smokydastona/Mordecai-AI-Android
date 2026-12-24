@@ -69,23 +69,25 @@ for target in mordepi android-shell ubuntu-latest windows-latest; do
 done
 if grep -q 'Mordecai_Engineering-' .github/workflows/release.yml; then ok "release.yml produces Mordecai_Engineering APK"; else fail "release.yml does not produce Mordecai_Engineering APK"; fi
 
-# 5. Verify the six documented MordePi modes and build scripts.
-for mode in desktop headless ai-server hive-coordinator development home-assistant; do
+# 5. Verify the seven documented MordePi modes and build scripts.
+for mode in desktop headless ai-server hive-coordinator development home-assistant garden; do
     if [[ -f "mordepi/modes/${mode}/README.md" ]]; then ok "MordePi mode ${mode} present"; else fail "mordepi/modes/${mode}/README.md missing"; fi
 done
-for script in mordepi/build-image/build-image.sh mordepi/first-boot/run-first-boot.sh mordepi/update/update.sh mordepi/update/rollback.sh mordepi/plugin-integration/plugin-bridge.sh mordepi/hardware/detect.py; do
+for script in mordepi/build-image/build-image.sh mordepi/first-boot/run-first-boot.sh mordepi/update/update.sh mordepi/update/rollback.sh mordepi/plugin-integration/plugin-bridge.sh mordepi/hardware/detect.py mordepi/garden/install-garden.sh mordepi/garden/health-check.sh mordepi/garden/maintenance.sh mordepi/garden/backup-config.sh mordepi/garden/firmware-manager.sh mordepi/garden/restore-config.sh mordepi/garden/garden_control_center.py; do
     if [[ -f "$script" ]]; then ok "${script} present"; else fail "${script} missing"; fi
 done
 
 # 6. Ensure MordePi packages the shared core and plugin bridge.
 if grep -qE 'mordecai_core|mordecai-plugin' mordepi/build-image/build-image.sh; then ok "MordePi installs the shared Mordecai core"; else fail "MordePi build does not install the shared core"; fi
 if grep -q 'mordecai-plugin' mordepi/plugin-integration/plugin-bridge.sh; then ok "MordePi plugin integration references mordecai-plugin"; else fail "MordePi plugin integration is not wired to mordecai-plugin"; fi
+if grep -q 'setup_garden_mode' mordepi/build-image/build-image.sh; then ok "Mordeflori build supports garden mode"; else fail "Mordeflori build does not support garden mode"; fi
 
 # 7. Validate scripts and Python syntax.
 while IFS= read -r -d '' file; do
     if bash -n "$file"; then ok "${file} shell syntax"; else fail "${file} shell syntax"; fi
 done < <(find mordepi -name '*.sh' -print0)
 if python3 -m py_compile mordepi/hardware/detect.py; then ok "MordePi Python syntax"; else fail "MordePi Python syntax"; fi
+if python3 -m py_compile mordepi/garden/garden_control_center.py; then ok "Garden control center Python syntax"; else fail "Garden control center Python syntax"; fi
 
 echo
 if (( ERRORS > 0 )); then

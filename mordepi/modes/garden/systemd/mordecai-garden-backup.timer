@@ -1,0 +1,12 @@
+[Unit]
+Description=Mordecai Garden Backup Timer
+After=mordecai-garden.service
+
+[Timer]
+OnBootSec=15min
+OnUnitSec=6h
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
