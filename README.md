@@ -61,6 +61,7 @@ The Android shell uses a unified pixel-art design system, "Lantern & Iron," that
 - Original button and state SVGs are provenance-tracked under `design-system/assets/` and validated by `scripts/check_ui_assets.py` in CI and Android `preBuild`.
 - The active drawer, top bar, chat bubbles, avatar selector, onboarding actions, confirmation dialog, and accessibility overlay share the same pixel borders, colors, typography, and touch-target rules.
 - Engineering inputs use editable pixel fields, while the live terminal and code editor retain their native selection, scrollback, syntax, and keyboard behavior inside pixel frames.
+- The active XML settings fallback uses the same Lantern & Iron palette, square panel borders, and 48dp pixel button targets as the Compose shell.
 - Pixel art is an aesthetic layered over a serious engineering application: code, terminal, diff, and log surfaces remain quiet, sharp, selectable, and readable.
 
 ## Dual assistant avatars

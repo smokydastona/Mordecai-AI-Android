@@ -1,8 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="surface">#0D0F13</color>
-    <color name="panel">#1C1F26</color>
-    <color name="on_surface">#F3EEE3</color>
-    <color name="on_surface_variant">#B7AD96</color>
-    <color name="accent">#C59A49</color>
+    <color name="surface">#10191D</color>
+    <color name="panel">#263533</color>
+    <color name="panel_elevated">#2E403C</color>
+    <color name="editor_surface">#192326</color>
+    <color name="on_surface">#E9DCC4</color>
+    <color name="on_surface_variant">#D8CBBF</color>
+    <color name="muted">#8B7D6B</color>
+    <color name="brass">#D0A65B</color>
+    <color name="lantern">#E6B96C</color>
+    <color name="sage">#789D91</color>
+    <color name="moss">#86A56F</color>
+    <color name="copper">#B66A4D</color>
+    <color name="outline">#4A4D50</color>
+    <color name="disabled">#6B645A</color>
+    <color name="disabled_surface">#192326</color>
+    <color name="pressed">#B66A4D</color>
+    <color name="accent">#D0A65B</color>
 </resources>

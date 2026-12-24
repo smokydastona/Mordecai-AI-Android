@@ -4,6 +4,19 @@
         <item name="android:statusBarColor">@color/surface</item>
         <item name="android:navigationBarColor">@color/surface</item>
         <item name="colorPrimary">@color/accent</item>
+        <item name="colorSecondary">@color/sage</item>
+        <item name="colorError">@color/copper</item>
         <item name="android:windowBackground">@color/surface</item>
+        <item name="android:buttonStyle">@style/Widget.Mordecai.PixelButton</item>
+    </style>
+
+    <style name="Widget.Mordecai.PixelButton" parent="@android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/pixel_button</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textAllCaps">false</item>
     </style>
 </resources>

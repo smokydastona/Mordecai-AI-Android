@@ -13,6 +13,7 @@
 - Added original Lantern & Iron button/state SVG assets, `scripts/check_ui_assets.py`, and CI/Android `preBuild` integration for icon dimensions, provenance, supported formats, duplicate content, grid alignment, and required interactive states.
 - Migrated the active Android drawer, top bar, chat bubbles, avatar selector, onboarding action, confirmation dialog, and accessibility overlay to shared Lantern & Iron pixel styling while preserving existing navigation, pairing, voice, and backend behavior.
 - Migrated engineering input fields to editable pixel `BasicTextField` components, wrapped the live terminal and code editor in `PixelTerminalFrame`/`PixelEditorFrame`, and replaced model-routing chips with selected pixel buttons.
+- Restyled the active XML `SettingsActivity` fallback with the Lantern & Iron palette, square panel borders, and 48dp pixel button resources while preserving permission and credential behavior.
 
 ### Changed
 
