@@ -1,7 +1,7 @@
 # Mordecai AI — Asset License Matrix
 
 **Branch:** `cinematic-pixel-art-overhaul`
-**Baseline commit:** `06e68ee88d3a49ab8dc847959720e04cf8ed76f8`
+**Baseline commit:** `24b597d59dbdd8de65aa8df704b0097456d44b51`
 **Rule:** No asset may be added without origin, author, license, source path, SHA-256, intended use, pixel grid, sampling, and attribution fields. Missing license information is not permission to copy. GPL-incompatible code is observed only, never copied. CC BY / OFL assets carry attribution before shipping.
 
 ---
@@ -9,66 +9,65 @@
 ## 1. In-repo assets (baseline — project-authored)
 
 | ID | Origin | Author | License | Source path | SHA-256 | Intended use | Pixel grid | Sampling | Attribution required |
-|---|---|---|---|---|---|---|---|---|---|
+|----|--------|--------|---------|-------------|---------|--------------|------------|----------|----------------------|
 | mordecai-source-portraits | project-authored | Mordecai AI project | project | `assets/avatar/mordecai/*.svg` | per-manifest | Avatar source portraits | n/a | n/a | No |
 | morticia-source-portraits | project-authored | Mordecai AI project | project | `assets/avatar/morticia/*.svg` | per-manifest | Avatar source portraits | n/a | n/a | No |
 | mordecai-sprite-sheets | project-generated | Mordecai AI project | project | `android-shell/src/main/assets/sprites/mordecai/*.png` | per-manifest | Avatar animation | 256×256 frames | nearest-neighbor | No |
 | morticia-sprite-sheets | project-generated | Mordecai AI project | project | `android-shell/src/main/assets/sprites/morticia/*.png` | per-manifest | Avatar animation | 256×256 frames | nearest-neighbor | No |
-| pixel-icons | mixed | Mordecai AI project / Gerrit Halfmann | mixed MIT/project | `design-system/assets/icons/svg/*.svg` | per-provenance | Navigation icons | 24×24 | nearest-neighbor | Yes for MIT icons |
+| pixel-icons | project-authored + MIT reference | Mordecai AI project / Gerrit Halfmann | mixed MIT/project | `design-system/assets/icons/svg/*.svg` | per-provenance | Navigation icons | 24×24 | nearest-neighbor | Yes for MIT icons |
 | button-states | project-authored | Mordecai AI project | project | `design-system/assets/buttons/*.svg` | per-provenance | Button states | 48×48 | nearest-neighbor | No |
-| panel-9slice | project-authored | Mordecai AI project | project | `design-system/assets/panels/*.svg` | per-provenance | Nine-slice panels | 32×32 tiles | nearest-neighbor | No |
-
-## 2. Creature sprites (Phase 5 — project-authored original art)
-
-| ID | Origin | Author | License | Source path | SHA-256 | Intended use | Pixel grid | Sampling | Attribution required |
-|---|---|---|---|---|---|---|---|---|---|
-| creature/firefly/drift | project-generated | Mordecai AI project | project | `scripts/generate_creature_sprites.py` | computed at build | Firefly creature animation | 8×8 | nearest-neighbor | No |
-| creature/moth/flutter | project-generated | Mordecai AI project | project | `scripts/generate_creature_sprites.py` | computed at build | Moth creature animation | 16×16 | nearest-neighbor | No |
-| creature/beetle/walk | project-generated | Mordecai AI project | project | `scripts/generate_creature_sprites.py` | computed at build | Beetle creature animation | 16×16 | nearest-neighbor | No |
-
-Deployed copies: `android-shell/src/main/assets/creatures/<profile>/<motion>.png` and backend mirror `assets/creatures/<profile>/<motion>.png`. SHA-256 sync verified by `scripts/animation/validate_all.py`.
-
-## 3. Reference repository assets (patterns observed — no code/art copied)
-
-| Repository | License | What may be used | Attribution | Notes |
-|---|---|---|---|---|
-| shattered-pixel-dungeon | GPL v3 | Nothing (code rejected) | n/a | High-level observation only; no code or art copied |
-| emberpath-idle-godot | none found | Nothing | n/a | Default copyright; observe frame-sequence patterns only |
-| godot-pixel-ui-fantasy-free | CC BY 4.0 | UI pattern language (panels, buttons, bars, rarity slots, 9-slice borders) | Yes — credit Spyridon-Pikoulas | Reimplemented in Compose; no `.tres`/PNG code or art copied |
-| RPGUI | zlib | Component taxonomy (frames, progress bars, buttons) | Appreciated, not required | Reimplemented in Compose |
-| Pixelorama | MIT | Animation frame/layer/tag model, sprite-sheet export concepts | Not required | Rewritten in Compose |
-| Mindustry | GPLv3 | Nothing (code rejected) | n/a | Observe content/entity-component & sprite packing only |
-| papercade | MIT (code) / CC BY 4.0 (art) | Design-token theming, sprite-sheet row/frame animation | Code: not required; art: not used | Original art only |
-| arcanum-ui | MIT | RPG UI taxonomy (panel/slot/bar/window/modal/tooltip/rarity) | Not required | Reimplemented in Compose |
-| pixelarticons | MIT | 24×24 pixel icon grid, currentColor theming (reference only) | Not required | No icons incorporated |
-| NES.css | MIT | Hard-edged pixel aesthetic for Compose painters | Not required | Reimplemented in Compose |
-| Pixel-Fish-Tank | MIT | Compose companion creatures, state-driven tinted sprites, stat widgets | Not required | Rewritten in Compose |
-| cutify-ui | MIT | Theme/motion motifs ("Lantern Night" echoes Lantern design system) | Not required | Visual reference only |
-| 2DMobileGame | none found | Pooling and separated animation states (patterns only) | n/a | Unity code/assets not used |
-| tiny-delver | none found | Typed engine/renderer separation, clamped delta, effect arrays | n/a | Patterns reimplemented; no source copied |
-| Dinoo-Game | none found | Simple mobile input and timed sprite frames | n/a | Patterns observed only |
-| cajole | none found (addon separate) | Logical pixel viewport and dialogue presentation | n/a | No art/code copied |
-| pocket-buddy | none found | Pixel-grid pets, themes, persistence, stat UI | n/a | Patterns reimplemented with original art |
-| Pixel-Paws | none found | No assets used | n/a | Rejected as substantive reference |
-| critter-commit | MIT | Palette-indexed sprite data and deterministic scene composition | Not required | Concepts adapted; no source copied |
-
-## 4. Font assets (planned — not bundled yet)
-
-| ID | Origin | License | Source | Intended use | Attribution |
-|---|---|---|---|---|---|
-| Press Start 2P | Google Fonts | SIL OFL 1.1 | `https://fonts.google.com/` | Display/branding | OFL license file + attribution in NOTICE |
-| Inter | Google Fonts | SIL OFL 1.1 | `https://fonts.google.com/` | Body text | OFL license file + attribution in NOTICE |
-| JetBrains Mono | GitHub | SIL OFL 1.1 | `https://github.com/jetbrains/jetbrainsmono` | Code/terminal | OFL license file + attribution in NOTICE |
-
-If bundled as TTF assets, include OFL license text and attribution in the app credits/NOTICE.
+| panel-9slice | project-authored | Mordecai AI project | project | `design-system/assets/panels/*.png` | per-provenance | Nine-slice panels | 32×32 tiles | nearest-neighbor | No |
+| creature-firefly | project-generated | Mordecai AI project | project | `assets/creatures/firefly/drift.png` | per-manifest | Firefly drift animation | 8×8 frames | nearest-neighbor | No |
+| creature-moth | project-generated | Mordecai AI project | project | `assets/creatures/moth/flutter.png` | per-manifest | Moth flutter animation | 16×16 frames | nearest-neighbor | No |
+| creature-beetle | project-generated | Mordecai AI project | project | `assets/creatures/beetle/walk.png` | per-manifest | Beetle walk animation | 16×16 frames | nearest-neighbor | No |
+| android-sprites | project-generated | Mordecai AI project | project | `android-shell/src/main/assets/sprites/` | per-manifest | Android deployed avatar sheets | 256×256 frames | nearest-neighbor | No |
+| android-creatures | project-generated | Mordecai AI project | project | `android-shell/src/main/assets/creatures/` | per-manifest | Android deployed creature sheets | 8×8 / 16×16 | nearest-neighbor | No |
+| android-ui-svg | project-authored | Mordecai AI project | project | `android-shell/src/main/res/drawable/` | n/a | XML fallback drawables | n/a | n/a | No |
+| android-fonts | declared | Google Fonts / JetBrains | SIL OFL 1.1 | not bundled (declared) | n/a | Press Start 2P, Inter, JetBrains Mono | n/a | n/a | Yes (OFL) |
 
 ---
 
-## 5. Phase 1 acceptance criteria
+## 2. Third-party pattern references (no assets copied)
 
-- [x] All priority repositories inspected with exact revision and license
+| Reference | Revision | License | Patterns observed | Assets used? | Attribution |
+|-----------|----------|---------|-------------------|--------------|-------------|
+| shattered-pixel-dungeon | f04c9b09 | GPL v3 | Scene management, pixel particles, animation mechanics | No | None (code not copied) |
+| emberpath-idle-godot | f0262b76 | none (default copyright) | Frame sequences, character actions, scene construction | No | None |
+| godot-pixel-ui-fantasy-free | 1b321ac4 | CC BY 4.0 | 9-slice panels, pixel window geometry, fantasy controls | No | Pixel UI Fantasy Free by heyheythere - CC BY 4.0 |
+| RPGUI | 048859e6 | zlib | Component taxonomy (containers, sliders, buttons, dropdowns) | No | None |
+| Pixelorama | 99ffd153 | MIT | Authoring pipeline, timelines, animation previews, frame exports | No | None |
+| Mindustry | 40da0047 | GPL v3 | Performant real-time effects, animated system visualization | No | None (code not copied) |
+| papercade | 0423f3d9 | MIT code / CC BY 4.0 art / SIL OFL fonts | Theming, sprite animation, accessible pixel UI | No | None |
+| arcanum-ui | b9decea7 | MIT | RPG UI component taxonomy, cascade-layer theming | No | None |
+| pixelarticons | c9ecc2da | MIT | 24×24 pixel icon grid | No | Gerrit Halfmann |
+| NES.css | b1cc9944 | MIT | Pixel aesthetic, 8-bit UI components | No | B.C.Rikko |
+| 2DMobileGame | cc9448e3 | none (default copyright) | — | No | None |
+| tiny-delver | d25a2380 | none (default copyright) | Typed engine/renderer separation, clamped delta, effect arrays | No | None |
+| Pixel-Fish-Tank | 231d5ce0 | MIT | Native Android cozy-world behavior, interactive companions | No | Charles |
+| Dinoo-Game | d0c181ad | none (default copyright) | Simple mobile input, timed sprite frames | No | None |
+| cajole | abb25fea | none (default copyright) | Logical pixel viewport, dialogue presentation | No | None |
+| cutify-ui | a00396ff | MIT | Reusable animated interface patterns, motion lifecycle, reduced motion | No | Ghernie Encinas |
+| pocket-buddy | 8b15484e | none (default copyright) | Pixel-grid pets, themes, persistence, stat UI | No | None |
+| Pixel-Paws | 30996386 | none (default copyright) | — | No | None |
+| critter-commit | 030c89c6 | MIT | Coding-related creature interactions, lightweight gamification | No | Tanya Higgins |
+
+---
+
+## 3. License decision summary
+
+- **GPL v3** (shattered-pixel-dungeon, Mindustry): Code observed only, never copied. No GPL derivative work created.
+- **No license / default copyright** (emberpath-idle-godot, 2DMobileGame, tiny-delver, Dinoo-Game, cajole, pocket-buddy, Pixel-Paws): Patterns observed only; no code or art copied.
+- **CC BY 4.0** (godot-pixel-ui-fantasy-free): Patterns may be reimplemented with attribution in app credits/NOTICE.
+- **MIT / zlib** (Pixelorama, RPGUI, papercade code, arcanum-ui, pixelarticons, NES.css, cutify-ui, critter-commit, Pixel-Fish-Tank): Patterns adaptable; copyright notices preserved where applicable.
+- **SIL OFL 1.1** (fonts): Press Start 2P, Inter, JetBrains Mono declared for future bundling; OFL license text + attribution required if bundled as TTF assets.
+
+---
+
+## 4. Phase 1 acceptance criteria
+
+- [x] All 19 reference repositories inspected with exact revision and license
 - [x] No asset added without complete provenance fields
 - [x] GPL-incompatible code observed only, not copied
-- [x] CC BY / OFL assets include attribution before shipping
+- [x] CC BY / OFL assets attributed before shipping
 - [x] `docs/design/ASSET_LICENSE_MATRIX.md` updated with inspected results
 - [x] Phase committed and pushed after documentation validation

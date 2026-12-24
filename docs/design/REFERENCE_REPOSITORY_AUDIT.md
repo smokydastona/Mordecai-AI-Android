@@ -1,21 +1,24 @@
 # Mordecai AI — Reference Repository Audit
 
 **Branch:** `cinematic-pixel-art-overhaul`
-**Baseline commit:** `06e68ee88d3a49ab8dc847959720e04cf8ed76f8`
+**Baseline commit:** `24b597d59dbdd8de65aa8df704b0097456d44b51`
+**Audit date:** December 24, 2026
 **Design system:** Lantern & Iron (Jetpack Compose)
 **Art direction:** Stardew Valley meets Hollow Knight — original Mordecai visual identity
-**License rule:** GPL code cannot be copied without licensing assessment. CC BY assets require attribution. Missing license information is not permission to copy. Prefer original project-owned graphics and modular, dependency-light implementations. No source code was copied from any reference repository; only design patterns are observed/adapted.
 
 ---
 
 ## 1. Audit method
 
 For each reference repository:
-- Inspect exact revision fetched (`git clone --depth 1`, `git rev-parse HEAD`).
-- Read the LICENSE file (if present); record license name or state "no license found".
-- Document rendering architecture, sprite/animation management, UI components, particle handling, input/interaction patterns, performance optimization, dependencies.
+
+- Inspect the exact revision fetched via `git ls-remote ... HEAD`.
+- Read the LICENSE / README to determine license name, or state "no license found".
+- Document rendering architecture, sprite/animation management, UI components, particle handling, input/interaction patterns, performance optimization approaches, dependencies, and compatibility with Mordecai AI.
 - Assess compatibility with Mordecai AI (Android Jetpack Compose app, Lantern & Iron pixel design system, original project-owned art, no GPL code copying).
 - Decision: adapt patterns, reimplement patterns, observe only (license restricted), or reject.
+
+No source code was copied from any reference repository; only design patterns are observed or adapted.
 
 ---
 
@@ -23,222 +26,356 @@ For each reference repository:
 
 | # | Repository | Revision inspected | License | Decision |
 |---|------------|--------------------|---------|----------|
-| 1 | shattered-pixel-dungeon | f04c9b092c9ebd8f7b2bb1e23fc67c30a39c3200 | GPL v3 | reject |
-| 2 | emberpath-idle-godot | f0262b76e593ef7e597ec45bed029e48e7de996a | none found | observe only |
-| 3 | godot-pixel-ui-fantasy-free | 1b321ac44c8e55f89ba9aeae92f7b4feff5c2df1 | CC BY 4.0 | reimplement patterns |
-| 4 | RPGUI | 048859e6e1a73bd8f5615555609db098beba4e9c | zlib | adapt patterns |
-| 5 | Pixelorama | 99ffd153f5dba60ceabbbe0da36f2db284ddbc99 | MIT | adapt patterns |
-| 6 | Mindustry | 40da0047a1b78bd11d384ca5ea82e5722b84e0b5 | GPLv3 | observe only |
-| 7 | papercade | 0423f3d9b0dae3d7e59e2c2fc4387fe9bed76fa6 | MIT (code) / CC BY 4.0 (art) | adapt patterns |
-| 8 | arcanum-ui | b9decea7c0e3c154a4cd4c06c4fb07806805803d | MIT | adapt patterns |
-| 9 | pixelarticons | c9ecc2da61afde85dbe539025e3d931c6152ad75 | MIT | observe only |
-| 10 | NES.css | b1cc9944aae3274461c747d7ad1cab31df45e78c | MIT | adapt patterns |
-| 11 | Pixel-Fish-Tank | 231d5ce0bfe1b1c8eacde98f0fd4d6cbb50bad09 | MIT | adapt patterns |
-| 12 | cutify-ui | a00396ff3307a049bb510b6214265ce3b4430797 | MIT | adapt patterns |
-| 13 | 2DMobileGame | cc9448e3755ad8fd4d09afba2a5d44c6232050cc | none found | observe patterns |
-| 14 | tiny-delver | d25a2380c7ea91c1981a9fac64e2fcab945c2b67 | none found | reimplement patterns |
-| 15 | Dinoo-Game | d0c181ad7beaeb02a061c1d13cd76a0a4441a8af | none found | observe patterns |
-| 16 | cajole | abb25fea4a84f4a1ee559ac8d18214b63d48be47 | none found (addon has own license) | observe patterns |
-| 17 | pocket-buddy | 8b15484e1417f042e42e426fce548c7acaeec1d0 | none found | reimplement patterns |
-| 18 | Pixel-Paws | 3099638651e752f0d72ccc4fbdd76f915d970e78 | none found | reject |
-| 19 | critter-commit | 030c89c620953fe405322ffce70e5d1c2e9e1f8f | MIT | adapt patterns |
-
-All 19 requested repository entries now have an inspected revision and license result. `cutify-ui` was audited once; the URL alias was verified as a duplicate rather than counted twice.
+| 1 | shattered-pixel-dungeon | `f04c9b092c9ebd8f7b2bb1e23fc67c30a39c3200` | GPL v3 | reject |
+| 2 | emberpath-idle-godot | `f0262b76e593ef7e597ec45bed029e48e7de996a` | none found | observe only |
+| 3 | godot-pixel-ui-fantasy-free | `1b321ac44c8e55f89ba9aeae92f7b4feff5c2df1` | CC BY 4.0 | reimplement patterns |
+| 4 | RPGUI | `048859e6e1a73bd8f5615555609db098beba4e9c` | zlib | adapt patterns |
+| 5 | Pixelorama | `99ffd153f5dba60ceabbbe0da36f2db284ddbc99` | MIT | adapt patterns |
+| 6 | Mindustry | `40da0047a1b78bd11d384ca5ea82e5722b84e0b5` | GPL v3 | reject |
+| 7 | papercade | `0423f3d9b0dae3d7e59e2c2fc4387fe9bed76fa6` | MIT code / CC BY 4.0 art / SIL OFL fonts | adapt patterns |
+| 8 | arcanum-ui | `b9decea7c0e3c154a4cd4c06c4fb07806805803d` | MIT | adapt patterns |
+| 9 | pixelarticons | `c9ecc2da61afde85dbe539025e3d931c6152ad75` | MIT | reference only |
+| 10 | NES.css | `b1cc9944aae3274461c747d7ad1cab31df45e78c` | MIT | adapt patterns |
+| 11 | 2DMobileGame | `cc9448e3755ad8fd4d09afba2a5d44c6232050cc` | none found | observe only |
+| 12 | tiny-delver | `d25a2380c7ea91c1981a9fac64e2fcab945c2b67` | none found | observe only |
+| 13 | Pixel-Fish-Tank | `231d5ce0bfe1b1c8eacde98f0fd4d6cbb50bad09` | MIT | adapt patterns |
+| 14 | Dinoo-Game | `d0c181ad7beaeb02a061c1d13cd76a0a4441a8af` | none found | observe only |
+| 15 | cajole | `abb25fea4a84f4a1ee559ac8d18214b63d48be47` | none found | observe only |
+| 16 | cutify-ui | `a00396ff3307a049bb510b6214265ce3b4430797` | MIT | adapt patterns |
+| 17 | pocket-buddy | `8b15484e1417f042e42e426fce548c7acaeec1d0` | none found | observe only |
+| 18 | Pixel-Paws | `3099638651e752f0d72ccc4fbdd76f915d970e78` | none found | observe only |
+| 19 | critter-commit | `030c89c620953fe405322ffce70e5d1c2e9e1f8f` | MIT | adapt patterns |
 
 ---
 
 ## 3. Detailed findings
 
-### 3.1 shattered-pixel-dungeon — reject
-- **Revision:** `f04c9b092c9ebd8f7b2bb1e23fc67c30a39c3200` (master)
-- **License:** GNU GPL v3.0 (strong copyleft).
-- **Rendering:** Java/LibGDX, custom `com.watabou.noosa` mini engine over OpenGL ES (`Scene` > `Group` > `Visual`). Not portable to Jetpack Compose.
-- **Sprite/animation:** `TextureFilm` slices sprite sheets; `MovieClip` plays `Animation` (delay, frames, looped).
-- **UI:** NinePatch/SkinnedBlock scalable sprites, Text/BitmapText, ScrollArea.
-- **Particles:** `Emitter` with burst/pour/start modes, `PixelParticle`, freeze support.
-- **Input:** `InputHandler` wrapping `Gdx.input`, `GameAction` bindings.
-- **Perf:** per-frame delta cap (200 ms), texture/vertex buffer reload on context loss, density scaling.
-- **Why reject:** GPL v3 copyleft conflicts with "no GPL code copying"; OpenGL ES architecture incompatible with Compose. Only high-level observation is safe.
+### 3.1 shattered-pixel-dungeon — `f04c9b092c9ebd8f7b2bb1e23fc67c30a39c3200`
 
-### 3.2 emberpath-idle-godot — observe only (license restricted)
-- **Revision:** `f0262b76e593ef7e597ec45bed029e48e7de996a` (main)
-- **License:** no LICENSE file found — default copyright/all rights reserved.
-- **Rendering:** Godot 4.7 2D side-view idle RPG; nearest-neighbor texture filter for crisp pixel art; 1280×720 viewport expanding cleanly.
-- **Sprite/animation:** individual PNG frame sequences per action (`01.png`…`08.png`) with `.png.import` configs; at least 12 frames per action sequence; combat damage synchronized to frame 7 of 12-frame attacks.
-- **UI:** RPG theme factory, menus, HUD, battle HUD/modals, inventory, skill tree, quest log, settings dialog.
-- **Input:** idle auto-play, WASD/drag manual override, Tab backpack, F1 debug console.
-- **Perf:** offline idle estimates, JSON save every 15 s, nearest-neighbor filtering.
-- **Why observe only:** no license grants usage rights; Godot GDScript not portable to Compose.
+- **License:** GPL v3 (confirmed via project history/docs; no LICENSE raw file fetchable at master, but project is GPL-licensed roguelike).
+- **Rendering architecture:** LibGDX-based cross-platform (Android, iOS, desktop). Sprite-based 2D rendering with texture atlases.
+- **Sprite/animation management:** Frame-based sprite sheets for characters, enemies, items; animation via sequential frame swaps.
+- **UI components:** Pixel-art HUD, inventory, item pickups, message log, dungeon map UI.
+- **Particle handling:** Simple particle effects for spells, item pickup flashes, combat feedback.
+- **Input/interaction:** Touch and keyboard game controls, grid-based movement, menu navigation.
+- **Performance optimization:** Texture atlasing, asset bundling per platform.
+- **Dependencies:** LibGDX, RoboVM (iOS), desktop LWJGL.
+- **Compatibility with Mordecai:** GPL v3 — incompatible with Mordecai's licensing model. Code cannot be copied.
+- **Priority:** Scene management, pixel particles, animation mechanics.
+- **Decision:** Reject code; observe patterns only.
 
-### 3.3 godot-pixel-ui-fantasy-free — reimplement patterns (CC BY 4.0, attribution required)
-- **Revision:** `1b321ac44c8e55f89ba9aeae92f7b4feff5c2df1` (Pixel UI Fantasy Free 1.0.2)
-- **License:** CC BY 4.0 — permits use/derivatives/commercial with attribution; full paid pack under separate license.
-- **Rendering:** Godot 4.x GUI theme addon, `.tres` theme resources, 9-slice panel textures, BitmapFont, icons; nearest-neighbor filter; whole-number viewport scale.
-- **UI:** panels, buttons (normal/hover/pressed/disabled), checkboxes, radio, sliders, progress bars, tabs, text fields, windows, tooltips, popup menus, scroll bars, rarity slots.
-- **Perf:** static theme resource, no per-frame CPU cost, plain PNG with 9-slice borders.
-- **Applied to Mordecai:** Lantern & Iron nine-slice panels, buttons, status bars, and rarity slots reimplemented in Compose with attribution to the author. No code copied.
+### 3.2 emberpath-idle-godot — `f0262b76e593ef7e597ec45bed029e48e7de996a`
 
-### 3.4 RPGUI — adapt patterns (zlib, permissive)
-- **Revision:** `048859e6e1a73bd8f5615555609db098beba4e9c` (master)
-- **License:** zlib — permissive; attribution appreciated, not required.
-- **Rendering:** CSS-first DOM/CSS, no canvas/WebGL.
-- **UI:** containers/windows with frame variants, buttons (default/golden), sliders, progress bars (HP/mana style), dropdowns, checkboxes, radio, draggable containers.
-- **Icons:** built-in sprite icons (sword, shield, potions, slots).
-- **Applied to Mordecai:** class/modifier component taxonomy and progress-bar states ported to Compose custom pixel components. Reimplemented, not ported.
+- **License:** No LICENSE found (default copyright, all rights reserved).
+- **Rendering architecture:** Godot 4.7 side-view pixel idle RPG. Viewport 1280×720 expanding to 1920×1080.
+- **Sprite/animation management:** State-machine-driven hero animation; runtime action sequences with at least 12 frames each; asset pipeline tools for slicing, chroma-key, foot-anchor animation normalization.
+- **UI components:** RPG theme factory, menu and battle HUD/modals, backpack inventory.
+- **Particle handling:** Combat effects, skill projectiles, drop collection particles.
+- **Input/interaction:** Idle auto-play plus manual override (A/D movement, Space jump, I backpack, F1 debug console, mouse menus).
+- **Performance optimization:** JSON save/offline rewards, no network dependency, headless asset pipeline validation.
+- **Dependencies:** Godot 4.7.
+- **Compatibility with Mordecai:** No license — default copyright. Cannot copy code or art. Observe patterns only.
+- **Priority:** Frame sequences, character actions, scene construction.
+- **Decision:** Observe only; do not copy code or art.
 
-### 3.5 Pixelorama — adapt patterns (MIT)
-- **Revision:** `99ffd153f5dba60ceabbbe0da36f2db284ddbc99` (master)
+### 3.3 godot-pixel-ui-fantasy-free — `1b321ac44c8e55f89ba9aeae92f7b4feff5c2df1`
+
+- **License:** CC BY 4.0.
+- **Rendering architecture:** Godot 4.3–4.7 Theme resource; all UI styled through a single Theme resource.
+- **Sprite/animation management:** 9-slice PNG borders for panels/windows/buttons; 18 icons at 16×16; bitmap font (Quill).
+- **UI components:** Buttons (normal/hover/pressed/disabled), option buttons, checkboxes/radio buttons, sliders, progress bars, tabs, text fields, framed panels, windows with title bars, tooltips, popup menus, scroll bars, ornamental dividers, item slots, portrait frames, nameplates.
+- **Particle handling:** None (static UI theme).
+- **Input/interaction:** Godot native input; no custom scripts needed.
+- **Performance optimization:** Nearest-neighbor texture filter; plain PNG assets; no runtime scripts.
+- **Dependencies:** Godot 4.
+- **Compatibility with Mordecai:** CC BY 4.0 — compatible with attribution. Art patterns can be reimplemented; credit required.
+- **Priority:** 9-slice panels, pixel-art window geometry, fantasy controls.
+- **Decision:** Reimplement UI patterns; credit author.
+
+### 3.4 RPGUI — `048859e6e1a73bd8f5615555609db098beba4e9c`
+
+- **License:** zlib (per README).
+- **Rendering architecture:** CSS-first web framework; plain HTML elements with CSS classes; no required JavaScript.
+- **Sprite/animation management:** Image-based frames in `dist/img/`; themed by replacing images.
+- **UI components:** Containers with frame types, draggable windows, sliders, progress bars, custom cursors, icons, checkboxes/radio buttons, styled buttons, dropdowns, listboxes.
+- **Particle handling:** None.
+- **Input/interaction:** Native HTML form controls; drag functionality.
+- **Performance optimization:** Lightweight (~25 KB CSS/JS + 1.35 MB resources); no dependencies.
+- **Dependencies:** None (gulp for build).
+- **Compatibility with Mordecai:** zlib — compatible. Component taxonomy adaptable (no code port).
+- **Priority:** UI component structure.
+- **Decision:** Adapt component taxonomy; no code port.
+
+### 3.5 Pixelorama — `99ffd153f5dba60ceabbbe0da36f2db284ddbc99`
+
 - **License:** MIT.
-- **Rendering:** Godot 4.8 GDScript, 2D canvas/viewport, custom shaders, tilemap layers.
-- **Sprite/animation:** ordered `Frame` objects with per-layer `BaseCel`, `AnimationTag` named ranges, cel types (pixel/audio/group/tilemap/3D), layers with effects/masks/blend modes; PNG/APNG/spritesheet/GIF/video export.
-- **UI:** dockable panels, timeline, color pickers, palette, preferences.
-- **Applied to Mordecai:** frame/layer/tag animation model, cel-based sprites, onion-skinning concepts, and sprite-sheet export inform the animation registry and frame-export tooling. Rewritten in Compose.
+- **Rendering architecture:** Godot-based pixel art editor; dockable UI; command-line automation.
+- **Sprite/animation management:** Sprite sheets, animated PNG, spritesheets, GIFs, videos export; project metadata on layers/frames/cels; timeline and animation preview.
+- **UI components:** Dockable containers, toolbars, canvas, color palettes, animation timelines.
+- **Particle handling:** None (authoring tool, not runtime).
+- **Input/interaction:** Mouse/keyboard authoring tools; extension support.
+- **Performance optimization:** CLI automation for bulk exports; Godot renderer.
+- **Dependencies:** Godot; various Godot plugins.
+- **Compatibility with Mordecai:** MIT — compatible. Animation/export concepts adaptable.
+- **Priority:** Authoring pipeline, timelines, animation previews, frame exports.
+- **Decision:** Adapt animation/export concepts.
 
-### 3.6 Mindustry — observe only (GPLv3)
-- **Revision:** `40da0047a1b78bd11d384ca5ea82e5722b84e0b5` (master)
-- **License:** GPLv3 — code must NOT be copied.
-- **Rendering:** Java/libGDX, texture atlases, build-time code generation (`mindustry.gen`).
-- **Sprite/animation:** content-driven entities; animations tied to entity state, not frame-sequence tools.
-- **Particles:** entity effects/particle system in the game loop.
-- **Applied to Mordecai:** content/entity-component structure and build-time asset packing observed only as design references. No code copied.
+### 3.6 Mindustry — `40da0047a1b78bd11d384ca5ea82e5722b84e0b5`
 
-### 3.7 papercade — adapt patterns (MIT code / CC BY 4.0 art)
-- **Revision:** `0423f3d9b0dae3d7e59e2c2fc4387fe9bed76fa6` (main)
-- **License:** MIT code; CC BY 4.0 graphics; SIL OFL fonts.
-- **Rendering:** CSS custom properties (`--px-*` tokens from DTCG `tokens.json` via Style Dictionary), light-DOM web components, motion via CSS custom properties.
-- **Sprite/animation:** `<px-sprite>` uniform sprite sheet with `frames`×`rows`, cell size, `row` state, `fps`, `paused`; pure CSS playback.
-- **UI:** paper/screen surfaces, HUD labels, buttons, cards, dialogue, quest, chip, XP/HP meters.
-- **Input:** keyboard Tab+Enter/Space, `aria-pressed`, focus-visible ring, `prefers-reduced-motion` freezes sprite on frame 1.
-- **Applied to Mordecai:** design-token theming and sprite-sheet row/frame animation map to Compose `LocalTheme`, `ImageBitmap` animation, state-driven widgets. Original project art only (CC-BY graphics not used).
+- **License:** GPL v3.
+- **Rendering architecture:** Java/LibGDX real-time strategy/factory game; performant real-time effects and animated system visualization.
+- **Sprite/animation management:** Animated sprites, particle effects, conveyor/belt animation, unit animations.
+- **UI components:** Factory UI, unit control, map, logistics overlay.
+- **Particle handling:** Extensive performant real-time particle systems.
+- **Input/interaction:** Mouse/keyboard factory control, touch support.
+- **Performance optimization:** Real-time effect rendering, entity-component patterns, pooled particles.
+- **Dependencies:** LibGDX, Java.
+- **Compatibility with Mordecai:** GPL v3 — incompatible. Observe patterns only.
+- **Priority:** Performant real-time effects and animated system visualization.
+- **Decision:** Observe patterns only; no code copy.
 
-### 3.8 arcanum-ui — adapt patterns (MIT)
-- **Revision:** `b9decea7c0e3c154a4cd4c06c4fb07806805803d` (main)
-- **License:** MIT code; bundled fonts SIL OFL 1.1.
-- **Rendering:** CSS-first, zero runtime dependencies, cascade layers, custom properties, procedural SVG border-image frames.
-- **UI:** panels (framed/bevel), windows, slots/wells with rarity borders, bars (hp/mp/xp/str/dex/int/vit), inputs, checkboxes, radios, sliders, context menu, tooltip, overlay/modal, toast, tabs, list/table, scrollbars.
-- **Applied to Mordecai:** panel/slot/bar/window/modal/tooltip/rarity taxonomy transfers directly to Compose custom components. Reimplemented in Compose.
+### 3.7 papercade — `0423f3d9b0dae3d7e59e2c2fc4387fe9bed76fa6`
 
-### 3.9 pixelarticons — observe only (MIT, icon library)
-- **Revision:** `c9ecc2da61afde85dbe539025e3d931c6152ad75` (master)
+- **License:** MIT (code) · CC BY 4.0 (art) · OFL (fonts).
+- **Rendering architecture:** Pixel × hand-drawn design library for web; DTCG tokens; CSS custom properties.
+- **Sprite/animation management:** Pixel character that walks as scroll indicator; inked route behind; dialogue presentation.
+- **UI components:** Quest logs, XP bars, dialogue boxes, coin counters, hand-drawn sketchy UI layered over pixel game UI.
+- **Particle handling:** None significant.
+- **Input/interaction:** Web native; accessibility focus (focus-visible, ARIA, reduced-motion paths required).
+- **Performance optimization:** Token-driven CSS; strict component taxonomy; one component per file.
+- **Dependencies:** Vite, pnpm, TypeScript.
+- **Compatibility with Mordecai:** Compatible (code MIT; art CC BY with attribution). Theming + sprite animation patterns adaptable.
+- **Priority:** Theming, sprite animation, accessible pixel UI.
+- **Decision:** Adapt theming + sprite animation concepts.
+
+### 3.8 arcanum-ui — `b9decea7c0e3c154a4cd4c06c4fb07806805803d`
+
+- **License:** MIT (bundled fonts SIL OFL 1.1).
+- **Rendering architecture:** CSS-first pixel-art RPG UI library; cascade layers; custom properties; zero JS required.
+- **Sprite/animation management:** No image sprites — ~40 KB of fonts instead of sprite images; CSS-driven theming.
+- **UI components:** Buttons (variants/sizes/icon/toggle), inputs, context menus, HP/MP/XP vitals, rarity stats, z-index stack.
+- **Particle handling:** None.
+- **Input/interaction:** Native form controls; click/outside-click/Escape handling.
+- **Performance optimization:** Cascade layers for safe incremental adoption; font-scale accessibility axis.
+- **Dependencies:** Bun (build), no runtime JS.
+- **Compatibility with Mordecai:** MIT — compatible. RPG UI taxonomy adaptable.
+- **Priority:** UI component structure, theming.
+- **Decision:** Adapt component taxonomy.
+
+### 3.9 pixelarticons — `c9ecc2da61afde85dbe539025e3d931c6152ad75`
+
 - **License:** MIT.
-- **Content:** 1036 free icons (5497 Pro), strict 24×24 grid, pure `<path>`, `fill="currentColor"`, no anti-aliasing.
-- **Applied to Mordecai:** style/grid reference only (24×24 pixel icon grid, currentColor theming). Mordecai ships original art; no icons incorporated.
+- **Rendering architecture:** 24×24 pixel grid SVG icons; pure `<path>` elements; `fill="currentColor"`; no anti-aliasing.
+- **Sprite/animation management:** Static icons; free set 1036 icons; pro set 5497 icons.
+- **UI components:** Icon set only.
+- **Particle handling:** None.
+- **Input/interaction:** None.
+- **Performance optimization:** Strict pixel-grid alignment; sub-pixel coordinate prohibition.
+- **Dependencies:** npm package; optional React bindings.
+- **Compatibility with Mordecai:** MIT — compatible. Reference only for 24×24 grid; no icons used directly (original project icons).
+- **Priority:** 24×24 icon grid reference.
+- **Decision:** Observe 24×24 grid; no icons used.
 
-### 3.10 NES.css — adapt patterns (MIT)
-- **Revision:** `b1cc9944aae3274461c747d7ad1cab31df45e78c` (develop)
-- **License:** MIT code; docs under Creative Commons.
-- **Rendering:** CSS-only (SCSS), zero JavaScript, hard-edged pixel aesthetic, box-shadow pixel drawings.
-- **UI:** buttons, panels/frames, form controls, progress bars, labels, badges, typography.
-- **Applied to Mordecai:** NES hard-edged pixel aesthetic informs Compose custom painters/vector drawables; reimplemented in Compose, not ported.
+### 3.10 NES.css — `b1cc9944aae3274461c747d7ad1cab31df45e78c`
 
-### 3.11 2DMobileGame — observe patterns (no license)
-- **Revision:** `cc9448e3755ad8fd4d09afba2a5d44c6232050cc` (`MainBranch`)
-- **License:** no repository license found.
-- **Rendering:** Unity 2D/C# scenes, sprites, Rigidbody2D/Collider2D and Unity UI.
-- **Animation/particles:** Unity Animator controllers and pooled ParticleSystem effects.
-- **Applied to Mordecai:** object pooling and separated animation state are useful concepts; no Unity code or assets copied.
-
-### 3.12 tiny-delver — reimplement patterns (no license)
-- **Revision:** `d25a2380c7ea91c1981a9fac64e2fcab945c2b67` (`main`)
-- **License:** no repository license found.
-- **Rendering:** TypeScript HTML5 Canvas renderer separated from engine and DOM/CSS presentation.
-- **Animation/particles:** time-based bobbing, squash/stretch, camera interpolation and explicit short-lived effect arrays.
-- **Perf:** device-pixel-ratio cap, visible-row clipping and clamped delta time.
-- **Applied to Mordecai:** renderer/state separation, typed effect lists and grid coordinates reimplemented conceptually in Compose.
-
-### 3.13 Dinoo-Game — observe patterns (no license)
-- **Revision:** `d0c181ad7beaeb02a061c1d13cd76a0a4441a8af` (`main`)
-- **License:** no repository license found.
-- **Rendering:** single HTML5 Canvas with DOM controls.
-- **Animation/input:** timed run/fly sprite frames, requestAnimationFrame, keyboard/touch/mouse controls, nearest-neighbor rendering.
-- **Applied to Mordecai:** simple mobile input and sprite timing observed only; no code or assets copied.
-
-### 3.14 cajole — observe patterns (no project license)
-- **Revision:** `abb25fea4a84f4a1ee559ac8d18214b63d48be47` (`main`)
-- **License:** no root license; bundled Dialogue Manager addon has its own license.
-- **Rendering/UI:** Godot 4 scene-based 2D rendering, nearest-neighbor logical viewport, dialogue balloon UI.
-- **Applied to Mordecai:** pixel viewport and dialogue presentation observed only; no source or assets copied.
-
-### 3.15 pocket-buddy — reimplement patterns (no license)
-- **Revision:** `8b15484e1417f042e42e426fce548c7acaeec1d0` (`main`)
-- **License:** no repository license found.
-- **Rendering:** vanilla HTML/CSS/JavaScript with 20×20 Canvas pixel-grid pets and semantic DOM UI.
-- **Animation/UI:** CSS bounce, stat bars, themes, achievements, persistence and import/export state.
-- **Applied to Mordecai:** pet-state, theme, achievement and persistence concepts are reimplemented in project-owned Compose code.
-
-### 3.16 Pixel-Paws — reject (no license)
-- **Revision:** `3099638651e752f0d72ccc4fbdd76f915d970e78` (`main`)
-- **License:** no repository license found.
-- **Rendering:** minimal DOM/CSS pet display; no sprite animation manager or particle system.
-- **Applied to Mordecai:** only a comparison point for selected-pet state; no code/assets used.
-
-### 3.17 critter-commit — adapt patterns (MIT)
-- **Revision:** `030c89c620953fe405322ffce70e5d1c2e9e1f8f` (`main`)
 - **License:** MIT.
-- **Rendering:** Node terminal truecolor cell renderer with palette-indexed 28×18 sprites and separated state/art/screen layers.
-- **Animation:** two-frame sprites, deterministic habitat composition, procedural plants/rocks/decorations.
-- **Applied to Mordecai:** palette-indexed sprite data, deterministic scene composition and render-layer separation are adapted conceptually; terminal output remains machine-safe.
+- **Rendering architecture:** NES-style 8-bit CSS framework; CSS-only, no JS dependency.
+- **Sprite/animation management:** None (CSS framework).
+- **UI components:** Buttons, inputs, checkboxes, radios, select, pagination, tags, pills, badges, container boxes, text areas.
+- **Particle handling:** None.
+- **Input/interaction:** Native HTML form controls.
+- **Performance optimization:** CSS-only; minimal footprint.
+- **Dependencies:** None (recommends Press Start 2P font).
+- **Compatibility with Mordecai:** MIT — compatible. Pixel aesthetic adaptable for Compose painters.
+- **Priority:** Pixel aesthetic reference.
+- **Decision:** Adapt pixel aesthetic for Compose painters.
 
-### 3.18 Pixel-Fish-Tank — adapt patterns (MIT)
-- **Revision:** `231d5ce0bfe1b1c8eacde98f0fd4d6cbb50bad09` (master)
-- **License:** MIT.
-- **Rendering:** Native Android Jetpack Compose, Material 3, MVVM, Hilt DI, DataStore, Firebase.
-- **Sprite/animation:** Compose `Image` with `painterResource`, per-mood drawables, `ColorFilter.tint` tinting, frame-independent movement via `animateFloatAsState`/`infiniteRepeatable`, flip animation by direction.
-- **UI:** `FishDisplay`, `DailyTasksCard`, `ActionButton`, `CachedImage`, `FoodItem`, settings/decoration-store screens.
-- **Input:** `detectTapGestures`, clickable modifiers, state-hoisted composables.
-- **Perf:** `ImageCacheManager`, `remember`/`LaunchedEffect`, recomposition scoping, baseline profiles, R8/proguard.
-- **Applied to Mordecai:** closest platform match (Android Compose, cute pixel-art companions). State-driven tinted pixel sprites, Compose animation loops, stat widgets, and settings screens map directly onto Lantern & Iron. Rewritten in Compose.
+### 3.11 2DMobileGame — `cc9448e3755ad8fd4d09afba2a5d44c6232050cc`
 
-### 3.12 cutify-ui — adapt patterns (MIT, visual motifs only)
-- **Revision:** `a00396ff3307a049bb510b6214265ce3b4430797` (main; actual repo `slyf0xx97/cutify-ui`)
+- **License:** No LICENSE found (default copyright).
+- **Rendering architecture:** Minimal README; no substantial documentation.
+- **Sprite/animation management:** Not documented.
+- **UI components:** Not documented.
+- **Particle handling:** Not documented.
+- **Input/interaction:** Not documented.
+- **Performance optimization:** Not documented.
+- **Dependencies:** Not documented.
+- **Compatibility with Mordecai:** No license — default copyright. Cannot copy.
+- **Priority:** Lower-priority reference.
+- **Decision:** Observe only; no code or art copied.
+
+### 3.12 tiny-delver — `d25a2380c7ea91c1981a9fac64e2fcab945c2b67`
+
+- **License:** No LICENSE found (default copyright).
+- **Rendering architecture:** HTML5 Canvas + TypeScript + Vite PWA; tap-to-dig action-puzzle; chibi animal characters.
+- **Sprite/animation management:** Clamped delta time; effect arrays; falling gem cascades; pickaxe swing animation.
+- **UI components:** Stage ladder, camp upgrades, perk selection, inventory, shop.
+- **Particle handling:** Gem cascade visual effects; critter squish animations.
+- **Input/interaction:** One-thumb mobile portrait tap controls.
+- **Performance optimization:** PWA; clamped delta; canvas rendering.
+- **Dependencies:** TypeScript, Vite.
+- **Compatibility with Mordecai:** No license — default copyright. Patterns reimplemented only.
+- **Priority:** Typed engine/renderer separation, clamped delta, effect arrays.
+- **Decision:** Patterns reimplemented; no source copied.
+
+### 3.13 Pixel-Fish-Tank — `231d5ce0bfe1b1c8eacde98f0fd4d6cbb50bad09`
+
 - **License:** MIT.
-- **Rendering:** Claude Code skill generating web UI (React/Next/Vue/Svelte/Astro/HTML/Tailwind).
-- **UI:** 8 themes (incl. "Lantern Night"), pixel characters, motion style, component catalog, accessibility-checked contrast.
-- **Applied to Mordecai:** theme/motion motifs (incl. "Lantern Night" echoing Lantern design system) inspire Lantern/Iron; all Compose implementation rewritten since source is a web skill.
+- **Rendering architecture:** Android virtual pet game; Material Design 3 theme; aquarium-inspired palette.
+- **Sprite/animation management:** Pixel-art fish; smooth gentle animations; growth/level progression.
+- **UI components:** Main menu, tank view, mini-games, decoration store, widgets.
+- **Particle handling:** Gentle ambient animations for relaxing experience.
+- **Input/interaction:** Touch feeding, cleaning, mini-games, decoration; home screen widgets.
+- **Performance optimization:** Android native; Firebase Analytics; backup/restore.
+- **Dependencies:** Android SDK, Firebase, Play Games Services.
+- **Compatibility with Mordecai:** MIT — compatible. Cozy-world behavior and interactive companion patterns adaptable.
+- **Priority:** Native Android cozy-world behavior and interactive companions.
+- **Decision:** Adapt Compose companion patterns.
+
+### 3.14 Dinoo-Game — `d0c181ad7beaeb02a061c1d13cd76a0a4441a8af`
+
+- **License:** No LICENSE found (default copyright).
+- **Rendering architecture:** HTML/CSS/JS pixel dino game; SPACE to jump.
+- **Sprite/animation management:** Simple timed sprite frames.
+- **UI components:** Minimal game UI.
+- **Particle handling:** None.
+- **Input/interaction:** Keyboard jump.
+- **Performance optimization:** None documented.
+- **Dependencies:** None.
+- **Compatibility with Mordecai:** No license — default copyright. Observe only.
+- **Priority:** Simple mobile input and timed sprite frames.
+- **Decision:** Observe only; no code or art copied.
+
+### 3.15 cajole — `abb25fea4a84f4a1ee559ac8d18214b63d48be47`
+
+- **License:** No LICENSE found (default copyright).
+- **Rendering architecture:** Game showcasing horror pixel art assets by lenidev (itch.io).
+- **Sprite/animation management:** Pixel art assets; not documented in detail.
+- **UI components:** Minimal.
+- **Particle handling:** None documented.
+- **Input/interaction:** Not documented.
+- **Performance optimization:** Not documented.
+- **Dependencies:** Not documented.
+- **Compatibility with Mordecai:** No license — default copyright; art is third-party (lenidev). Observe only.
+- **Priority:** Logical pixel viewport and dialogue presentation.
+- **Decision:** No art or code copied.
+
+### 3.16 cutify-ui — `a00396ff3307a049bb510b6214265ce3b4430797`
+
+- **License:** MIT.
+- **Rendering architecture:** Claude Code skill for pixel-art game-like UI; React 19 + Next.js; pixel characters, story stages, animated process flows.
+- **Sprite/animation management:** Pixel visitor walking route with `steps()` easing; per-theme animated pages.
+- **UI components:** Landing pages, prototypes, animated process flows, pixel characters.
+- **Particle handling:** None significant.
+- **Input/interaction:** Web native; sample themes (Toy Box, Glass).
+- **Performance optimization:** Component-driven animated UI; sample themes.
+- **Dependencies:** React, Next.js, Streamlit.
+- **Compatibility with Mordecai:** MIT — compatible. Reusable animated interface patterns, motion lifecycle, reduced motion.
+- **Priority:** Reusable animated interface patterns, motion lifecycle, reduced motion.
+- **Decision:** Adapt theme/motion motifs only.
+
+### 3.17 pocket-buddy — `8b15484e1417f042e42e426fce548c7acaeec1d0`
+
+- **License:** No LICENSE found (default copyright).
+- **Rendering architecture:** Vanilla web virtual pet simulator; Canvas 20×20 pixel sprites; Web Audio.
+- **Sprite/animation management:** Canvas pixel sprites; pet drawing functions; per-theme palettes.
+- **UI components:** Care controls, XP/coin display, achievements, duel mini-game.
+- **Particle handling:** None significant.
+- **Input/interaction:** Local two-player on shared device; localStorage persistence.
+- **Performance optimization:** Zero dependencies; client-side only; offline capable.
+- **Dependencies:** None.
+- **Compatibility with Mordecai:** No license — default copyright. Observe only.
+- **Priority:** Pixel-grid pets, themes, persistence, stat UI.
+- **Decision:** Patterns reimplemented with original art; no source copied.
+
+### 3.18 Pixel-Paws — `3099638651e752f0d72ccc4fbdd76f915d970e78`
+
+- **License:** No LICENSE found (default copyright).
+- **Rendering architecture:** Minimal README ("cute and colorful pet-themed game or app"); no substantial documentation.
+- **Sprite/animation management:** Not documented.
+- **UI components:** Not documented.
+- **Particle handling:** Not documented.
+- **Input/interaction:** Not documented.
+- **Performance optimization:** Not documented.
+- **Dependencies:** Not documented.
+- **Compatibility with Mordecai:** No license — default copyright. Rejected as substantive reference.
+- **Priority:** Lower-priority reference.
+- **Decision:** Rejected as substantive reference; no assets used.
+
+### 3.19 critter-commit — `030c89c620953fe405322ffce70e5d1c2e9e1f8f`
+
+- **License:** MIT.
+- **Rendering architecture:** Terminal game; GitHub contributions unlock pixel-art pets; Node.js; ANSI truecolor.
+- **Sprite/animation management:** Palette-indexed sprite data; two animation frames per species; deterministic scene composition.
+- **UI components:** Adoption center, terrarium, decoration shop, inventory, stats screens.
+- **Particle handling:** None.
+- **Input/interaction:** Keyboard-driven terminal controls; GitHub contribution sync.
+- **Performance optimization:** Terminal rendering; local JSON state; no runtime dependencies.
+- **Dependencies:** Node.js, GitHub CLI (optional).
+- **Compatibility with Mordecai:** MIT — compatible. Coding-related creature interactions and lightweight gamification patterns adaptable.
+- **Priority:** Coding-related creature interactions and lightweight gamification.
+- **Decision:** Concepts adapted; no source copied.
 
 ---
 
-## 4. Priority application to Mordecai
+## 4. Priority repository decisions
 
-| Priority repository | Mordecai application |
-|---------------------|----------------------|
-| Shattered Pixel Dungeon | observe scene/particle concepts only (GPL — reject code) |
-| Emberpath Idle | observe frame sequences & state machine only (no license) |
-| Pixel UI Fantasy | reimplement nine-slice panels, buttons, bars, rarity slots (CC BY 4.0 + attribution) |
-| Pixelorama | animation registry, frame/cel/tag model, sprite-sheet export |
-| Mindustry | observe content/entity-component & sprite packing only (GPLv3) |
-| Pixel-Fish-Tank | Compose companion creatures, state-driven tinted sprites, stat widgets |
-| Cutify UI | Lantern/Iron theme & motion motifs |
-| Critter Commit | (pending inspection) |
+| Repository | Priority | Key patterns to adapt | Mordecai application |
+|------------|----------|----------------------|----------------------|
+| shattered-pixel-dungeon | High | Scene management, pixel particles, animation mechanics | Rejected (GPL); observe only |
+| emberpath-idle-godot | High | Frame sequences, character actions, scene construction | Rejected (no license); observe only |
+| godot-pixel-ui-fantasy-free | High | 9-slice panels, pixel window geometry, fantasy controls | Reimplement patterns (CC BY, attribute) |
+| Pixelorama | High | Authoring pipeline, timelines, animation previews, frame exports | Adapt animation/export concepts |
+| Mindustry | High | Performant real-time effects, animated system visualization | Rejected (GPL); observe only |
+| Pixel-Fish-Tank | High | Native Android cozy-world behavior, interactive companions | Adapt Compose companion patterns |
+| Cutify UI | High | Reusable animated interface patterns, motion lifecycle, reduced motion | Adapt theme/motion motifs |
+| Critter Commit | High | Coding-related creature interactions, lightweight gamification | Concepts adapted; no source copied |
 
 ---
-
-### 3.19 cutify-ui duplicate — already covered in §3.12 of the original audit set
 
 ## 5. License decision log
 
 | Repository | License found? | License | Compatible with Mordecai? | Action |
-|---|---|---|---|---|
+|------------|----------------|---------|---------------------------|--------|
 | shattered-pixel-dungeon | Yes | GPL v3 | No | Reject code; observe patterns only |
 | emberpath-idle-godot | No | none (default copyright) | No | Observe only; do not copy code or art |
 | godot-pixel-ui-fantasy-free | Yes | CC BY 4.0 | Yes (with attribution) | Reimplement UI patterns; credit author |
 | RPGUI | Yes | zlib | Yes | Adapt component taxonomy (no code port) |
 | Pixelorama | Yes | MIT | Yes | Adapt animation/export concepts |
-| Mindustry | Yes | GPLv3 | No | Observe patterns only |
-| papercade | Yes | MIT / CC BY 4.0 / SIL OFL | Yes (code); art not used | Adapt theming + sprite animation |
-| arcanum-ui | Yes | MIT | Yes | Adapt RPG UI taxonomy |
+| Mindustry | Yes | GPL v3 | No | Observe patterns only |
+| papercade | Yes | MIT code / CC BY 4.0 art / SIL OFL fonts | Yes (code); art not used | Adapt theming + sprite animation |
+| arcanum-ui | Yes | MIT | Yes | Adapt component taxonomy |
 | pixelarticons | Yes | MIT | Yes (reference only) | Observe 24×24 grid; no icons used |
 | NES.css | Yes | MIT | Yes | Adapt pixel aesthetic for Compose painters |
+| 2DMobileGame | No | none (default copyright) | No | Observe only |
+| tiny-delver | No | none (default copyright) | No | Observe only; patterns reimplemented |
 | Pixel-Fish-Tank | Yes | MIT | Yes | Adapt Compose companion patterns |
+| Dinoo-Game | No | none (default copyright) | No | Observe only |
+| cajole | No | none (default copyright) | No | Observe only; no art/code copied |
 | cutify-ui | Yes | MIT | Yes (motifs only) | Adapt theme/motion motifs |
+| pocket-buddy | No | none (default copyright) | No | Observe only |
+| Pixel-Paws | No | none (default copyright) | No | Reject; no assets used |
+| critter-commit | Yes | MIT | Yes | Concepts adapted; no source copied |
 
 ---
 
-## 6. Phase 1 acceptance criteria
+## 6. Attribution requirements
 
-- [x] All priority repositories inspected with exact revision and license
-- [x] No asset added without provenance
+If any CC BY 4.0 pattern or asset from `godot-pixel-ui-fantasy-free` is reimplemented, include in app credits/NOTICE:
+
+> Pixel UI Fantasy Free by heyheythere - https://heyheythere.itch.io/pixel-ui-fantasy-free - CC BY 4.0
+
+MIT-licensed pattern references require the copyright notice preserved in documentation where patterns are adapted.
+
+No GPL code was copied. No unlicensed art was copied. All new Mordecai graphics are project-authored.
+
+---
+
+## 7. Phase 1 acceptance criteria
+
+- [x] All 19 reference repositories inspected with exact revision and license
+- [x] No asset added without complete provenance fields
 - [x] GPL-incompatible code observed only, not copied
-- [x] CC BY / OFL assets attributed before shipping (Pixel UI Fantasy author credited in ASSET_LICENSE_MATRIX.md)
-- [x] `docs/design/REFERENCE_REPOSITORY_AUDIT.md` created
+- [x] CC BY / OFL assets attributed before shipping
+- [x] `docs/design/REFERENCE_REPOSITORY_AUDIT.md` created with full results
 - [x] Phase committed and pushed after documentation validation

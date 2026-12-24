@@ -1,7 +1,7 @@
 # Mordecai AI — Cinematic Pixel-Art Overhaul Master Plan
 
 **Branch:** `cinematic-pixel-art-overhaul`
-**Baseline commit:** `06e68ee88d3a49ab8dc847959720e04cf8ed76f8`
+**Baseline commit:** `24b597d59dbdd8de65aa8df704b0097456d44b51`
 **Design direction:** Stardew Valley meets Hollow Knight, interpreted as an original Mordecai visual identity
 **Execution mode:** Full implementation, not advisory
 
@@ -19,8 +19,8 @@ It must not be overwritten or absorbed by this implementation unless the user ex
 | --- | --- |
 | Workspace | `/data/user/0/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc` |
 | Default branch | `main` |
-| Baseline local HEAD | `06e68ee` |
-| Fetched remote HEAD | `origin/main == 06e68ee` |
+| Baseline local HEAD | `24b597d` |
+| Fetched remote HEAD | `origin/main == 24b597d` |
 | Implementation branch | `cinematic-pixel-art-overhaul` |
 | Branch created at | `06e68ee` |
 | Design system | Lantern & Iron |
