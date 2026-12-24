@@ -1,7 +1,7 @@
 # Mordecai AI — Pixel UI Final Audit
 
 **Branch:** main  
-**Final commit:** `d313f14ce1dc92209279233f80620fdd4f78ae6e`  
+**Final commit:** `7f0538b9d9356d46719060fb5e5755d88ae50656`  
 **Remote:** `origin/main == d313f14ce1dc92209279233f80620fdd4f78ae6e`  
 **Working tree:** clean  
 **Design system:** Lantern & Iron  
@@ -111,16 +111,17 @@ State-to-expression mapping in `AvatarComponents.kt`:
 
 ## CI status for final commit
 
-Commit `d313f14ce1dc92209279233f80620fdd4f78ae6e` triggered three workflows:
+Commit `7f0538b9d9356d46719060fb5e5755d88ae50656` triggered three workflows:
 
 | Workflow | Run ID | Status |
 |----------|--------|--------|
-| CI | 51605575095 | In progress |
-| Debug Smoke Bundle | 51605575105 | In progress |
-| AndroidHarness Plugin Lifecycle | 51605575169 | In progress |
+| CI | 51606364410 | In progress |
+| Debug Smoke Bundle | 51606364472 | In progress |
+| AndroidHarness Plugin Lifecycle | 51606364670 | In progress |
 
 All workflows were triggered by the push of the final commit. Results must be
-confirmed in GitHub Actions. This document will be updated once CI concludes.
+confirmed in GitHub Actions at:
+https://github.com/smokydastona/Mordecai-AI-Android/actions
 
 ## Licensing review
 
