@@ -92,8 +92,12 @@ The Android JVM failure summarizer now emits full Gradle output lines (no 180-ch
 
 ## Repository intelligence symlink safety (2026-12-23)
 
-- `src/mordecai/engineering/repository/repo_intel.py`: `_iter_source_files()` now calls `root.rglob("*", recurse_symlinks=False)`. The previous `root.rglob("*")` followed symlinks during repository indexing, which could traverse symlink cycles and hang the crawl indefinitely. Unchanged files still reuse cached symbols keyed by sha256, so the incremental index remains valid after this change.
+- `src/mordecai/engineering/repository/repo_intel.py`: `_iter_source_files()` now walks the tree with `os.walk(followlinks=False)`. The previous `root.rglob("*", recurse_symlinks=False)` used a Python 3.13-only keyword, which broke Python 3.12 collection with `TypeError: Path.rglob() got an unexpected keyword argument 'recurse_symlinks'`, and plain `root.rglob("*")` followed symlinks during repository indexing, which could traverse symlink cycles and hang the crawl indefinitely. Unchanged files still reuse cached symbols keyed by sha256, so the incremental index remains valid after this change.
 
 ## Starlette version constraint (2026-12-23)
 
 - `pyproject.toml`: Added `starlette>=0.28,<3.0` to the runtime dependencies. Starlette 0.27.0 (pinned by FastAPI 0.99.1) passed `app=` as a keyword argument to `httpx.Client.__init__`, which httpx 0.28+ removed, causing `TestClient` to fail with `TypeError` in every API test. Constraining starlette to `>=0.28,<3.0` lets pip resolve a version whose `TestClient` passes the `app` argument positionally and remains compatible with the project's httpx range.
+
+## ScreenshotManager Kotlin compilation repair (2026-12-24)
+
+- `android-shell/.../observation/ScreenshotManager.kt`: replaced Java-style `|` with Kotlin's `or` function for ARGB channel composition, converted `0x80000000` with `.toInt()` for the declared `Int` parameter, and passed palette channel values as integers because `OutputStream.write` does not accept `Byte` in the Kotlin call site. These changes repair compilation without claiming that the source's intentionally minimal GIF/LZW encoder is a complete production encoder.

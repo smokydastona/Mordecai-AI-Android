@@ -245,7 +245,7 @@ class ScreenshotManager(
                 g = g.coerceIn(0, 255)
                 b = b.coerceIn(0, 255)
 
-                pixels[y * width + x] = (0xFF shl 24) | (r shl 16) | (g shl 8) | b
+                pixels[y * width + x] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
 
                 yIndex += yPixelStride
                 if (x % uvPixelStride == 0) {
@@ -377,7 +377,7 @@ class ScreenshotManager(
         y: Float = 40f,
         textSize: Float = 24f,
         textColor: Int = Color.WHITE,
-        backgroundColor: Int = 0x80000000, // Semi-transparent black
+        backgroundColor: Int = 0x80000000.toInt(), // Semi-transparent black
     ): Bitmap {
         val result = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
@@ -471,9 +471,9 @@ class ScreenshotManager(
                 // Local Color Table (256 colors - simplified grayscale for demo)
                 // In production, build an optimal palette per frame
                 for (i in 0..255) {
-                    outputStream.write(i.toByte())
-                    outputStream.write(i.toByte())
-                    outputStream.write(i.toByte())
+                    outputStream.write(i)
+                    outputStream.write(i)
+                    outputStream.write(i)
                 }
 
                 // Image Data - LZW compressed
