@@ -120,6 +120,9 @@ jobs:
       - name: Validate Lantern & Iron UI assets
         run: python scripts/check_ui_assets.py
 
+      - name: Validate all registered animations
+        run: python scripts/animation/validate_all.py
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
