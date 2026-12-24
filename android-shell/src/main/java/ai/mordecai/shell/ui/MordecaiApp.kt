@@ -222,20 +222,12 @@ fun WarmCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Card(
-        modifier = modifier.border(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant,
-            shape = PixelShape.Factory.Md,
-        ),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
+    PixelCard(
+        modifier = modifier,
         shape = PixelShape.Factory.Md,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-    ) {
-        content()
-    }
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        content = content
+    )
 }
 
 @Composable
@@ -310,16 +302,10 @@ fun WarmSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Switch(
+    PixelToggle(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
-        colors = androidx.compose.material3.SwitchDefaults.colors(
-            checkedThumbColor = MaterialTheme.colorScheme.primary,
-            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
-            uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f),
-        ),
     )
 }
 
@@ -377,33 +363,22 @@ fun WarmScaffold(
 
 @Composable
 fun WarmStatusCard(title: String, value: String, detail: String) {
-    WarmCard {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MordecaiTypography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Text(value, style = MordecaiTypography.titleMedium)
-            Text(detail, style = MordecaiTypeSupporting)
-        }
-    }
+    PixelStatusCard(
+        title = title,
+        value = value,
+        detail = detail,
+        status = PixelStatus.Active,
+    )
 }
 
 @Composable
 fun WarmEmptyState(title: String, detail: String) {
-    WarmCard {
-        Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, style = MordecaiTypography.titleSmall)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(detail, style = MordecaiTypeSupporting)
-        }
-    }
+    PixelEmptyState(title = title, detail = detail)
 }
 
 @Composable
 fun WarmErrorBanner(message: String) {
-    WarmCard {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(message, style = MordecaiTypography.bodySmall, color = MaterialTheme.colorScheme.error)
-        }
-    }
+    PixelErrorState(title = message, detail = null, onRetry = null)
 }
 
 @Composable
@@ -440,15 +415,11 @@ fun WarmSettingToggle(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    WarmCard {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(label, style = MordecaiTypeBody, modifier = Modifier.weight(1f))
-            WarmSwitch(checked = checked, onCheckedChange = onCheckedChange)
-        }
-    }
+    PixelToggle(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        label = label,
+    )
 }
 
 @Composable
@@ -458,9 +429,7 @@ fun WarmLoadingIndicator() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        CircularProgressIndicator(
-            color = MaterialTheme.colorScheme.primary,
-        )
+        PixelLoadingIndicator()
         Spacer(modifier = Modifier.height(12.dp))
         Text("Mordecai is working…", style = MordecaiTypeSupporting)
     }
