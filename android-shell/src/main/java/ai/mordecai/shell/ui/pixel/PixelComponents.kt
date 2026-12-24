@@ -130,11 +130,7 @@ fun PixelButton(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    text = "Button",
-                    style = PixelTypeStyles.Label,
-                    color = textColor
-                )
+                content()
             }
         }
     }

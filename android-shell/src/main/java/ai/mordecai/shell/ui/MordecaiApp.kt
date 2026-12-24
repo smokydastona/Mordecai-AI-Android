@@ -231,7 +231,7 @@ fun WarmCard(
 }
 
 @Composable
-fun WarmButton(
+fun PixelButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -253,7 +253,7 @@ fun WarmButton(
 }
 
 @Composable
-fun WarmTextButton(
+fun PixelButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -401,7 +401,7 @@ fun WarmScreenContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             WarmErrorBanner(error)
-            WarmButton(onClick = onRefresh) { Text("Retry") }
+            PixelButton(onClick = onRefresh) { Text("Retry") }
             content()
         }
     } else {
@@ -537,7 +537,7 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
         }
 
         Spacer(modifier = Modifier.height(20.dp))
-        WarmButton(onClick = { onComplete(selectedMode, runRootAssessment) }, modifier = Modifier.fillMaxWidth()) {
+        PixelButton(onClick = { onComplete(selectedMode, runRootAssessment) }, modifier = Modifier.fillMaxWidth()) {
             Text("Begin")
         }
     }
@@ -652,7 +652,7 @@ private fun ChatScreen(ui: AppUiState, viewModel: AppViewModel) {
                 maxLines = 4,
             )
             Spacer(modifier = Modifier.width(8.dp))
-            WarmButton(
+            PixelButton(
                 onClick = viewModel::sendChat,
                 enabled = ui.chatDraft.isNotBlank() && !ui.loading,
                 modifier = Modifier.height(48.dp),
@@ -717,8 +717,8 @@ private fun CodingWorkspaceScreen(ui: AppUiState, viewModel: AppViewModel) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WarmButton(onClick = { viewModel.runGradleTask(":android-shell:assembleDebug") }) { Text("Build") }
-                    WarmButton(onClick = { viewModel.runGradleTask(":android-shell:testDebugUnitTest") }) { Text("Unit tests") }
+                    PixelButton(onClick = { viewModel.runGradleTask(":android-shell:assembleDebug") }) { Text("Build") }
+                    PixelButton(onClick = { viewModel.runGradleTask(":android-shell:testDebugUnitTest") }) { Text("Unit tests") }
                 }
                 WarmOutlinedTextField(
                     value = taskGoal,
@@ -726,7 +726,7 @@ private fun CodingWorkspaceScreen(ui: AppUiState, viewModel: AppViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Engineering task goal") },
                 )
-                WarmButton(
+                PixelButton(
                     onClick = { viewModel.createEngineeringTask(taskGoal) },
                     enabled = taskGoal.isNotBlank(),
                 ) { Text("Create task") }
@@ -745,9 +745,9 @@ private fun CodingWorkspaceScreen(ui: AppUiState, viewModel: AppViewModel) {
                         Text("Status: ${task.optString("status", "unknown")}", style = MordecaiTypeSupporting)
                         if (id.isNotBlank()) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                WarmTextButton(onClick = { viewModel.runEngineeringTask(id) }) { Text("Run") }
-                                WarmTextButton(onClick = { viewModel.verifyEngineeringTask(id) }) { Text("Verify") }
-                                WarmTextButton(onClick = { viewModel.engineeringTaskAction(id, "cancel") }) { Text("Cancel") }
+                                PixelButton(onClick = { viewModel.runEngineeringTask(id) }) { Text("Run") }
+                                PixelButton(onClick = { viewModel.verifyEngineeringTask(id) }) { Text("Verify") }
+                                PixelButton(onClick = { viewModel.engineeringTaskAction(id, "cancel") }) { Text("Cancel") }
                             }
                         }
                     }
@@ -850,14 +850,14 @@ private fun FilesScreen() {
             label = { Text("Relative file") },
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            WarmButton(onClick = { loadWorkspaceFile() }, modifier = Modifier.weight(1f)) { Text("Load") }
-            WarmButton(
+            PixelButton(onClick = { loadWorkspaceFile() }, modifier = Modifier.weight(1f)) { Text("Load") }
+            PixelButton(
                 onClick = { openDocument.launch(arrayOf("text/*", "application/json", "application/xml", "application/yaml")) },
                 modifier = Modifier.weight(1f),
             ) { Text("Open") }
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            WarmButton(
+            PixelButton(
                 onClick = {
                     try {
                         ensureWorkspaceDirectory(workspace)
@@ -880,7 +880,7 @@ private fun FilesScreen() {
                 },
                 modifier = Modifier.weight(1f),
             ) { Text("Save") }
-            WarmButton(
+            PixelButton(
                 onClick = { createDocument.launch(selectedName.ifBlank { "mordecai.txt" }) },
                 modifier = Modifier.weight(1f),
             ) { Text("Save as") }
@@ -935,7 +935,7 @@ private fun GitScreen(ui: AppUiState, viewModel: AppViewModel) {
         item { WarmStatusCard("Working tree", ui.gitStatus.optString("status", "Unknown"), ui.gitStatus.optString("dirty", "No dirty-state response")) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WarmButton(onClick = viewModel::refresh) { Text("Refresh") }
+                PixelButton(onClick = viewModel::refresh) { Text("Refresh") }
             }
         }
     }
@@ -1092,7 +1092,7 @@ private fun DevicesScreen(ui: AppUiState, viewModel: AppViewModel) {
                             Text(option.optString("description"), style = MordecaiTypography.bodySmall)
                             Text("Status: ${option.optString("status")}", style = MordecaiTypeSupporting)
                             Text("Mutations: ${if (option.optBoolean("mutation_allowed")) "Cataloged" else "Disabled"}", style = MordecaiTypeSupporting)
-                            WarmTextButton(onClick = { pendingRootOption = option }) { Text("Review and confirm") }
+                            PixelButton(onClick = { pendingRootOption = option }) { Text("Review and confirm") }
                         }
                     }
                 }
@@ -1108,7 +1108,7 @@ private fun DevicesScreen(ui: AppUiState, viewModel: AppViewModel) {
                         Text(capability.description, style = MordecaiTypography.bodySmall)
                         Text("Risk: ${capability.risk.name}", style = MordecaiTypeSupporting)
                         if (capability.risk == AndroidDeviceCapabilityService.Risk.READ) {
-                            WarmButton(onClick = {
+                            PixelButton(onClick = {
                                 val result = capabilities.read(capability.id)
                                 pairStatus = "${capability.title}: ${result.status} - ${result.detail}"
                             }) { Text("Read") }
@@ -1126,7 +1126,7 @@ private fun DevicesScreen(ui: AppUiState, viewModel: AppViewModel) {
                 WarmOutlinedTextField(value = clientId, onValueChange = { clientId = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Client identity") })
                 WarmOutlinedTextField(value = pairingSecret, onValueChange = { pairingSecret = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Pairing secret") })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WarmButton(onClick = {
+                    PixelButton(onClick = {
                         scope.launch {
                             try {
                                 val result = pairing.pair(hostUrl, clientId, pairingSecret)
@@ -1136,7 +1136,7 @@ private fun DevicesScreen(ui: AppUiState, viewModel: AppViewModel) {
                             }
                         }
                     }) { Text("Pair") }
-                    WarmTextButton(onClick = {
+                    PixelButton(onClick = {
                         pairing.revokeLocalPairing()
                         pairStatus = "Not paired"
                     }) { Text("Revoke") }
@@ -1264,7 +1264,7 @@ private fun ModelsScreen(ui: AppUiState, viewModel: AppViewModel) {
                     Text(bundle.optString("description"), style = MordecaiTypography.bodySmall)
                     Text("Installed: ${bundle.optInt("installed_assets")}/${bundle.optInt("total_assets")}", style = MordecaiTypeSupporting)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WarmButton(
+                        PixelButton(
                             onClick = { viewModel.installModelBundle(bundle.optString("bundle_id"), approved) },
                             enabled = bundle.optInt("installed_assets") < bundle.optInt("total_assets") || bundle.optBoolean("requires_operator_approval"),
                         ) { Text("Download") }
@@ -1299,8 +1299,8 @@ private fun ModelsScreen(ui: AppUiState, viewModel: AppViewModel) {
                     Text("Family: $family · Provider: ${profile.optString("provider")} · ${profile.optString("modality")}", style = MordecaiTypography.bodySmall)
                     Text("Acceptance: $acceptance · Model available: ${profile.optBoolean("model_available")}", style = MordecaiTypeSupporting)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WarmTextButton(onClick = { viewModel.activateModel(name) }, enabled = profile.optBoolean("model_available") || profile.optString("provider") == "rule-based") { Text("Activate") }
-                        WarmTextButton(onClick = { viewModel.removeModel(name) }) { Text("Remove") }
+                        PixelButton(onClick = { viewModel.activateModel(name) }, enabled = profile.optBoolean("model_available") || profile.optString("provider") == "rule-based") { Text("Activate") }
+                        PixelButton(onClick = { viewModel.removeModel(name) }) { Text("Remove") }
                     }
                 }
             }
@@ -1317,7 +1317,7 @@ private fun ModelsScreen(ui: AppUiState, viewModel: AppViewModel) {
                 }
             }
         }
-        item { WarmTextButton(onClick = viewModel::refresh) { Text("Refresh catalog") } }
+        item { PixelButton(onClick = viewModel::refresh) { Text("Refresh catalog") } }
     }
 }
 
@@ -1494,7 +1494,7 @@ private fun SettingsScreen(shell: ShellState, viewModel: AppViewModel) {
             localShell = localShell.copy(advancedModeEnabled = enabled)
         }
 
-        WarmButton(
+        PixelButton(
             onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Open permissions and provider settings") }
