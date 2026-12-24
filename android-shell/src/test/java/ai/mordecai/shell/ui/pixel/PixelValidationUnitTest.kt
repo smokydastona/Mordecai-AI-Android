@@ -46,7 +46,7 @@ class PixelValidationUnitTest {
         val r = ((color shr 16) and 0xFF) / 255.0
         val g = ((color shr 8) and 0xFF) / 255.0
         val b = (color and 0xFF) / 255.0
-        fun channel(c: Double): Double = if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055) pow 2.4
+        fun channel(c: Double): Double = if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
         return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
     }
 
@@ -231,20 +231,20 @@ class PixelValidationUnitTest {
     fun colorsJsonHasNoDuplicateBaseKeys() {
         val base = readJson("design-system/tokens/colors.json").getJSONObject("base")
         val keys = base.keysList()
-        assertEquals(keys.size, keys.toSet().size, "Duplicate color keys found in colors.json base")
+        assertTrue("Duplicate color keys found in colors.json base", keys.size == keys.toSet().size)
     }
 
     @Test
     fun typographyJsonHasNoDuplicateFontFamilies() {
         val families = readJson("design-system/tokens/typography.json").getJSONObject("fontFamilies")
         val keys = families.keysList()
-        assertEquals(keys.size, keys.toSet().size, "Duplicate font family keys found in typography.json")
+        assertTrue("Duplicate font family keys found in typography.json", keys.size == keys.toSet().size)
     }
 
     @Test
     fun radiiJsonHasNoDuplicateTokens() {
         val tokens = readJson("design-system/tokens/radii.json").getJSONObject("tokens")
         val keys = tokens.keysList()
-        assertEquals(keys.size, keys.toSet().size, "Duplicate radius keys found in radii.json")
+        assertTrue("Duplicate radius keys found in radii.json", keys.size == keys.toSet().size)
     }
 }
