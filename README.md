@@ -14,6 +14,9 @@ The Phase 0 remediation repaired the MCP Streamable HTTP transport (`mordecai-pl
 
 **CI Repair (2026-12-23):** Aligned the `dev` extra Pillow version range with the runtime `pillow` range to fix a conflicting-constraint pip resolution failure. Removed the impossible `sourceRevision == Git HEAD` equality check from `scripts/validate_androidharness_plugin.py` — a commit cannot contain its own SHA — while preserving all other provenance validations (full 40-hex revision format, release/compatibility revision equality). Synchronized `release-metadata.json` `sourceRevision` and `upstream-compatibility.json` `pinnedRevision` to the current `main` HEAD.
 
+- **CI repair (repository intelligence symlink safety):** `src/mordecai/engineering/repository/repo_intel.py` `_iter_source_files()` now calls `root.rglob("*", recurse_symlinks=False)` so incremental repository indexing no longer hangs following symlink cycles; unchanged files still reuse cached symbols by sha256.
+- **CI repair (starlette compatibility):** `pyproject.toml` adds `starlette>=0.28,<3.0` so `httpx.Client.__init__` receives `app` positionally and `TestClient` works with httpx 0.28+ (Starlette 0.27.0 passed `app=` as a keyword argument that httpx 0.28+ removed).
+
 - **CI repair (PersonalityMode import):** fixed `ImportError: cannot import name 'PersonalityMode' from 'mordecai._config_pydantic_v1'` by adding `PersonalityMode` and `PersonalityModeConfig` classes to `_config_pydantic_v1.py`; fixed corrupted `voices.py` with duplicated imports and methods.
 - **CI repair:** added `mordepi/VERSION` as canonical version source (`version: 1.0.0`), `mordepi/parity_check.sh` for build target parity validation, and `parity-check` job to `.github/workflows/ci.yml`.
 - **MordePi:** added `docs/roadmap/raspberry-pi-edition.md` with roadmap details and mode documentation.

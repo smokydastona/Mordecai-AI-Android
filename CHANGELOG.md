@@ -114,6 +114,8 @@
 - Restored removed provider, coding-tool, Android process-capture, CI, recovery, test, and historical documentation coverage during worktree reconciliation. Task completion now requires unchanged checkpointed verification records; new verifier approvals bind to their record digest. Previously approved legacy checkpoints remain readable.
 - Confined self-improvement paths for preview, application, and rollback; candidate workspace copies preserve symlinks rather than copying their targets. Persist backups and creation metadata before live writes, reject missing backups and repeated apply/rollback, and retain a rollback path after partial application failures. Candidate tests fail closed until a verified strong-isolation backend is available.
 - Improved onboarding contrast/insets, synchronized the chat draft with the ViewModel, and made workspace file loading explicit. Historical emulator evidence remains separate from current release acceptance.
+- `src/mordecai/engineering/repository/repo_intel.py`: `_iter_source_files()` now calls `root.rglob("*", recurse_symlinks=False)` so incremental repository indexing no longer hangs following symlink cycles; unchanged files still reuse cached symbols by sha256.
+- `pyproject.toml`: Added `starlette>=0.28,<3.0` so `httpx.Client.__init__` receives `app` positionally and `TestClient` works with httpx 0.28+ (Starlette 0.27.0 passed `app=` as a keyword argument that httpx 0.28+ removed).
 
 ### Added
 
