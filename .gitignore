@@ -19,6 +19,9 @@ android-shell/build/
 
 # External tool repos (referenced via skills, not committed)
 /adt/
+
+# AndroidHarness durable session memory (workspace-local runtime metadata)
+.zipmem/
 /aapt2-termux/
 /buildAPKs/
 /android-build-tools/

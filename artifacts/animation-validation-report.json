@@ -1,0 +1,1062 @@
+{
+  "total_sequences": 27,
+  "total_frames": 396,
+  "passed": true,
+  "failures": [],
+  "warnings": [],
+  "sequences": [
+    {
+      "id": "avatar/mordecai/neutral",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/mordecai/neutral.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.033395576843547464
+    },
+    {
+      "id": "avatar/mordecai/happy",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/mordecai/happy.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.05175908677364213
+    },
+    {
+      "id": "avatar/mordecai/thinking",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/mordecai/thinking.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.05317895944128674
+    },
+    {
+      "id": "avatar/mordecai/focus",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/mordecai/focus.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.025078070154137495
+    },
+    {
+      "id": "avatar/mordecai/concerned",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/mordecai/concerned.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.04448625779715887
+    },
+    {
+      "id": "avatar/mordecai/intrigued",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/mordecai/intrigued.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.08165377921813471
+    },
+    {
+      "id": "avatar/mordecai/surprised",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/mordecai/surprised.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.08781295779451931
+    },
+    {
+      "id": "avatar/mordecai/laughing",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/mordecai/laughing.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.15553194150973376
+    },
+    {
+      "id": "avatar/mordecai/proud",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/mordecai/proud.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.05065582713786484
+    },
+    {
+      "id": "avatar/mordecai/sleep",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/mordecai/sleep.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.051824460947687306
+    },
+    {
+      "id": "avatar/mordecai/unimpressed",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/mordecai/unimpressed.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.06549793814017582
+    },
+    {
+      "id": "avatar/mordecai/wise-smirk",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/mordecai/wise-smirk.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.03272774582377573
+    },
+    {
+      "id": "avatar/morticia/neutral",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/morticia/neutral.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.0471386926371433
+    },
+    {
+      "id": "avatar/morticia/happy",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/morticia/happy.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.05207128645371981
+    },
+    {
+      "id": "avatar/morticia/thinking",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/morticia/thinking.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.07580950847057077
+    },
+    {
+      "id": "avatar/morticia/focus",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/morticia/focus.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.0307718647083151
+    },
+    {
+      "id": "avatar/morticia/concerned",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/morticia/concerned.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.05801609876136782
+    },
+    {
+      "id": "avatar/morticia/intrigued",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/morticia/intrigued.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.08397624637838527
+    },
+    {
+      "id": "avatar/morticia/surprised",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/morticia/surprised.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.08428279551221957
+    },
+    {
+      "id": "avatar/morticia/laughing",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/morticia/laughing.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.14965943616414873
+    },
+    {
+      "id": "avatar/morticia/proud",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/morticia/proud.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.04867748455875754
+    },
+    {
+      "id": "avatar/morticia/sleep",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/morticia/sleep.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.05061368135656725
+    },
+    {
+      "id": "avatar/morticia/unimpressed",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/morticia/unimpressed.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.0749173449686574
+    },
+    {
+      "id": "avatar/morticia/wise-smirk",
+      "category": "avatar",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/avatar/sprites/morticia/wise-smirk.png",
+      "declared_frames": 16,
+      "actual_frames": 16,
+      "declared_size": [
+        4096,
+        256
+      ],
+      "actual_size": [
+        4096,
+        256
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.039555059464739487
+    },
+    {
+      "id": "creature/firefly/drift",
+      "category": "creature",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/creatures/firefly/drift.png",
+      "declared_frames": 4,
+      "actual_frames": 4,
+      "declared_size": [
+        32,
+        8
+      ],
+      "actual_size": [
+        32,
+        8
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.24
+    },
+    {
+      "id": "creature/moth/flutter",
+      "category": "creature",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/creatures/moth/flutter.png",
+      "declared_frames": 4,
+      "actual_frames": 4,
+      "declared_size": [
+        64,
+        16
+      ],
+      "actual_size": [
+        64,
+        16
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.6352941176470588
+    },
+    {
+      "id": "creature/beetle/walk",
+      "category": "creature",
+      "path": "/data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/creatures/beetle/walk.png",
+      "declared_frames": 4,
+      "actual_frames": 4,
+      "declared_size": [
+        64,
+        16
+      ],
+      "actual_size": [
+        64,
+        16
+      ],
+      "checks": {
+        "file_exists": true,
+        "decodable": true,
+        "dimensions": true,
+        "frame_count": true,
+        "no_duplicates": true,
+        "no_discontinuities": true,
+        "loop_closure_continuous": true,
+        "stable_background": true,
+        "silhouette_consistent": true,
+        "no_trivial_changes": true,
+        "meaningful_motion": true,
+        "sha256_integrity": true,
+        "android_backend_sync": true
+      },
+      "failures": [],
+      "warnings": [],
+      "duplicate_frames": [],
+      "first_last_duplicate": false,
+      "loop_closure_discontinuous": false,
+      "silhouette_inconsistent": false,
+      "sha256_mismatch": false,
+      "android_backend_mismatch": false,
+      "mean_motion": 0.2994588744588745
+    }
+  ]
+}

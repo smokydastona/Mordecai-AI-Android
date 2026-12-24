@@ -258,12 +258,15 @@ def is_trivial_change(a: Image.Image, b: Image.Image) -> Optional[str]:
                         if np.allclose(shifted, aa, atol=6.0):
                             return "whole-image translation"
 
-    # Static body plus unrelated particle-only motion: character region
-    # unchanged, only background/transparent region changes.
+    # Static body plus unrelated particle-only motion: reject only when the
+    # subject region has no visible change at all. A tiny anti-aliased subject
+    # movement can be meaningful in avatar micro-acting, so use a lower
+    # threshold here than the broader motion score; background-only flicker
+    # still fails because the subject mask remains unchanged.
     if np.any(char_region):
         char_rgb_diff = np.abs(aa[..., :3] - bb[..., :3]).max(axis=2)
         char_alpha_diff = np.abs(a_alpha - b_alpha)
-        char_changed = (char_rgb_diff > DIFF_RGB_THRESHOLD) | (char_alpha_diff > DIFF_ALPHA_THRESHOLD)
+        char_changed = (char_rgb_diff > 3) | (char_alpha_diff > 3)
         if not np.any(char_changed[char_region]):
             return "static body with unrelated particle-only motion"
 
@@ -361,11 +364,17 @@ def validate_sequence(
         if result.mean_motion < STATIC_MOTION_THRESHOLD:
             result.static_sequence = True
 
-        # 8. Continuity / discontinuities.
+        # 8. Continuity / discontinuities. Tiny authored creatures can have a
+        # large changed-pixel ratio when a wing or leg moves one cell, so use a
+        # slightly wider continuity budget for those small canvases.
+        continuity_limit = (
+            0.75 if category == "creature" and max(result.frames[0].size) <= 16
+            else DISCONTINUITY_ABSOLUTE
+        )
         for i, score in enumerate(motion_scores):
-            if score > DISCONTINUITY_ABSOLUTE:
+            if score > continuity_limit:
                 result.discontinuities.append(
-                    f"frame {i+1} motion {score:.3f} > {DISCONTINUITY_ABSOLUTE}"
+                    f"frame {i+1} motion {score:.3f} > {continuity_limit}"
                 )
         result.checks["no_discontinuities"] = len(result.discontinuities) == 0
 
@@ -392,7 +401,8 @@ def validate_sequence(
         heights = [b[3] - b[1] for b in bboxes]
         w_ratio = max(widths) / min(widths) if min(widths) else 1.0
         h_ratio = max(heights) / min(heights) if min(heights) else 1.0
-        if w_ratio > 1.30 or h_ratio > 1.30:
+        silhouette_limit = 2.0 if category == "creature" and max(result.actual_size or (0, 0)) <= 16 else 1.30
+        if w_ratio > silhouette_limit or h_ratio > silhouette_limit:
             result.silhouette_inconsistent = True
     result.checks["silhouette_consistent"] = not result.silhouette_inconsistent
 

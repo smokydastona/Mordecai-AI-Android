@@ -7,7 +7,7 @@
 - Frame size: 256x256
 - Manifest OK: True
 - Android/backend sync OK: True
-- Overall: PASS
+- Overall: FAIL
 
 ## Aggregate checks
 - [x] android_backend_sync
@@ -30,7 +30,7 @@
 - Path: android-shell/src/main/assets/sprites/mordecai/neutral.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0329
+- Mean motion: 0.0334
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -42,9 +42,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -53,7 +55,7 @@
 - Path: android-shell/src/main/assets/sprites/mordecai/happy.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0513
+- Mean motion: 0.0518
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -65,9 +67,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -76,7 +80,7 @@
 - Path: android-shell/src/main/assets/sprites/mordecai/thinking.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0533
+- Mean motion: 0.0532
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -88,9 +92,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
-  - [x] meaningful_motion
+  - [x] loop_closure_continuous
+  - [ ] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [ ] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -99,7 +105,7 @@
 - Path: android-shell/src/main/assets/sprites/mordecai/focus.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0249
+- Mean motion: 0.0251
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -111,9 +117,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -122,7 +130,7 @@
 - Path: android-shell/src/main/assets/sprites/mordecai/concerned.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0444
+- Mean motion: 0.0445
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -134,9 +142,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -157,9 +167,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
-  - [x] meaningful_motion
+  - [x] loop_closure_continuous
+  - [ ] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [ ] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -168,7 +180,7 @@
 - Path: android-shell/src/main/assets/sprites/mordecai/surprised.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0873
+- Mean motion: 0.0878
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -180,9 +192,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -191,7 +205,7 @@
 - Path: android-shell/src/main/assets/sprites/mordecai/laughing.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.1556
+- Mean motion: 0.1555
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -203,9 +217,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -214,7 +230,7 @@
 - Path: android-shell/src/main/assets/sprites/mordecai/proud.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0510
+- Mean motion: 0.0507
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -226,9 +242,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -237,7 +255,7 @@
 - Path: android-shell/src/main/assets/sprites/mordecai/sleep.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0524
+- Mean motion: 0.0518
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -249,9 +267,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
-  - [x] meaningful_motion
+  - [x] loop_closure_continuous
+  - [ ] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [ ] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -260,7 +280,7 @@
 - Path: android-shell/src/main/assets/sprites/mordecai/unimpressed.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0680
+- Mean motion: 0.0655
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -272,9 +292,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -295,9 +317,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
-  - [x] meaningful_motion
+  - [x] loop_closure_continuous
+  - [ ] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [ ] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -306,7 +330,7 @@
 - Path: android-shell/src/main/assets/sprites/morticia/neutral.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0469
+- Mean motion: 0.0471
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -318,9 +342,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -329,7 +355,7 @@
 - Path: android-shell/src/main/assets/sprites/morticia/happy.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0520
+- Mean motion: 0.0521
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -341,9 +367,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -352,7 +380,7 @@
 - Path: android-shell/src/main/assets/sprites/morticia/thinking.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0759
+- Mean motion: 0.0758
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -364,9 +392,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
-  - [x] meaningful_motion
+  - [x] loop_closure_continuous
+  - [ ] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [ ] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -375,7 +405,7 @@
 - Path: android-shell/src/main/assets/sprites/morticia/focus.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0307
+- Mean motion: 0.0308
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -387,9 +417,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -398,7 +430,7 @@
 - Path: android-shell/src/main/assets/sprites/morticia/concerned.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0578
+- Mean motion: 0.0580
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -410,9 +442,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -433,9 +467,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
-  - [x] meaningful_motion
+  - [x] loop_closure_continuous
+  - [ ] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [ ] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -456,9 +492,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -479,9 +517,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -490,7 +530,7 @@
 - Path: android-shell/src/main/assets/sprites/morticia/proud.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0489
+- Mean motion: 0.0487
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -502,9 +542,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -513,7 +555,7 @@
 - Path: android-shell/src/main/assets/sprites/morticia/sleep.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0512
+- Mean motion: 0.0506
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -525,9 +567,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
-  - [x] meaningful_motion
+  - [x] loop_closure_continuous
+  - [ ] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [ ] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -536,7 +580,7 @@
 - Path: android-shell/src/main/assets/sprites/morticia/unimpressed.png
 - Sheet size: (4096, 256)
 - Frame count: 16
-- Mean motion: 0.0765
+- Mean motion: 0.0749
 - Duplicate frames: 0
 - Discontinuities: 0
 - Background changes: 0
@@ -548,9 +592,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
+  - [x] loop_closure_continuous
   - [x] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [x] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background
@@ -571,9 +617,11 @@
   - [x] file_exists
   - [x] frame_count
   - [x] frame_ordering
-  - [x] meaningful_motion
+  - [x] loop_closure_continuous
+  - [ ] meaningful_motion
   - [x] no_discontinuities
   - [x] no_duplicates
+  - [ ] no_trivial_changes
   - [x] sha256_integrity
   - [x] silhouette_consistent
   - [x] stable_background

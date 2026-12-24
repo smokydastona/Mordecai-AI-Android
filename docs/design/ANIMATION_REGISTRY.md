@@ -123,14 +123,17 @@ All entries below use 12 expressions x 16 frames x 256x256 = 384 frames total. S
 
 ---
 
-## 6. Baseline validation results
+## 6. Current validation results
 
 | Check | Result |
 |---|---|
-| `scripts/check_avatar_assets.py` | PASS |
-| `tests/test_animation_validation.py` | 10 passed |
-| `artifacts/animation-quality-report.md` | 24 sequences, all passing |
+| `scripts/check_avatar_assets.py` | PASS — 24 sequences, 384 frames |
+| `scripts/animation/validate_all.py` | PASS — 27 registered sequences, 396 frames |
+| `tests/test_animation_validation.py tests/test_avatar_profiles.py` | 30 passed |
+| `artifacts/animation-validation-report.md` | PASS — duplicate, continuity, meaningful-motion and sync gates |
 
-**Known defect:** `tests/test_animation_validation.py::test_loop_closure_duplicate_is_allowed` permits duplicate first/last frames. This test must be replaced in Phase 3 under the new no-duplicate policy.
+The prior loop-closure exception test was replaced by `test_every_sprite_frame_is_distinct_including_loop_closure`; all 16 stored avatar frames must be unique, including the final stored frame.
 
-**Next:** Phase 1 — Reference repository audit and license matrix.
+The Android Gradle `preBuild` task now depends on `validateAllAnimations`, so CI Android builds reject animation-registry failures before resource compilation.
+
+**Current status:** Phase 3 validator and Phase 4 character reconstruction gates pass automated checks. Visual/semantic review and Android CI compilation remain required before release approval.

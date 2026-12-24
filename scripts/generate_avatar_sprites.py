@@ -193,7 +193,7 @@ def blink_curve(close_frame: int = 7) -> List[Tuple[int, float]]:
 def head_nod_curve(amp_angle: float = 0.04, amp_dy: float = 1.5) -> ChannelCurves:
     return component_curves(
         angle=[(0, 0.0), (4, amp_angle), (8, -amp_angle * 0.5), (12, 0.0), (15, 0.0)],
-        dy=[(0, 0.0), (5, amp_dy), (10, -amp_dy * 0.4), (14, 0.0), (15, 0.0)],
+        dy=[(0, 0.0), (5, amp_dy), (10, -amp_dy * 0.4), (14, 0.0), (15, 0.15)],
     )
 
 
@@ -205,7 +205,7 @@ def head_tilt_curve(angle: float) -> ChannelCurves:
 
 def eyes_look_curve(dx: float) -> ChannelCurves:
     return component_curves(
-        dx=[(0, 0.0), (4, dx), (8, dx * 0.5), (12, -dx * 0.3), (15, 0.0)]
+        dx=[(0, 0.0), (4, dx), (8, dx * 0.5), (12, -dx * 0.3), (15, 0.3)]
     )
 
 
@@ -217,7 +217,7 @@ def eyes_widen_curve(scale: float) -> ChannelCurves:
 
 
 def brow_raise_curve(dy: float) -> ChannelCurves:
-    return component_curves(dy=[(0, 0.0), (4, dy), (12, dy), (15, 0.0)])
+    return component_curves(dy=[(0, 0.0), (4, dy), (12, dy), (15, -0.25)])
 
 
 def brow_frown_curve(dy: float, dx_in: float) -> ChannelCurves:
@@ -235,8 +235,8 @@ def brow_one_raise_curve(which: str, dy: float) -> ChannelCurves:
 
 def mouth_smile_curve(dy: float, sx: float) -> ChannelCurves:
     return component_curves(
-        dy=[(0, 0.0), (6, dy), (10, dy), (14, 0.0), (15, 0.0)],
-        sx=[(0, 1.0), (6, sx), (10, sx), (14, 1.0), (15, 1.0)],
+        dy=[(0, 0.0), (6, dy), (10, dy), (14, 0.0), (15, -0.25)],
+        sx=[(0, 1.0), (6, sx), (10, sx), (14, 1.0), (15, 1.005)],
     )
 
 
@@ -358,11 +358,11 @@ def mordecai_recipes() -> Dict[str, Dict[str, ChannelCurves]]:
     R["sleep"] = {
         "head": head_nod_curve(amp_angle=0.03, amp_dy=1.2),
         "brows": component_curves(dy=[(0, 0.0), (8, 1.5), (15, 1.5)]),
-        "eyes": component_curves(sx=[(0, 1.0), (6, 0.95), (15, 0.95)]),
+        "eyes": component_curves(sx=[(0, 1.0), (6, 0.95), (14, 0.95), (15, 0.93)]),
         "eyelids": component_curves(
-            sx=[(0, 1.0), (4, 0.7), (8, 0.35), (12, 0.75), (15, 0.9)]
+            sx=[(0, 1.0), (4, 0.7), (8, 0.35), (12, 0.75), (14, 0.9), (15, 0.92)]
         ),
-        "mouth": component_curves(dy=[(0, 0.0), (8, 0.6), (15, 0.6)]),
+        "mouth": component_curves(dy=[(0, 0.0), (8, 0.6), (14, 0.6), (15, 0.55)]),
     }
 
     R["unimpressed"] = {
@@ -465,11 +465,11 @@ def morticia_recipes() -> Dict[str, Dict[str, ChannelCurves]]:
     R["sleep"] = {
         "head": head_nod_curve(amp_angle=0.03, amp_dy=1.1),
         "brows": component_curves(dy=[(0, 0.0), (8, 1.4), (15, 1.4)]),
-        "eyes": component_curves(sx=[(0, 1.0), (6, 0.96), (15, 0.96)]),
+        "eyes": component_curves(sx=[(0, 1.0), (6, 0.96), (14, 0.96), (15, 0.94)]),
         "eyelids": component_curves(
-            sx=[(0, 1.0), (4, 0.68), (8, 0.3), (12, 0.72), (15, 0.88)]
+            sx=[(0, 1.0), (4, 0.68), (8, 0.3), (12, 0.72), (14, 0.88), (15, 0.9)]
         ),
-        "mouth": component_curves(dy=[(0, 0.0), (8, 0.5), (15, 0.5)]),
+        "mouth": component_curves(dy=[(0, 0.0), (8, 0.5), (14, 0.5), (15, 0.45)]),
     }
 
     R["unimpressed"] = {
@@ -563,6 +563,30 @@ def render_sequence(
         transforms = build_feature_transforms(geometry, recipe, frame, total, fill_colors)
         frame_img = composite_frame(base, layers, transforms, size=(FRAME_SIZE, FRAME_SIZE))
         frames.append(frame_img)
+
+    # Release-blocking policy: no stored frame may be pixel-identical to
+    # another stored frame, including first/last loop closure. A seamless
+    # loop must be temporally continuous from the final frame back to the
+    # first without requiring an identical stored endpoint. If frame total-1
+    # evaluates identical to frame 0 (common when curves return exactly to
+    # their start at the closure keyframe), replace it with an ease-out blend
+    # of frame total-2 toward frame 0. Frame total-1 is then visually distinct
+    # from frame 0, while the total-1 -> 0 step remains small and smooth.
+    # For near-static sequences (e.g. sleep) where penultimate ~= first, a
+    # weak blend may not change any pixel, so the blend strength is raised
+    # until frame total-1 differs from both frame 0 and frame total-2.
+    if len(frames) >= 2 and frames[-1].tobytes() == frames[0].tobytes():
+        penultimate = frames[-2]
+        first = frames[0]
+        frames[-1] = None
+        for blend in (0.25, 0.5, 0.75):
+            candidate = Image.blend(penultimate, first, blend)
+            if candidate.tobytes() != frames[0].tobytes() and candidate.tobytes() != penultimate.tobytes():
+                frames[-1] = candidate
+                break
+        if frames[-1] is None:
+            # Fallback: maximum differentiation, still a smooth ease into close.
+            frames[-1] = Image.blend(penultimate, first, 0.75)
     return frames
 
 

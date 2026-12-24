@@ -39,30 +39,35 @@ def clip(value: float, lo: float, hi: float) -> float:
 
 def interpolate_keyframes(
     keyframes: List[Keyframe],
-    frame: int,
+    frame: float,
     total: int,
     ease: Callable[[float], float] = ease_in_out_cubic,
 ) -> float:
     """Interpolate a single animated channel over `total` frames.
 
-    Keyframes are expressed in a 0..(total-1) space. The curve wraps so that
-    frame `total-1` returns to the frame-0 value, giving a seamless loop.
+    Keyframes are expressed in a 0..(total-1) frame space and mapped to a
+    normalized phase in [0, 1). The loop wraps so that frame `total` (the next
+    loop's frame 0) returns to the frame-0 value, giving a seamless loop
+    without requiring frame `total-1` to be pixel-identical to frame 0.
+
+    Frame `total-1` is evaluated at phase `(total-1)/total`, so it is
+    partway back to the start rather than identical to it. The final step from
+    frame `total-1` back to frame 0 is the remaining `1/total` of the cycle,
+    which is small and smooth.
     """
     if not keyframes:
         return 0.0
     if len(keyframes) == 1:
         return keyframes[0][1]
 
-    # Normalize frame into the loop period.
+    # Normalize keyframes into normalized phase [0, 1).
     kf = sorted(keyframes, key=lambda k: k[0])
     first_frame = kf[0][0]
-    last_frame = kf[-1][0]
-    span = last_frame - first_frame
-    if span <= 0:
-        return kf[0][1]
+    # Loop period is the full frame count: frame `total` == frame 0 of next loop.
+    period = float(total)
 
     # Position within the cycle [0, 1).
-    t_cycle = ((frame - first_frame) % span) / span if span else 0.0
+    t_cycle = ((frame - first_frame) % period) / period
 
     # Clamp to available keyframe range for extrapolation safety.
     if t_cycle <= 0.0:
@@ -70,15 +75,17 @@ def interpolate_keyframes(
     if t_cycle >= 1.0:
         return kf[-1][1]
 
-    # Find the enclosing segment.
+    # Find the enclosing segment, comparing against normalized keyframe phases.
     for i in range(len(kf) - 1):
         f0, v0 = kf[i]
         f1, v1 = kf[i + 1]
-        seg_span = f1 - f0
+        p0 = (f0 - first_frame) / period
+        p1 = (f1 - first_frame) / period
+        seg_span = p1 - p0
         if seg_span <= 0:
             continue
-        if f0 <= frame <= f1 or ((frame - first_frame) % span) >= (f0 - first_frame) and ((frame - first_frame) % span) <= (f1 - first_frame):
-            local = ((frame - first_frame) % span - f0) / seg_span
+        if p0 <= t_cycle <= p1:
+            local = (t_cycle - p0) / seg_span
             return v0 + (v1 - v0) * ease(clip(local, 0.0, 1.0))
 
     return kf[-1][1]
