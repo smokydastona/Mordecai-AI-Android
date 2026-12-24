@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- Mordecai pixel button state: loading. Original project art, Lantern & Iron. -->
+  <rect x="2" y="2" width="20" height="20" fill="#192326" stroke="#E6B96C" stroke-width="2"/>
+  <circle cx="12" cy="12" r="4" fill="none" stroke="#D0A65B" stroke-width="2" stroke-dasharray="6 4"/>
+</svg>

@@ -13,7 +13,81 @@
     "origin": "project-authored",
     "author": "Mordecai AI project",
     "license": "project",
-    "intendedUse": "Pixel button states and pressed frames"
+    "intendedUse": "Pixel button states and pressed frames",
+    "files": [
+      {
+        "id": "buttons-default",
+        "sourcePath": "design-system/assets/buttons/default.svg",
+        "sha256": "72acd4318223f386fd030835cbae711d4daccc13642a509d6ffeb4ce326df612",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "buttons-disabled",
+        "sourcePath": "design-system/assets/buttons/disabled.svg",
+        "sha256": "c8329b48ad304054cdddd4a0d82562949dec20d9d4c2962ad09184922bce4344",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "buttons-error",
+        "sourcePath": "design-system/assets/buttons/error.svg",
+        "sha256": "f37015600c98af991372041e53f29a1f90d089b52cbd852046e426266ab3fe33",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "buttons-focused",
+        "sourcePath": "design-system/assets/buttons/focused.svg",
+        "sha256": "7409a0ca2b174d64e49d13d4da89eddeb37b2e3e8e1bc9aa66c8ea7aa7340e15",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "buttons-loading",
+        "sourcePath": "design-system/assets/buttons/loading.svg",
+        "sha256": "baa9b47f0a1531877367df5f5d041bac2c1a3c5a65f93c5ded97714bc9d37b2a",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "buttons-pressed",
+        "sourcePath": "design-system/assets/buttons/pressed.svg",
+        "sha256": "4e765ef4fcd3006d56e5dfea4617de3cc424299563744e03068ac6b634d819f3",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "buttons-selected",
+        "sourcePath": "design-system/assets/buttons/selected.svg",
+        "sha256": "481b4b3622c1837050c1aab9a7760fbe395b2032e81dd3212ab011ce2a0f8146",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "buttons-success",
+        "sourcePath": "design-system/assets/buttons/success.svg",
+        "sha256": "24a23da936663cf60f8acf98bbaaf6719e5acf4c7df7bdea27129063355a6088",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      }
+    ]
   },
   "panels": {
     "origin": "project-authored",
@@ -46,6 +120,80 @@
     "origin": "project-authored",
     "author": "Mordecai AI project",
     "license": "project",
-    "intendedUse": "Default, focused, pressed, selected, disabled, loading, error, success state art"
+    "intendedUse": "Default, focused, pressed, selected, disabled, loading, error, success state art",
+    "files": [
+      {
+        "id": "states-default",
+        "sourcePath": "design-system/assets/states/default.svg",
+        "sha256": "37b268f535e79da26073dde3264cf59712fe3b8ffe8369a4f904bc5b18bac6ee",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "states-disabled",
+        "sourcePath": "design-system/assets/states/disabled.svg",
+        "sha256": "c2d7a81bb2d77a3f612f3f5c6517247a61fd9e514372fd2aa64ad65537b13bb2",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "states-error",
+        "sourcePath": "design-system/assets/states/error.svg",
+        "sha256": "a5d592919f1e4f5bbfaeea19528d563d29c4ce7734799d563e63d9d3493a4c1a",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "states-focused",
+        "sourcePath": "design-system/assets/states/focused.svg",
+        "sha256": "291b2cbfa1c47508016d7c2436928365073f4271941df586b80a496c4ce94221",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "states-loading",
+        "sourcePath": "design-system/assets/states/loading.svg",
+        "sha256": "07edb375a8b7c767ae74daae6dc8c1b1b72dc8840e771b7f47b2b08028305d89",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "states-pressed",
+        "sourcePath": "design-system/assets/states/pressed.svg",
+        "sha256": "8529f76b92334f0f7aac21aa3a3fdb5715efd891c6a6cd2e024cdc65acd717b5",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "states-selected",
+        "sourcePath": "design-system/assets/states/selected.svg",
+        "sha256": "2fa9faf5094002e64e25e3b119ce511ee9f47de60a10ddb82f10942b38ea0732",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      },
+      {
+        "id": "states-success",
+        "sourcePath": "design-system/assets/states/success.svg",
+        "sha256": "f64f07a8317b086a4a2c0db12365b2354bc694a74d48b9c68a838f4d48ff655b",
+        "pixelGrid": "24x24",
+        "sampling": "n/a",
+        "attributionRequired": false,
+        "modificationHistory": "2026-12-24: original Lantern & Iron project-authored SVG"
+      }
+    ]
   }
 }

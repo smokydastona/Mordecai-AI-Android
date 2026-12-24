@@ -1,7 +1,8 @@
 # Mordecai AI — Asset Provenance Register
 
 **Branch:** main  
-**Baseline commit:** `4bd60e908858cb23efe48115f1926df84569f309`  
+**Baseline commit:** `5e82ce8` (Lantern & Iron pixel UI foundation)
+**Remote:** `origin/main == 5e82ce8`
 **Purpose:** Authoritative asset manifest for all visual assets used in the Lantern & Iron pixel-art overhaul.
 
 ## Register rules
@@ -20,6 +21,18 @@ Every asset in this register must record:
 - `attribution_required` — yes/no and credit text if yes
 
 No asset may be added without all fields. Assets with unknown or incompatible provenance are rejected and not listed here.
+
+## Asset categories
+
+| Category | Origin | Author | License | Source path | Intended use |
+|----------|--------|--------|---------|-------------|--------------|
+| borders | project-authored | Mordecai AI project | project | `design-system/assets/borders/` | Pixel panel corners, edges, ornamental borders |
+| buttons | project-authored | Mordecai AI project | project | `design-system/assets/buttons/` | Pixel button state art |
+| panels | project-authored | Mordecai AI project | project | `design-system/assets/panels/` | Weathered timber, dark iron, parchment panel interiors |
+| textures | project-authored | Mordecai AI project | project | `design-system/assets/textures/` | Sparing texture for non-text surfaces only |
+| icons | mixed | Mordecai AI project / Gerrit Halfmann | mixed | `design-system/assets/icons/svg/` | Unified navigation and control icon catalog |
+| decorations | project-authored | Mordecai AI project | project | `design-system/assets/decorations/` | Title ornaments, dialog pointers, dividers, loading indicators |
+| states | project-authored | Mordecai AI project | project | `design-system/assets/states/` | Default, focused, pressed, selected, disabled, loading, error, success art |
 
 ## In-repo avatar assets (existing, retained)
 
@@ -79,7 +92,7 @@ SHA-256 values for in-repo assets are recorded in:
 - `assets/avatar/sprite-manifest.json` (Android sprite sheets)
 - `android-shell/src/main/assets/sprite-manifest.json` (Android build mirror)
 
-The build validates these hashes via `scripts/check_avatar_assets.py` as a `preBuild` dependency.
+The build validates these hashes via `scripts/check_avatar_assets.py` as a `preBuild` dependency. UI asset validation runs via `scripts/check_ui_assets.py`.
 
 ## Modification history
 
@@ -87,6 +100,7 @@ The build validates these hashes via `scripts/check_avatar_assets.py` as a `preB
 |------|--------|--------|-------|
 | 2026-12-23 | Baseline avatar manifests created; 12 expressions × 16 frames × 2 profiles | Mordecai AI project | `assets/avatar/`, `android-shell/src/main/assets/` |
 | 2026-12-24 | Provenance register established | AndroidHarness | `docs/design/ASSET_PROVENANCE.md` |
+| 2026-12-24 | Lantern & Iron asset categories, icon provenance, and UI asset validator added | AndroidHarness | `design-system/assets/`, `docs/design/ASSET_PROVENANCE.md`, `scripts/check_ui_assets.py` |
 
 ## Attribution statements
 
@@ -97,4 +111,4 @@ If any CC BY 4.0 or OFL asset is ever imported, the required attribution will be
 - New assets require a pull-request provenance entry.
 - Removed assets require a provenance removal entry with reason.
 - License changes require re-review of all affected surfaces.
-- CI runs `scripts/check_avatar_assets.py` and docs-sync checks on every push.
+- CI runs `scripts/check_avatar_assets.py`, `scripts/check_ui_assets.py`, and docs-sync checks on every push.

@@ -112,10 +112,13 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install avatar validation dependencies
+      - name: Install avatar and UI asset validation dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e .[dev]
+
+      - name: Validate Lantern & Iron UI assets
+        run: python scripts/check_ui_assets.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5

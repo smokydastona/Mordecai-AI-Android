@@ -26,8 +26,13 @@ val validateAvatarAssets = tasks.register<Exec>("validateAvatarAssets") {
     commandLine("python", "scripts/check_avatar_assets.py")
 }
 
+val validateUiAssets = tasks.register<Exec>("validateUiAssets") {
+    workingDir(rootProject.projectDir)
+    commandLine("python", "scripts/check_ui_assets.py")
+}
+
 tasks.named("preBuild") {
-    dependsOn(validateAvatarAssets)
+    dependsOn(validateAvatarAssets, validateUiAssets)
 }
 
 android {
