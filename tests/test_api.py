@@ -1205,7 +1205,7 @@ def test_local_models_install_rejects_asset_without_source_url(tmp_path, monkeyp
 
     response = client.post(
         "/api/local-models/install",
-        json={"asset_ids": ["mordecai-caelum-q4km"]},
+        json={"asset_ids": ["mordecai-caelum-q4km"], "acknowledge_operator_approval": True},
     )
 
     assert response.status_code == 400

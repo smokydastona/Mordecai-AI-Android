@@ -80,6 +80,7 @@ import ai.mordecai.shell.ui.pixel.PixelToggle
 import ai.mordecai.shell.ui.pixel.PixelLabeledTextField
 import ai.mordecai.shell.ui.pixel.PixelTypeStyles
 import ai.mordecai.shell.ui.pixel.PixelSpacing
+import ai.mordecai.shell.ui.pixel.toColor
 import java.io.File
 import java.io.IOException
 import java.nio.file.InvalidPathException
