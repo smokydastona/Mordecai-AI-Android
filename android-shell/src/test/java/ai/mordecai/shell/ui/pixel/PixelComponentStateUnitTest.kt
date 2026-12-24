@@ -120,8 +120,6 @@ class PixelComponentStateUnitTest {
 
     @Test
     fun buttonUsesMinTouchTarget() {
-        // PixelButton enforces min 48dp width and height; this test verifies
-        // the token value itself. Compose composition tests are in UI test suite.
         assertTrue(PixelSpacing.MinTouchTarget.value >= 48f)
     }
 

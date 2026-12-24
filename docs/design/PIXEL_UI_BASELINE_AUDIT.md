@@ -1,11 +1,10 @@
 # Mordecai AI — Lantern & Iron Pixel UI Baseline Audit
 
 **Branch:** main  
-**Baseline commit:** `39ae4df56bebe07a3d23dd6d87f962b8e8853fa7`  
-**Remote:** `origin/main == 39ae4df56bebe07a3d23dd6d87f962b8e8853fa7`  
+**Baseline commit:** `7845e86cdccf1fc66f2ec376d675ed27f556936d`  
+**Remote:** `origin/main == 7845e86cdccf1fc66f2ec376d675ed27f556936d`  
 **Working tree:** clean  
 **Audit scope:** android-shell UI, overlay, assets/avatar pipeline, Android XML fallback layouts, MordePi dashboard/CI/CLI interfaces, tests, CI workflows.
-**Phase 0 status:** Complete — remote baseline fetched and SHA recorded; no local feature branch created; all work targets `main`.
 
 ---
 

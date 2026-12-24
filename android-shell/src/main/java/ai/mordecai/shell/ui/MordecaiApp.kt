@@ -78,7 +78,6 @@ import ai.mordecai.shell.ui.pixel.PixelCard
 import ai.mordecai.shell.ui.pixel.PixelButton
 import ai.mordecai.shell.ui.pixel.PixelToggle
 import ai.mordecai.shell.ui.pixel.PixelLabeledTextField
-import ai.mordecai.shell.ui.pixel.PixelAvatarFrame
 import ai.mordecai.shell.ui.pixel.PixelTypeStyles
 import ai.mordecai.shell.ui.pixel.PixelSpacing
 import java.io.File
@@ -123,7 +122,7 @@ fun MordecaiApp(viewModel: AppViewModel) {
                 WarmDrawerSheet {
                     Text(
                         text = "Mordecai",
-                        style = PixelTypeStyles.Display,
+                        style = MordecaiTypography.displayLarge,
                         modifier = Modifier.padding(20.dp),
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -158,7 +157,7 @@ fun MordecaiApp(viewModel: AppViewModel) {
                 topBar = {
                     val title = AppDestinations.fromRoute(navController.currentBackStackEntryAsState().value?.destination?.route)?.label ?: "Mordecai"
                     WarmTopAppBar(
-                        title = { Text(title, style = PixelTypeStyles.Section) },
+                        title = { Text(title, style = MordecaiTypeSection) },
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {
                                     Icon(imageVector = AppDestinations.Home.icon, contentDescription = "Open navigation")
@@ -204,8 +203,8 @@ fun MordecaiApp(viewModel: AppViewModel) {
 fun MordecaiBackground(content: @Composable () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = PixelColors.Midnight.toColor(),
-        contentColor = PixelColors.Parchment.toColor(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
         content()
     }
@@ -223,7 +222,7 @@ fun WarmCard(
     PixelCard(
         modifier = modifier,
         shape = PixelShape.Factory.Md,
-        border = BorderStroke(1.dp, PixelColors.OutlineVariant.toColor()),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         content = content
     )
 }
@@ -432,7 +431,7 @@ fun WarmLoadingIndicator() {
     ) {
         PixelLoadingIndicator()
         Spacer(modifier = Modifier.height(12.dp))
-        Text("Mordecai is working…", style = PixelTypeStyles.Caption)
+        Text("Mordecai is working…", style = MordecaiTypeSupporting)
     }
 }
 
@@ -455,30 +454,20 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("MORDECAI / ENGINEERING AI", style = PixelTypeStyles.Display, color = PixelColors.Brass.toColor())
+            Text("MORDECAI / ENGINEERING AI", style = MordecaiTypography.displayLarge, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(12.dp))
-            Text("Welcome to Mordecai.", style = PixelTypeStyles.Heading)
+            Text("Welcome to Mordecai.", style = MordecaiTypography.headlineMedium)
             Spacer(modifier = Modifier.height(8.dp))
-            Text("A policy-bound coding environment for existing servers and supported AI providers, hosted by Mordecai and Morticia.", style = PixelTypeStyles.Body)
+            Text("A policy-bound coding environment for existing servers and supported AI providers, hosted by Mordecai and Morticia.", style = MordecaiTypeBody)
             Spacer(modifier = Modifier.height(16.dp))
-            PixelAvatarFrame(
-                profileId = "mordecai",
-                expressionId = "neutral",
-                sizeDp = 80,
-                contentDescription = "Mordecai avatar",
-            )
-            PixelAvatarFrame(
-                profileId = "morticia",
-                expressionId = "neutral",
-                sizeDp = 80,
-                contentDescription = "Morticia avatar",
-            )
+            AssistantAvatar("mordecai", "neutral", sizeDp = 80, contentDescription = "Mordecai avatar")
+            AssistantAvatar("morticia", "neutral", sizeDp = 80, contentDescription = "Morticia avatar")
         }
 
         // What Mordecai can do
         WarmCard {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("What Mordecai can do", style = PixelTypeStyles.Section)
+                Text("What Mordecai can do", style = MordecaiTypeSection)
                 Spacer(modifier = Modifier.height(8.dp))
                 OnboardingFeatureRow("Chat", "Talk to Mordecai or Morticia about code, architecture and debugging.")
                 OnboardingFeatureRow("Coding Workspace", "Build, test and manage Android and engineering projects.")
@@ -490,27 +479,27 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
         // Mode selection
         WarmCard {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Choose how to start", style = PixelTypeStyles.Section)
+                Text("Choose how to start", style = MordecaiTypeSection)
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(modifier = Modifier.padding(vertical = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         WarmSwitch(checked = selectedMode == "standard", onCheckedChange = { selectedMode = "standard" })
                         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text("Standard Mode", style = PixelTypeStyles.Section)
-                            Text("Use the Android interface, cloud or paired devices, repository tools and app-sandbox terminal. No runtime is silently installed.", style = PixelTypeStyles.Caption)
+                            Text("Standard Mode", style = MordecaiTypography.titleMedium)
+                            Text("Use the Android interface, cloud or paired devices, repository tools and app-sandbox terminal. No runtime is silently installed.", style = MordecaiTypeSupporting)
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         WarmSwitch(checked = selectedMode == "full", onCheckedChange = { selectedMode = "full" })
                         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text("Full Installation", style = PixelTypeStyles.Section)
-                            Text("Installs an app-managed Mordecai runtime without Termux or root. A verified runtime package is currently required.", style = PixelTypeStyles.Caption)
+                            Text("Full Installation", style = MordecaiTypography.titleMedium)
+                            Text("Installs an app-managed Mordecai runtime without Termux or root. A verified runtime package is currently required.", style = MordecaiTypeSupporting)
                             val abis = android.os.Build.SUPPORTED_ABIS.joinToString()
                             val storage = android.os.StatFs(context.filesDir.absolutePath)
                             val available = (storage.availableBlocksLong * storage.blockSizeLong)
-                            Text("Architecture: $abis  ·  Available app storage: ${available / 1024 / 1024} MiB", style = PixelTypeStyles.Caption)
-                            Text("Runtime status: BLOCKED until a compatible packaged backend is available", style = PixelTypeStyles.Caption, color = PixelColors.TextMuted.toColor())
+                            Text("Architecture: $abis  ·  Available app storage: ${available / 1024 / 1024} MiB", style = MordecaiTypeSupporting)
+                            Text("Runtime status: BLOCKED until a compatible packaged backend is available", style = MordecaiTypeSupporting, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -523,8 +512,8 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WarmSwitch(checked = runRootAssessment, onCheckedChange = { runRootAssessment = it })
                     Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Run an optional root and device assessment", style = PixelTypeStyles.Section)
-                        Text("Non-destructive only. Mordecai will report evidence, uncertainty and recovery needs; it will not unlock, flash or install anything.", style = PixelTypeStyles.Caption)
+                        Text("Run an optional root and device assessment", style = MordecaiTypography.titleMedium)
+                        Text("Non-destructive only. Mordecai will report evidence, uncertainty and recovery needs; it will not unlock, flash or install anything.", style = MordecaiTypeSupporting)
                     }
                 }
             }
@@ -533,9 +522,9 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
         // Connect to existing server
         WarmCard {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Connect to an existing Mordecai server", style = PixelTypeStyles.Section)
+                Text("Connect to an existing Mordecai server", style = MordecaiTypeSection)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("If you already run a Mordecai backend on another device, enter its address to pair now.", style = PixelTypeStyles.Caption)
+                Text("If you already run a Mordecai backend on another device, enter its address to pair now.", style = MordecaiTypeSupporting)
                 WarmOutlinedTextField(
                     value = "",
                     onValueChange = {},
@@ -557,10 +546,10 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
 @Composable
 private fun OnboardingFeatureRow(title: String, description: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("•", style = PixelTypeStyles.Section, color = PixelColors.Brass.toColor())
+        Text("•", style = MordecaiTypeSection, color = MaterialTheme.colorScheme.primary)
         Column {
-            Text(title, style = PixelTypeStyles.Section)
-            Text(description, style = PixelTypeStyles.Caption)
+            Text(title, style = MordecaiTypography.titleMedium)
+            Text(description, style = MordecaiTypeSupporting)
         }
     }
 }
@@ -587,17 +576,17 @@ private fun HomeScreen(ui: AppUiState, shell: ShellState, viewModel: AppViewMode
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column {
-                                Text("Good to see you.", style = PixelTypeStyles.Heading)
-                                Text("Mordecai is ${if (shell.backendReachable) "online and ready" else "offline — local features are available"}.", style = PixelTypeStyles.Body)
+                                Text("Good to see you.", style = MordecaiTypography.headlineMedium)
+                                Text("Mordecai is ${if (shell.backendReachable) "online and ready" else "offline — local features are available"}.", style = MordecaiTypeBody)
                             }
-                            PixelAvatarFrame(
+                            AssistantAvatar(
                                 profileId = ui.activeAvatarProfileId,
                                 expressionId = ui.avatar.optString("current_emotion").ifBlank { "neutral" },
                                 sizeDp = 64,
                                 contentDescription = "${if (ui.activeAvatarProfileId == "morticia") "Morticia" else "Mordecai"} home avatar",
                             )
                         }
-                        Text(ui.avatar.optString("assistant_state").ifBlank { "idle" }.capitalize(), style = PixelTypeStyles.Caption, color = PixelColors.Brass.toColor())
+                        Text(ui.avatar.optString("assistant_state").ifBlank { "idle" }.capitalize(), style = MordecaiTypeSupporting, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -689,7 +678,7 @@ private fun WarmChatBubble(message: Any, profileId: String) {
             verticalAlignment = Alignment.Top,
         ) {
             if (isAssistant) {
-                PixelAvatarFrame(
+                AssistantAvatar(
                     profileId = profileId,
                     expressionId = "neutral",
                     sizeDp = 40,
@@ -702,8 +691,8 @@ private fun WarmChatBubble(message: Any, profileId: String) {
                 } else {
                     "You"
                 }
-                Text(label, style = PixelTypeStyles.Label)
-                Text(message.toString(), modifier = Modifier.padding(top = 4.dp), style = PixelTypeStyles.Body)
+                Text(label, style = MordecaiTypography.labelLarge)
+                Text(message.toString(), modifier = Modifier.padding(top = 4.dp), style = MordecaiTypeBody)
             }
         }
     }
@@ -1488,14 +1477,14 @@ private fun SettingsScreen(shell: ShellState, viewModel: AppViewModel) {
     ) {
         WarmStatusCard("Backend", if (shell.backendReachable) "Online" else "Offline", shell.backendStatusText)
 
-        Text("Assistant identity", style = PixelTypeStyles.Section)
+        Text("Assistant identity", style = MordecaiTypeSection)
         AvatarProfileSelector(
             activeProfileId = ui.activeAvatarProfileId,
             profiles = ui.avatarProfiles,
             onSelect = viewModel::selectAvatarProfile,
         )
 
-        Text("Shell behaviour", style = PixelTypeStyles.Section)
+        Text("Shell behaviour", style = MordecaiTypeSection)
         WarmSettingToggle("Shell service", localShell.shellServiceEnabled) { enabled ->
             viewModel.coordinator.setServiceEnabled(enabled)
             localShell = localShell.copy(shellServiceEnabled = enabled)
@@ -1528,9 +1517,9 @@ private fun SettingsScreen(shell: ShellState, viewModel: AppViewModel) {
 private fun itemProviderRecord(record: JSONObject) {
     WarmCard {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(record.optString("provider", "Provider"), style = PixelTypeStyles.Section)
-            Text("Healthy: ${record.optBoolean("healthy")}", style = PixelTypeStyles.Body)
-            record.optString("detail").takeIf { it.isNotBlank() }?.let { Text(it, style = PixelTypeStyles.Caption) }
+            Text(record.optString("provider", "Provider"), style = MordecaiTypography.titleSmall)
+            Text("Healthy: ${record.optBoolean("healthy")}", style = MordecaiTypography.bodySmall)
+            record.optString("detail").takeIf { it.isNotBlank() }?.let { Text(it, style = MordecaiTypeSupporting) }
         }
     }
 }

@@ -1,7 +1,7 @@
 # Mordecai AI — Upstream Pixel UI Research and Licensing
 
 **Branch:** main  
-**Baseline commit:** `39ae4df56bebe07a3d23dd6d87f962b8e8853fa7`  
+**Baseline commit:** `4bd60e908858cb23efe48115f1926df84569f309`  
 **Purpose:** Record inspected upstream references, applicable concepts, license boundaries, and safe reuse decisions for the Lantern & Iron pixel-art overhaul.
 
 ## Method
@@ -83,4 +83,4 @@ Full asset provenance is maintained in `docs/design/ASSET_PROVENANCE.md`. Every 
 
 ## Implementation status
 
-No upstream source code or artwork has been copied into Mordecai. This document is a reference baseline for Phase 2 (design system) and Phase 4 (icon and asset overhaul). **Phase 1 status:** Complete — all ten upstream repositories inspected at current default-branch SHAs; license and provenance matrix recorded.
+No upstream source code or artwork has been copied into Mordecai. This document is a reference baseline for Phase 2 (design system) and Phase 4 (icon and asset overhaul).

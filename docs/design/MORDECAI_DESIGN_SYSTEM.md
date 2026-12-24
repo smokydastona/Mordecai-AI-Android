@@ -1,8 +1,8 @@
-# Mordecai Design System — Lantern & Iron
+# Mordecai Design System
 
 ## Art Direction
 
-Mordecai uses Lantern & Iron: handcrafted, warm but atmospheric, dark without being visually muddy, Gothic without excessive ornamentation, detailed without clutter, nostalgic without childishness, and distinctive without interfering with productivity. The visual language is designed for long engineering sessions: dark neutral surfaces, compact status information and warm brass/amber accents that communicate control rather than decoration.
+Mordecai uses premium technical instrumentation, refined editorial hierarchy and restrained warm-metal accents. The visual language is designed for long engineering sessions: dark neutral surfaces, compact status information and gold/teal accents that communicate control rather than decoration.
 
 ## Principles
 

@@ -2,7 +2,6 @@
   "$schema": "../../design-system.schema.json",
   "version": "1.0.0",
   "name": "Lantern & Iron asset provenance",
-  "baselineCommit": "39ae4df56bebe07a3d23dd6d87f962b8e8853fa7",
   "description": "Design-system asset metadata cross-referenced with docs/design/ASSET_PROVENANCE.md.",
   "borders": {
     "origin": "project-authored",
