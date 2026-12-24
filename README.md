@@ -34,6 +34,18 @@ The plugin registry now gates both MCP transports. `mordecai_plugin_manifest_aud
 
 The pydantic v1 compatibility path now uses environment-backed `BaseSettings` and resolves the same runtime prompt/avatar defaults as the pydantic v2 path. Focused compatibility tests pass in the AndroidHarness environment. The current zero-trust audit artifacts are in [`docs/audit/FULL_SYSTEM_AUDIT.md`](docs/audit/FULL_SYSTEM_AUDIT.md), [`docs/audit/DEFECT_REGISTER.json`](docs/audit/DEFECT_REGISTER.json), and [`docs/audit/RELEASE_ACCEPTANCE_MATRIX.json`](docs/audit/RELEASE_ACCEPTANCE_MATRIX.json). They record full-test, production-signing, physical-device, native-inference, distributed-trust, and MordePi blockers explicitly; this source revision is not release-ready.
 
+## Mordeflori Garden (Raspberry Pi OS image)
+
+**Mordeflori Garden** is Mordecai's Raspberry Pi OS distribution for greenhouse automation, built as a first-class Linux distribution on Raspberry Pi OS. It shares the same Mordecai core and plugin infrastructure as the mobile and desktop deployments.
+
+- `.github/workflows/build-mordeflori-image.yml` builds the Mordeflori Garden image in `garden` mode.
+- Versioning derives from `mordepi/VERSION`, which is the canonical release source shared by Ubuntu, Windows, APK, MordePi, and Mordeflori targets.
+- Build outputs include the compressed image (`.img.xz`), SHA-256 checksum file, and release manifest.
+- Tagged `v*` builds publish to GitHub Releases; PRs and manual dispatches upload diagnostic artifacts instead.
+- QEMU ARM emulation performs a smoke-test boot of the image.
+
+See [`mordepi/README.md`](mordepi/README.md) for the full Raspberry Pi OS deployment guide, supported hardware, operating modes, first-boot configuration, and update/rollback behavior.
+
 ## Dual assistant avatars
 
 The Android chat and accessibility overlay support two independently persisted assistant identities:

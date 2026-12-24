@@ -73,7 +73,11 @@ def detect_base_ref(explicit_base: str | None) -> str:
 
 
 def changed_files(base_ref: str) -> list[str]:
-    output = _git("diff", "--name-only", f"{base_ref}...HEAD")
+    # If base_ref is already an explicit range such as HEAD^...HEAD or
+    # origin/main...HEAD, use it verbatim. Otherwise treat it as a single
+    # base revision and compare against HEAD.
+    ref = base_ref if "..." in base_ref else f"{base_ref}...HEAD"
+    output = _git("diff", "--name-only", ref)
     return [line.strip().replace("\\", "/") for line in output.splitlines() if line.strip()]
 
 

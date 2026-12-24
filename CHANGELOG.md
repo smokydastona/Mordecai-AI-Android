@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Added `.github/workflows/build-mordeflori-image.yml` (Build Mordeflori Garden Image): tag-triggered and PR-triggered workflow that builds the Mordeflori Garden Raspberry Pi OS image in `garden` mode, resolves the canonical version from `mordepi/VERSION`, generates SHA-256 checksums and release manifests, verifies boot with QEMU, and publishes tagged releases with artifacts. Supports `workflow_dispatch` manual runs.
+
 ### Changed
 
 - Fixed the pydantic v1 compatibility module so direct imports on pydantic v2 use `pydantic-settings.BaseSettings`; CI no longer fails during collection because the compatibility shim imports the wrong BaseSettings class.
