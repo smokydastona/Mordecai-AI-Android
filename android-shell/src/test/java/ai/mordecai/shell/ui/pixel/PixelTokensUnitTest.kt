@@ -21,7 +21,7 @@ class PixelTokensUnitTest {
 
     @Test
     fun semanticColorTokensAreDefined() {
-        assertEquals(PixelColors.Disabled, 0xFF6B645A)
+        assertEquals(0xFF6B645A, PixelColors.Disabled)
         assertEquals(PixelColors.Warning, PixelColors.Brass)
         assertEquals(PixelColors.Error, PixelColors.Copper)
         assertEquals(PixelColors.Selected, PixelColors.Brass)

@@ -39,6 +39,13 @@ class PixelValidationUnitTest {
         return keys
     }
 
+    private fun tokenValue(root: JSONObject, path: String): String {
+        val parts = path.split('.')
+        var token = root
+        for (part in parts) token = token.getJSONObject(part)
+        return if (token.has("value")) token.getString("value") else tokenValue(root, token.getString("reference"))
+    }
+
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // Contrast validation
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -65,9 +72,9 @@ class PixelValidationUnitTest {
         val text = colors.getJSONObject("text")
         val surface = colors.getJSONObject("surface")
 
-        val parchment = text.getJSONObject("primary").getString("value").removePrefix("#")
-        val midnight = colors.getJSONObject("base").getJSONObject("midnight").getString("value").removePrefix("#")
-        val forest = surface.getJSONObject("panel").getString("value").removePrefix("#")
+        val parchment = tokenValue(colors, "text.primary").removePrefix("#")
+        val midnight = tokenValue(colors, "base.midnight").removePrefix("#")
+        val forest = tokenValue(colors, "surface.panel").removePrefix("#")
 
         val parchmentInt = Integer.parseInt("FF$parchment", 16)
         val midnightInt = Integer.parseInt("FF$midnight", 16)
@@ -86,8 +93,8 @@ class PixelValidationUnitTest {
         val text = colors.getJSONObject("text")
         val surface = colors.getJSONObject("surface")
 
-        val secondary = text.getJSONObject("secondary").getString("value").removePrefix("#")
-        val forest = surface.getJSONObject("panel").getString("value").removePrefix("#")
+        val secondary = tokenValue(colors, "text.secondary").removePrefix("#")
+        val forest = tokenValue(colors, "surface.panel").removePrefix("#")
 
         val secondaryInt = Integer.parseInt("FF$secondary", 16)
         val forestInt = Integer.parseInt("FF$forest", 16)
@@ -101,10 +108,10 @@ class PixelValidationUnitTest {
         val text = colors.getJSONObject("text")
         val base = colors.getJSONObject("base")
 
-        val onBrass = text.getJSONObject("onBrass").getString("value").removePrefix("#")
-        val brass = base.getJSONObject("brass").getString("value").removePrefix("#")
-        val onError = text.getJSONObject("onError").getString("value").removePrefix("#")
-        val copper = base.getJSONObject("copper").getString("value").removePrefix("#")
+        val onBrass = tokenValue(colors, "text.onBrass").removePrefix("#")
+        val brass = tokenValue(colors, "base.brass").removePrefix("#")
+        val onError = tokenValue(colors, "text.onError").removePrefix("#")
+        val copper = tokenValue(colors, "base.copper").removePrefix("#")
 
         val onBrassInt = Integer.parseInt("FF$onBrass", 16)
         val brassInt = Integer.parseInt("FF$brass", 16)
