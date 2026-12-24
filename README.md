@@ -56,7 +56,7 @@ The Android shell uses a unified pixel-art design system, "Lantern & Iron," that
 
 The Compose adapter keeps design tokens compatible with the current Material 3 API: pixel shape factories use supported `Shape` implementations, typography uses platform font fallbacks until bundled fonts are supplied, integer palette tokens are converted to `Color` exactly once at the UI boundary, frame content slots are passed explicitly when modifiers are present, layout metadata uses the foundation `PaddingValues` type, and pixel validation tests use portable Kotlin math, explicit JSON iteration, signed-Int assertions, repository-root discovery, and reference-aware token resolution.
 
-- Centralized design tokens live in `design-system/tokens/` and are consumed by Compose adapters under `ai.mordecai.shell.ui.pixel`.
+- Centralized design tokens live in `design-system/tokens/` and are consumed by Compose adapters under `ai.mordecai.shell.ui.pixel`. Token parity tests compare JSON RGB against Kotlin ARGB after normalizing JSON to opaque `0xFF` alpha, and error-surface contrast is validated against the 4.5:1 minimum.
 - All navigation icons come from a curated pixel catalog (`PixelIconCatalog`) with recorded licenses and accessibility labels; generic repeated Material icons are removed.
 - Reusable pixel components support default, focused, pressed, selected, disabled, loading, error, and success states, with 48dp minimum touch targets and screen-reader labels.
 - Mordecai and Morticia avatars keep their defining identities across 12 expressions x 16 frames, with manifest-driven 120ms playback shared by Compose and the accessibility overlay, validated by `scripts/check_avatar_assets.py` as an Android `preBuild` dependency.

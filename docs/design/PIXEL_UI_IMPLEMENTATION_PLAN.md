@@ -67,7 +67,7 @@
    - `parchment #E9DCC4`
    - `sage #789D91`
    - `charcoal #192326`
-   - `copper #B66A4D`
+   - `copper #9E583E`
    - `moss #86A56F`
    - `lantern #E6B96C`
 3. Add semantic state tokens: disabled, warning, error, selected, hover, pressed, success, offline, pending, active, blocked.

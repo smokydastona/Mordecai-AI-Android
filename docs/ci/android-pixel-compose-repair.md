@@ -5,6 +5,11 @@ The Android shell's Lantern & Iron layer is compiled as part of both the main CI
 ## Adapter requirements
 
 - `PixelShape.Factory` exposes supported Compose `Shape` instances rather than subclassing the protected `CornerBasedShape` constructor.
+
+## Token parity and contrast
+
+- `TokenParityUnitTest` compares `design-system/tokens/colors.json` (24-bit RGB, `#RRGGBB`) against Kotlin ARGB ints (`0xAARRGGBB`). JSON values are normalized to opaque `0xFFRRGGBB` before comparison, mirroring `PixelValidationUnitTest.contrastRatio`, so the Kotlin adapters and JSON source of truth stay synchronized without changing either side's format.
+- `PixelValidationUnitTest.onBrassAndOnErrorMeetsContrastThresholds` requires white `text.onError` on `base.copper` to reach 4.5:1. `base.copper` was `#B66A4D` (4.07:1, failing) and is now `#9E583E` (5.36:1, passing). `PixelColors.Copper` mirrors this as `0xFF9E583E`. The error hue family is preserved while satisfying the documented contrast threshold.
 - `PixelTypeStyles` uses `FontFamily.Default` and `FontFamily.Monospace` fallbacks until the named pixel and body fonts are bundled as Android resources. Token sizes remain sourced from `PixelType.Size`.
 - Integer palette tokens are converted through `Int.toColor()` at the boundary; already-created `Color` values are not converted a second time.
 - Shared components and the icon catalog must be imported by the shell before the Kotlin compiler can resolve their composable contracts.

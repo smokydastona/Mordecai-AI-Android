@@ -18,7 +18,7 @@ object PixelColors {
     val Parchment = 0xFFE9DCC4.toInt()  // Primary text
     val Sage = 0xFF789D91.toInt()       // Secondary accents
     val Charcoal = 0xFF192326.toInt()   // Editor and terminal surfaces
-    val Copper = 0xFFB66A4D.toInt()     // Error
+    val Copper = 0xFF9E583E.toInt()     // Error
     val Moss = 0xFF86A56F.toInt()       // Success
     val Lantern = 0xFFE6B96C.toInt()    // Highlights and progress
 

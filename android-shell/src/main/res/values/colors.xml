@@ -11,10 +11,10 @@
     <color name="lantern">#E6B96C</color>
     <color name="sage">#789D91</color>
     <color name="moss">#86A56F</color>
-    <color name="copper">#B66A4D</color>
+    <color name="copper">#9E583E</color>
     <color name="outline">#4A4D50</color>
     <color name="disabled">#6B645A</color>
     <color name="disabled_surface">#192326</color>
-    <color name="pressed">#B66A4D</color>
+    <color name="pressed">#9E583E</color>
     <color name="accent">#D0A65B</color>
 </resources>

@@ -11,22 +11,22 @@
     "parchment": { "value": "#E9DCC4", "purpose": "Primary text" },
     "sage": { "value": "#789D91", "purpose": "Secondary accents" },
     "charcoal": { "value": "#192326", "purpose": "Editor and terminal surfaces" },
-    "copper": { "value": "#B66A4D", "purpose": "Error" },
+    "copper": { "value": "#9E583E", "purpose": "Error" },
     "moss": { "value": "#86A56F", "purpose": "Success" },
     "lantern": { "value": "#E6B96C", "purpose": "Highlights and progress" }
   },
   "semantic": {
     "disabled": { "value": "#6B645A", "purpose": "Disabled controls and muted inactive states" },
     "warning": { "value": "#D0A65B", "purpose": "Warning states and pending actions" },
-    "error": { "value": "#B66A4D", "purpose": "Error states and destructive actions" },
+    "error": { "value": "#9E583E", "purpose": "Error states and destructive actions" },
     "selected": { "value": "#D0A65B", "purpose": "Selected navigation and active items" },
     "hover": { "value": "#E6B96C", "purpose": "Hover/focus preview state" },
-    "pressed": { "value": "#B66A4D", "purpose": "Pressed/active interaction state" },
+    "pressed": { "value": "#9E583E", "purpose": "Pressed/active interaction state" },
     "success": { "value": "#86A56F", "purpose": "Success and completion states" },
     "offline": { "value": "#6B645A", "purpose": "Offline/unreachable status" },
     "pending": { "value": "#E6B96C", "purpose": "Pending/loading status" },
     "active": { "value": "#86A56F", "purpose": "Active/live status" },
-    "blocked": { "value": "#B66A4D", "purpose": "Blocked/invalid status" }
+    "blocked": { "value": "#9E583E", "purpose": "Blocked/invalid status" }
   },
   "surface": {
     "background": { "reference": "base.midnight" },

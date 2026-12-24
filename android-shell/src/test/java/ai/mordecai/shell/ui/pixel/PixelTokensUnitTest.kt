@@ -14,7 +14,7 @@ class PixelTokensUnitTest {
         assertEquals(0xFFE9DCC4.toInt(), PixelColors.Parchment)
         assertEquals(0xFF789D91.toInt(), PixelColors.Sage)
         assertEquals(0xFF192326.toInt(), PixelColors.Charcoal)
-        assertEquals(0xFFB66A4D.toInt(), PixelColors.Copper)
+        assertEquals(0xFF9E583E.toInt(), PixelColors.Copper)
         assertEquals(0xFF86A56F.toInt(), PixelColors.Moss)
         assertEquals(0xFFE6B96C.toInt(), PixelColors.Lantern)
     }

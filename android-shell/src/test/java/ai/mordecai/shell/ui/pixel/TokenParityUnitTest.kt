@@ -29,16 +29,20 @@ class TokenParityUnitTest {
     @Test
     fun baseColorTokensMatchJson() {
         val colors = readJson("design-system/tokens/colors.json").getJSONObject("base")
-        assertEquals("FF10191D", colors.getJSONObject("midnight").getString("value").removePrefix("#").uppercase())
-        assertEquals("FF263533", colors.getJSONObject("forest").getString("value").removePrefix("#").uppercase())
-        assertEquals("FF594338", colors.getJSONObject("deepWood").getString("value").removePrefix("#").uppercase())
-        assertEquals("FFD0A65B", colors.getJSONObject("brass").getString("value").removePrefix("#").uppercase())
-        assertEquals("FFE9DCC4", colors.getJSONObject("parchment").getString("value").removePrefix("#").uppercase())
-        assertEquals("FF789D91", colors.getJSONObject("sage").getString("value").removePrefix("#").uppercase())
-        assertEquals("FF192326", colors.getJSONObject("charcoal").getString("value").removePrefix("#").uppercase())
-        assertEquals("FFB66A4D", colors.getJSONObject("copper").getString("value").removePrefix("#").uppercase())
-        assertEquals("FF86A56F", colors.getJSONObject("moss").getString("value").removePrefix("#").uppercase())
-        assertEquals("FFE6B96C", colors.getJSONObject("lantern").getString("value").removePrefix("#").uppercase())
+        // JSON tokens store 24-bit RGB (#RRGGBB); Kotlin adapters store full ARGB (0xAARRGGBB).
+        // Normalize JSON to ARGB with opaque alpha so both sides are compared in the same space,
+        // mirroring PixelValidationUnitTest.contrastRatio which prefixes "FF" to JSON colors.
+        fun jsonToArgb(token: String): String = ("FF" + token.removePrefix("#").uppercase())
+        assertEquals(jsonToArgb(colors.getJSONObject("midnight").getString("value")), "FF10191D")
+        assertEquals(jsonToArgb(colors.getJSONObject("forest").getString("value")), "FF263533")
+        assertEquals(jsonToArgb(colors.getJSONObject("deepWood").getString("value")), "FF594338")
+        assertEquals(jsonToArgb(colors.getJSONObject("brass").getString("value")), "FFD0A65B")
+        assertEquals(jsonToArgb(colors.getJSONObject("parchment").getString("value")), "FFE9DCC4")
+        assertEquals(jsonToArgb(colors.getJSONObject("sage").getString("value")), "FF789D91")
+        assertEquals(jsonToArgb(colors.getJSONObject("charcoal").getString("value")), "FF192326")
+        assertEquals(jsonToArgb(colors.getJSONObject("copper").getString("value")), "FF9E583E")
+        assertEquals(jsonToArgb(colors.getJSONObject("moss").getString("value")), "FF86A56F")
+        assertEquals(jsonToArgb(colors.getJSONObject("lantern").getString("value")), "FFE6B96C")
 
         assertEquals(0xFF10191D.toInt(), PixelColors.Midnight)
         assertEquals(0xFF263533.toInt(), PixelColors.Forest)
@@ -47,7 +51,7 @@ class TokenParityUnitTest {
         assertEquals(0xFFE9DCC4.toInt(), PixelColors.Parchment)
         assertEquals(0xFF789D91.toInt(), PixelColors.Sage)
         assertEquals(0xFF192326.toInt(), PixelColors.Charcoal)
-        assertEquals(0xFFB66A4D.toInt(), PixelColors.Copper)
+        assertEquals(0xFF9E583E.toInt(), PixelColors.Copper)
         assertEquals(0xFF86A56F.toInt(), PixelColors.Moss)
         assertEquals(0xFFE6B96C.toInt(), PixelColors.Lantern)
     }
@@ -69,7 +73,8 @@ class TokenParityUnitTest {
             "blocked" to PixelColors.Blocked
         )
         expected.forEach { (name, kotlinValue) ->
-            val jsonValue = semantic.getJSONObject(name).getString("value").removePrefix("#").uppercase().toLong(16).toInt()
+            // JSON stores 24-bit RGB; apply opaque alpha so the comparison matches Kotlin ARGB.
+            val jsonValue = ("FF" + semantic.getJSONObject(name).getString("value").removePrefix("#").uppercase()).toLong(16).toInt()
             assertEquals("$name semantic token out of sync with JSON", jsonValue, kotlinValue)
         }
     }

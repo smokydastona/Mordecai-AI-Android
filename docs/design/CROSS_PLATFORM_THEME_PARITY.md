@@ -18,7 +18,7 @@
 
 ## Token rules
 
-- Base colors: midnight `#10191D`, forest `#263533`, deep wood `#594338`, brass `#D0A65B`, parchment `#E9DCC4`, sage `#789D91`, charcoal `#192326`, copper `#B66A4D`, moss `#86A56F`, lantern `#E6B96C`.
+- Base colors: midnight `#10191D`, forest `#263533`, deep wood `#594338`, brass `#D0A65B`, parchment `#E9DCC4`, sage `#789D91`, charcoal `#192326`, copper `#9E583E`, moss `#86A56F`, lantern `#E6B96C`.
 - Interactive controls use square or pixel-stepped geometry. No new fully rounded cards may be introduced.
 - Technical text uses quiet charcoal surfaces and readable monospace rendering.
 - Primary controls expose visible focus/pressed/disabled states and maintain 48dp/48px minimum targets where the platform supports touch targets.

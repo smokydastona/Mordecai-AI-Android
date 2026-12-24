@@ -136,7 +136,7 @@ class PixelValidationUnitTest {
         assertEquals(0xFFE9DCC4.toInt(), PixelColors.Parchment)
         assertEquals(0xFF789D91.toInt(), PixelColors.Sage)
         assertEquals(0xFF192326.toInt(), PixelColors.Charcoal)
-        assertEquals(0xFFB66A4D.toInt(), PixelColors.Copper)
+        assertEquals(0xFF9E583E.toInt(), PixelColors.Copper)
         assertEquals(0xFF86A56F.toInt(), PixelColors.Moss)
         assertEquals(0xFFE6B96C.toInt(), PixelColors.Lantern)
     }
@@ -146,15 +146,15 @@ class PixelValidationUnitTest {
         val colors = readJson("design-system/tokens/colors.json").getJSONObject("semantic")
         assertEquals(0xFF6B645A.toInt(), PixelColors.Disabled)
         assertEquals(0xFFD0A65B.toInt(), PixelColors.Warning)
-        assertEquals(0xFFB66A4D.toInt(), PixelColors.Error)
+        assertEquals(0xFF9E583E.toInt(), PixelColors.Error)
         assertEquals(0xFFD0A65B.toInt(), PixelColors.Selected)
         assertEquals(0xFFE6B96C.toInt(), PixelColors.Hover)
-        assertEquals(0xFFB66A4D.toInt(), PixelColors.Pressed)
+        assertEquals(0xFF9E583E.toInt(), PixelColors.Pressed)
         assertEquals(0xFF86A56F.toInt(), PixelColors.Success)
         assertEquals(0xFF6B645A.toInt(), PixelColors.Offline)
         assertEquals(0xFFE6B96C.toInt(), PixelColors.Pending)
         assertEquals(0xFF86A56F.toInt(), PixelColors.Active)
-        assertEquals(0xFFB66A4D.toInt(), PixelColors.Blocked)
+        assertEquals(0xFF9E583E.toInt(), PixelColors.Blocked)
     }
 
     @Test
