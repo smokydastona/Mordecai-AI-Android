@@ -2,6 +2,10 @@ package ai.mordecai.shell.ui.pixel
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+
+/** Converts an ARGB token integer into the Compose color type. */
+fun Int.toColor(): Color = Color(this)
+
 import androidx.compose.ui.unit.sp
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
