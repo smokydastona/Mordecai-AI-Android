@@ -3,16 +3,30 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 
 def _print(obj) -> None:
+    # stdout remains stable JSON for pipes, scripts, and machine-readable output.
     print(json.dumps(obj, indent=2, default=str))
+
+
+def _announce(command: str, decorated: bool) -> None:
+    """Emit optional Lantern & Iron decoration without contaminating stdout."""
+    if not decorated or not sys.stderr.isatty() or "NO_COLOR" in os.environ:
+        return
+    sys.stderr.write(f"\033[38;5;179m[lantern] {command}\033[0m\n")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mordecai-plugin")
+    parser.add_argument(
+        "--decorated",
+        action="store_true",
+        help="emit optional Lantern & Iron status decoration to stderr; stdout stays JSON",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_idx = sub.add_parser("index", help="build/show repository index")
@@ -35,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("discovery", help="staleness report + experiment proposals (propose-only)")
 
     args = parser.parse_args(argv)
+    _announce(args.command, args.decorated)
 
     if args.command == "index":
         from mordecai.engineering.repo_intel import build_index

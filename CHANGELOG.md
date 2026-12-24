@@ -16,6 +16,7 @@
 - Restyled the active XML `SettingsActivity` fallback with the Lantern & Iron palette, square panel borders, and 48dp pixel button resources while preserving permission and credential behavior.
 - Removed duplicate Material import drift from the main Compose shell so the shared pixel component imports remain authoritative.
 - Synchronized the embedded web dashboard with Lantern & Iron CSS variables, square pixel geometry, charcoal technical fields, focus states, and 48px controls; documented MordePi and plugin visual-surface scope in `docs/design/CROSS_PLATFORM_THEME_PARITY.md`.
+- Added opt-in `--decorated` Lantern & Iron CLI status output on stderr while preserving stable JSON on stdout for scripts and redirected output.
 
 ### Changed
 
