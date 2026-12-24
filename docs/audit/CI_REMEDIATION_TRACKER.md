@@ -14,14 +14,14 @@ Working tree: clean
 | Branch | `main` |
 | Authorized target | `main` |
 | Initial commit SHA | `d89da03035e6016bfcf49e8f7e5a5d888d183589` |
-| Final commit SHA | pending repair |
-| Remote commit SHA | `d89da03035e6016bfcf49e8f7e5a5d888d183589` |
+| Final commit SHA | `06e68ee` (fix(android): restore pixel token parity and error contrast) |
+| Remote commit SHA | `06e68ee` (pushed to origin/main) |
 | Failing workflow | CI |
 | Failing job | Android Shell Build |
 | Failing run | 51632731755 |
 | Run URL | https://github.com/smokydastona/Mordecai-AI-Android/actions/runs/51632731755 |
 | Tested SHA | `d89da03035e6016bfcf49e8f7e5a5d888d183589` |
-| Status | `failure` |
+| Status | `failure` (repaired in `06e68ee`; awaiting CI rerun on new SHA) |
 
 ### Failed tests
 191 tests completed, 3 failed:

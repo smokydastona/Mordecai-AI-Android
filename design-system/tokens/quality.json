@@ -1,0 +1,58 @@
+{
+  "$schema": "../../design-system.schema.json",
+  "version": "1.0.0",
+  "name": "Lantern & Iron animation quality presets",
+  "description": "Adaptive animation-quality presets for older hardware and user preference. Default is Balanced on capable devices; Off on measured low-capability devices.",
+  "presets": {
+    "off": {
+      "particles": false,
+      "creatures": false,
+      "parallax": false,
+      "cinematicTransitions": false,
+      "ambientMotion": false,
+      "uiFeedback": true,
+      "reducedMotion": true
+    },
+    "low": {
+      "particles": true,
+      "particleMaxCount": 12,
+      "creatures": true,
+      "creatureMaxCount": 1,
+      "parallax": false,
+      "cinematicTransitions": false,
+      "ambientMotion": true,
+      "uiFeedback": true,
+      "reducedMotion": false
+    },
+    "balanced": {
+      "particles": true,
+      "particleMaxCount": 36,
+      "creatures": true,
+      "creatureMaxCount": 3,
+      "parallax": true,
+      "cinematicTransitions": true,
+      "ambientMotion": true,
+      "uiFeedback": true,
+      "reducedMotion": false
+    },
+    "cinematic": {
+      "particles": true,
+      "particleMaxCount": 72,
+      "creatures": true,
+      "creatureMaxCount": 6,
+      "parallax": true,
+      "cinematicTransitions": true,
+      "ambientMotion": true,
+      "uiFeedback": true,
+      "reducedMotion": false
+    }
+  },
+  "defaultPreset": "balanced",
+  "performance": {
+    "targetFpsCapable": 60,
+    "targetFpsOlderDevices": 30,
+    "maxParticleUpdateMs": 16,
+    "spriteSheetCacheMaxEntries": 64,
+    "pauseInvisibleScenes": true
+  }
+}

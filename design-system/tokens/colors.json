@@ -1,8 +1,8 @@
 {
   "$schema": "../../design-system.schema.json",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Lantern & Iron",
-  "description": "Centralized color tokens for the Mordecai AI pixel-art design system. Starting proposals; contrast validation required before shipping.",
+  "description": "Centralized color tokens for the Mordecai AI pixel-art design system. Extended with atmosphere and state accents for fireflies, embers, moonlight, rain, magic, errors, success, assistant activity, selection, and focus. Contrast validation required before shipping.",
   "base": {
     "midnight": { "value": "#10191D", "purpose": "Main background" },
     "forest": { "value": "#263533", "purpose": "Main panel surface" },
@@ -15,6 +15,16 @@
     "moss": { "value": "#86A56F", "purpose": "Success" },
     "lantern": { "value": "#E6B96C", "purpose": "Highlights and progress" }
   },
+  "atmosphere": {
+    "firefly": { "value": "#B8E986", "purpose": "Firefly glow and light particles" },
+    "ember": { "value": "#E67E53", "purpose": "Ember and ash particles" },
+    "moonlight": { "value": "#C7CEEA", "purpose": "Moonlight and night atmosphere" },
+    "rain": { "value": "#7EA8C4", "purpose": "Rain and mist particles" },
+    "magic": { "value": "#C39BD3", "purpose": "Magical motes and spell effects" },
+    "ash": { "value": "#5A5A5A", "purpose": "Floating ash and dust" },
+    "spark": { "value": "#F4E285", "purpose": "Lantern sparks" },
+    "shootingStar": { "value": "#E8F4FD", "purpose": "Distant shooting stars" }
+  },
   "semantic": {
     "disabled": { "value": "#6B645A", "purpose": "Disabled controls and muted inactive states" },
     "warning": { "value": "#D0A65B", "purpose": "Warning states and pending actions" },
@@ -26,7 +36,10 @@
     "offline": { "value": "#6B645A", "purpose": "Offline/unreachable status" },
     "pending": { "value": "#E6B96C", "purpose": "Pending/loading status" },
     "active": { "value": "#86A56F", "purpose": "Active/live status" },
-    "blocked": { "value": "#9E583E", "purpose": "Blocked/invalid status" }
+    "blocked": { "value": "#9E583E", "purpose": "Blocked/invalid status" },
+    "assistantIdle": { "value": "#789D91", "purpose": "Assistant idle activity" },
+    "assistantWorking": { "value": "#E6B96C", "purpose": "Assistant working activity" },
+    "assistantError": { "value": "#9E583E", "purpose": "Assistant error activity" }
   },
   "surface": {
     "background": { "reference": "base.midnight" },
