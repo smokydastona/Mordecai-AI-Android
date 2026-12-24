@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,8 +45,8 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -83,6 +84,14 @@ import ai.mordecai.shell.terminal.MordecaiTerminal
 import ai.mordecai.shell.terminal.TerminalSessionManager
 import ai.mordecai.shell.pairing.DevicePairingManager
 import ai.mordecai.shell.devices.AndroidDeviceCapabilityService
+import ai.mordecai.shell.ui.pixel.PixelColors
+import ai.mordecai.shell.ui.pixel.PixelShape
+import ai.mordecai.shell.ui.pixel.PixelStrokes
+import ai.mordecai.shell.ui.pixel.PixelCard
+import ai.mordecai.shell.ui.pixel.PixelButton
+import ai.mordecai.shell.ui.pixel.PixelToggle
+import ai.mordecai.shell.ui.pixel.PixelTypeStyles
+import ai.mordecai.shell.ui.pixel.PixelSpacing
 import java.io.File
 import java.io.IOException
 import java.nio.file.InvalidPathException
@@ -231,47 +240,40 @@ fun WarmCard(
 }
 
 @Composable
-fun PixelButton(
+fun WarmButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Button(
+    ai.mordecai.shell.ui.pixel.PixelButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            disabledContainerColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f),
-        ),
-        shape = PixelShape.Factory.Sm,
-    ) {
-        content()
-    }
+        content = content,
+    )
 }
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// WarmTextButton — retained for local migration. Delegates to library pixel icon button.
+// Do not add a second PixelButton overload here; it would conflict with PixelComponents.
 @Composable
-fun PixelButton(
+fun WarmTextButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    TextButton(
+    ai.mordecai.shell.ui.pixel.PixelIconButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = MaterialTheme.colorScheme.primary,
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-        ),
-    ) {
-        content()
-    }
+        icon = { content() },
+        accessibilityLabel = "",
+    )
 }
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 @Composable
 fun WarmOutlinedTextField(
     value: String,
