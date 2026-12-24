@@ -63,6 +63,7 @@ The Android shell uses a unified pixel-art design system, "Lantern & Iron," that
 - Engineering inputs use editable pixel fields, while the live terminal and code editor retain their native selection, scrollback, syntax, and keyboard behavior inside pixel frames.
 - The active XML settings fallback uses the same Lantern & Iron palette, square panel borders, and 48dp pixel button targets as the Compose shell.
 - The main Compose shell keeps one authoritative pixel component import path; duplicate Material import drift is removed.
+- The embedded web dashboard uses the same Lantern & Iron CSS variables, square geometry, focus states, and technical charcoal fields. MordePi parity is documented against its actual headless/service interfaces without inventing an unsupported GUI.
 - Pixel art is an aesthetic layered over a serious engineering application: code, terminal, diff, and log surfaces remain quiet, sharp, selectable, and readable.
 
 ## Dual assistant avatars

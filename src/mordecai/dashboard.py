@@ -10,15 +10,25 @@ def render_dashboard() -> str:
   <title>Mordecai Console</title>
   <style>
     :root {
-      --bg: #111215;
-      --panel: #1c1f26;
-      --panel-2: #252935;
-      --text: #f3eee3;
-      --muted: #b7ad96;
-      --accent: #c59a49;
-      --accent-2: #7d3f32;
-      --border: rgba(197, 154, 73, 0.24);
-      --good: #6fcf97;
+      --midnight: #10191d;
+      --forest: #263533;
+      --deep-wood: #594338;
+      --brass: #d0a65b;
+      --parchment: #e9dcc4;
+      --sage: #789d91;
+      --charcoal: #192326;
+      --copper: #b66a4d;
+      --moss: #86a56f;
+      --lantern: #e6b96c;
+      --bg: var(--midnight);
+      --panel: var(--forest);
+      --panel-2: #2e403c;
+      --text: var(--parchment);
+      --muted: #d8cbbf;
+      --accent: var(--brass);
+      --accent-2: var(--copper);
+      --border: #4a4d50;
+      --good: var(--moss);
     }
     * { box-sizing: border-box; }
     body {
@@ -26,8 +36,8 @@ def render_dashboard() -> str:
       font-family: Georgia, "Times New Roman", serif;
       color: var(--text);
       background:
-        radial-gradient(circle at top, rgba(197, 154, 73, 0.15), transparent 32%),
-        linear-gradient(180deg, #0d0f13 0%, #151922 100%);
+        radial-gradient(circle at top, rgba(230, 185, 108, 0.12), transparent 32%),
+        linear-gradient(180deg, var(--midnight) 0%, #162226 100%);
       min-height: 100vh;
     }
     .shell {
@@ -43,8 +53,8 @@ def render_dashboard() -> str:
     }
     .card {
       background: linear-gradient(180deg, rgba(28,31,38,0.95), rgba(18,20,26,0.95));
-      border: 1px solid var(--border);
-      border-radius: 18px;
+      border: 2px solid var(--border);
+      border-radius: 0;
       padding: 20px;
       box-shadow: 0 18px 50px rgba(0,0,0,0.35);
     }
@@ -70,7 +80,7 @@ def render_dashboard() -> str:
       width: min(100%, 240px);
       aspect-ratio: 1;
       padding: 14px;
-      border-radius: 22px;
+      border-radius: 0;
       border: 1px solid rgba(255,255,255,0.08);
       background: radial-gradient(circle at top, rgba(197,154,73,0.18), rgba(0,0,0,0.05) 50%), var(--panel-2);
     }
@@ -85,7 +95,7 @@ def render_dashboard() -> str:
     }
     .metric {
       background: var(--panel-2);
-      border-radius: 14px;
+      border-radius: 0;
       padding: 14px;
       border: 1px solid rgba(255,255,255,0.06);
     }
@@ -94,28 +104,39 @@ def render_dashboard() -> str:
     .terminal {
       width: 100%;
       min-height: 160px;
-      border-radius: 14px;
+      border-radius: 0;
       border: 1px solid rgba(255,255,255,0.08);
-      background: #0d1117;
-      color: #e8dfca;
+      background: var(--charcoal);
+      color: var(--parchment);
       padding: 14px;
       margin-bottom: 12px;
       resize: vertical;
     }
     button {
-      border: 0;
-      border-radius: 999px;
+      border: 2px solid var(--border);
+      border-radius: 0;
+      min-height: 48px;
       padding: 12px 18px;
-      background: linear-gradient(135deg, var(--accent), #f1d59d);
-      color: #171717;
+      background: var(--accent);
+      color: #161b1d;
       font-weight: 700;
       cursor: pointer;
+    }
+    button:hover, button:focus-visible {
+      background: var(--lantern);
+      outline: 2px solid var(--lantern);
+      outline-offset: 2px;
+    }
+    input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--brass);
+      outline-offset: 2px;
+    }
     }
     pre {
       white-space: pre-wrap;
       word-break: break-word;
       background: rgba(0,0,0,0.22);
-      border-radius: 14px;
+      border-radius: 0;
       padding: 14px;
       min-height: 120px;
       border: 1px solid rgba(255,255,255,0.06);
@@ -126,7 +147,7 @@ def render_dashboard() -> str:
     }
     .trace-item {
       border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 14px;
+      border-radius: 0;
       padding: 12px;
       background: rgba(255,255,255,0.03);
     }
@@ -148,7 +169,7 @@ def render_dashboard() -> str:
     }
     .cap-card {
       border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 14px;
+      border-radius: 0;
       padding: 12px;
       background: rgba(255,255,255,0.03);
     }
@@ -168,10 +189,10 @@ def render_dashboard() -> str:
     }
     input, select {
       width: 100%;
-      border-radius: 12px;
+      border-radius: 0;
       border: 1px solid rgba(255,255,255,0.08);
-      background: #0d1117;
-      color: var(--text);
+      background: var(--charcoal);
+      color: var(--parchment);
       padding: 12px;
     }
     .row {
@@ -182,7 +203,7 @@ def render_dashboard() -> str:
     .tag {
       display: inline-flex;
       padding: 6px 10px;
-      border-radius: 999px;
+      border-radius: 0;
       background: rgba(197, 154, 73, 0.12);
       color: var(--accent);
       margin-right: 8px;
