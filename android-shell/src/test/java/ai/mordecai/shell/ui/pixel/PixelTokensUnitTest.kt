@@ -7,21 +7,21 @@ class PixelTokensUnitTest {
 
     @Test
     fun baseColorTokensHaveExpectedValues() {
-        assertEquals(0xFF10191D, PixelColors.Midnight)
-        assertEquals(0xFF263533, PixelColors.Forest)
-        assertEquals(0xFF594338, PixelColors.DeepWood)
-        assertEquals(0xFFD0A65B, PixelColors.Brass)
-        assertEquals(0xFFE9DCC4, PixelColors.Parchment)
-        assertEquals(0xFF789D91, PixelColors.Sage)
-        assertEquals(0xFF192326, PixelColors.Charcoal)
-        assertEquals(0xFFB66A4D, PixelColors.Copper)
-        assertEquals(0xFF86A56F, PixelColors.Moss)
-        assertEquals(0xFFE6B96C, PixelColors.Lantern)
+        assertEquals(0xFF10191D.toInt(), PixelColors.Midnight)
+        assertEquals(0xFF263533.toInt(), PixelColors.Forest)
+        assertEquals(0xFF594338.toInt(), PixelColors.DeepWood)
+        assertEquals(0xFFD0A65B.toInt(), PixelColors.Brass)
+        assertEquals(0xFFE9DCC4.toInt(), PixelColors.Parchment)
+        assertEquals(0xFF789D91.toInt(), PixelColors.Sage)
+        assertEquals(0xFF192326.toInt(), PixelColors.Charcoal)
+        assertEquals(0xFFB66A4D.toInt(), PixelColors.Copper)
+        assertEquals(0xFF86A56F.toInt(), PixelColors.Moss)
+        assertEquals(0xFFE6B96C.toInt(), PixelColors.Lantern)
     }
 
     @Test
     fun semanticColorTokensAreDefined() {
-        assertEquals(0xFF6B645A, PixelColors.Disabled)
+        assertEquals(0xFF6B645A.toInt(), PixelColors.Disabled)
         assertEquals(PixelColors.Warning, PixelColors.Brass)
         assertEquals(PixelColors.Error, PixelColors.Copper)
         assertEquals(PixelColors.Selected, PixelColors.Brass)

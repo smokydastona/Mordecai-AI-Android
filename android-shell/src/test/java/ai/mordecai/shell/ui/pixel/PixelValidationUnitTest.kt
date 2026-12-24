@@ -76,9 +76,9 @@ class PixelValidationUnitTest {
         val midnight = tokenValue(colors, "base.midnight").removePrefix("#")
         val forest = tokenValue(colors, "surface.panel").removePrefix("#")
 
-        val parchmentInt = Integer.parseInt("FF$parchment", 16)
-        val midnightInt = Integer.parseInt("FF$midnight", 16)
-        val forestInt = Integer.parseInt("FF$forest", 16)
+        val parchmentInt = java.lang.Long.parseLong("FF$parchment", 16).toInt()
+        val midnightInt = java.lang.Long.parseLong("FF$midnight", 16).toInt()
+        val forestInt = java.lang.Long.parseLong("FF$forest", 16).toInt()
 
         val ratioOnMidnight = contrastRatio(parchmentInt, midnightInt)
         val ratioOnForest = contrastRatio(parchmentInt, forestInt)
@@ -96,8 +96,8 @@ class PixelValidationUnitTest {
         val secondary = tokenValue(colors, "text.secondary").removePrefix("#")
         val forest = tokenValue(colors, "surface.panel").removePrefix("#")
 
-        val secondaryInt = Integer.parseInt("FF$secondary", 16)
-        val forestInt = Integer.parseInt("FF$forest", 16)
+        val secondaryInt = java.lang.Long.parseLong("FF$secondary", 16).toInt()
+        val forestInt = java.lang.Long.parseLong("FF$forest", 16).toInt()
 
         assertTrue("Secondary text on forest contrast below minimum 4.5", contrastRatio(secondaryInt, forestInt) >= 4.5)
     }
@@ -113,10 +113,10 @@ class PixelValidationUnitTest {
         val onError = tokenValue(colors, "text.onError").removePrefix("#")
         val copper = tokenValue(colors, "base.copper").removePrefix("#")
 
-        val onBrassInt = Integer.parseInt("FF$onBrass", 16)
-        val brassInt = Integer.parseInt("FF$brass", 16)
-        val onErrorInt = Integer.parseInt("FF$onError", 16)
-        val copperInt = Integer.parseInt("FF$copper", 16)
+        val onBrassInt = java.lang.Long.parseLong("FF$onBrass", 16).toInt()
+        val brassInt = java.lang.Long.parseLong("FF$brass", 16).toInt()
+        val onErrorInt = java.lang.Long.parseLong("FF$onError", 16).toInt()
+        val copperInt = java.lang.Long.parseLong("FF$copper", 16).toInt()
 
         assertTrue("Text on brass contrast below minimum 4.5", contrastRatio(onBrassInt, brassInt) >= 4.5)
         assertTrue("Text on error contrast below minimum 4.5", contrastRatio(onErrorInt, copperInt) >= 4.5)
@@ -129,32 +129,32 @@ class PixelValidationUnitTest {
     @Test
     fun kotlinPixelColorsMatchJsonBaseColors() {
         val colors = readJson("design-system/tokens/colors.json").getJSONObject("base")
-        assertEquals(0xFF10191D, PixelColors.Midnight)
-        assertEquals(0xFF263533, PixelColors.Forest)
-        assertEquals(0xFF594338, PixelColors.DeepWood)
-        assertEquals(0xFFD0A65B, PixelColors.Brass)
-        assertEquals(0xFFE9DCC4, PixelColors.Parchment)
-        assertEquals(0xFF789D91, PixelColors.Sage)
-        assertEquals(0xFF192326, PixelColors.Charcoal)
-        assertEquals(0xFFB66A4D, PixelColors.Copper)
-        assertEquals(0xFF86A56F, PixelColors.Moss)
-        assertEquals(0xFFE6B96C, PixelColors.Lantern)
+        assertEquals(0xFF10191D.toInt(), PixelColors.Midnight)
+        assertEquals(0xFF263533.toInt(), PixelColors.Forest)
+        assertEquals(0xFF594338.toInt(), PixelColors.DeepWood)
+        assertEquals(0xFFD0A65B.toInt(), PixelColors.Brass)
+        assertEquals(0xFFE9DCC4.toInt(), PixelColors.Parchment)
+        assertEquals(0xFF789D91.toInt(), PixelColors.Sage)
+        assertEquals(0xFF192326.toInt(), PixelColors.Charcoal)
+        assertEquals(0xFFB66A4D.toInt(), PixelColors.Copper)
+        assertEquals(0xFF86A56F.toInt(), PixelColors.Moss)
+        assertEquals(0xFFE6B96C.toInt(), PixelColors.Lantern)
     }
 
     @Test
     fun kotlinPixelColorsMatchJsonSemanticColors() {
         val colors = readJson("design-system/tokens/colors.json").getJSONObject("semantic")
-        assertEquals(0xFF6B645A, PixelColors.Disabled)
-        assertEquals(0xFFD0A65B, PixelColors.Warning)
-        assertEquals(0xFFB66A4D, PixelColors.Error)
-        assertEquals(0xFFD0A65B, PixelColors.Selected)
-        assertEquals(0xFFE6B96C, PixelColors.Hover)
-        assertEquals(0xFFB66A4D, PixelColors.Pressed)
-        assertEquals(0xFF86A56F, PixelColors.Success)
-        assertEquals(0xFF6B645A, PixelColors.Offline)
-        assertEquals(0xFFE6B96C, PixelColors.Pending)
-        assertEquals(0xFF86A56F, PixelColors.Active)
-        assertEquals(0xFFB66A4D, PixelColors.Blocked)
+        assertEquals(0xFF6B645A.toInt(), PixelColors.Disabled)
+        assertEquals(0xFFD0A65B.toInt(), PixelColors.Warning)
+        assertEquals(0xFFB66A4D.toInt(), PixelColors.Error)
+        assertEquals(0xFFD0A65B.toInt(), PixelColors.Selected)
+        assertEquals(0xFFE6B96C.toInt(), PixelColors.Hover)
+        assertEquals(0xFFB66A4D.toInt(), PixelColors.Pressed)
+        assertEquals(0xFF86A56F.toInt(), PixelColors.Success)
+        assertEquals(0xFF6B645A.toInt(), PixelColors.Offline)
+        assertEquals(0xFFE6B96C.toInt(), PixelColors.Pending)
+        assertEquals(0xFF86A56F.toInt(), PixelColors.Active)
+        assertEquals(0xFFB66A4D.toInt(), PixelColors.Blocked)
     }
 
     @Test
