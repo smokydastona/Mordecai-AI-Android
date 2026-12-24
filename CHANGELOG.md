@@ -9,6 +9,7 @@
 - Added a unified pixel icon catalog (`PixelIconCatalog`) mapping all 18 navigation destinations to verified pixel icons with license, tint behavior, and accessibility labels, replacing repeated generic Material icons.
 - Added `TokenParityUnitTest` to keep Kotlin token adapters synchronized with `design-system/tokens/*.json`.
 - Added `docs/design/PIXEL_UI_BASELINE_AUDIT.md`, `docs/design/UPSTREAM_PIXEL_UI_RESEARCH.md`, `docs/design/PIXEL_UI_IMPLEMENTATION_PLAN.md`, and `docs/design/ASSET_PROVENANCE.md` for the pixel-art overhaul.
+- Added scripts/pixel/validate_pixel_assets.py to enforce viewBox="0 0 24 24", tintable fill="currentColor", no raster/blur SVG elements, icon-map parity (every destination has an SVG and every SVG is referenced), recognized licenses (MIT/project), and accessibility labels for every destination.
 - Added `scripts/check_avatar_assets.py` as an Android `preBuild` dependency validating 12 expressions x 16 frames x 256x256 sprite sheets, manifest hashes, frame ordering, and motion quality.
 - Added original Lantern & Iron button/state SVG assets, `scripts/check_ui_assets.py`, and CI/Android `preBuild` integration for icon dimensions, provenance, supported formats, duplicate content, grid alignment, and required interactive states.
 - Migrated the active Android drawer, top bar, chat bubbles, avatar selector, onboarding action, confirmation dialog, and accessibility overlay to shared Lantern & Iron pixel styling while preserving existing navigation, pairing, voice, and backend behavior.

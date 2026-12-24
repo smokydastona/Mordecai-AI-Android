@@ -59,6 +59,7 @@ The Android shell uses a unified pixel-art design system, "Lantern & Iron," that
 - Reusable pixel components support default, focused, pressed, selected, disabled, loading, error, and success states, with 48dp minimum touch targets and screen-reader labels.
 - Mordecai and Morticia avatars keep their defining identities across 12 expressions x 16 frames, validated by `scripts/check_avatar_assets.py` as an Android `preBuild` dependency.
 - Original button and state SVGs are provenance-tracked under `design-system/assets/` and validated by `scripts/check_ui_assets.py` in CI and Android `preBuild`.
+- Pixel-art icon assets are additionally validated by `scripts/pixel/validate_pixel_assets.py` to enforce strict `viewBox="0 0 24 24"`, tintable `fill="currentColor"`, raster-free SVG, icon-map parity, recognized licenses, provenance completeness, and accessibility labels.
 - The active drawer, top bar, chat bubbles, avatar selector, onboarding actions, confirmation dialog, and accessibility overlay share the same pixel borders, colors, typography, and touch-target rules.
 - Engineering inputs use editable pixel fields, while the live terminal and code editor retain their native selection, scrollback, syntax, and keyboard behavior inside pixel frames.
 - The active XML settings fallback uses the same Lantern & Iron palette, square panel borders, and 48dp pixel button targets as the Compose shell.
