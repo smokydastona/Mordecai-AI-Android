@@ -32,6 +32,10 @@ That portable installer now provisions `ccache` alongside the Linux `llama.cpp` 
 
 The shipped `start.sh` launcher now waits for the backend `/health` endpoint before declaring success and prints the recent backend log tail if startup fails, so phone-side bootstrap issues surface as concrete runtime errors instead of repeated blind connection failures.
 
+## Cinematic pixel-art overhaul status
+
+The `cinematic-pixel-art-overhaul` branch contains the Lantern & Iron visual system, a pooled living-world renderer with lifecycle-aware scene clocks, original creature sprite sheets, and release-blocking animation validation. Android CI is the authoritative APK build route; local APK builds are not used for acceptance. The current automated animation gate covers 27 registered sequences and 396 authored frames, with no duplicate stored frames and Android/backend asset synchronization checks.
+
 ## Current audit and compatibility status
 
 The plugin registry now gates both MCP transports. `mordecai_plugin_manifest_audit` reports registry, handler, advertised-tool and schema parity. Legacy aliases remain callable without duplicate advertisement; unavailable personality and home-automation capabilities are disabled until real handlers exist. Plugin documentation now reflects this registry-backed surface and its authorization limits. The pydantic compatibility shim selects `BaseSettings` from the correct package on both supported pydantic generations.

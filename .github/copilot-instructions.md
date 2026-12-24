@@ -52,6 +52,7 @@ Non-negotiables:
   - `docs/*` for architecture, setup, persona, or operational surface changes
    - `prompts/system_prompt.txt` when identity or directives change
    - `.github/*` when workflows, templates, or debugging processes change
+   - Animation changes must update `scripts/animation/animation_registry.json`, run `scripts/animation/validate_all.py`, and preserve the CI animation gate before Android compilation.
    - Release publication (`.github/workflows/release.yml`) is gated on CI green for the target commit, `scripts/check_docs_sync.py`, Ed25519 manifest signature verification before publish, and manual approval (`confirm_deploy == yes`) in a `production` environment — do not bypass these gates.
 
 3) Re-validate after fixes
