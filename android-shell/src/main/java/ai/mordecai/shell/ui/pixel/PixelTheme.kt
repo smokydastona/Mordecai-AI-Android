@@ -7,6 +7,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -17,19 +18,15 @@ import androidx.compose.ui.unit.dp
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 // Pixel-stepped corner shape: no conventional fully-rounded Material corners.
-class PixelShape private constructor(
-    private val cornerTopLeft: Dp,
-    private val cornerTopRight: Dp,
-    private val cornerBottomRight: Dp,
-    private val cornerBottomLeft: Dp
-) : CornerBasedShape(cornerTopLeft, cornerTopRight, cornerBottomRight, cornerBottomLeft) {
+object PixelShape {
     object Factory {
-        val None = PixelShape(Dp.Zero, Dp.Zero, Dp.Zero, Dp.Zero)
-        val Xs = PixelShape(4.dp, 4.dp, 4.dp, 4.dp)
-        val Sm = PixelShape(8.dp, 8.dp, 8.dp, 8.dp)
-        val Md = PixelShape(12.dp, 12.dp, 12.dp, 12.dp)
-        val Lg = PixelShape(16.dp, 16.dp, 16.dp, 16.dp)
-        val Ornamental = PixelShape(16.dp, 16.dp, 16.dp, 16.dp)
+        val None = RoundedCornerShape(0.dp)
+        val Xs = RoundedCornerShape(4.dp)
+        val Sm = RoundedCornerShape(8.dp)
+        val Md = RoundedCornerShape(12.dp)
+        val Lg = RoundedCornerShape(16.dp)
+        val Ornamental = RoundedCornerShape(16.dp)
+        val Full = RoundedCornerShape(50)
     }
 }
 
@@ -75,7 +72,6 @@ fun PixelTheme(
             bodyLarge = PixelTypeStyles.Body,
             bodyMedium = PixelTypeStyles.Body,
             labelLarge = PixelTypeStyles.Label,
-            caption = PixelTypeStyles.Caption
         ),
         content = content
     )

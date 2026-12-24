@@ -4,6 +4,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Typography tokens — Compose adapter
@@ -19,50 +20,50 @@ object PixelFonts {
 
 object PixelTypeStyles {
     val Display = TextStyle(
-        fontFamily = FontFamily(PixelFonts.PixelDisplay),
-        fontSize = PixelTokens.Size.Display,
+        fontFamily = FontFamily.Default,
+        fontSize = PixelType.Size.Display,
         fontWeight = FontWeight.Bold,
         lineHeight = 1.2.em
     )
     val Heading = TextStyle(
-        fontFamily = FontFamily(PixelFonts.PixelDisplay),
-        fontSize = PixelTokens.Size.Heading,
+        fontFamily = FontFamily.Default,
+        fontSize = PixelType.Size.Heading,
         fontWeight = FontWeight.Bold,
         lineHeight = 1.25.em
     )
     val Section = TextStyle(
-        fontFamily = FontFamily(PixelFonts.PixelDisplay),
-        fontSize = PixelTokens.Size.Section,
+        fontFamily = FontFamily.Default,
+        fontSize = PixelType.Size.Section,
         fontWeight = FontWeight.Medium,
         lineHeight = 1.3.em
     )
     val Body = TextStyle(
-        fontFamily = FontFamily(PixelFonts.Body),
-        fontSize = PixelTokens.Size.Body,
+        fontFamily = FontFamily.Default,
+        fontSize = PixelType.Size.Body,
         fontWeight = FontWeight.Normal,
         lineHeight = 1.5.em
     )
     val Label = TextStyle(
-        fontFamily = FontFamily(PixelFonts.Body),
-        fontSize = PixelTokens.Size.Label,
+        fontFamily = FontFamily.Default,
+        fontSize = PixelType.Size.Label,
         fontWeight = FontWeight.Medium,
         lineHeight = 1.3.em
     )
     val Caption = TextStyle(
-        fontFamily = FontFamily(PixelFonts.Body),
-        fontSize = PixelTokens.Size.Caption,
+        fontFamily = FontFamily.Default,
+        fontSize = PixelType.Size.Caption,
         fontWeight = FontWeight.Normal,
         lineHeight = 1.3.em
     )
     val Code = TextStyle(
-        fontFamily = FontFamily(PixelFonts.Code),
-        fontSize = PixelTokens.Size.Code,
+        fontFamily = FontFamily.Monospace,
+        fontSize = PixelType.Size.Code,
         fontWeight = FontWeight.Normal,
         lineHeight = 1.4.em
     )
     val Terminal = TextStyle(
-        fontFamily = FontFamily(PixelFonts.Code),
-        fontSize = PixelTokens.Size.Terminal,
+        fontFamily = FontFamily.Monospace,
+        fontSize = PixelType.Size.Terminal,
         fontWeight = FontWeight.Normal,
         lineHeight = 1.4.em
     )

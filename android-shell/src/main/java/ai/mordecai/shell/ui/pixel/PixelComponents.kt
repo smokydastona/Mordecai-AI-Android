@@ -2,8 +2,8 @@ package ai.mordecai.shell.ui.pixel
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,17 +15,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Reusable pixel components — Lantern & Iron
@@ -92,7 +94,6 @@ fun PixelButton(
     success: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     val backgroundColor = when {
         error -> PixelColors.Copper.toColor()
         success -> PixelColors.Moss.toColor()
@@ -113,7 +114,6 @@ fun PixelButton(
             .widthIn(min = PixelSpacing.MinTouchTarget)
             .heightIn(min = PixelSpacing.MinTouchTarget)
             .clickable(
-                interactionSource = interactionSource,
                 enabled = enabled && !loading,
                 onClick = onClick
             ),
@@ -161,8 +161,8 @@ fun PixelIconButton(
     Box(
         modifier = modifier
             .size(PixelSpacing.MinTouchTarget)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentDescription = accessibilityLabel
+            .clickable(enabled = enabled, onClick = onClick)
+            .semantics { contentDescription = accessibilityLabel }
     ) {
         PixelPanel(
             modifier = Modifier.fillMaxSize(),
@@ -276,7 +276,7 @@ fun PixelToggle(
         ) {
             if (checked) {
                 Box(
-                    modifier = Modifier.size(24.dp).background(color.toColor())
+                    modifier = Modifier.size(24.dp).background(color)
                 ) {
                     // checked mark drawn via pixel art in screen modules
                 }
@@ -325,7 +325,7 @@ fun PixelCheckbox(
         ) {
             if (checked) {
                 Box(
-                    modifier = Modifier.size(16.dp).background(color.toColor())
+                    modifier = Modifier.size(16.dp).background(color)
                 ) { }
             }
         }
@@ -371,7 +371,7 @@ fun PixelRadioButton(
             border = BorderStroke(2.dp, color)
         ) {
             if (selected) {
-                Box(modifier = Modifier.size(12.dp).background(color.toColor())) { }
+                Box(modifier = Modifier.size(12.dp).background(color)) { }
             }
         }
 

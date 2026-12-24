@@ -80,6 +80,14 @@ import ai.mordecai.shell.ui.pixel.PixelToggle
 import ai.mordecai.shell.ui.pixel.PixelLabeledTextField
 import ai.mordecai.shell.ui.pixel.PixelTypeStyles
 import ai.mordecai.shell.ui.pixel.PixelSpacing
+import ai.mordecai.shell.ui.pixel.PixelNavigationItem
+import ai.mordecai.shell.ui.pixel.PixelStatusCard
+import ai.mordecai.shell.ui.pixel.PixelStatus
+import ai.mordecai.shell.ui.pixel.PixelEmptyState
+import ai.mordecai.shell.ui.pixel.PixelErrorState
+import ai.mordecai.shell.ui.pixel.PixelLoadingIndicator
+import ai.mordecai.shell.ui.pixel.PixelTerminalFrame
+import ai.mordecai.shell.ui.pixel.PixelEditorFrame
 import ai.mordecai.shell.ui.pixel.toColor
 import java.io.File
 import java.io.IOException
