@@ -2,6 +2,7 @@ package ai.mordecai.shell.ui.pixel
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -20,7 +21,7 @@ class TokenParityUnitTest {
 
     private fun readJson(relativePath: String): JSONObject {
         val file = File(projectDir, relativePath)
-        assertEquals(true, file.isFile(), "Expected token file at ${file.absolutePath}")
+        assertTrue("Expected token file at ${file.absolutePath}", file.isFile())
         return JSONObject(file.readText())
     }
 

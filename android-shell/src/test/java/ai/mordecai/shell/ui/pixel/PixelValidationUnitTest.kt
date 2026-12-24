@@ -7,6 +7,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import kotlin.math.pow
 
 /**
  * Pixel design system validation tests.
@@ -28,6 +29,13 @@ class PixelValidationUnitTest {
         assertNotNull("Expected token file at ${file.absolutePath}", file)
         assertTrue("Expected token file at ${file.absolutePath}", file.isFile())
         return JSONObject(file.readText())
+    }
+
+    private fun JSONObject.keysList(): List<String> {
+        val keys = mutableListOf<String>()
+        val iterator = keys()
+        while (iterator.hasNext()) keys += iterator.next()
+        return keys
     }
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -222,21 +230,21 @@ class PixelValidationUnitTest {
     @Test
     fun colorsJsonHasNoDuplicateBaseKeys() {
         val base = readJson("design-system/tokens/colors.json").getJSONObject("base")
-        val keys = base.keys().toList()
+        val keys = base.keysList()
         assertEquals(keys.size, keys.toSet().size, "Duplicate color keys found in colors.json base")
     }
 
     @Test
     fun typographyJsonHasNoDuplicateFontFamilies() {
         val families = readJson("design-system/tokens/typography.json").getJSONObject("fontFamilies")
-        val keys = families.keys().toList()
+        val keys = families.keysList()
         assertEquals(keys.size, keys.toSet().size, "Duplicate font family keys found in typography.json")
     }
 
     @Test
     fun radiiJsonHasNoDuplicateTokens() {
         val tokens = readJson("design-system/tokens/radii.json").getJSONObject("tokens")
-        val keys = tokens.keys().toList()
+        val keys = tokens.keysList()
         assertEquals(keys.size, keys.toSet().size, "Duplicate radius keys found in radii.json")
     }
 }
