@@ -1,8 +1,8 @@
 # Mordecai AI — Lantern & Iron Pixel UI Implementation Plan
 
 **Branch:** main  
-**Baseline commit:** `7845e86cdccf1fc66f2ec376d675ed27f556936d`  
-**Remote confirmed:** `origin/main == 7845e86cdccf1fc66f2ec376d675ed27f556936d`  
+**Baseline commit:** `39ae4df56bebe07a3d23dd6d87f962b8e8853fa7`  
+**Remote confirmed:** `origin/main == 39ae4df56bebe07a3d23dd6d87f962b8e8853fa7`  
 **Working tree:** clean  
 **Approved by:** user plan approval  
 **Branch policy:** No new branches; all work targets `main`.
@@ -21,8 +21,8 @@
 
 ### PHASE 0 — Repository baseline (in progress)
 
-1. Record baseline SHA `7845e86cdccf1fc66f2ec376d675ed27f556936d`.
-2. Confirm `origin/main == 7845e86cdccf1fc66f2ec376d675ed27f556936d`.
+1. Record baseline SHA `39ae4df56bebe07a3d23dd6d87f962b8e8853fa7`.
+2. Confirm `origin/main == 39ae4df56bebe07a3d23dd6d87f962b8e8853fa7`.
 3. Inventory surfaces, components, assets, build paths, tests, CI.
 4. Create `docs/design/PIXEL_UI_BASELINE_AUDIT.md` with confirmed defects, visual inconsistencies, technical limitations, historical fixes, and unverified concerns.
 5. Update stale baseline SHA references in all design documents.

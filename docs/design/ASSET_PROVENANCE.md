@@ -1,8 +1,8 @@
 # Mordecai AI — Asset Provenance Register
 
 **Branch:** main  
-**Baseline commit:** `5e82ce8` (Lantern & Iron pixel UI foundation)
-**Remote:** `origin/main == 5e82ce8`
+**Baseline commit:** `39ae4df56bebe07a3d23dd6d87f962b8e8853fa7`
+**Remote:** `origin/main == 39ae4df56bebe07a3d23dd6d87f962b8e8853fa7`
 **Purpose:** Authoritative asset manifest for all visual assets used in the Lantern & Iron pixel-art overhaul.
 
 ## Register rules

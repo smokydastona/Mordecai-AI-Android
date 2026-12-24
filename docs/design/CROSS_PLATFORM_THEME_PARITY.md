@@ -1,7 +1,7 @@
 # Mordecai AI — Cross-Platform Theme Parity
 
 **Branch:** `main`
-**Current implementation baseline:** `57bcdc8`
+**Current implementation baseline:** `39ae4df56bebe07a3d23dd6d87f962b8e8853fa7`
 **Theme:** Lantern & Iron
 
 ## Supported surfaces
