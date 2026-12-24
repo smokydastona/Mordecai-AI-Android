@@ -525,7 +525,7 @@ def _iter_source_files(root: Path, exclude: set[Path] | None = None) -> list[Pat
     exclude = exclude or set()
     out: list[Path] = []
     root_resolved = root.resolve()
-    for path in sorted(root.rglob("*")):
+    for path in sorted(root.rglob("*", recurse_symlinks=False)):
         try:
             if not path.is_file():
                 continue
