@@ -29,9 +29,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -42,11 +40,9 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ModalDrawerSheet
@@ -85,6 +81,7 @@ import ai.mordecai.shell.ui.pixel.PixelStrokes
 import ai.mordecai.shell.ui.pixel.PixelCard
 import ai.mordecai.shell.ui.pixel.PixelButton
 import ai.mordecai.shell.ui.pixel.PixelToggle
+import ai.mordecai.shell.ui.pixel.PixelLabeledTextField
 import ai.mordecai.shell.ui.pixel.PixelTypeStyles
 import ai.mordecai.shell.ui.pixel.PixelSpacing
 import java.io.File
@@ -280,16 +277,15 @@ fun WarmOutlinedTextField(
     minLines: Int = 1,
     maxLines: Int = 1,
 ) {
-    OutlinedTextField(
+    PixelLabeledTextField(
         value = value,
         onValueChange = onValueChange,
-        label = label,
+        label = { label() },
         modifier = modifier,
         enabled = enabled,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,
-        shape = PixelShape.Factory.Md,
     )
 }
 
@@ -533,7 +529,7 @@ private fun OnboardingScreen(onComplete: (String, Boolean) -> Unit) {
                 Text("Connect to an existing Mordecai server", style = MordecaiTypeSection)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text("If you already run a Mordecai backend on another device, enter its address to pair now.", style = MordecaiTypeSupporting)
-                OutlinedTextField(
+                WarmOutlinedTextField(
                     value = "",
                     onValueChange = {},
                     label = { Text("Server HTTPS URL") },
@@ -788,7 +784,9 @@ private fun TerminalScreen() {
     }
     Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
         WarmStatusCard("Execution profile", "Android sandbox", workspaceDir.absolutePath)
-        MordecaiTerminal(modifier = Modifier.fillMaxSize(), sessionId = terminalSessionId, workingDirectory = workspaceDir)
+        PixelTerminalFrame(modifier = Modifier.fillMaxSize()) {
+            MordecaiTerminal(modifier = Modifier.fillMaxSize(), sessionId = terminalSessionId, workingDirectory = workspaceDir)
+        }
     }
 }
 
@@ -894,7 +892,9 @@ private fun FilesScreen() {
             ) { Text("Save as") }
         }
         if (message.isNotBlank()) Text(message, style = MordecaiTypeSupporting)
-        MordecaiEditor(text = editorText, modifier = Modifier.fillMaxSize().weight(1f), onTextChanged = { editorText = it })
+        PixelEditorFrame(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            MordecaiEditor(text = editorText, modifier = Modifier.fillMaxSize(), onTextChanged = { editorText = it })
+        }
     }
 }
 
@@ -1256,10 +1256,10 @@ private fun ModelsScreen(ui: AppUiState, viewModel: AppViewModel) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 listOf("local-only", "free", "automatic", "cloud-permitted", "user-selected").forEach { preference ->
-                    AssistChip(
+                    PixelButton(
                         onClick = { viewModel.setModelRouting(preference, activeProfile) },
-                        label = { Text(preference) },
-                    )
+                        selected = routing == preference,
+                    ) { Text(preference) }
                 }
             }
         }

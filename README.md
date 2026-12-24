@@ -60,6 +60,7 @@ The Android shell uses a unified pixel-art design system, "Lantern & Iron," that
 - Mordecai and Morticia avatars keep their defining identities across 12 expressions x 16 frames, validated by `scripts/check_avatar_assets.py` as an Android `preBuild` dependency.
 - Original button and state SVGs are provenance-tracked under `design-system/assets/` and validated by `scripts/check_ui_assets.py` in CI and Android `preBuild`.
 - The active drawer, top bar, chat bubbles, avatar selector, onboarding actions, confirmation dialog, and accessibility overlay share the same pixel borders, colors, typography, and touch-target rules.
+- Engineering inputs use editable pixel fields, while the live terminal and code editor retain their native selection, scrollback, syntax, and keyboard behavior inside pixel frames.
 - Pixel art is an aesthetic layered over a serious engineering application: code, terminal, diff, and log surfaces remain quiet, sharp, selectable, and readable.
 
 ## Dual assistant avatars
