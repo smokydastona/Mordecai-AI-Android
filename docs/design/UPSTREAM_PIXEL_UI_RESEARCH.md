@@ -21,7 +21,7 @@ Each repository was inspected at its latest default-branch commit. The README, l
 | 7 | Papercade | `0423f3d9b0dae3d7e59e2c2fc4387fe9bed76fa6` | main |
 | 8 | Arcanum UI | `b9decea7c0e3c154a4cd4c06c4fb07806805803d` | main |
 | 9 | Pixelarticons | `c9ecc2da61afde85dbe539025e3d931c6152ad75` | master |
-| 10 | NES.css | `e7ef4f4a65385beb4ba8e28f90efb565b66f7f62` | master |
+| 10 | NES.css | `b1cc9944aae3274461c747d7ad1cab31df45e78c` | develop |
 
 ## Comparison matrix
 
@@ -36,7 +36,7 @@ Each repository was inspected at its latest default-branch commit. The README, l
 | Papercade | Design tokens, character-oriented page composition, dialogue elements, progress indicators, hand-drawn/pixel combinations | Onboarding, chat, history, model cards | Adapt token-driven theming and character-oriented layout to Compose and web | MIT (code), CC BY 4.0 (art), OFL (fonts) | Code MIT; art CC BY 4.0; fonts OFL | Token and layout concepts only; no art imported |
 | Arcanum UI | Surface tokens, semantic status tokens, border treatments, typography, dark fantasy components, responsive behavior, font-scale accessibility | All Compose screens and web dashboard | Adapt CSS custom-property token model and accessibility font scale to Compose tokens and MordePi CLI | MIT (code), SIL OFL 1.1 (bundled fonts) | Arcanum 2D RPG; fonts under SIL OFL 1.1 | Token architecture and a11y font-scale concept adapted |
 | Pixelarticons | MIT-licensed free icon set, 1036 icons on strict 24×24 grid, SVG paths, no anti-aliasing | Navigation, dialogs, notifications, settings, overlays | Curate Mordecai icon catalog from free icons; custom-design missing icons | MIT (free set) | Gerrit Halfmann; free set MIT; premium icons NOT covered | Safe to reuse free icons with MIT attribution |
-| NES.css | Pixel-border construction, focus states, buttons, inputs, notification panels, accessibility | Web dashboard, settings, notifications | Prefer original Mordecai-branded web theme over wholesale NES.css defaults | MIT (code), CC (docs) | B.C.Rikko | Border/focus concepts only; no wholesale default application |
+| NES.css | Pixel-border construction, focus states, buttons, inputs, notification panels, accessibility | Web dashboard, settings, notifications | Prefer original Mordecai-branded web theme over wholesale NES.css defaults | MIT (code), CC (docs) | B.C.Rikko; current default branch is `develop`, HEAD `b1cc9944...` | Border/focus concepts only; no wholesale default application |
 
 ## License decisions
 

@@ -1,8 +1,8 @@
 # Mordecai AI — Lantern & Iron Pixel UI Baseline Audit
 
 **Branch:** main  
-**Baseline commit:** `4bd60e908858cb23efe48115f1926df84569f309`  
-**Remote:** `origin/main == 4bd60e908858cb23efe48115f1926df84569f309`  
+**Baseline commit:** `7845e86cdccf1fc66f2ec376d675ed27f556936d`  
+**Remote:** `origin/main == 7845e86cdccf1fc66f2ec376d675ed27f556936d`  
 **Working tree:** clean  
 **Audit scope:** android-shell UI, overlay, assets/avatar pipeline, Android XML fallback layouts, MordePi dashboard/CI/CLI interfaces, tests, CI workflows.
 
@@ -13,9 +13,9 @@
 | Item | Finding | Source |
 |------|---------|--------|
 | UI stack | Jetpack Compose over Material 3, one monolithic Compose shell | `android-shell/src/main/java/ai/mordecai/shell/ui/MordecaiApp.kt` |
-| Theme | `MordecaiTheme` wraps `MaterialTheme` with warm colors but conventional rounded shapes | `android-shell/src/main/java/ai/mordecai/shell/ui/MordecaiTheme.kt` |
-| Navigation routes | 17 destinations: Home, Chat, Code, Terminal, Projects, Files, Git, Models, Providers, Agents, Devices, Tools, Plugins, Tasks, History, Diagnostics, Settings | `AppDestinations.kt` lines 16–40 |
-| Destination icons | Repeated Material Filled icons (Home, Build, Memory, Extension) for unrelated destinations | `AppDestinations.kt` lines 22–38 |
+| Theme | `MordecaiTheme` wraps `MaterialTheme` with warm colors but conventional rounded shapes; `PixelTheme` exists as a separate adapter | `MordecaiTheme.kt`, `PixelTheme.kt` |
+| Navigation routes | 17 destinations: Home, Chat, Code, Terminal, Projects, Files, Git, Models, Providers, Agents, Devices, Tools, Plugins, Tasks, History, Diagnostics, Settings | `AppDestinations.kt` lines 12–33 |
+| Destination icons | `PixelIconCatalog` already maps all 18 destinations; verify no remaining repeated Material icons | `AppDestinations.kt`, `PixelIcons.kt` |
 | Onboarding | Compose screen inside `MordecaiApp.kt` | `OnboardingScreen`, line 478 |
 | Home | Compose screen | `HomeScreen`, line 597 |
 | Chat | Compose screen | `ChatScreen`, line 643 |
@@ -26,16 +26,16 @@
 | Git | Compose screen | `GitScreen`, line 963 |
 | Models | Compose screen | `ModelsScreen`, line 1241 |
 | Providers | Compose screen | `ProvidersScreen`, line 984 |
-| Agents | Compose screen | `AgentsScreen`, line 1024 |
-| Devices | Compose screen | `DevicesScreen`, line 1042 |
-| Tools | Compose screen | `ToolsScreen`, line 1364 |
-| Plugins | Compose screen | `PluginsScreen`, line 1403 |
-| Tasks | Compose screen | `TasksScreen`, line 1196 |
-| History | Compose screen | `HistoryScreen`, line 1439 |
-| Diagnostics | Compose screen | `DiagnosticsScreen`, line 1223 |
-| Settings | Classic Android Views activity | `SettingsActivity.kt` line 26, `activity_settings.xml` |
-| Fallback UI | `activity_main.xml` retained but not used by Compose `MainActivity` | `activity_main.xml`, `MainActivity.kt` lines 29–32 |
-| Overlay | Classic Android Views overlay window, avatar sprites | `MordecaiOverlay.kt` line 21 |
+| Agents | Compose screen | `AgentsScreen`, line ... |
+| Devices | Compose screen | `DevicesScreen`, line ... |
+| Tools | Compose screen | `ToolsScreen`, line ... |
+| Plugins | Compose screen | `PluginsScreen`, line ... |
+| Tasks | Compose screen | `TasksScreen`, line ... |
+| History | Compose screen | `HistoryScreen`, line ... |
+| Diagnostics | Compose screen | `DiagnosticsScreen`, line ... |
+| Settings | Compose screen | `SettingsScreen`, line ... |
+| Legacy XML settings | Active fallback screen `SettingsActivity` inflating `activity_settings.xml` | `SettingsActivity.kt:95-105`, `activity_settings.xml` |
+| Legacy XML main | `activity_main.xml` present but not inflated by `MainActivity` | `MainActivity.kt`, `activity_main.xml` |
 
 ### Design system status
 
@@ -57,7 +57,9 @@ XML fallback surfaces:
 | 2 | `MordecaiTheme.kt` | Conventional rounded Compose shapes, no pixel-stepped border tokens | Lines 68–71 define rounded corners | Replace with pixel-stepped corner/border tokens |
 | 3 | `MordecaiMicroAnimations.kt` | `MordecaiSuccessPulse` ignores `active`; `visible = true` hard-coded | Line 39 | Parameterize visibility by `active` |
 | 4 | `panel_background.xml` | Conventional rounded Material fallback panel | Line 3: `android:radius="18dp"` | Replace with pixel-stepped corner border |
-| 5 | `MordecaiApp.kt` | All 17 screens in one 1,585-line file | File size 85148 bytes / 1585 lines | Split into `ui/pixel/` component library and screen modules |
+| 5 | `MordecaiApp.kt` | All screens in one large file; duplicate `PixelButton` declarations | Lines 233–273 duplicate `PixelButton` | Consolidate to `PixelComponents.kt` library implementation; split screen modules |
+| 6 | `MordecaiApp.kt` | Missing pixel-component imports | Line 1–92 imports Material controls but not pixel package | Add `ai.mordecai.shell.ui.pixel.*` imports; remove duplicate drawer imports |
+| 7 | `MordecaiApp.kt` | Duplicate `ModalDrawerSheet`/`ModalNavigationDrawer` imports | Lines 43–45 and 56–57 | Remove duplicate import block |
 
 ## 3. Visual inconsistencies
 

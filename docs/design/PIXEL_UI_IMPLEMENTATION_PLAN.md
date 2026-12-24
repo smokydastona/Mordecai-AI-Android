@@ -1,7 +1,9 @@
 # Mordecai AI — Lantern & Iron Pixel UI Implementation Plan
 
 **Branch:** main  
-**Baseline commit:** `4bd60e908858cb23efe48115f1926df84569f309`  
+**Baseline commit:** `7845e86cdccf1fc66f2ec376d675ed27f556936d`  
+**Remote confirmed:** `origin/main == 7845e86cdccf1fc66f2ec376d675ed27f556936d`  
+**Working tree:** clean  
 **Approved by:** user plan approval  
 **Branch policy:** No new branches; all work targets `main`.
 
@@ -19,11 +21,12 @@
 
 ### PHASE 0 — Repository baseline (in progress)
 
-1. Record baseline SHA `4bd60e908858cb23efe48115f1926df84569f309`.
-2. Inventory surfaces, components, assets, build paths, tests, CI.
-3. Create `docs/design/PIXEL_UI_BASELINE_AUDIT.md` with confirmed defects, visual inconsistencies, technical limitations, historical fixes, and unverified concerns.
-4. Create `docs/design/PIXEL_UI_IMPLEMENTATION_PLAN.md`.
-5. Validate docs sync checks, commit, push.
+1. Record baseline SHA `7845e86cdccf1fc66f2ec376d675ed27f556936d`.
+2. Confirm `origin/main == 7845e86cdccf1fc66f2ec376d675ed27f556936d`.
+3. Inventory surfaces, components, assets, build paths, tests, CI.
+4. Create `docs/design/PIXEL_UI_BASELINE_AUDIT.md` with confirmed defects, visual inconsistencies, technical limitations, historical fixes, and unverified concerns.
+5. Update stale baseline SHA references in all design documents.
+6. Validate docs sync checks, commit, push.
 
 ### PHASE 1 — Research and licensing
 
@@ -37,7 +40,7 @@
    - Papercade: `0423f3d9b0dae3d7e59e2c2fc4387fe9bed76fa6`
    - Arcanum UI: `b9decea7c0e3c154a4cd4c06c4fb07806805803d`
    - Pixelarticons: `c9ecc2da61afde85dbe539025e3d931c6152ad75`
-   - NES.css: `e7ef4f4a65385beb4ba8e28f90efb565b66f7f62`
+   - NES.css: `b1cc9944aae3274461c747d7ad1cab31df45e78c` on default branch `develop` (corrects stale `master`/`e7ef4f4...` entry)
 2. Read README, license, implementation directories, examples, design docs.
 3. Separate source-code licenses from artwork, fonts, icons, textures.
 4. Reject assets with unknown/incompatible provenance.
