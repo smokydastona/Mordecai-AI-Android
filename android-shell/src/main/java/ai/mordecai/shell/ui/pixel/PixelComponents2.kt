@@ -620,6 +620,54 @@ fun PixelDeviceCard(
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PixelCodeField — monospace code/log input on a quiet charcoal surface
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+@Composable
+fun PixelCodeField(
+    value: String,
+    onValueChange: ((String) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    error: Boolean = false,
+    placeholder: String? = null,
+    monospace: Boolean = true,
+) {
+    val borderColor = when {
+        error -> PixelColors.Copper.toColor()
+        enabled -> PixelColors.OutlineDefault.toColor()
+        else -> PixelColors.Disabled.toColor()
+    }
+
+    PixelCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = PixelSpacing.MinTouchTarget),
+        shape = PixelShape.Factory.Sm,
+        border = BorderStroke(2.dp, borderColor)
+    ) {
+        Column(
+            modifier = Modifier.padding(PixelSpacing.Sm),
+            horizontalAlignment = Alignment.Start
+        ) {
+            placeholder?.let {
+                Text(
+                    text = it,
+                    style = PixelTypeStyles.Caption,
+                    color = if (enabled) PixelColors.TextMuted.toColor() else PixelColors.Disabled.toColor(),
+                    modifier = Modifier.padding(bottom = PixelSpacing.Xs)
+                )
+            }
+            Text(
+                text = value.ifEmpty { "" },
+                style = if (monospace) PixelTypeStyles.Code else PixelTypeStyles.Body,
+                color = if (enabled) PixelColors.Parchment.toColor() else PixelColors.TextMuted.toColor()
+            )
+        }
+    }
+}
 // PixelStatus enum
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
