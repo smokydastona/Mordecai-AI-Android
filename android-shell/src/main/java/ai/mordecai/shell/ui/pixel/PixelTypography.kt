@@ -12,9 +12,9 @@ import androidx.compose.ui.unit.sp
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 object PixelFonts {
-    const val PixelDisplay = "PixelDisplay"
-    const val Body = "Body"
-    const val Code = "CodeMono"
+    const val PixelDisplay = "Press Start 2P"
+    const val Body = "Inter"
+    const val Code = "JetBrains Mono"
 }
 
 object PixelTypeStyles {

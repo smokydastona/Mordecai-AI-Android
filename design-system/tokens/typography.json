@@ -5,21 +5,27 @@
   "description": "Cohesive font set for the Mordecai AI pixel-art design system. Pixel-inspired display font for branding/headings/navigation; readable body font for long text; monospace development font for code/terminal/logs.",
   "fontFamilies": {
     "pixelDisplay": {
-      "value": "PixelDisplay",
+      "value": "Press Start 2P",
       "fallback": "sans-serif",
-      "license": "to-be-selected",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "https://scripts.sil.org/OFL",
+      "source": "Google Fonts (public, to be bundled as TTF asset)",
       "purpose": "Application branding, section headings, character dialogue headings, navigation, selected decorative labels"
     },
     "body": {
-      "value": "Body",
+      "value": "Inter",
       "fallback": "sans-serif",
-      "license": "to-be-selected",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "https://scripts.sil.org/OFL",
+      "source": "Google Fonts / system sans-serif fallback (to be bundled as TTF asset)",
       "purpose": "Assistant responses, settings descriptions, documentation, long chat messages, accessibility-sensitive information"
     },
     "code": {
-      "value": "CodeMono",
+      "value": "JetBrains Mono",
       "fallback": "monospace",
-      "license": "to-be-selected",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "https://scripts.sil.org/OFL",
+      "source": "GitHub jetbrainsmono (to be bundled as TTF asset)",
       "purpose": "Source code, terminal output, JSON, logs, file paths, diff views"
     }
   },
