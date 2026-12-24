@@ -29,6 +29,9 @@ from check_avatar_assets import (  # noqa: E402
     validate_sequence,
     validate_manifest,
 )
+from animation.validate_all import (  # noqa: E402
+    validate_sequence as validate_general_sequence,
+)
 
 EXPRESSION_LIST = list(EXPRESSIONS)
 
@@ -310,3 +313,81 @@ def test_loop_closure_discontinuity_rejected(tmp_path):
     sheet = _make_sheet(tmp_path, frames)
     result = validate_sequence("mordecai", "neutral", sheet, {})
     assert result.loop_closure_discontinuous is True or len(result.discontinuities) > 0
+
+
+def test_whole_image_translation_rejected(tmp_path):
+    """Whole-image translation of the same content is rejected as trivial."""
+    base = _opaque_frame()
+    translated = Image.new("RGBA", (FRAME_SIZE, FRAME_SIZE), (0, 0, 0, 0))
+    px = translated.load()
+    pxb = base.load()
+    for y in range(FRAME_SIZE):
+        for x in range(FRAME_SIZE):
+            r, g, b, a = pxb[x, y]
+            if a > 10 and y + 4 < FRAME_SIZE:
+                px[x, y + 4] = (r, g, b, a)
+    frames = [base, translated] + [_moved_frame(dy=i) for i in range(1, 14)]
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_general_sequence(
+        "avatar/mordecai/neutral",
+        "avatar",
+        sheet,
+        16,
+        (FRAME_SIZE * 16, FRAME_SIZE),
+    )
+    assert any("whole-image translation" in reason for reason in result.trivial_changes)
+    assert result.checks["no_trivial_changes"] is False
+
+
+def test_android_backend_mismatch_rejected(tmp_path):
+    """Android and backend sprite copies that disagree by SHA-256 are rejected."""
+    frames = [_moved_frame(dy=i) for i in range(16)]
+    android = _make_sheet(tmp_path, frames, name="android.png")
+    backend = _make_sheet(tmp_path, [_moved_frame(dy=i + 1) for i in range(16)], name="backend.png")
+    result = validate_general_sequence(
+        "avatar/mordecai/neutral",
+        "avatar",
+        android,
+        16,
+        (FRAME_SIZE * 16, FRAME_SIZE),
+        android_path=android,
+        backend_path=backend,
+    )
+    assert result.android_backend_mismatch is True
+    assert result.checks["android_backend_sync"] is False
+
+
+def test_manifest_timing_metadata_rejected(tmp_path):
+    """Malformed frame timing metadata is rejected by the manifest validator."""
+    manifest = json.loads(Path("assets/avatar/sprite-manifest.json").read_text(encoding="utf-8"))
+    manifest["frames_per_expression"] = 0
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    _loaded, failures = validate_manifest(path)
+    assert any("frames_per_expression invalid" in failure for failure in failures)
+
+
+def test_manifest_missing_expression_mapping_rejected(tmp_path):
+    """A manifest missing an expression mapping is rejected."""
+    manifest = json.loads(Path("assets/avatar/sprite-manifest.json").read_text(encoding="utf-8"))
+    del manifest["profiles"]["mordecai"]["concerned"]
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    _loaded, failures = validate_manifest(path)
+    assert any("mordecai" in failure and "missing" in failure for failure in failures)
+
+
+def test_general_validator_broken_loop_closure_rejected(tmp_path):
+    """A large final-to-first jump fails loop-closure continuity."""
+    frames = [_moved_frame(dy=i) for i in range(16)]
+    frames[-1] = _moved_frame(dy=100)
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_general_sequence(
+        "avatar/mordecai/neutral",
+        "avatar",
+        sheet,
+        16,
+        (FRAME_SIZE * 16, FRAME_SIZE),
+    )
+    assert result.loop_closure_discontinuous is True
+    assert result.checks["loop_closure_continuous"] is False
