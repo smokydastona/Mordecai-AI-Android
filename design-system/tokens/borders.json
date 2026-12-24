@@ -1,0 +1,34 @@
+{
+  "$schema": "../../design-system.schema.json",
+  "version": "1.0.0",
+  "name": "Lantern & Iron borders",
+  "description": "Pixel-stepped corner, border, and stroke geometry. No conventional rounded Material corners. Corners preserve pixel geometry without distortion.",
+  "corners": {
+    "none": { "value": "0.dp", "purpose": "Sharp pixel corner" },
+    "small": { "value": "4.dp", "purpose": "Small pixel-stepped corner" },
+    "medium": { "value": "8.dp", "purpose": "Medium panel corner" },
+    "large": { "value": "12.dp", "purpose": "Large panel corner" },
+    "ornamental": { "value": "16.dp", "purpose": "Ornamental workshop panel corner" }
+  },
+  "stroke": {
+    "hairline": { "value": "1.dp", "purpose": "Subtle dividers and panel edges" },
+    "standard": { "value": "2.dp", "purpose": "Standard control borders" },
+    "ornamental": { "value": "3.dp", "purpose": "Ornamental decorative borders" },
+    "focus": { "value": "2.dp", "purpose": "Focus ring border" }
+  },
+  "geometry": {
+    "pixelStepped": true,
+    "nearestNeighbor": true,
+    "blurScaling": false,
+    "consistentStrokeWeight": true
+  },
+  "nineSlice": {
+    "cornerPreserve": true,
+    "edgeRepeatOrScale": "explicit metadata",
+    "centerScaleIndependent": true,
+    "seamFree": true,
+    "clippingSupported": true,
+    "scrollContainerSupported": true,
+    "responsiveDimensions": true
+  }
+}

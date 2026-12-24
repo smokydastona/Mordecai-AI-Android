@@ -1,0 +1,27 @@
+{
+  "$schema": "../../design-system.schema.json",
+  "version": "1.0.0",
+  "name": "Lantern & Iron spacing",
+  "description": "Pixel-stepped spacing scale built on a 4dp base grid. All component padding, gaps, and margins use these tokens.",
+  "grid": {
+    "base": "4.dp",
+    "purpose": "Canonical base grid for pixel geometry"
+  },
+  "scale": {
+    "xs": { "value": "4.dp", "purpose": "Tight internal padding and micro gaps" },
+    "sm": { "value": "8.dp", "purpose": "Component internal padding and standard gaps" },
+    "md": { "value": "16.dp", "purpose": "Section padding and card padding" },
+    "lg": { "value": "24.dp", "purpose": "Screen padding and large section gaps" },
+    "xl": { "value": "32.dp", "purpose": "Major screen margins and panel outer padding" }
+  },
+  "touchTarget": {
+    "min": "48.dp",
+    "purpose": "Minimum touch target for primary interactive controls"
+  },
+  "icon": {
+    "small": "20.dp",
+    "medium": "24.dp",
+    "large": "32.dp",
+    "purpose": "Pixel icon rendering sizes aligned to the 4dp grid"
+  }
+}

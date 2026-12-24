@@ -1,0 +1,31 @@
+{
+  "$schema": "../../design-system.schema.json",
+  "version": "1.0.0",
+  "name": "Lantern & Iron icon map",
+  "description": "Destination-to-icon mapping for the unified pixel-art icon catalog. Replaces repeated generic Material icons.",
+  "mappings": [
+    { "destination": "home", "label": "Home", "iconConcept": "workshop or cottage", "source": "pixelarticons-free", "license": "MIT", "accessibilityLabel": "Home workshop" },
+    { "destination": "chat", "label": "Chat", "iconConcept": "dialogue bubble", "source": "pixelarticons-free", "license": "MIT", "accessibilityLabel": "Assistant chat" },
+    { "destination": "code", "label": "Coding Workspace", "iconConcept": "pixel brackets", "source": "custom", "license": "project", "accessibilityLabel": "Coding workspace" },
+    { "destination": "terminal", "label": "Terminal", "iconConcept": "command prompt", "source": "pixelarticons-free", "license": "MIT", "accessibilityLabel": "Command console" },
+    { "destination": "projects", "label": "Projects", "iconConcept": "toolbox", "source": "custom", "license": "project", "accessibilityLabel": "Projects" },
+    { "destination": "files", "label": "Files", "iconConcept": "scroll or folder", "source": "pixelarticons-free", "license": "MIT", "accessibilityLabel": "Files" },
+    { "destination": "git", "label": "Git", "iconConcept": "branching node", "source": "custom", "license": "project", "accessibilityLabel": "Git branching tree" },
+    { "destination": "models", "label": "Models", "iconConcept": "crystal or core", "source": "custom", "license": "project", "accessibilityLabel": "Model library" },
+    { "destination": "providers", "label": "Providers", "iconConcept": "network gateway", "source": "pixelarticons-free", "license": "MIT", "accessibilityLabel": "Providers" },
+    { "destination": "agents", "label": "Agents", "iconConcept": "small character group", "source": "custom", "license": "project", "accessibilityLabel": "Agents" },
+    { "destination": "devices", "label": "Devices", "iconConcept": "connected machines", "source": "pixelarticons-free", "license": "MIT", "accessibilityLabel": "Devices and hive" },
+    { "destination": "tools", "label": "Tools", "iconConcept": "hammer and wrench", "source": "pixelarticons-free", "license": "MIT", "accessibilityLabel": "Workshop tools" },
+    { "destination": "plugins", "label": "Plugins", "iconConcept": "puzzle piece", "source": "pixelarticons-free", "license": "MIT", "accessibilityLabel": "Plugins" },
+    { "destination": "tasks", "label": "Tasks", "iconConcept": "quest scroll", "source": "custom", "license": "project", "accessibilityLabel": "Tasks" },
+    { "destination": "history", "label": "History", "iconConcept": "hourglass", "source": "pixelarticons-free", "license": "MIT", "accessibilityLabel": "History journal" },
+    { "destination": "diagnostics", "label": "Diagnostics", "iconConcept": "magnifying glass", "source": "pixelarticons-free", "license": "MIT", "accessibilityLabel": "Diagnostics" },
+    { "destination": "settings", "label": "Settings", "iconConcept": "mechanical gear", "source": "pixelarticons-free", "license": "MIT", "accessibilityLabel": "Settings" }
+  ],
+  "rules": [
+    "Prefer compatible MIT-licensed Pixelarticons where suitable",
+    "Custom-design missing icons to match the same visual language",
+    "Maintain icon parity in navigation, dialogs, notifications, overlays, and settings",
+    "Record tint behavior and accessibility label per icon"
+  ]
+}

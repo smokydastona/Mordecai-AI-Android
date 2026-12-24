@@ -1,0 +1,15 @@
+{
+  "$schema": "../../design-system.schema.json",
+  "version": "1.0.0",
+  "name": "Lantern & Iron radii",
+  "description": "Pixel-stepped radius tokens replacing conventional rounded shapes. Values align to the 4dp base grid.",
+  "tokens": {
+    "none": { "value": "0.dp", "purpose": "Sharp corner" },
+    "xs": { "value": "4.dp", "purpose": "Tight pixel corner" },
+    "sm": { "value": "8.dp", "purpose": "Small panel corner" },
+    "md": { "value": "12.dp", "purpose": "Standard panel corner" },
+    "lg": { "value": "16.dp", "purpose": "Ornamental corner" },
+    "full": { "value": "9999.dp", "purpose": "Avatar frames and circular badges only" }
+  },
+  "rule": "Avoid conventional fully-rounded Material corners; prefer pixel-stepped or sharp geometry for workshop surfaces."
+}

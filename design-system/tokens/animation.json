@@ -1,0 +1,31 @@
+{
+  "$schema": "../../design-system.schema.json",
+  "version": "1.0.0",
+  "name": "Lantern & Iron animation",
+  "description": "Restrained animation system. Motion communicates state, improves usability, or reinforces personality. All animation supports reduced motion, animator scale, pause/background, lower-end devices, cancellation, and state restoration.",
+  "durations": {
+    "instant": { "value": "0.ms", "purpose": "Reduced-motion fallback" },
+    "fast": { "value": "120.ms", "purpose": "Button press and micro-feedback" },
+    "standard": { "value": "200.ms", "purpose": "Panel appear and state transitions" },
+    "slow": { "value": "300.ms", "purpose": "Lantern flicker and environmental motion" }
+  },
+  "easing": {
+    "stepped": { "value": "steps(4)", "purpose": "Pixel-stepped transitions" },
+    "smooth": { "value": "cubic-bezier(0.4, 0.0, 0.2, 1)", "purpose": "Standard easing" },
+    "press": { "value": "steps(2)", "purpose": "Button compression" }
+  },
+  "examples": {
+    "buttonPress": { "duration": "120.ms", "description": "Buttons compress by one visual pixel when pressed" },
+    "panelAppear": { "duration": "200.ms", "description": "Panels appear with short stepped transitions" },
+    "lanternFlicker": { "duration": "300.ms", "description": "Lantern flickers subtly during startup" },
+    "statusPulse": { "duration": "200.ms", "description": "Status indicators pulse only when meaningful" },
+    "progressFill": { "duration": "steps(8)", "description": "Progress bars fill in discrete segments" }
+  },
+  "requirements": [
+    "Respect Android animator scale and reduced-motion preferences",
+    "Cancel and restore state on pause/background",
+    "Avoid perpetual high-frequency recomposition",
+    "Avoid battery-intensive idle animation",
+    "Do not constantly animate every control"
+  ]
+}

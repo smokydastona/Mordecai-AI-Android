@@ -1,0 +1,43 @@
+{
+  "$schema": "../../design-system.schema.json",
+  "version": "1.0.0",
+  "name": "Lantern & Iron typography",
+  "description": "Cohesive font set for the Mordecai AI pixel-art design system. Pixel-inspired display font for branding/headings/navigation; readable body font for long text; monospace development font for code/terminal/logs.",
+  "fontFamilies": {
+    "pixelDisplay": {
+      "value": "PixelDisplay",
+      "fallback": "sans-serif",
+      "license": "to-be-selected",
+      "purpose": "Application branding, section headings, character dialogue headings, navigation, selected decorative labels"
+    },
+    "body": {
+      "value": "Body",
+      "fallback": "sans-serif",
+      "license": "to-be-selected",
+      "purpose": "Assistant responses, settings descriptions, documentation, long chat messages, accessibility-sensitive information"
+    },
+    "code": {
+      "value": "CodeMono",
+      "fallback": "monospace",
+      "license": "to-be-selected",
+      "purpose": "Source code, terminal output, JSON, logs, file paths, diff views"
+    }
+  },
+  "scale": {
+    "display": { "size": "24.sp", "weight": "Bold", "lineHeight": "1.2", "purpose": "Application branding and major section headings" },
+    "heading": { "size": "20.sp", "weight": "Bold", "lineHeight": "1.25", "purpose": "Screen and card headings" },
+    "section": { "size": "16.sp", "weight": "Medium", "lineHeight": "1.3", "purpose": "Section labels within screens" },
+    "body": { "size": "14.sp", "weight": "Regular", "lineHeight": "1.5", "purpose": "Assistant responses and long-form text" },
+    "label": { "size": "12.sp", "weight": "Medium", "lineHeight": "1.3", "purpose": "Control labels and short descriptors" },
+    "caption": { "size": "11.sp", "weight": "Regular", "lineHeight": "1.3", "purpose": "Supporting and timestamp text" },
+    "code": { "size": "13.sp", "weight": "Regular", "lineHeight": "1.4", "purpose": "Source code and terminal output" },
+    "terminal": { "size": "13.sp", "weight": "Regular", "lineHeight": "1.4", "purpose": "Terminal output and logs" }
+  },
+  "requirements": [
+    "Dynamic font scaling must be supported",
+    "Localization and line wrapping must be supported",
+    "Long labels must wrap without truncation where meaning is lost",
+    "Accessible text contrast must be maintained at all sizes",
+    "Small pixel fonts must not be forced on source code or long technical text"
+  ]
+}

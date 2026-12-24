@@ -1,0 +1,51 @@
+{
+  "$schema": "../../design-system.schema.json",
+  "version": "1.0.0",
+  "name": "Lantern & Iron asset provenance",
+  "description": "Design-system asset metadata cross-referenced with docs/design/ASSET_PROVENANCE.md.",
+  "borders": {
+    "origin": "project-authored",
+    "author": "Mordecai AI project",
+    "license": "project",
+    "intendedUse": "Pixel panel corners, edges, and ornamental borders"
+  },
+  "buttons": {
+    "origin": "project-authored",
+    "author": "Mordecai AI project",
+    "license": "project",
+    "intendedUse": "Pixel button states and pressed frames"
+  },
+  "panels": {
+    "origin": "project-authored",
+    "author": "Mordecai AI project",
+    "license": "project",
+    "intendedUse": "Weathered timber, dark iron, and parchment panel interiors"
+  },
+  "textures": {
+    "origin": "project-authored",
+    "author": "Mordecai AI project",
+    "license": "project",
+    "intendedUse": "Sparing texture for non-text surfaces only"
+  },
+  "icons": {
+    "origin": "mixed",
+    "sources": [
+      "pixelarticons-free (MIT)",
+      "project-authored custom icons"
+    ],
+    "license": "mixed",
+    "intendedUse": "Unified navigation and control icon catalog"
+  },
+  "decorations": {
+    "origin": "project-authored",
+    "author": "Mordecai AI project",
+    "license": "project",
+    "intendedUse": "Title ornaments, dialog pointers, dividers, loading indicators, status effects"
+  },
+  "states": {
+    "origin": "project-authored",
+    "author": "Mordecai AI project",
+    "license": "project",
+    "intendedUse": "Default, focused, pressed, selected, disabled, loading, error, success state art"
+  }
+}
