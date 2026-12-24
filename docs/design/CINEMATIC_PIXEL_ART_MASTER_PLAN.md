@@ -58,6 +58,11 @@ Each phase is committed and pushed only after its local acceptance tests and evi
 - `docs/design/FINAL_PIXEL_ART_RELEASE_REPORT.md`
 - Machine-readable task registry with task ID, status, dependencies, files, tests, evidence, commit SHA, blockers, acceptance criteria
 
+## CI integration notes
+
+- The Compose pixel token adapter exposes `Int.toColor()` in `PixelTokens.kt`, keeping ARGB design tokens usable by the theme, borders, world renderer, and migrated screens.
+- The CI workflow runs documentation synchronization before target parity and Android compilation, so implementation changes require a corresponding `docs/` update.
+
 ## Final status values
 
 - `PASS` — every required acceptance gate verified on final remote commit
