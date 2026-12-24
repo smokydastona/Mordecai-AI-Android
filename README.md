@@ -50,6 +50,16 @@ The pydantic v1 compatibility path now uses environment-backed `BaseSettings` an
 
 See [`mordepi/README.md`](mordepi/README.md) for the full Raspberry Pi OS deployment guide, supported hardware, operating modes, first-boot configuration, and update/rollback behavior.
 
+## Pixel-art user interface (Lantern & Iron)
+
+The Android shell uses a unified pixel-art design system, "Lantern & Iron," that unifies the interface across onboarding, home, chat, coding workspace, terminal, projects, files, Git, models, providers, agents, devices, tools, plugins, tasks, history, diagnostics, and settings.
+
+- Centralized design tokens live in `design-system/tokens/` and are consumed by Compose adapters under `ai.mordecai.shell.ui.pixel`.
+- All navigation icons come from a curated pixel catalog (`PixelIconCatalog`) with recorded licenses and accessibility labels; generic repeated Material icons are removed.
+- Reusable pixel components support default, focused, pressed, selected, disabled, loading, error, and success states, with 48dp minimum touch targets and screen-reader labels.
+- Mordecai and Morticia avatars keep their defining identities across 12 expressions x 16 frames, validated by `scripts/check_avatar_assets.py` as an Android `preBuild` dependency.
+- Pixel art is an aesthetic layered over a serious engineering application: code, terminal, diff, and log surfaces remain quiet, sharp, selectable, and readable.
+
 ## Dual assistant avatars
 
 The Android chat and accessibility overlay support two independently persisted assistant identities:

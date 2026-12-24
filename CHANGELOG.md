@@ -4,9 +4,19 @@
 
 ### Added
 
-- Added `.github/workflows/build-mordeflori-image.yml` (Build Mordeflori Garden Image): tag-triggered and PR-triggered workflow that builds the Mordeflori Garden Raspberry Pi OS image in `garden` mode, resolves the canonical version from `mordepi/VERSION`, generates SHA-256 checksums and release manifests, verifies boot with QEMU, and publishes tagged releases with artifacts. Supports `workflow_dispatch` manual runs.
+- Added the Lantern & Iron unified pixel-art design system under `design-system/tokens/` with centralized color, typography, spacing, borders, radii, animation, and icon-map tokens, plus Compose adapters in `ai.mordecai.shell.ui.pixel`.
+- Added the reusable pixel component library (`PixelPanel`, `PixelCard`, `PixelButton`, `PixelIconButton`, `PixelTextField`, `PixelCodeField`, `PixelToggle`, `PixelCheckbox`, `PixelRadioButton`, `PixelSlider`, `PixelProgressBar`, `PixelStatusIndicator`, `PixelStatusCard`, `PixelNavigationItem`, `PixelTab`, `PixelTooltip`, `PixelDialog`, `PixelConfirmationDialog`, `PixelDropdown`, `PixelSnackbar`, `PixelToast`, `PixelListItem`, `PixelDivider`, `PixelAvatarFrame`, `PixelTerminalFrame`, `PixelEditorFrame`, `PixelLoadingIndicator`, `PixelEmptyState`, `PixelErrorState`, `PixelPermissionCard`, `PixelModelCard`, `PixelDeviceCard`) with default/focused/pressed/selected/disabled/loading/error/success state support and 48dp minimum touch targets.
+- Added a unified pixel icon catalog (`PixelIconCatalog`) mapping all 18 navigation destinations to verified pixel icons with license, tint behavior, and accessibility labels, replacing repeated generic Material icons.
+- Added `TokenParityUnitTest` to keep Kotlin token adapters synchronized with `design-system/tokens/*.json`.
+- Added `docs/design/PIXEL_UI_BASELINE_AUDIT.md`, `docs/design/UPSTREAM_PIXEL_UI_RESEARCH.md`, `docs/design/PIXEL_UI_IMPLEMENTATION_PLAN.md`, and `docs/design/ASSET_PROVENANCE.md` for the pixel-art overhaul.
+- Added `scripts/check_avatar_assets.py` as an Android `preBuild` dependency validating 12 expressions x 16 frames x 256x256 sprite sheets, manifest hashes, frame ordering, and motion quality.
 
 ### Changed
+
+- Resolved the duplicate `PixelButton` declaration and missing pixel-component imports in `MordecaiApp.kt` that blocked Kotlin compilation.
+- Replaced `MordecaiTheme` conventional rounded Material geometry with pixel-stepped corner and border tokens through `PixelTheme`.
+- Migrated navigation, home, chat, settings, and overlay entry points to use pixel components and the Lantern & Iron palette.
+- Updated typography font families to licensed pixel/display/body/code choices (Press Start 2P, Inter, JetBrains Mono) with SIL OFL 1.1 licensing noted.
 
 - Fixed the pydantic v1 compatibility module so direct imports on pydantic v2 use `pydantic-settings.BaseSettings`; CI no longer fails during collection because the compatibility shim imports the wrong BaseSettings class.
 - Updated plugin documentation to describe the registry-backed capability surface, disabled capabilities, and authorization boundaries accurately.
