@@ -20,7 +20,7 @@
 - **CI repair (PersonalityMode import):** fixed `ImportError: cannot import name 'PersonalityMode' from 'mordecai._config_pydantic_v1'` by adding `PersonalityMode` and `PersonalityModeConfig` classes to `_config_pydantic_v1.py`; fixed corrupted `voices.py` with duplicated imports and methods.
 - **CI repair:** added `mordepi/VERSION` as canonical version source (`version: 1.0.0`), `mordepi/parity_check.sh` for build target parity validation, and `parity-check` job to `.github/workflows/ci.yml`.
 - **MordePi:** added `docs/roadmap/raspberry-pi-edition.md` with roadmap details and mode documentation.
-
+- **Mordeflori:** added `.github/workflows/build-mordeflori-image.yml` for garden-edition Raspberry Pi image builds, including QEMU smoke test and tagged-release publishing.
 ### Fixed
 
 - **CI repair (voice imports):** restored the voice-design re-exports in `src/mordecai/engineering/voices.py` so the legacy flat imports used by `mordecai.voice` and the engineering voice tests resolve again.

@@ -24,7 +24,7 @@ Non-negotiables:
 - `tests/` — validation for API, policy, and future runtime behavior
 - `prompts/` — system prompt and identity configuration
 - `scripts/` — local startup and target-device bootstrap helpers
-- `.mordecai/` — runtime state, candidate sandboxes, backups, request logs
+- `mordepi/build-image/` — Raspberry Pi and garden (Mordeflori) image generation- `.mordecai/` — runtime state, candidate sandboxes, backups, request logs
 
 ## Runtime constraints
 
