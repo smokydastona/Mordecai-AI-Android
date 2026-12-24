@@ -57,7 +57,7 @@ The Android shell uses a unified pixel-art design system, "Lantern & Iron," that
 - Centralized design tokens live in `design-system/tokens/` and are consumed by Compose adapters under `ai.mordecai.shell.ui.pixel`.
 - All navigation icons come from a curated pixel catalog (`PixelIconCatalog`) with recorded licenses and accessibility labels; generic repeated Material icons are removed.
 - Reusable pixel components support default, focused, pressed, selected, disabled, loading, error, and success states, with 48dp minimum touch targets and screen-reader labels.
-- Mordecai and Morticia avatars keep their defining identities across 12 expressions x 16 frames, validated by `scripts/check_avatar_assets.py` as an Android `preBuild` dependency.
+- Mordecai and Morticia avatars keep their defining identities across 12 expressions x 16 frames, with manifest-driven 120ms playback shared by Compose and the accessibility overlay, validated by `scripts/check_avatar_assets.py` as an Android `preBuild` dependency.
 - Original button and state SVGs are provenance-tracked under `design-system/assets/` and validated by `scripts/check_ui_assets.py` in CI and Android `preBuild`.
 - The active drawer, top bar, chat bubbles, avatar selector, onboarding actions, confirmation dialog, and accessibility overlay share the same pixel borders, colors, typography, and touch-target rules.
 - Engineering inputs use editable pixel fields, while the live terminal and code editor retain their native selection, scrollback, syntax, and keyboard behavior inside pixel frames.
