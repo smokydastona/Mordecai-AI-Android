@@ -177,11 +177,136 @@ def test_manifest_missing_expression_rejected(tmp_path):
     assert any("missing" in f.lower() or "neutral" in f for f in failures)
 
 
-def test_loop_closure_duplicate_is_allowed(tmp_path):
-    """Frame 15 mirroring frame 0 (loop closure) is not flagged as a duplicate."""
+def test_loop_closure_duplicate_rejected(tmp_path):
+    """Frame 15 mirroring frame 0 (loop closure) IS flagged as a duplicate."""
     frames = [_moved_frame(dy=offset) for offset in range(15)]
     frames.append(frames[0])
     sheet = _make_sheet(tmp_path, frames)
     result = validate_sequence("mordecai", "neutral", sheet, {})
-    assert result.checks["no_duplicates"] is True
-    assert len(result.duplicate_frames) == 0
+    assert result.first_last_duplicate is True
+    assert len(result.duplicate_frames) > 0
+    assert result.checks["no_duplicates"] is False
+
+
+def test_consecutive_duplicate_frames_rejected(tmp_path):
+    """Two identical consecutive frames are rejected."""
+    frames = [_moved_frame(dy=offset) for offset in range(15)]
+    frames.append(frames[-1])
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert len(result.duplicate_frames) > 0
+    assert result.checks["no_duplicates"] is False
+
+
+def test_nonconsecutive_duplicate_frames_rejected(tmp_path):
+    """Two identical nonconsecutive frames are rejected."""
+    frames = [_moved_frame(dy=offset) for offset in range(15)]
+    frames.append(frames[3])
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert len(result.duplicate_frames) > 0
+    assert result.checks["no_duplicates"] is False
+
+
+def test_one_pixel_flicker_rejected(tmp_path):
+    """One-pixel flicker unrelated to subject is rejected as trivial."""
+    base = _opaque_frame()
+    flicker = _opaque_frame()
+    px = flicker.load()
+    px[10, 10] = (201, 150, 100, 255)
+    frames = [base] + [flicker] + [_moved_frame(dy=i) for i in range(1, 14)]
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert len(result.trivial_changes) > 0 or result.checks["no_trivial_changes"] is False
+
+
+def test_alpha_zero_rgb_changes_rejected(tmp_path):
+    """Transparent RGB changes with identical visible content are rejected."""
+    base = _opaque_frame()
+    # Same opaque disc, but a transparent pixel carries different RGB.
+    alpha_change = base.copy()
+    pxp = alpha_change.load()
+    pxp[10, 10] = (99, 1, 2, 0)  # transparent pixel, different RGB
+    frames = [base] + [alpha_change] + [_moved_frame(dy=i) for i in range(1, 14)]
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert len(result.trivial_changes) > 0 or result.checks["no_trivial_changes"] is False
+
+
+def test_global_brightness_only_rejected(tmp_path):
+    """Global brightness-only change is rejected as trivial."""
+    base = _opaque_frame()
+    brighter = _opaque_frame()
+    pxb = brighter.load()
+    for y in range(FRAME_SIZE):
+        for x in range(FRAME_SIZE):
+            r, g, b, a = pxb[x, y]
+            if a > 10:
+                pxb[x, y] = (min(255, r + 10), min(255, g + 10), min(255, b + 10), a)
+    frames = [base] + [brighter] + [_moved_frame(dy=i) for i in range(1, 14)]
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert len(result.trivial_changes) > 0 or result.checks["no_trivial_changes"] is False
+
+
+def test_genuine_movement_not_flagged_trivial(tmp_path):
+    """A sequence with genuine internal movement is not flagged as trivial."""
+    frames = [_moved_frame(dy=offset) for offset in range(-4, 12)]
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert result.checks["meaningful_motion"] is True
+    assert result.static_sequence is False
+    assert len(result.trivial_changes) == 0
+
+
+def test_static_body_particle_only_rejected(tmp_path):
+    """Static character body with unrelated particle-only motion is rejected."""
+    base = _opaque_frame()
+    particle_frame = base.copy()
+    pxp = particle_frame.load()
+    pxp[220, 220] = (255, 255, 255, 255)
+    frames = [base] + [particle_frame] + [_moved_frame(dy=i) for i in range(1, 14)]
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert any("particle" in t for t in result.trivial_changes) or result.checks["no_trivial_changes"] is False
+
+
+def test_wrong_frame_dimensions_rejected(tmp_path):
+    """Frames with incorrect dimensions are rejected."""
+    frames = [_opaque_frame(size=128) for _ in range(16)]
+    sheet = _make_sheet(tmp_path, frames, size=128)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert result.checks["dimensions"] is False
+
+
+def test_missing_frames_rejected(tmp_path):
+    """A sheet with fewer frames than declared is rejected."""
+    frames = [_moved_frame(dy=i) for i in range(8)]
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert result.checks["frame_count"] is False
+
+
+def test_corrupt_image_rejected(tmp_path):
+    """Corrupt image data fails the decodable check."""
+    corrupt = tmp_path / "corrupt.png"
+    corrupt.write_bytes(b"not a png file at all")
+    result = validate_sequence("mordecai", "neutral", corrupt, {})
+    assert result.checks["decodable"] is False
+
+
+def test_manifest_hash_mismatch_rejected(tmp_path):
+    """A sha256 that does not match the file fails integrity."""
+    frames = [_moved_frame(dy=i) for i in range(16)]
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {"sha256": "0" * 64})
+    assert result.checks["sha256_integrity"] is False
+
+
+def test_loop_closure_discontinuity_rejected(tmp_path):
+    """Abrupt motion discontinuity between last and first frame is rejected."""
+    frames = [_moved_frame(dy=i) for i in range(16)]
+    frames[-1] = _moved_frame(dy=100)
+    sheet = _make_sheet(tmp_path, frames)
+    result = validate_sequence("mordecai", "neutral", sheet, {})
+    assert result.loop_closure_discontinuous is True or len(result.discontinuities) > 0

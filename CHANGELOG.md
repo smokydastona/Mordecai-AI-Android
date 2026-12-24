@@ -20,6 +20,11 @@
 - Synchronized the embedded web dashboard with Lantern & Iron CSS variables, square pixel geometry, charcoal technical fields, focus states, and 48px controls; documented MordePi and plugin visual-surface scope in `docs/design/CROSS_PLATFORM_THEME_PARITY.md`.
 - Added opt-in `--decorated` Lantern & Iron CLI status output on stderr while preserving stable JSON on stdout for scripts and redirected output.
 - Made avatar playback timing manifest-driven with `frame_duration_ms`, aligned Compose and accessibility-overlay playback, and added regression coverage without changing the 12-expression/16-frame asset contract.
+- Added `scripts/animation/validate_all.py`, a generalized release-blocking animation quality validator that enforces no duplicate authored frames (including first/last loop closure), no trivial changes, meaningful subject-region motion, motion continuity, continuous loop closure, manifest SHA-256 integrity, and Android/backend sprite-copy agreement for every registered animation.
+- Added `scripts/animation/animation_registry.json`, the authoritative animation asset registry covering all 24 avatar sequences (Mordecai + Morticia, 12 expressions x 16 frames x 256x256) with declared frame counts, dimensions, durations, and Android/backend paths.
+- Added `docs/design/ANIMATION_REGISTRY.md` documenting the animation registry schema, validation policy, and per-sequence status.
+- Extended `scripts/check_avatar_assets.py` to reject first/last loop-closure duplicates, detect trivial changes, and report loop-closure discontinuity, replacing the previously allowed duplicate closure frame.
+- Added `tests/test_animation_validation.py` adversarial coverage for duplicate frames (consecutive, nonconsecutive, first/last), trivial changes (alpha-zero RGB, global brightness, static body + particle), wrong dimensions, missing frames, corrupt images, hash mismatch, and loop-closure discontinuity.
 
 ### Changed
 

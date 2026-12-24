@@ -97,10 +97,13 @@ class SequenceResult:
     frame_count: int = 0
     frames: List[FrameAnalysis] = field(default_factory=list)
     duplicate_frames: List[str] = field(default_factory=list)
+    first_last_duplicate: bool = False
+    trivial_changes: List[str] = field(default_factory=list)
     static_sequence: bool = False
     discontinuities: List[str] = field(default_factory=list)
     background_changes: List[str] = field(default_factory=list)
     silhouette_inconsistent: bool = False
+    loop_closure_discontinuous: bool = False
     motion_scores: List[float] = field(default_factory=list)
     mean_motion: float = 0.0
     checks: Dict[str, bool] = field(default_factory=dict)
@@ -155,8 +158,9 @@ def load_sheet(path: Path) -> Tuple[Optional[Image.Image], Optional[str]]:
 def split_frames(sheet: Image.Image) -> List[Image.Image]:
     """Split a horizontal sprite sheet into individual frame images."""
     sw, sh = sheet.size
+    count = sw // FRAME_SIZE if FRAME_SIZE > 0 else 0
     frames = []
-    for i in range(FRAMES_PER_EXPRESSION):
+    for i in range(count):
         left = i * FRAME_SIZE
         frame = sheet.crop((left, 0, left + FRAME_SIZE, sh)).copy()
         frames.append(frame)
@@ -216,6 +220,64 @@ def frame_difference(a: Image.Image, b: Image.Image) -> Tuple[float, float, floa
     return char_motion, bg_change, total_change
 
 
+def is_trivial_change(a: Image.Image, b: Image.Image) -> Optional[str]:
+    """Return a reason if the change between a and b is trivial/invalid."""
+    aa = np.array(a.convert("RGBA")).astype(np.int16)
+    bb = np.array(b.convert("RGBA")).astype(np.int16)
+    a_alpha = aa[..., 3]
+    b_alpha = bb[..., 3]
+
+    # Identical frames.
+    if np.array_equal(aa, bb):
+        return "pixel-identical frames"
+
+    # Only alpha-zero RGB changes: transparent pixels differ in RGB but both
+    # have zero/near-zero alpha; visible pixels are unchanged.
+    rgb_diff = np.abs(aa[..., :3] - bb[..., :3]).max(axis=2)
+    alpha_same = a_alpha == b_alpha
+    both_transparent = (a_alpha <= ALPHA_OPAQUE) & (b_alpha <= ALPHA_OPAQUE)
+    visible = (a_alpha > ALPHA_OPAQUE) | (b_alpha > ALPHA_OPAQUE)
+    if np.all((~rgb_diff.astype(bool)) | (both_transparent & alpha_same)):
+        if not np.any(rgb_diff[visible] > DIFF_RGB_THRESHOLD):
+            return "only alpha-zero RGB changes"
+
+    # Global brightness-only change.
+    mean_shift_r = float(np.mean(aa[..., 0] - bb[..., 0]))
+    mean_shift_g = float(np.mean(aa[..., 1] - bb[..., 1]))
+    mean_shift_b = float(np.mean(aa[..., 2] - bb[..., 2]))
+    if abs(mean_shift_r - mean_shift_g) < 1.0 and abs(mean_shift_g - mean_shift_b) < 1.0:
+        shift_r = aa[..., 0] - bb[..., 0]
+        shift_g = aa[..., 1] - bb[..., 1]
+        shift_b = aa[..., 2] - bb[..., 2]
+        if (
+            np.all(np.abs(shift_r - mean_shift_r) < 3.0)
+            and np.all(np.abs(shift_g - mean_shift_g) < 3.0)
+            and np.all(np.abs(shift_b - mean_shift_b) < 3.0)
+        ):
+            return "global brightness-only change"
+
+    # Static body plus unrelated particle-only motion: the character does not
+    # move (positional char motion is negligible) and only a background
+    # particle/transparent region changes.
+    char_region = (a_alpha > ALPHA_OPAQUE) | (b_alpha > ALPHA_OPAQUE)
+    char_rgb_diff = np.abs(aa[..., :3] - bb[..., :3]).max(axis=2)
+    char_alpha_diff = np.abs(a_alpha - b_alpha)
+    char_changed = (char_rgb_diff > DIFF_RGB_THRESHOLD) | (char_alpha_diff > DIFF_ALPHA_THRESHOLD)
+    char_pixels = int(char_region.sum())
+    char_motion = float(char_changed[char_region].sum()) / char_pixels if char_pixels else 0.0
+
+    if char_motion < 0.01:
+        char_body = (a_alpha > ALPHA_OPAQUE) & (b_alpha > ALPHA_OPAQUE)
+        if np.any(char_body):
+            body_rgb_diff = np.abs(aa[..., :3] - bb[..., :3]).max(axis=2)
+            body_alpha_diff = np.abs(a_alpha - b_alpha)
+            body_changed = (body_rgb_diff > DIFF_RGB_THRESHOLD) | (body_alpha_diff > DIFF_ALPHA_THRESHOLD)
+            if not np.any(body_changed[char_body]):
+                return "static body with unrelated particle-only motion"
+
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
@@ -259,27 +321,26 @@ def validate_sequence(
     frames = split_frames(sheet)
 
     # 8. Duplicate frames (exact pixel duplicates within a sequence).
-    # Frame [last] == frame [0] is the intentional loop closure (required by
-    # the spec), so it is not flagged as a defect. Any other duplicate is.
+    # No stored frame may be pixel-identical to any other stored frame,
+    # including first/last loop closure. Seamless loops must be temporally
+    # continuous without requiring an identical stored endpoint.
     seen_hashes: Dict[str, int] = {}
+    result.first_last_duplicate = False
     for i, frame in enumerate(frames):
         fa = analyze_frame(i, frame)
         result.frames.append(fa)
-        if i == 0:
-            seen_hashes[fa.sha256] = i
-            continue
         if fa.sha256 in seen_hashes:
             prev = seen_hashes[fa.sha256]
-            # Allow the loop-closure duplicate: last frame mirroring frame 0.
             if i == len(frames) - 1 and prev == 0:
-                seen_hashes[fa.sha256] = i
-                continue
+                result.first_last_duplicate = True
             result.duplicate_frames.append(
                 f"frame {i} duplicates frame {prev}"
             )
         else:
             seen_hashes[fa.sha256] = i
-    result.checks["no_duplicates"] = len(result.duplicate_frames) == 0
+    result.checks["no_duplicates"] = (
+        len(result.duplicate_frames) == 0 and not result.first_last_duplicate
+    )
 
     # Adjacent-frame image-difference analysis (checks 9, 10, 11).
     motion_scores: List[float] = []
@@ -288,6 +349,11 @@ def validate_sequence(
         cm, bc, _ = frame_difference(frames[i - 1], frames[i])
         motion_scores.append(cm)
         bg_changes.append(bc)
+
+        # 6 (extended). Trivial changes between adjacent frames.
+        reason = is_trivial_change(frames[i - 1], frames[i])
+        if reason:
+            result.trivial_changes.append(f"frame {i-1}->{i}: {reason}")
     result.motion_scores = motion_scores
 
     if motion_scores:
@@ -320,10 +386,20 @@ def validate_sequence(
                         f"frame {i+1} isolated spike motion {score:.3f}"
                     )
         result.checks["no_discontinuities"] = len(result.discontinuities) == 0
-        result.checks["meaningful_motion"] = not result.static_sequence
+        result.checks["meaningful_motion"] = (
+            not result.static_sequence and len(result.trivial_changes) == 0
+        )
     else:
         result.checks["no_discontinuities"] = True
         result.checks["meaningful_motion"] = False
+
+    # Loop closure continuity: last -> first should not be an abrupt jump.
+    if len(frames) >= 2:
+        cm_last_first, _, _ = frame_difference(frames[-1], frames[0])
+        if cm_last_first > DISCONTINUITY_ABSOLUTE:
+            result.loop_closure_discontinuous = True
+    result.checks["loop_closure_continuous"] = not result.loop_closure_discontinuous
+    result.checks["no_trivial_changes"] = len(result.trivial_changes) == 0
 
     # 11. Background transparency changes.
     for i, bc in enumerate(bg_changes):
