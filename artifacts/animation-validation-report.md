@@ -1,7 +1,7 @@
 # Animation Validation Report
 
-- Total sequences: 27
-- Total frames: 396
+- Total sequences: 34
+- Total frames: 424
 - Overall: PASS
 
 ## avatar/mordecai/neutral (avatar) — PASS
@@ -268,6 +268,76 @@
 - Path: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/creatures/beetle/walk.png
 - Declared frames: 4, actual: 4
 - Mean motion: 0.2995
+- Duplicate frames: 0
+- First/last duplicate: False
+- Loop closure discontinuous: False
+- Trivial changes: 0
+- Discontinuities: 0
+
+## creature/mouse/peek (creature) — PASS
+- Path: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/creatures/mouse/peek.png
+- Declared frames: 4, actual: 4
+- Mean motion: 0.0769
+- Duplicate frames: 0
+- First/last duplicate: False
+- Loop closure discontinuous: False
+- Trivial changes: 0
+- Discontinuities: 0
+
+## creature/cat/sleep (creature) — PASS
+- Path: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/creatures/cat/sleep.png
+- Declared frames: 4, actual: 4
+- Mean motion: 0.0441
+- Duplicate frames: 0
+- First/last duplicate: False
+- Loop closure discontinuous: False
+- Trivial changes: 0
+- Discontinuities: 0
+
+## creature/frog/hop (creature) — PASS
+- Path: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/creatures/frog/hop.png
+- Declared frames: 4, actual: 4
+- Mean motion: 0.1746
+- Duplicate frames: 0
+- First/last duplicate: False
+- Loop closure discontinuous: False
+- Trivial changes: 0
+- Discontinuities: 0
+
+## creature/bird/fly (creature) — PASS
+- Path: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/creatures/bird/fly.png
+- Declared frames: 4, actual: 4
+- Mean motion: 0.0833
+- Duplicate frames: 0
+- First/last duplicate: False
+- Loop closure discontinuous: False
+- Trivial changes: 0
+- Discontinuities: 0
+
+## creature/mushroom/sway (creature) — PASS
+- Path: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/creatures/mushroom/sway.png
+- Declared frames: 4, actual: 4
+- Mean motion: 0.0622
+- Duplicate frames: 0
+- First/last duplicate: False
+- Loop closure discontinuous: False
+- Trivial changes: 0
+- Discontinuities: 0
+
+## creature/spider/climb (creature) — PASS
+- Path: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/creatures/spider/climb.png
+- Declared frames: 4, actual: 4
+- Mean motion: 0.0968
+- Duplicate frames: 0
+- First/last duplicate: False
+- Loop closure discontinuous: False
+- Trivial changes: 0
+- Discontinuities: 0
+
+## creature/automaton/tick (creature) — PASS
+- Path: /data/data/com.androidharness.app/files/github-projects/Mordecai-AI-Android-8ed176cc/assets/creatures/automaton/tick.png
+- Declared frames: 4, actual: 4
+- Mean motion: 0.0405
 - Duplicate frames: 0
 - First/last duplicate: False
 - Loop closure discontinuous: False

@@ -595,6 +595,160 @@
       "loop": true,
       "reduced_motion_fallback": "static beetle",
       "status": "implemented"
+    },
+    {
+      "id": "creature/mouse/peek",
+      "category": "creature",
+      "profile": "creature:mouse",
+      "behavior": "peek",
+      "path": "assets/creatures/mouse/peek.png",
+      "android_path": "android-shell/src/main/assets/creatures/mouse/peek.png",
+      "backend_path": "assets/creatures/mouse/peek.png",
+      "frame_count": 4,
+      "frame_size": {
+        "width": 16,
+        "height": 16
+      },
+      "sheet_size": {
+        "width": 64,
+        "height": 16
+      },
+      "duration_ms": 650,
+      "loop": true,
+      "reduced_motion_fallback": "static mouse",
+      "status": "implemented"
+    },
+    {
+      "id": "creature/cat/sleep",
+      "category": "creature",
+      "profile": "creature:cat",
+      "behavior": "sleep",
+      "path": "assets/creatures/cat/sleep.png",
+      "android_path": "android-shell/src/main/assets/creatures/cat/sleep.png",
+      "backend_path": "assets/creatures/cat/sleep.png",
+      "frame_count": 4,
+      "frame_size": {
+        "width": 24,
+        "height": 24
+      },
+      "sheet_size": {
+        "width": 96,
+        "height": 24
+      },
+      "duration_ms": 1200,
+      "loop": true,
+      "reduced_motion_fallback": "static sleeping cat",
+      "status": "implemented"
+    },
+    {
+      "id": "creature/frog/hop",
+      "category": "creature",
+      "profile": "creature:frog",
+      "behavior": "hop",
+      "path": "assets/creatures/frog/hop.png",
+      "android_path": "android-shell/src/main/assets/creatures/frog/hop.png",
+      "backend_path": "assets/creatures/frog/hop.png",
+      "frame_count": 4,
+      "frame_size": {
+        "width": 20,
+        "height": 20
+      },
+      "sheet_size": {
+        "width": 80,
+        "height": 20
+      },
+      "duration_ms": 800,
+      "loop": true,
+      "reduced_motion_fallback": "static frog",
+      "status": "implemented"
+    },
+    {
+      "id": "creature/bird/fly",
+      "category": "creature",
+      "profile": "creature:bird",
+      "behavior": "fly",
+      "path": "assets/creatures/bird/fly.png",
+      "android_path": "android-shell/src/main/assets/creatures/bird/fly.png",
+      "backend_path": "assets/creatures/bird/fly.png",
+      "frame_count": 4,
+      "frame_size": {
+        "width": 16,
+        "height": 16
+      },
+      "sheet_size": {
+        "width": 64,
+        "height": 16
+      },
+      "duration_ms": 700,
+      "loop": true,
+      "reduced_motion_fallback": "static perched bird",
+      "status": "implemented"
+    },
+    {
+      "id": "creature/mushroom/sway",
+      "category": "creature",
+      "profile": "creature:mushroom",
+      "behavior": "sway",
+      "path": "assets/creatures/mushroom/sway.png",
+      "android_path": "android-shell/src/main/assets/creatures/mushroom/sway.png",
+      "backend_path": "assets/creatures/mushroom/sway.png",
+      "frame_count": 4,
+      "frame_size": {
+        "width": 24,
+        "height": 24
+      },
+      "sheet_size": {
+        "width": 96,
+        "height": 24
+      },
+      "duration_ms": 1000,
+      "loop": true,
+      "reduced_motion_fallback": "static mushroom",
+      "status": "implemented"
+    },
+    {
+      "id": "creature/spider/climb",
+      "category": "creature",
+      "profile": "creature:spider",
+      "behavior": "climb",
+      "path": "assets/creatures/spider/climb.png",
+      "android_path": "android-shell/src/main/assets/creatures/spider/climb.png",
+      "backend_path": "assets/creatures/spider/climb.png",
+      "frame_count": 4,
+      "frame_size": {
+        "width": 12,
+        "height": 12
+      },
+      "sheet_size": {
+        "width": 48,
+        "height": 12
+      },
+      "duration_ms": 750,
+      "loop": true,
+      "reduced_motion_fallback": "static spider",
+      "status": "implemented"
+    },
+    {
+      "id": "creature/automaton/tick",
+      "category": "creature",
+      "profile": "creature:automaton",
+      "behavior": "tick",
+      "path": "assets/creatures/automaton/tick.png",
+      "android_path": "android-shell/src/main/assets/creatures/automaton/tick.png",
+      "backend_path": "assets/creatures/automaton/tick.png",
+      "frame_count": 4,
+      "frame_size": {
+        "width": 24,
+        "height": 24
+      },
+      "sheet_size": {
+        "width": 96,
+        "height": 24
+      },
+      "duration_ms": 900,
+      "loop": true,
+      "reduced_motion_fallback": "static automaton",
+      "status": "implemented"
     }
   ],
   "policy": {
