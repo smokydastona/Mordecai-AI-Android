@@ -172,7 +172,7 @@
         "global animation validator",
         "CI Android compile/test"
       ],
-      "evidence": "All 10 catalog creatures have synchronized project-authored Android/backend sheets; CreatureRegistry exposes ten animations and non-blocking state metadata; ANIMATION_VALIDATION_OK across 34 sequences and 424 frames; AVATAR_ASSET_VALIDATION_OK; animation/avatar pytest suite 37 passed in 51.01s; Android source compatibility repair verified by Debug Smoke Bundle 51709267331, including successful Gradle assembleDebug and APK artifact upload",
+      "evidence": "All 10 catalog creatures have synchronized project-authored Android/backend sheets; CreatureRegistry exposes ten animations and non-blocking state metadata; ANIMATION_VALIDATION_OK across 34 sequences and 424 frames; AVATAR_ASSET_VALIDATION_OK; animation/avatar pytest suite 37 passed in 51.01s; Android source compatibility repair verified by Debug Smoke Bundle 51709267331, including successful Gradle assembleDebug and APK artifact upload; PixelWorld JVM test package alignment is the next Android unit-test repair",
       "commit_sha": "pending",
       "blockers": [
         "Android CI JVM tests and runtime visual review remain required; local APK diagnostic reached resource processing but was blocked by the AndroidHarness AAPT2 process on ARM64"

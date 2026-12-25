@@ -1,5 +1,6 @@
 package ai.mordecai.shell.ui.world
 
+import ai.mordecai.shell.ui.pixel.PixelQuality
 import ai.mordecai.shell.ui.pixel.PixelQualityPreset
 import ai.mordecai.shell.ui.world.creatures.CreatureAnimation
 import ai.mordecai.shell.ui.world.creatures.CreatureAnimationPlayer
