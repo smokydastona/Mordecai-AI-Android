@@ -29,6 +29,7 @@
 
 ### Changed
 
+- Repaired Compose API compatibility in the pixel renderer, lifecycle-aware world clock, creature metadata, and pooled particle renderer; the debug-smoke Android assembly now passes on CI.
 - Resolved the duplicate `PixelButton` declaration and missing pixel-component imports in `MordecaiApp.kt` that blocked Kotlin compilation.
 - Replaced `MordecaiTheme` conventional rounded Material geometry with pixel-stepped corner and border tokens through `PixelTheme`.
 - Migrated navigation, home, chat, settings, and overlay entry points to use pixel components and the Lantern & Iron palette.
