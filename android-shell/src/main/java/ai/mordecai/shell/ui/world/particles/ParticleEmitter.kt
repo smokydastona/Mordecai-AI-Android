@@ -1,6 +1,7 @@
 package ai.mordecai.shell.ui.world.particles
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import kotlin.math.cos
@@ -17,7 +18,7 @@ import kotlin.math.sin
 class ParticleEmitter(
     private val preset: ParticlePreset,
     private val pool: ParticlePool,
-    private val rng: java.util.Random = java.util.Random(preset.id.hashCode().toInt()),
+    private val rng: java.util.Random = java.util.Random(preset.id.hashCode().toLong()),
 ) {
     private var spawnAccumulatorSeconds = 0f
     private var width: Float = 0f
@@ -109,10 +110,10 @@ class ParticleEmitter(
         for (p in pool.allActive()) {
             val color = with(p.preset.color) {
                 Color(
-                    red = r,
-                    green = g,
-                    blue = b,
-                    alpha = (alpha * p.opacity * a).coerceIn(0f, 1f),
+                    red = red,
+                    green = green,
+                    blue = blue,
+                    alpha = (alpha * p.opacity * this.alpha).coerceIn(0f, 1f),
                 )
             }
             val half = p.preset.sizePx * p.scale / 2f
@@ -121,13 +122,13 @@ class ParticleEmitter(
             when (preset.id) {
                 "rain" -> drawScope.drawLine(
                     color = color,
-                    start = androidx.compose.ui.Offset(cx, cy - half * 3f),
-                    end = androidx.compose.ui.Offset(cx, cy + half * 3f),
+                    start = Offset(cx, cy - half * 3f),
+                    end = Offset(cx, cy + half * 3f),
                     strokeWidth = half.coerceAtLeast(0.5f),
                 )
                 else -> drawScope.drawCircle(
                     color = color,
-                    center = androidx.compose.ui.Offset(cx, cy),
+                    center = Offset(cx, cy),
                     radius = half,
                     style = Fill,
                 )

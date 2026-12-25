@@ -15,7 +15,7 @@ enum class PixelLayer(val drawOrder: Int) {
     Foreground(4),        // Foreground decorations
     Particles(5);         // Contextual particles and visual effects
 
-    companion {
-        val all = values().sortedBy { it.drawOrder }
+    companion object {
+        val all = entries.sortedBy { it.drawOrder }
     }
 }

@@ -14,7 +14,7 @@ object ParticlePresets {
     // Floating dust — slow, lazy drift in shafts of light. Settles on surfaces.
     fun dust() = ParticlePreset(
         id = "dust",
-        color = PixelColors.Ash,
+        color = PixelColors.Ash.toColor(),
         sizePx = 2f,
         lifespanSeconds = 6f,
         spawnXRange = FloatRange(-40f, 40f),
@@ -33,7 +33,7 @@ object ParticlePresets {
     // lanterns; they pause near light sources.
     fun firefly() = ParticlePreset(
         id = "firefly",
-        color = PixelColors.Firefly,
+        color = PixelColors.Firefly.toColor(),
         sizePx = 3f,
         lifespanSeconds = 9f,
         spawnXRange = FloatRange(-60f, 60f),
@@ -52,7 +52,7 @@ object ParticlePresets {
     // Embers — rising warm sparks from a hearth or lantern. Short lifespan.
     fun ember() = ParticlePreset(
         id = "ember",
-        color = PixelColors.Ember,
+        color = PixelColors.Ember.toColor(),
         sizePx = 2.5f,
         lifespanSeconds = 2.2f,
         spawnXRange = FloatRange(-8f, 8f),
@@ -70,7 +70,7 @@ object ParticlePresets {
     // Falling leaves — slow rotation as they drift downward.
     fun leaf() = ParticlePreset(
         id = "leaf",
-        color = PixelColors.Moss,
+        color = PixelColors.Moss.toColor(),
         sizePx = 5f,
         lifespanSeconds = 5f,
         spawnXRange = FloatRange(-50f, 50f),
@@ -89,7 +89,7 @@ object ParticlePresets {
     // Drifting pollen — tiny motes in a sunbeam, nearly static with gentle sway.
     fun pollen() = ParticlePreset(
         id = "pollen",
-        color = PixelColors.Parchment.copy(alpha = 0.5f),
+        color = PixelColors.Parchment.toColor().copy(alpha = 0.5f),
         sizePx = 1.5f,
         lifespanSeconds = 8f,
         spawnXRange = FloatRange(-30f, 30f),
@@ -107,7 +107,7 @@ object ParticlePresets {
     // Light rain — vertical streaks, faster than dust.
     fun rain() = ParticlePreset(
         id = "rain",
-        color = PixelColors.Rain,
+        color = PixelColors.Rain.toColor(),
         sizePx = 1f,
         lifespanSeconds = 1.5f,
         spawnXRange = FloatRange(-40f, 40f),
@@ -124,7 +124,7 @@ object ParticlePresets {
     // Mist — slow, low-lying, diffuse bands.
     fun mist() = ParticlePreset(
         id = "mist",
-        color = PixelColors.Moonlight.copy(alpha = 0.35f),
+        color = PixelColors.Moonlight.toColor().copy(alpha = 0.35f),
         sizePx = 8f,
         lifespanSeconds = 12f,
         spawnXRange = FloatRange(-60f, 60f),
@@ -142,7 +142,7 @@ object ParticlePresets {
     // Magical motes — tiny sparkling points that drift and pulse.
     fun magicMote() = ParticlePreset(
         id = "magic_mote",
-        color = PixelColors.Magic,
+        color = PixelColors.Magic.toColor(),
         sizePx = 2f,
         lifespanSeconds = 4f,
         spawnXRange = FloatRange(-25f, 25f),
@@ -161,7 +161,7 @@ object ParticlePresets {
     // Floating ash — dark grey, slow fall from a fire.
     fun ash() = ParticlePreset(
         id = "ash",
-        color = PixelColors.Ash,
+        color = PixelColors.Ash.toColor(),
         sizePx = 2f,
         lifespanSeconds = 4.5f,
         spawnXRange = FloatRange(-12f, 12f),
@@ -178,7 +178,7 @@ object ParticlePresets {
     // Lantern sparks — bright brief upward flashes.
     fun lanternSpark() = ParticlePreset(
         id = "lantern_spark",
-        color = PixelColors.Spark,
+        color = PixelColors.Spark.toColor(),
         sizePx = 2f,
         lifespanSeconds = 1.1f,
         spawnXRange = FloatRange(-6f, 6f),
@@ -196,7 +196,7 @@ object ParticlePresets {
     // Distant shooting star — rare, fast diagonal streak.
     fun shootingStar() = ParticlePreset(
         id = "shooting_star",
-        color = PixelColors.ShootingStar,
+        color = PixelColors.ShootingStar.toColor(),
         sizePx = 1.5f,
         lifespanSeconds = 0.9f,
         spawnXRange = FloatRange(-80f, -60f),

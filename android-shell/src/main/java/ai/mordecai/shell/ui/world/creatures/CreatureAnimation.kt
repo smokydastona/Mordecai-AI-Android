@@ -3,7 +3,7 @@ package ai.mordecai.shell.ui.world.creatures
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import ai.mordecai.shell.ui.world.PixelQualityPreset
+import ai.mordecai.shell.ui.pixel.PixelQualityPreset
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // CreatureAnimation — the authored motion for one creature behavior.

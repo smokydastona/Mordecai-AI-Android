@@ -9,11 +9,11 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.ProcessLifecycleOwner
+
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withFrameNanos
+import androidx.compose.runtime.withFrameNanos
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Shared scene clock.
@@ -58,9 +58,9 @@ fun rememberPixelSceneClock(): PixelSceneClock = remember {
 @Composable
 fun PixelSceneClockDriver(clock: PixelSceneClock, enabled: Boolean = true) {
     val scope = rememberCoroutineScope()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle.currentState
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(clock, enabled, lifecycle) {
-        var job = kotlinx.coroutines.Job()
+        var job: kotlinx.coroutines.Job? = null
         if (enabled) {
             job = scope.launch(CoroutineStart.LAZY) {
                 while (isActive) {
@@ -69,17 +69,17 @@ fun PixelSceneClockDriver(clock: PixelSceneClock, enabled: Boolean = true) {
                     }
                 }
             }
-            job.start()
+            job?.start()
         }
         // Pause when the app is backgrounded.
         val observer = LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Event.ON_STOP) clock.pause()
             if (event == androidx.lifecycle.Event.ON_START) clock.resume()
         }
-        ProcessLifecycleOwner.get().lifecycle.addObserver(observer)
+        lifecycle.addObserver(observer)
         onDispose {
-            job.cancel()
-            ProcessLifecycleOwner.get().lifecycle.removeObserver(observer)
+            lifecycle.removeObserver(observer)
+            job?.cancel()
         }
     }
 }

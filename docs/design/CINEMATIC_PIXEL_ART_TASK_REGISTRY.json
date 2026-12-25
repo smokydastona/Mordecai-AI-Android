@@ -172,7 +172,7 @@
         "global animation validator",
         "CI Android compile/test"
       ],
-      "evidence": "All 10 catalog creatures have synchronized project-authored Android/backend sheets; CreatureRegistry exposes ten animations and non-blocking state metadata; ANIMATION_VALIDATION_OK; animation/avatar pytest suite 37 passed in 51.01s",
+      "evidence": "All 10 catalog creatures have synchronized project-authored Android/backend sheets; CreatureRegistry exposes ten animations and non-blocking state metadata; ANIMATION_VALIDATION_OK across 34 sequences and 424 frames; AVATAR_ASSET_VALIDATION_OK; animation/avatar pytest suite 37 passed in 51.01s; Android source compatibility repair is being verified against CI build logs",
       "commit_sha": "pending",
       "blockers": [
         "Android CI compile/test and runtime visual review remain required; local APK build intentionally not run per user instruction"

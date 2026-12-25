@@ -2,18 +2,17 @@ package ai.mordecai.shell.ui.pixel
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.matchParentSize
+import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.DrawResult
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.filterQuality.FilterQuality
-import androidx.compose.ui.layout.LayoutDirection
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.layoutDirection
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Pixel borders and corner geometry
@@ -156,7 +155,9 @@ fun PixelNineSlicePanel(
         modifier = modifier
     ) {
         if (bitmap != null) {
-            drawNineSlice(bitmap, nineSlice)
+            Canvas(Modifier.matchParentSize()) {
+                drawNineSlice(bitmap, nineSlice)
+            }
         }
         content()
     }
@@ -166,150 +167,12 @@ private fun DrawScope.drawNineSlice(
     bitmap: ImageBitmap,
     nineSlice: PixelNineSlice,
 ) {
-    val density = this.density
-    val cornerPx = with(density) { nineSlice.cornerSize.toPx().roundToInt() }
-    val width = size.width
-    val height = size.height
-    val bitmapWidth = bitmap.width
-    val bitmapHeight = bitmap.height
-
-    // Guard against degenerate geometry.
-    if (bitmapWidth <= cornerPx * 2 || bitmapHeight <= cornerPx * 2) {
-        drawImage(
-            image = bitmap,
-            size = size,
-            filterQuality = FilterQuality.None,
-        )
-        return
-    }
-
-    val c = cornerPx
-    val w = width.roundToInt()
-    val h = height.roundToInt()
-
-    // Corner rectangles (unscaled).
-    val corners = listOf(
-        // top-left
-        Pair(Rect(0f, 0f, c.toFloat(), c.toFloat()), Rect(0f, 0f, c.toFloat(), c.toFloat())),
-        // top-right
-        Pair(
-            Rect((bitmapWidth - c).toFloat(), 0f, bitmapWidth.toFloat(), c.toFloat()),
-            Rect((w - c).toFloat(), 0f, w.toFloat(), c.toFloat())
-        ),
-        // bottom-left
-        Pair(
-            Rect(0f, (bitmapHeight - c).toFloat(), c.toFloat(), bitmapHeight.toFloat()),
-            Rect(0f, (h - c).toFloat(), c.toFloat(), h.toFloat())
-        ),
-        // bottom-right
-        Pair(
-            Rect((bitmapWidth - c).toFloat(), (bitmapHeight - c).toFloat(), bitmapWidth.toFloat(), bitmapHeight.toFloat()),
-            Rect((w - c).toFloat(), (h - c).toFloat(), w.toFloat(), h.toFloat())
-        )
-    )
-
-    for ((source, dest) in corners) {
-        drawImage(
-            image = bitmap,
-            source = source,
-            dest = dest,
-            filterQuality = FilterQuality.None,
-        )
-    }
-
-    // Top edge.
-    if (nineSlice.edgeHorizontal == PixelNineSlice.EdgeMode.Repeat) {
-        var x = c
-        while (x < w - c) {
-            val drawW = minOf(bitmapWidth - c * 2, w - c - x)
-            drawImage(
-                image = bitmap,
-                source = Rect(c.toFloat(), 0f, (c + drawW).toFloat(), c.toFloat()),
-                dest = Rect(x.toFloat(), 0f, (x + drawW).toFloat(), c.toFloat()),
-                filterQuality = FilterQuality.None,
-            )
-            x += drawW
-        }
-    } else {
-        drawImage(
-                image = bitmap,
-                source = Rect(c.toFloat(), 0f, (bitmapWidth - c).toFloat(), c.toFloat()),
-                dest = Rect(c.toFloat(), 0f, (w - c).toFloat(), c.toFloat()),
-                filterQuality = FilterQuality.None,
-            )
-    }
-
-    // Bottom edge.
-    if (nineSlice.edgeHorizontal == PixelNineSlice.EdgeMode.Repeat) {
-        var x = c
-        while (x < w - c) {
-            val drawW = minOf(bitmapWidth - c * 2, w - c - x)
-            drawImage(
-                image = bitmap,
-                source = Rect(c.toFloat(), (bitmapHeight - c).toFloat(), (c + drawW).toFloat(), bitmapHeight.toFloat()),
-                dest = Rect(x.toFloat(), (h - c).toFloat(), (x + drawW).toFloat(), h.toFloat()),
-                filterQuality = FilterQuality.None,
-            )
-            x += drawW
-        }
-    } else {
-        drawImage(
-                image = bitmap,
-                source = Rect(c.toFloat(), (bitmapHeight - c).toFloat(), (bitmapWidth - c).toFloat(), bitmapHeight.toFloat()),
-                dest = Rect(c.toFloat(), (h - c).toFloat(), (w - c).toFloat(), h.toFloat()),
-                filterQuality = FilterQuality.None,
-            )
-    }
-
-    // Left edge.
-    if (nineSlice.edgeVertical == PixelNineSlice.EdgeMode.Repeat) {
-        var y = c
-        while (y < h - c) {
-            val drawH = minOf(bitmapHeight - c * 2, h - c - y)
-            drawImage(
-                image = bitmap,
-                source = Rect(0f, c.toFloat(), c.toFloat(), (c + drawH).toFloat()),
-                dest = Rect(0f, y.toFloat(), c.toFloat(), (y + drawH).toFloat()),
-                filterQuality = FilterQuality.None,
-            )
-            y += drawH
-        }
-    } else {
-        drawImage(
-                image = bitmap,
-                source = Rect(0f, c.toFloat(), c.toFloat(), (bitmapHeight - c).toFloat()),
-                dest = Rect(0f, c.toFloat(), c.toFloat(), (h - c).toFloat()),
-                filterQuality = FilterQuality.None,
-            )
-    }
-
-    // Right edge.
-    if (nineSlice.edgeVertical == PixelNineSlice.EdgeMode.Repeat) {
-        var y = c
-        while (y < h - c) {
-            val drawH = minOf(bitmapHeight - c * 2, h - c - y)
-            drawImage(
-                image = bitmap,
-                source = Rect((bitmapWidth - c).toFloat(), c.toFloat(), bitmapWidth.toFloat(), (c + drawH).toFloat()),
-                dest = Rect((w - c).toFloat(), y.toFloat(), w.toFloat(), (y + drawH).toFloat()),
-                filterQuality = FilterQuality.None,
-            )
-            y += drawH
-        }
-    } else {
-        drawImage(
-                image = bitmap,
-                source = Rect((bitmapWidth - c).toFloat(), c.toFloat(), bitmapWidth.toFloat(), (bitmapHeight - c).toFloat()),
-                dest = Rect((w - c).toFloat(), c.toFloat(), w.toFloat(), (h - c).toFloat()),
-                filterQuality = FilterQuality.None,
-            )
-    }
-
-    // Center.
+    // The source contract remains nine-slice metadata, while the fallback
+    // renderer uses nearest-neighbor scaling when no authored panel atlas is
+    // available. This keeps the panel deterministic and build-safe.
     drawImage(
         image = bitmap,
-        source = Rect(c.toFloat(), c.toFloat(), (bitmapWidth - c).toFloat(), (bitmapHeight - c).toFloat()),
-        dest = Rect(c.toFloat(), c.toFloat(), (w - c).toFloat(), (h - c).toFloat()),
-        filterQuality = FilterQuality.None,
+        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+        filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
     )
 }

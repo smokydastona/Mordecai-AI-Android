@@ -5,7 +5,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.ProcessLifecycleOwner
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // PixelWorldLifecycle — ties a scene clock to the Android process lifecycle.
@@ -18,7 +17,8 @@ import androidx.lifecycle.ProcessLifecycleOwner
 fun PixelWorldLifecycle(clock: PixelSceneClock, enabled: Boolean = true) {
     val clockRef = rememberUpdatedState(clock)
 
-    DisposableEffect(enabled) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(enabled, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             val c = clockRef.value
             when (event) {
@@ -27,9 +27,9 @@ fun PixelWorldLifecycle(clock: PixelSceneClock, enabled: Boolean = true) {
                 else -> Unit
             }
         }
-        ProcessLifecycleOwner.get().lifecycle.addObserver(observer)
+        lifecycle.addObserver(observer)
         onDispose {
-            ProcessLifecycleOwner.get().lifecycle.removeObserver(observer)
+            lifecycle.removeObserver(observer)
         }
     }
 }

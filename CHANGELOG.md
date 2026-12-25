@@ -25,7 +25,7 @@
 - Added `docs/design/ANIMATION_REGISTRY.md` documenting the animation registry schema, validation policy, and per-sequence status.
 - Extended `scripts/check_avatar_assets.py` to reject first/last loop-closure duplicates, detect trivial changes, and report loop-closure discontinuity, replacing the previously allowed duplicate closure frame.
 - Added `tests/test_animation_validation.py` adversarial coverage for duplicate frames (consecutive, nonconsecutive, first/last), trivial changes (alpha-zero RGB, global brightness, static body + particle), wrong dimensions, missing frames, corrupt images, hash mismatch, and loop-closure discontinuity.
-- Added the pooled Compose living-world renderer under `android-shell/src/main/java/ai/mordecai/shell/ui/world/`, original firefly/moth/beetle creature sheets, state-driven creature playback, and the machine-readable cinematic pixel-art task registry. CI now runs the generalized animation validator before Android compilation.
+- Added the pooled Compose living-world renderer under `android-shell/src/main/java/ai/mordecai/shell/ui/world/`, ten project-authored creature profiles (firefly, moth, beetle, mouse, cat, frog, bird, mushroom, spider, and automaton), synchronized Android/backend sheets, state-driven creature playback, and the machine-readable cinematic pixel-art task registry. CI now runs the generalized animation validator across 34 registered sequences and 424 authored frames before Android compilation.
 
 ### Changed
 

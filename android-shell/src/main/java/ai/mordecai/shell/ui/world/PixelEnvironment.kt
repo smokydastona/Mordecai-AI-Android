@@ -3,6 +3,7 @@ package ai.mordecai.shell.ui.world
 import androidx.compose.ui.graphics.Color
 import ai.mordecai.shell.ui.pixel.PixelColors
 import ai.mordecai.shell.ui.pixel.PixelQualityPreset
+import ai.mordecai.shell.ui.pixel.toColor
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Environment configuration for a scene.
@@ -21,8 +22,8 @@ data class PixelEnvironment(
     val cinematicTransitions: Boolean = false,
     val qualityPreset: PixelQualityPreset = PixelQualityPreset.Balanced,
 ) {
-    fun scaledParticleCount(max: Int): Int = (max * particleDensity).coerceAtLeast(0).coerceAtMost(max).toInt()
-    fun scaledCreatureCount(max: Int): Int = (max * creatureDensity).coerceAtLeast(0).coerceAtMost(max).toInt()
+    fun scaledParticleCount(max: Int): Int = (max * particleDensity).toInt().coerceIn(0, max)
+    fun scaledCreatureCount(max: Int): Int = (max * creatureDensity).toInt().coerceIn(0, max)
 }
 
 object PixelEnvironments {

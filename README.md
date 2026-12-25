@@ -34,7 +34,7 @@ The shipped `start.sh` launcher now waits for the backend `/health` endpoint bef
 
 ## Cinematic pixel-art overhaul status
 
-The `cinematic-pixel-art-overhaul` branch contains the Lantern & Iron visual system, a pooled living-world renderer with lifecycle-aware scene clocks, original creature sprite sheets, and release-blocking animation validation. Android CI is the authoritative APK build route; local APK builds are not used for acceptance. The current automated animation gate covers 27 registered sequences and 396 authored frames, with no duplicate stored frames and Android/backend asset synchronization checks.
+The `main` branch contains the Lantern & Iron visual system, a pooled living-world renderer with lifecycle-aware scene clocks, original creature sprite sheets, and release-blocking animation validation. The creature catalog now has ten project-authored profiles (firefly, moth, beetle, mouse, cat, frog, bird, mushroom, spider, and automaton) with synchronized Android/backend sheets and non-blocking state metadata. The current automated animation gate covers 34 registered sequences and 424 authored frames, with no duplicate stored frames and Android/backend asset synchronization checks. Android CI remains the authoritative APK build route; local APK validation is diagnostic only.
 
 ## Current audit and compatibility status
 
