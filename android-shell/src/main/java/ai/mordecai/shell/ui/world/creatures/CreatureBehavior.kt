@@ -71,6 +71,6 @@ class CreatureBehavior(
 
     private fun delayMillis(t: CreatureTransition): Long {
         val span = (t.maxDelaySeconds - t.minDelaySeconds).coerceAtLeast(0f)
-        return (t.minDelaySeconds + rng.nextFloat() * span) * 1000
+        return ((t.minDelaySeconds + rng.nextFloat() * span) * 1000).toLong()
     }
 }

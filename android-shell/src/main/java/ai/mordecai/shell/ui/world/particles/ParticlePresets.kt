@@ -2,6 +2,7 @@ package ai.mordecai.shell.ui.world.particles
 
 import androidx.compose.ui.graphics.Color
 import ai.mordecai.shell.ui.pixel.PixelColors
+import ai.mordecai.shell.ui.pixel.toColor
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Particle presets — original pixel-art effect definitions.

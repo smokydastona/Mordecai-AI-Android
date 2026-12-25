@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 
 import kotlinx.coroutines.CoroutineStart
@@ -62,7 +63,7 @@ fun PixelSceneClockDriver(clock: PixelSceneClock, enabled: Boolean = true) {
     DisposableEffect(clock, enabled, lifecycle) {
         var job: kotlinx.coroutines.Job? = null
         if (enabled) {
-            job = scope.launch(CoroutineStart.LAZY) {
+            job = scope.launch(start = CoroutineStart.LAZY) {
                 while (isActive) {
                     withFrameNanos { frameTimeNanos ->
                         clock.tick(frameTimeNanos)
@@ -73,8 +74,8 @@ fun PixelSceneClockDriver(clock: PixelSceneClock, enabled: Boolean = true) {
         }
         // Pause when the app is backgrounded.
         val observer = LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Event.ON_STOP) clock.pause()
-            if (event == androidx.lifecycle.Event.ON_START) clock.resume()
+            if (event == Lifecycle.Event.ON_STOP) clock.pause()
+            if (event == Lifecycle.Event.ON_START) clock.resume()
         }
         lifecycle.addObserver(observer)
         onDispose {

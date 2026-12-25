@@ -1,7 +1,7 @@
 package ai.mordecai.shell.ui.world.particles
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.Offset
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import kotlin.math.cos

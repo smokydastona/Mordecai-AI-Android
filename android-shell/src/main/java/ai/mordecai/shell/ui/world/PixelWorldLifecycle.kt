@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -22,8 +23,8 @@ fun PixelWorldLifecycle(clock: PixelSceneClock, enabled: Boolean = true) {
         val observer = LifecycleEventObserver { _, event ->
             val c = clockRef.value
             when (event) {
-                androidx.lifecycle.Event.ON_STOP -> c.pause()
-                androidx.lifecycle.Event.ON_START -> if (enabled) c.resume()
+                Lifecycle.Event.ON_STOP -> c.pause()
+                Lifecycle.Event.ON_START -> if (enabled) c.resume()
                 else -> Unit
             }
         }
