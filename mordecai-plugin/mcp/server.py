@@ -1875,6 +1875,19 @@ def tool_android_apk_inspect(args: dict) -> dict:
     return _backend_json_tool("mordecai_android_apk_inspect", args, "POST", "/api/android/toolchain/apk-inspect", body)
 
 
+def tool_apk_build(args: dict) -> dict:
+    if args.get("authorized") is not True:
+        return _envelope("mordecai_apk_build", "blocked",
+                         "APK build requires authorized=true", {})
+    body = {
+        "project_dir": str(args.get("project_dir") or "").strip(),
+        "task": str(args.get("task") or ":android-shell:assembleDebug").strip(),
+        "authorized": True,
+        "timeout_seconds": int(args.get("timeout_seconds") or 600),
+    }
+    return _backend_json_tool("mordecai_apk_build", args, "POST", "/api/android/apk/build", body)
+
+
 # --------------------------------------------------------------------------
 # Phase 4 — APK engineering (delegates to existing ApktoolService backend)
 # --------------------------------------------------------------------------
@@ -2474,6 +2487,7 @@ TOOLS = {
     "mordecai_android_gradle_build": (tool_android_gradle_build, "Execute an authorized Android shell debug Gradle build and return actual command evidence."),
     "mordecai_android_gradle_test": (tool_android_gradle_test, "Execute an authorized Android shell unit test task and return actual command evidence."),
     "mordecai_android_apk_inspect": (tool_android_apk_inspect, "Inspect an APK using available aapt2 and return actual command evidence."),
+    "mordecai_apk_build": (tool_apk_build, "Build an authorized Android APK for any workspace project and return the APK path and SHA-256."),
     "mordecai_apk_decode": (tool_apk_decode, "Decode an APK using apktool. Requires authorized=true."),
     "mordecai_apk_rebuild": (tool_apk_rebuild, "Rebuild a decoded APK project using apktool. Requires authorized=true."),
     "mordecai_apk_inspect_project": (tool_apk_inspect_project, "Inspect a decoded apktool project directory."),
@@ -2602,6 +2616,12 @@ TOOL_DEFINITIONS["mordecai_android_logcat"] = _object_schema({
 TOOL_DEFINITIONS["mordecai_android_apk_inspect"] = _object_schema({
     "apk_path": {"type": "string", "minLength": 1, "maxLength": 4096},
 }, ["apk_path"])
+TOOL_DEFINITIONS["mordecai_apk_build"] = _object_schema({
+    "project_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "task": {"type": "string", "minLength": 1, "maxLength": 256},
+    "authorized": {"type": "boolean"},
+    "timeout_seconds": {"type": "integer", "minimum": 30, "maximum": 3600},
+}, ["authorized"])
 TOOL_DEFINITIONS["mordecai_apk_decode"] = _object_schema({
     "apk_path": {"type": "string", "minLength": 1, "maxLength": 4096},
     "output": {"type": "string", "minLength": 1, "maxLength": 4096},

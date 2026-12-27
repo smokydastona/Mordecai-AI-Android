@@ -1894,6 +1894,45 @@ def create_app() -> FastAPI:
         result = inspect_apk(_Path(settings.workspace_dir), apk_path)
         return asdict(result)
 
+    @app.post("/api/android/apk/build")
+    async def android_apk_build(request: dict[str, object]) -> dict[str, object]:
+        if request.get("authorized") is not True:
+            raise HTTPException(status_code=403, detail="APK build requires authorized=true")
+        from pathlib import Path as _Path
+        import hashlib
+        import re
+        from mordecai.engineering.android_tools import gradle_task
+
+        workspace = _Path(settings.workspace_dir).resolve()
+        project_dir = str(request.get("project_dir") or "").strip()
+        if project_dir:
+            project = (_Path(project_dir).resolve() if _Path(project_dir).is_absolute()
+                       else (workspace / project_dir).resolve())
+            if workspace not in project.parents and project != workspace:
+                raise HTTPException(status_code=400, detail="project_dir escapes the workspace")
+        else:
+            project = workspace
+        if not (project / "gradlew").is_file() or not (
+                (project / "settings.gradle.kts").is_file() or (project / "settings.gradle").is_file()):
+            raise HTTPException(status_code=400, detail="project_dir is not an Android Gradle project")
+
+        task = str(request.get("task") or ":android-shell:assembleDebug").strip()
+        if not re.fullmatch(r"^(:[A-Za-z0-9_.-]+)*(assemble|bundle)(Debug|Release)$", task):
+            raise HTTPException(status_code=400, detail="task must be an assemble/bundle Debug/Release Gradle task")
+        timeout = int(request.get("timeout_seconds", 600))
+        if timeout < 30 or timeout > 3600:
+            raise HTTPException(status_code=400, detail="timeout_seconds must be between 30 and 3600")
+
+        result = gradle_task(project, task, timeout=float(timeout))
+        payload = asdict(result)
+        if result.exit_code == 0 and not result.timed_out:
+            apk_files = sorted(project.rglob("*.apk"), key=lambda p: p.stat().st_mtime, reverse=True)
+            if apk_files:
+                apk = apk_files[0]
+                payload["apk_path"] = str(apk.relative_to(project) if project in apk.parents else apk)
+                payload["apk_sha256"] = hashlib.sha256(apk.read_bytes()).hexdigest()
+        return payload
+
     @app.get("/api/engineering/sandbox/status")
     async def engineering_sandbox_status() -> dict[str, object]:
         from mordecai.engineering.sandbox import isolation_status

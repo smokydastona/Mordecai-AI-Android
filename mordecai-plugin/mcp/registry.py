@@ -1693,6 +1693,24 @@ register(ToolEntry(
     annotations=_annotations(title="APK Inspect", readOnlyHint=True, idempotentHint=True),
 ))
 register(ToolEntry(
+    name="mordecai_apk_build",
+    aliases=["apk_build"],
+    description="Build an authorized Android APK for any workspace project. Requires authorized=true; task must be an assemble/bundle Debug/Release Gradle task. Does not install tools or modify device state.",
+    schema={"type": "object", "properties": {
+        "project_dir": {"type": "string", "minLength": 1, "maxLength": 4096},
+        "task": {"type": "string", "minLength": 1, "maxLength": 256},
+        "authorized": {"type": "boolean"},
+        "timeout_seconds": {"type": "integer", "minimum": 30, "maximum": 3600}
+    }, "required": ["authorized"], "additionalProperties": False},
+    permissions=["mordecai.apk.build"],
+    risk="high_mutation",
+    approval=True,
+    read_only=False,
+    host_compatible=True,
+    annotations=_annotations(title="APK Build", destructiveHint=False, idempotentHint=False),
+))
+
+register(ToolEntry(
     name="mordecai_apk_decode",
     aliases=["apk_decode"],
     description="Decode an APK to a smali/resource project. Destructive-ish (writes output); requires explicit authorization (authorized=true).",
