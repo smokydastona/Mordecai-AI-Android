@@ -16,6 +16,18 @@
                 "{plugin:root}/mcp/server.py"
             ]
         },
+        "mordecai-plugin-java": {
+            "type": "stdio",
+            "command": [
+                "{plugin:root}/../../mcp-java/gradlew",
+                "-p",
+                "{plugin:root}/../../mcp-java",
+                "run"
+            ],
+            "workingDirectory": "{plugin:root}/../../mcp-java",
+            "optional": true,
+            "note": "Standalone Java 17 MCP bridge (FastMCP4J 0.5.0-beta). Requires mcp-java/ Gradle build. Python MCP server remains the default. Not embedded in the Android APK."
+        },
         "mordecai-plugin-http": {
             "type": "http",
             "url": "http://127.0.0.1:8765/mcp",
