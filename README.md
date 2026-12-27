@@ -409,6 +409,24 @@ python -m pip install -e .[dev]
 
 The repository now includes a checked-in Gradle wrapper, so the native shell can be built from a clean checkout without a system Gradle install.
 
+### ARM64 fallback (Termux + proot-distro)
+
+On ARM64 Android devices where the native SDK only ships x86-64
+build-tools, use
+[alwansan/android-builder-mcp](https://github.com/alwansan/android-builder-mcp)
+as the recommended fallback. It wraps the full Gradle-to-APK flow behind
+MCP tools, including a Box64 aapt2 wrapper (`build_apk`, `fix_aapt2`,
+`doctor`, `diagnose_build`). Install is opt-in and modifies the device
+toolchain:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/alwansan/android-builder-mcp/main/install.sh | bash
+```
+
+It is a separate MCP server, not embedded in the Mordecai APK. Use it
+when `scripts/build_android_apk.sh` reports an AAPT2/native-platform
+blocker.
+
 ### Guided local build (recommended)
 
 Use `scripts/build_android_apk.sh` for a guarded build that validates

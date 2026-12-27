@@ -146,6 +146,26 @@ the Python MCP server (`mordecai-plugin/mcp/server.py`), which remains
 the authoritative MCP implementation for AndroidHarness plugin
 registration. No MCP dependency is added to the APK.
 
+## ARM64 fallback: android-builder-mcp
+
+On ARM64 Android devices (Termux + proot-distro) where the native
+Android SDK only ships x86-64 build-tools, use
+[alwansan/android-builder-mcp](https://github.com/alwansan/android-builder-mcp)
+as the recommended fallback. It wraps the full Gradle-to-APK flow behind
+MCP tools, including a Box64 aapt2 wrapper, and exposes `build_apk`,
+`fix_aapt2`, `doctor`, and `diagnose_build`.
+
+Install (opt-in, modifies the device toolchain; run only when you accept it):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/alwansan/android-builder-mcp/main/install.sh | bash
+```
+
+This is a separate MCP server for OpenCode/Claude-style clients. It is
+not embedded in the Mordecai Android APK and does not replace the Python
+MCP server. Use it when `scripts/build_android_apk.sh` reports an
+AAPT2/native-platform blocker.
+
 ## Guarded local APK build
 
 Use `scripts/build_android_apk.sh` for a guarded build that validates the
