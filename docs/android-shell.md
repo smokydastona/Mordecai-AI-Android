@@ -129,8 +129,10 @@ Tools exposed:
 - `mordecai_health` — loopback backend health check
 - `mordecai_toolchain_detect` — JDK, Gradle, Android SDK, AAPT2, D8, Python, Node, Git detection
 - `mordecai_android_project_detect` — Android project and Gradle configuration detection
-- `android_gradle_build` — authorized Gradle build task execution
+- `android_gradle_build` — authorized Gradle build task execution (any workspace Android project)
 - `android_gradle_test` — authorized Gradle test execution
+- `android_apk_inspect` — APK inspection via aapt2 dump badging (path must stay inside the project root)
+- `mordecai_bridge_info` — bridge metadata and tool list
 
 Verify with MCP Inspector:
 
@@ -143,6 +145,29 @@ The Java bridge is a separate diagnostic service. It does not replace
 the Python MCP server (`mordecai-plugin/mcp/server.py`), which remains
 the authoritative MCP implementation for AndroidHarness plugin
 registration. No MCP dependency is added to the APK.
+
+## Guarded local APK build
+
+Use `scripts/build_android_apk.sh` for a guarded build that validates the
+toolchain before invoking Gradle:
+
+```bash
+# Validate toolchain, run unit tests, then assemble debug APK
+./scripts/build_android_apk.sh all
+
+# Run unit tests only
+./scripts/build_android_apk.sh test
+
+# Assemble debug APK only
+./scripts/build_android_apk.sh assemble
+```
+
+The script checks JDK 17+, the Gradle wrapper, the Android SDK root
+(`ANDROID_HOME`/`ANDROID_SDK_ROOT` or `local.properties`), platform 35,
+build-tools 35.0.0, and an executable AAPT2. It returns exit code 2 for
+toolchain failures, 3 for build failures, and 4 for verification failures,
+with actionable diagnostics for native-platform/AAPT2 blockers. It does
+not install tools or modify device state automatically.
 
 ## Limitations
 
@@ -157,3 +182,7 @@ registration. No MCP dependency is added to the APK.
 For phone-specific service, overlay, battery, and APK-install debugging, use `docs/debugging-guide.md` as the primary operations guide. Perfetto is the highest-value Android-side tool for shell startup latency, overlay churn, and battery analysis, while the optional installer debug toolkit focuses on backend and network debugging inside the Linux runtime.
 
 For the next-stage native shell cleanup, see `docs/android-shell-refactor-plan.md` for the coordinator/startup split, the duplication audit across the long-lived services, and the proposed extraction boundaries.
+
+JDWP is an opt-in development debugging workflow only: start the JVM with
+`-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5005` when
+deliberately debugging. It is never enabled in CI or release builds.
