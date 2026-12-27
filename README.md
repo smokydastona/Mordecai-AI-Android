@@ -409,6 +409,24 @@ python -m pip install -e .[dev]
 
 The repository now includes a checked-in Gradle wrapper, so the native shell can be built from a clean checkout without a system Gradle install.
 
+### Guided local build (recommended)
+
+Use `scripts/build_android_apk.sh` for a guarded build that validates
+the toolchain before invoking Gradle:
+
+```bash
+# Validate toolchain, run unit tests, then assemble debug APK
+./scripts/build_android_apk.sh all
+
+# Run unit tests only
+./scripts/build_android_apk.sh test
+
+# Assemble debug APK only
+./scripts/build_android_apk.sh assemble
+```
+
+### Manual Gradle build
+
 1. Install JDK 17.
 2. Install Android SDK platform 35, build-tools 35.0.0, and platform-tools.
 3. Set `ANDROID_SDK_ROOT` or open the project in Android Studio.
@@ -425,6 +443,36 @@ On Unix-like shells:
 ```
 
 The output APK is written under `android-shell/build/outputs/apk/debug/`.
+
+### Java 17 MCP Bridge (standalone diagnostics service)
+
+A standalone Java 17 MCP bridge lives under `mcp-java/` (outside
+`settings.gradle.kts`, so it never enters the Android APK dependency
+graph). It uses FastMCP4J 0.5.0-beta on MCP Java SDK 2.0.1 and exposes
+read-only diagnostics tools over MCP stdio:
+
+```bash
+cd mcp-java
+./gradlew compileJava
+./gradlew test
+./gradlew run
+```
+
+Verify with MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+Tools exposed: `mordecai_health`, `mordecai_toolchain_detect`,
+`mordecai_android_project_detect`, `android_gradle_build`,
+`android_gradle_test`. All network access is loopback-only by default.
+
+The Java bridge is a separate diagnostic service. It does not replace
+the Python MCP server (`mordecai-plugin/mcp/server.py`), which remains
+the authoritative MCP implementation for AndroidHarness plugin
+registration. No MCP dependency is added to the APK. MCP JDWP Inspector
+is available for JVM debugging only as an opt-in development workflow.
 
 The Android runtime provisioning package lives under `android-shell/src/main/java/ai/mordecai/shell/runtime/`. It keeps download, archive, staging, version, active, previous and diagnostics data under app-private `filesDir/mordecai-runtime/`; it does not use external storage or claim silent success. Native bundles require a real compatibility manifest, packaged backend, archive checksum, configured signature key and loopback health proof. Until those exist, the manager reports `FAILED`/`BLOCKED` and the existing Termux bridge remains the supported runtime path.
 

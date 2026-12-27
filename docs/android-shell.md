@@ -76,12 +76,81 @@ The Android shell is the native app layer that supervises the portable Termux-ba
 - P0-01: Fixed Android test suite - environment & test logic: `android-shell/build.gradle.kts` now sets `java.io.tmpdir`/`user.home` to `test-workdir` and adds `org.json:json` plus `org.conscrypt:conscrypt-openjdk:2.5.2` for host-JVM unit tests (native lib is x86_64 CI only, not aarch64); `RuntimeNewComponentsUnitTest.kt` changed `FakeSupervisor.reachable` to `var` and tracks recovery state after `recover()`. Also fixed StrictJsonObject nested JSON parsing (recursive JSONObject-to-Map conversion), `StrictJsonObject.array()` return type (now `List<Any?>?`), Ed25519 SPKI public key construction (removed NULL parameter per RFC 8410), UpdateManager runtime staging directory creation (`archive.parentFile?.mkdirs()`), AvatarComponents.kt nullable default for `sha256`, MordecaiApp.kt nullable `lastWorkingDir` passed to `File()` constructor, and fixed `strictManifestParserRequiresRuntimeSignaturesWhenRuntimeAssetPresent` test fixture removal. Added regression tests for StrictJsonObject array parsing. Results: 88/150 tests pass (all non-Robolectric); remaining 62 failures are Robolectric Conscrypt UnsatisfiedLinkError on this device's OpenJDK port.
 - the runtime package does not claim Chaquopy or standalone CPython support. Native provisioning fails explicitly until a real backend bundle is present; Termux remains the compatibility fallback and continues to use the existing `TermuxCommandClient` path
 
+## Local APK Build (Guided)
+
+Use `scripts/build_android_apk.sh` for guarded local builds. It validates
+the toolchain before invoking Gradle and returns actionable diagnostics for
+the first confirmed blocker:
+
+```bash
+# Validate toolchain and run unit tests
+./scripts/build_android_apk.sh test
+
+# Validate toolchain and assemble debug APK
+./scripts/build_android_apk.sh assemble
+
+# Validate toolchain, run tests, then assemble (default)
+./scripts/build_android_apk.sh all
+```
+
+Required local tooling:
+- JDK 17 or newer (`java -version` must report 17+)
+- Android SDK platform 35 (`platforms/android-35/`)
+- Android build-tools 35.0.0 (executable `aapt2` for the device ABI)
+- `ANDROID_SDK_ROOT` or `ANDROID_HOME` set, or `local.properties` with `sdk.dir=`
+- `gradlew` executable bit set
+
+Known device limitation: on this aarch64 Android host, Gradle's internally
+downloaded AAPT2 is an x86_64 binary (`EM_X86_64` instead of `EM_AARCH64`),
+which fails at `processDebugResources`. This is tracked in
+`implementation_checklist.md` as a native-platform/AAPT2 runtime setup
+blocker. The system AAPT2 at `$ANDROID_SDK_ROOT/build-tools/*/aapt2` is
+the correct aarch64 binary; Gradle's downloaded copy is not.
+
+## Java 17 MCP Bridge (FastMCP4J)
+
+A standalone Java 17 MCP bridge lives under `mcp-java/` (deliberately
+outside `settings.gradle.kts` so it never enters the Android APK
+dependency graph). It uses FastMCP4J 0.5.0-beta on MCP Java SDK 2.0.1
+and exposes read-only diagnostics tools over MCP stdio:
+
+```bash
+cd mcp-java
+./gradlew compileJava
+./gradlew test
+# Run the stdio MCP server
+./gradlew run
+```
+
+Transport options: `.stdio()`, `.sse()`, or `.streamable()` via
+`FastMCP.server(MordecaiMcpServer.class)`.
+
+Tools exposed:
+- `mordecai_health` — loopback backend health check
+- `mordecai_toolchain_detect` — JDK, Gradle, Android SDK, AAPT2, D8, Python, Node, Git detection
+- `mordecai_android_project_detect` — Android project and Gradle configuration detection
+- `android_gradle_build` — authorized Gradle build task execution
+- `android_gradle_test` — authorized Gradle test execution
+
+Verify with MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector
+# Connect to: the stdio command above, or http://localhost:3001/mcp
+```
+
+The Java bridge is a separate diagnostic service. It does not replace
+the Python MCP server (`mordecai-plugin/mcp/server.py`), which remains
+the authoritative MCP implementation for AndroidHarness plugin
+registration. No MCP dependency is added to the APK.
+
 ## Limitations
 
 - the shell supervises the existing backend contract rather than replacing it with an embedded Python runtime
 - Android automation remains bound by the backend policy layer and only becomes available when advanced mode is explicitly enabled
 - local APK validation still depends on a configured Android SDK; without `ANDROID_HOME` or `local.properties`, `assembleDebug` cannot run on this machine
 - accessibility service metadata now uses `android:accessibilityFlags` in `mordecai_accessibility_config.xml`, matching Android resource-link requirements in CI, and now subscribes to notification-state events so shell-side perception can include notification summaries
+- the Java MCP bridge is a standalone diagnostic service; it is not embedded in the APK and does not replace the Python MCP server
 
 ## Debugging
 
