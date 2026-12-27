@@ -1,24 +1,23 @@
 package ai.mordecai.mcp;
 
+import io.github.terseprompts.fastmcp.context.McpContext;
 import io.github.terseprompts.fastmcp.annotations.McpParam;
 import io.github.terseprompts.fastmcp.annotations.McpServer;
 import io.github.terseprompts.fastmcp.annotations.McpTool;
-import io.github.terseprompts.fastmcp.annotations.McpResource;
-import io.github.terseprompts.fastmcp.annotations.McpPrompt;
-import io.github.terseprompts.fastmcp.context.McpContext;
 import io.github.terseprompts.fastmcp.context.Context;
 import io.github.terseprompts.fastmcp.core.FastMCP;
 
+import java.io.File;
+import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
 
 /**
  * Standalone Java 17 MCP bridge for Mordecai Android development.
  *
- * Exposes read-only diagnostics and build-related tools over MCP stdio,
- * SSE, or Streamable HTTP transport. Delegates to the existing Python
- * backend contracts instead of duplicating business logic. All network
- * access is loopback-only by default.
+ * Exposes read-only diagnostics and guarded build/inspect tools over MCP
+ * stdio (SSE/Streamable HTTP are also supported by FastMCP4J). Delegates
+ * health checks to the existing Python backend contracts instead of
+ * duplicating business logic. All network access is loopback-only by default.
  */
 @McpServer(
     name = "mordecai-java-mcp",
@@ -27,212 +26,173 @@ import java.util.HashMap;
 public class MordecaiMcpServer {
 
     /**
-     * Report whether the local Mordecai backend is reachable over loopback HTTP.
-     * Never sends non-JSON text; returns verified/blocked/error envelope.
+     * Check if the Mordecai backend is reachable and healthy over loopback
+     * HTTP. Verified only when the backend returns HTTP 200 with status=ok.
      */
     @McpTool(description = "Check if the Mordecai backend is reachable on loopback HTTP.")
-    public Map<String, Object> mordecaiHealth(
+    public Map<String, Object> mordecai_health(
         @McpParam(description = "Backend base URL (must be loopback)", examples = {"http://127.0.0.1:8000"}, defaultValue = "http://127.0.0.1:8000")
         String baseUrl,
         @McpContext Context ctx
     ) {
-        Map<String, Object> result = new HashMap<>();
-        try {
-            String url = validateLoopback(baseUrl, ctx);
-            result.put("status", "verified");
-            result.put("backend", url);
-            result.put("reachable", true);
-            return result;
-        } catch (IllegalArgumentException e) {
-            result.put("status", "blocked");
-            result.put("reason", e.getMessage());
-            return result;
+        return BackendClient.getHealth(baseUrl == null ? "http://127.0.0.1:8000" : baseUrl,
+            "mordecai_health");
+    }
+
+    /**
+     * Detect the local toolchain: JDK, Gradle wrapper, Android SDK 35,
+     * build-tools 35.0.0, aapt2, and common commands. All checks are local.
+     */
+    @McpTool(description = "Detect the local JDK, Gradle, and Android toolchain.")
+    public Map<String, Object> mordecai_toolchain_detect(@McpContext Context ctx) {
+        Map<String, Object> detection = ToolchainDetector.detect();
+        boolean ready = Boolean.TRUE.equals(detection.get("ready"));
+        if (ready) {
+            return Result.verified("mordecai_toolchain_detect", detection);
         }
+        String reason = "toolchain incomplete";
+        Object r = detection.get("reason");
+        if (r instanceof String) {
+            reason = (String) r;
+        }
+        return Result.blocked("mordecai_toolchain_detect", reason, detection);
     }
 
     /**
-     * Detect available development toolchains on the local system: JDK, Gradle,
-     * Android SDK, AAPT2, D8, Python, Node, Git.
+     * Detect whether a directory is an Android Gradle project and summarize
+     * its settings. Local filesystem reads only.
      */
-    @McpTool(description = "Detect available development toolchains (JDK, Gradle, Android SDK, AAPT2, D8, Python, Node, Git).")
-    public Map<String, Object> mordecaiToolchainDetect(@McpContext Context ctx) {
-        Map<String, Object> result = new HashMap<>();
-        Map<String, Object> toolchains = new HashMap<>();
-
-        toolchains.put("java", detectJavaVersion());
-        toolchains.put("gradle", detectGradleVersion());
-        toolchains.put("android_sdk", detectAndroidSdk());
-        toolchains.put("aapt2", detectAapt2());
-        toolchains.put("d8", detectD8());
-        toolchains.put("python", detectPython());
-        toolchains.put("node", detectNode());
-        toolchains.put("git", detectGit());
-
-        result.put("status", "verified");
-        result.put("toolchains", toolchains);
-        return result;
-    }
-
-    /**
-     * Detect an Android project and its Gradle configuration in a directory.
-     */
-    @McpTool(description = "Detect an Android project and its Gradle configuration in a directory.")
-    public Map<String, Object> mordecaiAndroidProjectDetect(
-        @McpParam(description = "Directory to inspect (default: current directory)", defaultValue = ".")
-        String repoDir,
+    @McpTool(description = "Detect whether a directory is an Android Gradle project.")
+    public Map<String, Object> mordecai_android_project_detect(
+        @McpParam(description = "Project directory (defaults to current directory)", defaultValue = ".")
+        String projectDir,
         @McpContext Context ctx
     ) {
-        Map<String, Object> result = new HashMap<>();
-        java.io.File dir = new java.io.File(repoDir);
-
-        if (!dir.exists() || !dir.isDirectory()) {
-            result.put("status", "blocked");
-            result.put("reason", "Directory does not exist: " + repoDir);
-            return result;
-        }
-
-        boolean hasSettingsGradle = new java.io.File(dir, "settings.gradle.kts").exists()
-            || new java.io.File(dir, "settings.gradle").exists();
-        boolean hasBuildGradle = new java.io.File(dir, "build.gradle.kts").exists()
-            || new java.io.File(dir, "build.gradle").exists();
-        boolean hasAndroidManifest = new java.io.File(dir, "AndroidManifest.xml").exists();
-        boolean hasLocalProperties = new java.io.File(dir, "local.properties").exists();
-        boolean hasGradleWrapper = new java.io.File(dir, "gradlew").exists();
-
-        result.put("status", "verified");
-        result.put("directory", repoDir);
-        result.put("has_settings_gradle", hasSettingsGradle);
-        result.put("has_build_gradle", hasBuildGradle);
-        result.put("has_android_manifest", hasAndroidManifest);
-        result.put("has_local_properties", hasLocalProperties);
-        result.put("has_gradle_wrapper", hasGradleWrapper);
-        result.put("is_android_project", hasSettingsGradle && hasBuildGradle && hasAndroidManifest);
-        return result;
+        return AndroidProjectDetector.detect(projectDir);
     }
 
     /**
-     * Resource: server metadata for discovery.
+     * Run an authorized Gradle test task for an Android project. Requires
+     * authorized=true and a complete toolchain preflight.
      */
-    @McpResource(uri = "mordecai://server/info")
-    public Map<String, Object> serverInfo() {
-        Map<String, Object> info = new HashMap<>();
-        info.put("name", "mordecai-java-mcp");
-        info.put("version", "1.0.0");
-        info.put("transports", java.util.List.of("stdio", "sse", "streamable"));
-        info.put("java_requirement", "17+");
-        info.put("loopback_only", true);
-        return info;
+    @McpTool(description = "Run an authorized Gradle Android test task (requires explicit authorization).")
+    public Map<String, Object> android_gradle_test(
+        @McpParam(description = "Project directory (defaults to current directory)", defaultValue = ".")
+        String projectDir,
+        @McpParam(description = "Authorization flag; must be true")
+        Boolean authorized,
+        @McpParam(description = "Timeout in seconds (30-18000)", constraints = "minimum=30; maximum=18000", defaultValue = "1800")
+        Integer timeoutSeconds,
+        @McpContext Context ctx
+    ) {
+        return runGradle("android_gradle_test", projectDir, authorized,
+            ":android-shell:testDebugUnitTest", timeoutSeconds, ctx);
     }
 
     /**
-     * Prompt: explain how to use the Java MCP bridge.
+     * Run an authorized Gradle build task for an Android project (any module,
+     * assemble/bundle Debug/Release). Requires authorized=true and a complete
+     * toolchain preflight. Does not install tools or modify device state.
      */
-    @McpPrompt(name = "java-bridge-usage")
-    public String javaBridgeUsage() {
-        return "Use the mordecai-java-mcp server for read-only diagnostics and build tool detection.\n"
-            + "Transports: stdio, SSE, Streamable HTTP.\n"
-            + "Tools: mordecai_health, mordecai_toolchain_detect, mordecai_android_project_detect.\n"
-            + "All network access is loopback-only by default.";
+    @McpTool(description = "Run an authorized Gradle Android build task (requires explicit authorization).")
+    public Map<String, Object> android_gradle_build(
+        @McpParam(description = "Project directory (defaults to current directory)", defaultValue = ".")
+        String projectDir,
+        @McpParam(description = "Gradle task, e.g. :app:assembleDebug or :android-shell:assembleDebug", defaultValue = ":android-shell:assembleDebug")
+        String task,
+        @McpParam(description = "Authorization flag; must be true")
+        Boolean authorized,
+        @McpParam(description = "Timeout in seconds (30-18000)", constraints = "minimum=30; maximum=18000", defaultValue = "1800")
+        Integer timeoutSeconds,
+        @McpContext Context ctx
+    ) {
+        return runGradle("android_gradle_build", projectDir, authorized, task, timeoutSeconds, ctx);
     }
 
-    // ---- private helpers ----
+    /**
+     * Inspect an APK with aapt2 dump badging. The APK path must resolve
+     * inside the allowed root directory.
+     */
+    @McpTool(description = "Inspect an APK with aapt2 dump badging (path must be inside the project root).")
+    public Map<String, Object> android_apk_inspect(
+        @McpParam(description = "Path to the APK file (must be inside the project root)")
+        String apkPath,
+        @McpParam(description = "Allowed root directory (defaults to current directory)", defaultValue = ".")
+        String rootDir,
+        @McpContext Context ctx
+    ) {
+        return ApkInspector.inspect(apkPath, rootDir);
+    }
 
-    private String validateLoopback(String baseUrl, Context ctx) {
-        if (baseUrl == null || baseUrl.isBlank()) {
-            throw new IllegalArgumentException("baseUrl is required");
+    /**
+     * Bridge metadata: name, transport, loopback-only policy, Java
+     * requirement, and exposed tool names.
+     */
+    @McpTool(description = "Return Java MCP bridge metadata.")
+    public Map<String, Object> mordecai_bridge_info(@McpContext Context ctx) {
+        Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("name", "mordecai-java-mcp");
+        data.put("version", "1.0.0");
+        data.put("language_version", "17");
+        data.put("transport", "stdio");
+        data.put("loopback_only", true);
+        data.put("tools", List.of(
+            "mordecai_health",
+            "mordecai_toolchain_detect",
+            "mordecai_android_project_detect",
+            "android_gradle_test",
+            "android_gradle_build",
+            "android_apk_inspect",
+            "mordecai_bridge_info"));
+        return Result.verified("mordecai_bridge_info", data);
+    }
+
+    private Map<String, Object> runGradle(String tool, String projectDir, Boolean authorized,
+                                          String task, Integer timeoutSeconds, Context ctx) {
+        Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("project_dir", projectDir == null ? "." : projectDir);
+        data.put("task", task);
+
+        if (authorized != Boolean.TRUE) {
+            return Result.blocked(tool, "Authorization required: set authorized=true", data);
         }
-        try {
-            java.net.URL url = new java.net.URL(baseUrl);
-            String host = url.getHost();
-            // Strip brackets from IPv6 literal hosts like [::1]
-            if (host != null && host.startsWith("[") && host.endsWith("]")) {
-                host = host.substring(1, host.length() - 1);
-            }
-            if (!"127.0.0.1".equals(host) && !"localhost".equals(host) && !"::1".equals(host)) {
-                throw new IllegalArgumentException("Only loopback URLs are allowed: " + baseUrl);
-            }
-            if (!"http".equals(url.getProtocol()) && !"https".equals(url.getProtocol())) {
-                throw new IllegalArgumentException("Only http/https schemes are allowed: " + baseUrl);
-            }
+
+        Map<String, Object> preflight = ToolchainDetector.detectPreflight();
+        if (!Boolean.TRUE.equals(preflight.get("ready"))) {
+            data.put("preflight", preflight);
+            String reason = (String) preflight.getOrDefault("reason", "toolchain incomplete");
             if (ctx != null) {
-                ctx.info("Validated loopback URL: " + baseUrl);
+                ctx.warning(reason);
             }
-            return baseUrl;
-        } catch (java.net.MalformedURLException e) {
-            throw new IllegalArgumentException("Invalid URL: " + baseUrl);
+            return Result.blocked(tool, reason, data);
         }
-    }
 
-    private Map<String, Object> detectJavaVersion() {
-        Map<String, Object> info = new HashMap<>();
-        String version = System.getProperty("java.version");
-        String vendor = System.getProperty("java.vendor");
-        String home = System.getProperty("java.home");
-        info.put("version", version);
-        info.put("vendor", vendor);
-        info.put("home", home);
-        info.put("available", true);
-        return info;
-    }
-
-    private Map<String, Object> detectGradleVersion() {
-        Map<String, Object> info = new HashMap<>();
-        info.put("available", checkCommand("gradle"));
-        info.put("wrapper_available", checkCommand("./gradlew"));
-        return info;
-    }
-
-    private Map<String, Object> detectAndroidSdk() {
-        Map<String, Object> info = new HashMap<>();
-        String sdkHome = System.getenv("ANDROID_HOME");
-        if (sdkHome == null) {
-            sdkHome = System.getenv("ANDROID_SDK_ROOT");
-        }
-        info.put("sdk_home", sdkHome);
-        info.put("available", sdkHome != null && new java.io.File(sdkHome).exists());
-        return info;
-    }
-
-    private Map<String, Object> detectAapt2() {
-        Map<String, Object> info = new HashMap<>();
-        info.put("available", checkCommand("aapt2"));
-        return info;
-    }
-
-    private Map<String, Object> detectD8() {
-        Map<String, Object> info = new HashMap<>();
-        info.put("available", checkCommand("d8"));
-        return info;
-    }
-
-    private Map<String, Object> detectPython() {
-        Map<String, Object> info = new HashMap<>();
-        info.put("available", checkCommand("python3"));
-        return info;
-    }
-
-    private Map<String, Object> detectNode() {
-        Map<String, Object> info = new HashMap<>();
-        info.put("available", checkCommand("node"));
-        return info;
-    }
-
-    private Map<String, Object> detectGit() {
-        Map<String, Object> info = new HashMap<>();
-        info.put("available", checkCommand("git"));
-        return info;
-    }
-
-    private boolean checkCommand(String command) {
+        List<String> argv;
         try {
-            ProcessBuilder pb = new ProcessBuilder(command, "--version");
-            pb.redirectErrorStream(true);
-            Process p = pb.start();
-            boolean finished = p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
-            return finished && p.exitValue() == 0;
-        } catch (Exception e) {
-            return false;
+            argv = GradleCommand.build(projectDir, task, timeoutSeconds);
+        } catch (IllegalArgumentException e) {
+            return Result.error(tool, e.getMessage(), data);
         }
+        data.put("command", String.join(" ", argv));
+
+        int timeout = timeoutSeconds != null && timeoutSeconds > 0 ? timeoutSeconds : 1800;
+        GradleRunner.GradleRunResult run = GradleRunner.run(argv, projectDir, timeout);
+        data.put("exit_code", run.exitCode);
+        data.put("timed_out", run.timedOut);
+        if (run.output != null && !run.output.isBlank()) {
+            data.put("output", run.output);
+        }
+        if (run.error != null) {
+            data.put("error", run.error);
+        }
+
+        if (run.timedOut) {
+            return Result.error(tool, "Gradle timed out after " + timeout + " seconds", data);
+        }
+        if (!run.finished || run.exitCode != 0) {
+            return Result.error(tool, "Gradle exited with code " + run.exitCode, data);
+        }
+        return Result.verified(tool, data);
     }
 
     public static void main(String[] args) {

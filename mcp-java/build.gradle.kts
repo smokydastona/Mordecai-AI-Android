@@ -19,12 +19,15 @@ application {
     mainClass = "ai.mordecai.mcp.MordecaiMcpServer"
 }
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
-    }
+tasks.withType<JavaCompile>().configureEach {
+    // Java 17 bytecode without Gradle toolchain auto-provisioning.
+    // The Gradle launcher and JAVA_HOME must be a JDK 17+.
+    options.release = 17
+    // Required by FastMCP4J to resolve @McpTool parameter names.
+    options.compilerArgs.add("-parameters")
 }
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    systemProperty("java.io.tmpdir", if (System.getenv("HARNESS_SCRATCH") == null) "/tmp" else System.getenv("HARNESS_SCRATCH") + "/tmp")
 }
